@@ -43,6 +43,7 @@ SSZORAK_RULES = [
     (1277002, "OnCastSuccess", "CasterFacing", "cone", 30.0),    # Ravage
     (1277027, "OnCastSuccess", "CasterFacing", "cone", 30.0),    # Mutilate
     (1305621, "DuringDebuff", "Target", "circle", 8.0),          # Serpent's Fury
+    (1305621, "OnDebuffEnd", "SourceToTarget", "line", 30.0),    # To the Slaughter, the charge that ends it
     (1285425, "OnDebuffEnd", "Target", "circle", 6.0),           # Raging Crosswinds
     (1305963, "OnDebuffEnd", "Target", "circle", 3.0),           # Venomous Surge leaves a Viscous Cyst
 ]
@@ -315,6 +316,9 @@ def main():
             expect(abs(r["dimensions"][0] - size) < 0.01, f"{spell} should be {size} yd, is {r['dimensions'][0]}")
             if spell in CONE_ANGLE:
                 expect(abs(r["dimensions"][1] - CONE_ANGLE[spell]) < 0.01, f"{spell} should be {CONE_ANGLE[spell]} deg wide")
+    charge = [r for r in rules if r["spell"] == 1305621 and r["shape"] == "line"]
+    expect(len(charge) == 1 and charge[0]["durationType"] == "timed" and charge[0]["leadTimeMs"] == 3000,
+           "the charge's line should show for the charge, not for as long as the mark")
     drop = [r for r in rules if r["spell"] == VENOMOUS_SURGE]
     expect(drop and drop[0].get("untilSpellId") == VISCOUS_CYST_BURST and drop[0]["untilEvent"] == "AuraApplied"
            and drop[0]["untilMatch"] == "Near" and drop[0]["untilRadius"] == DROP_CLEAR_YARDS

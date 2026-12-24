@@ -1380,7 +1380,10 @@ def build_encounter(data, encounter, measured=None):
             continue
 
         # "Charges toward the player marked by X": a line from the caster to the
-        # marked player while the mark lasts, as wide as the charge hits
+        # marked player while the mark lasts, as wide as the charge hits. A mark
+        # with no end of its own stays until the charge takes it off (Serpent's
+        # Fury 1305621, all six charges of a Mythic kill), up to 70 s later, so
+        # there the line is drawn ahead of that moment only.
         toward = CHARGE_TOWARD.search(text)
         if toward and ability.area is not None:
             marked = int(toward.group(1))
@@ -1390,6 +1393,9 @@ def build_encounter(data, encounter, measured=None):
                                     shape="line", look="tether", durationType="encounter",
                                     durationMs=LONGEST_TIMED_MS, leadTimeMs=0, ignoreEarlyPullCasts=False,
                                     dimensions=[DEFAULT_LINE_LENGTH, ability.area.radius * 2.0, 0.3, 0.0])
+                if data.duration_ms(mark) < 0:
+                    ability.rule.update(timing="OnDebuffEnd", look="beam", durationType="timed",
+                                        durationMs=DEFAULT_DURATION_MS + 1000, leadTimeMs=DEFAULT_DURATION_MS)
                 ability.drawn_on = "charge toward a mark"
                 continue
 

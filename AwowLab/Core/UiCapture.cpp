@@ -57,6 +57,7 @@
 #include "UIManager/include/UI/Benchmark/UIPrepareWizard.h"
 #include "UIManager/include/UI/ActorAppearanceSettings.h"
 #include "UIManager/include/UI/Panels/MapNotes/MapNotesPanel.h"
+#include "Database/AnalysisPackage/PackageBuilder.h"
 #include "Settings/SettingsBackup.h"
 #include "Settings/WclSettings.h"
 #include "Settings/SettingsExportManager.h"
@@ -304,6 +305,7 @@ public:
     // want rulings pending come first in the table.
     enum class Bench { None, Reference, Compared };
     bool benchmark(Bench level);
+    void writePackage();
     // A live watch of several pulls: the test pull compared again with its
     // damage scaled per pull (0 for a pull that couldn't be compared), the
     // way tools/analysis/replay-live-log.py varies looped pulls
@@ -406,7 +408,7 @@ private:
 
     bool enterStage(Stage stage);
     bool loadReplay();
-    bool loadReport(const std::string& pull, EncounterSegment& encounter);
+    bool loadReport(const std::string& pull, EncounterSegment& encounter, ExtractedData& data);
     void resetReplay();
     void resetImGuiState();
 
@@ -1849,6 +1851,24 @@ std::string environment(const char* name) {
     return text;
 }
 
+// Another moment and place for the replay's screens: AWOWLAB_CAPTURE_VIEW is
+// "ms from the pull|camera distance|turn|tilt", and "|x|y" after it to stand over
+// a spot instead of following the raid
+struct CaptureView {
+    int ms = 0;
+    float distance = 0, turn = 0, tilt = 0;
+    std::optional<std::pair<float, float>> spot;
+};
+std::optional<CaptureView> captureView() {
+    CaptureView view;
+    float x = 0, y = 0;
+    const int read = sscanf_s(environment("AWOWLAB_CAPTURE_VIEW").c_str(), "%d|%f|%f|%f|%f|%f", &view.ms,
+                              &view.distance, &view.turn, &view.tilt, &x, &y);
+    if (read < 4) return std::nullopt;
+    if (read == 6) view.spot = {x, y};
+    return view;
+}
+
 // Many frames of the boss preview, for making a video: clip_0001.png and on,
 // 20 a second. AWOWLAB_PREVIEW_CLIP holds the shots, "spell:from ms:to ms,...".
 Step bossPreviewClip() {
@@ -1904,28 +1924,79 @@ std::optional<std::pair<int32_t, int32_t>> openNoteClip(Driver& driver) {
     const int32_t first = pull + std::atoi(from.c_str()), last = pull + std::atoi(to.c_str());
     replay->setCurrentTime(first);
     if (!driver.settle()) return std::nullopt;
+    // Rules without an effect stand over their first shape, the same spot
+    const auto& rulesNow = notes->getTriggers();
+    const bool effects = std::any_of(rulesNow.begin(), rulesNow.end(),
+                                     [](const AutoAnnotationTrigger& note) { return note.drawAs != NoteDrawAs::Shape; });
     for (const CachedAnnotationEvent& e : notes->getCachedEvents()) {
         const AutoAnnotationTrigger* note = notes->getTrigger(e.triggerId);
-        if (!note || note->drawAs == NoteDrawAs::Shape || e.timestamp_ms < (first + last) / 2) continue;
+        if (!note || (effects && note->drawAs == NoteDrawAs::Shape) || e.timestamp_ms < (first + last) / 2) continue;
         replay->standOverForCapture(e.worldX, e.worldY, static_cast<float>(std::atof(distance.c_str())));
         break;
     }
     return std::pair{first, last};
 }
 
-// Many frames of the replay's map, for a video: note_0001.png and on, 20 a second.
+// Many frames of the replay's map, for a video: note_0001.png and on, 20 a
+// second. "|part|parts" after the distance makes one part of them, as replayClip.
 Step noteClip() {
     return call([](Driver& driver) {
         const auto times = openNoteClip(driver);
         if (!times) return;
         const auto [first, last] = *times;
         MapVisualizer* replay = driver.replay();
-        int number = 0;
-        for (int32_t ms = first; ms < last; ms += 50) {
-            replay->setCurrentTime(ms);
+        const std::string clip = environment("AWOWLAB_NOTE_CLIP");
+        int part = 0, parts = 1;
+        if (std::count(clip.begin(), clip.end(), '|') == 5) {
+            const size_t split = clip.rfind('|', clip.rfind('|') - 1);
+            sscanf_s(clip.c_str() + split, "|%d|%d", &part, &parts);
+        }
+        const int frames = (last - first) / 50;
+        for (int i = frames * part / parts; i < frames * (part + 1) / parts; ++i) {
+            replay->setCurrentTime(first + i * 50);
             if (!driver.settle()) return;
             char name[24];
-            std::snprintf(name, sizeof(name), "note_%04d", ++number);
+            std::snprintf(name, sizeof(name), "note_%04d", i + 1);
+            if (!driver.capture(Screen{name, "", Stage::Replay, {}})) return;
+        }
+    });
+}
+
+// Many frames of the replay as it plays, for a video: play_0001.png and on.
+// AWOWLAB_REPLAY_CLIP is "from ms|to ms|frames a second|camera distance at the
+// start|at the end|turn a second|tilt|part|parts", the times from the pull. A video can
+// be made in several parts at once, each writing its own frames. The turn and tilt
+// of AWOWLAB_CAPTURE_VIEW come before the first frame.
+Step replayClip() {
+    return call([](Driver& driver) {
+        int from = 0, to = 0, rate = 0, part = 0, parts = 0;
+        float begin = 0, finish = 0, turn = 0, tilt = 0;
+        if (sscanf_s(environment("AWOWLAB_REPLAY_CLIP").c_str(), "%d|%d|%d|%f|%f|%f|%f|%d|%d", &from, &to, &rate, &begin, &finish,
+                     &turn, &tilt, &part, &parts) != 9 || rate < 1 || parts < 1 || to <= from) {
+            reportError("AWOWLAB_REPLAY_CLIP: needs two times, a rate, two distances, a turn, a tilt and the part");
+            return;
+        }
+        MapVisualizer* replay = driver.replay();
+        const int32_t pull = replay->getPlaybackController()->getMinTime();
+        // A second and a half before the first frame, so what follows the raid has caught up
+        const int frames = static_cast<int>((int64_t(to) - from) * rate / 1000);
+        const int first = frames * part / parts, last = frames * (part + 1) / parts;
+        const int start = from + first * 1000 / rate;
+        const CaptureView side = captureView().value_or(CaptureView{});
+        if (side.spot) replay->standOverForCapture(side.spot->first, side.spot->second, begin);
+        replay->moveCameraForCapture(begin, side.turn, side.tilt);
+        for (int ms = start - 1500; ms < start; ms += 50) {
+            replay->setCurrentTime(pull + (std::max)(ms, 0));
+            if (!driver.frame()) return;
+        }
+        for (int i = first; i < last; ++i) {
+            replay->setCurrentTime(pull + from + static_cast<int32_t>(int64_t(i) * 1000 / rate));
+            const float along = static_cast<float>(i) / static_cast<float>(frames);
+            replay->moveCameraForCapture(begin + (finish - begin) * along * along * (3 - 2 * along), i == first ? turn * i / rate : turn / rate,
+                                         i == first ? tilt : 0);
+            if (!driver.settle()) return;
+            char name[24];
+            std::snprintf(name, sizeof(name), "play_%04d", i + 1);
             if (!driver.capture(Screen{name, "", Stage::Replay, {}})) return;
         }
     });
@@ -2069,6 +2140,15 @@ Step reportCard(Driver::Bench level, std::string live = {}, std::vector<double> 
             context.liveReading = !live.empty() && context.livePulls && !context.livePulls->empty();
             card->render(context);
         });
+    });
+}
+
+// Package for AI for the player compared (AWOWLAB_BENCH_PLAYERS), written into
+// the captures' folder as the app writes it
+Step writePackage() {
+    return call([](Driver& driver) {
+        if (!driver.benchmark(Driver::Bench::Reference)) return;
+        driver.writePackage();
     });
 }
 
@@ -2396,6 +2476,7 @@ const std::vector<Screen>& screenTable() {
          Stage::Panel, {reportCard(Driver::Bench::Compared), clickKey("benchmark.tab.movement")}},
         {"benchmark__card-over-time", "Compare result: over time tab",
          Stage::Panel, {reportCard(Driver::Bench::Compared), clickKey("benchmark.tab.over_time")}},
+        {"benchmark__package", "Writes the package for AI of the player compared, see writePackage", Stage::Panel, {writePackage()}},
         {"benchmark__card-live", "Watching live: seven pulls, one skipped, reading the eighth",
          Stage::Panel, {reportCard(Driver::Bench::Compared, "Reading pull 8\xE2\x80\xA6",
                                    {0.86, 0.9, 0.0, 0.93, 1.03, 0.97, 0.99})}},
@@ -2410,6 +2491,9 @@ const std::vector<Screen>& screenTable() {
         {"replay__main", "Replay view with the default panels, paused 30% into the fight",
          Stage::Replay, {}},
         {"notes__clip", "Replay: the frames of a video, see noteClip", Stage::Replay, {noteClip()}},
+        {"replay__clip", "The replay playing: the frames of a video, see replayClip", Stage::Replay, {replayClip()}},
+        {"replay__clip-cooldowns", "The same with Raid cooldowns open", Stage::Replay,
+         viewMenu("common.raid_cooldowns") + std::vector<Step>{replayClip()}},
         {"notes__speed", "Times the replay with notes as effects and as shapes, see noteSpeed", Stage::Replay, {noteSpeed()}},
         {"notes__fetch", "Saves pulls for the notes captures, see fetchPulls", Stage::Panel, {fetchPulls()}},
         {"notes__draw-as", "Map notes: a rule that can play its real effect, open; see noteClip for the pull",
@@ -3043,7 +3127,7 @@ void Driver::dumpItems(const Screen& screen) const {
 
 // A pull from a report this build has already fetched, "code:fight". Never
 // asks WarcraftLogs for one.
-bool Driver::loadReport(const std::string& pull, EncounterSegment& encounter) {
+bool Driver::loadReport(const std::string& pull, EncounterSegment& encounter, ExtractedData& data) {
     const size_t colon = pull.find(':');
     const std::string code = pull.substr(0, colon);
     const int32_t id = colon == std::string::npos ? 0 : std::atoi(pull.c_str() + colon + 1);
@@ -3062,7 +3146,7 @@ bool Driver::loadReport(const std::string& pull, EncounterSegment& encounter) {
         encounter.endTimestamp_ms = static_cast<int32_t>(fight.endTime - fight.startTime);
         encounter.isSuccess = fight.kill;
     }
-    replayData_ = session.loadFight(id);
+    data = session.loadFight(id);
     return true;
 }
 
@@ -3073,7 +3157,7 @@ bool Driver::loadReplay() {
     const std::string report = environment("AWOWLAB_CAPTURE_REPORT");
     if (!report.empty()) {
         encounter = EncounterSegment{};
-        if (!loadReport(report, encounter)) return false;
+        if (!loadReport(report, encounter, replayData_)) return false;
     } else {
         lines = log_->getEncounterLines(index);
     }
@@ -3110,6 +3194,7 @@ bool Driver::loadReplay() {
     PlaybackController* playback = replay_->getPlaybackController();
     const double span = static_cast<double>(playback->getMaxTime()) - playback->getMinTime();
     replayTime_ = playback->getMinTime() + static_cast<int32_t>(span * kReplayPosition);
+    if (const auto view = captureView()) replayTime_ = playback->getMinTime() + view->ms;
     resetReplay();
 
     // The default panels' stacking, restored before every later screen
@@ -3124,10 +3209,16 @@ bool Driver::loadReplay() {
 
 const ExtractedData* Driver::panelEvents() {
     if (panelDataLoaded_) return &panelData_;
-    const size_t index = encounterIndex(log_->getEncounters().size());
-    std::vector<std::vector<std::string_view>> lines = log_->getEncounterLines(index);
-    publishEncounter(log_->getEncounters()[index]);
-    panelData_ = OutputWriter::extractAllEvents(lines);
+    const std::string report = environment("AWOWLAB_CAPTURE_REPORT");
+    EncounterSegment encounter{};
+    std::vector<std::vector<std::string_view>> lines;
+    if (report.empty() || !loadReport(report, encounter, panelData_)) {
+        const size_t index = encounterIndex(log_->getEncounters().size());
+        encounter = log_->getEncounters()[index];
+        lines = log_->getEncounterLines(index);
+        panelData_ = OutputWriter::extractAllEvents(lines);
+    }
+    publishEncounter(encounter);
     // Publishing again cleared the loaded pull's bosses
     CurrentEncounter::instance().setBossNpcIds(panelData_.bossNpcIds);
     lines.clear();
@@ -3168,21 +3259,31 @@ bool Driver::benchmark(Bench level) {
         std::unordered_map<std::string, int> casts;
         for (const auto& cast : data->spellCastEvents) ++casts[cast.actor_guid];
         int most = -1;
+        // AWOWLAB_BENCH_PLAYERS is "reference|player", two of the pull's players
+        // of one spec by name. Without it a player is compared with themself.
+        const std::string wanted = environment("AWOWLAB_BENCH_PLAYERS");
+        const std::string wantedReference = wanted.substr(0, wanted.find('|'));
+        const std::string wantedPlayer = wanted.substr(wanted.find('|') + 1);
+        PlayAlong::PlayerInfo reference;
         for (const auto& player : roster()) {
             if (player.specId == 0) continue;
-            if (casts[player.guid] > most) {
+            if (!wanted.empty()) {
+                const std::string name = player.name.substr(0, player.name.find('-'));
+                if (name == wantedReference) reference = player;
+                if (name == wantedPlayer) benchPlayer_ = player;
+            } else if (casts[player.guid] > most) {
                 most = casts[player.guid];
-                benchPlayer_ = player;
+                reference = benchPlayer_ = player;
             }
         }
-        if (benchPlayer_.guid.empty()) {
-            reportError("No player with a spec in the test log");
+        if (benchPlayer_.guid.empty() || reference.specId != benchPlayer_.specId) {
+            reportError("No player with a spec to compare in the test log");
             return false;
         }
         const auto& encounter = CurrentEncounter::instance();
         session.clear();
         session.setLiveExtractedData(data);
-        session.setMentor(*data, benchPlayer_.guid, benchPlayer_.name, benchPlayer_.specId, std::string(),
+        session.setMentor(*data, reference.guid, reference.name, reference.specId, std::string(),
                           encounter.getName(), encounter.getId(), encounter.getDifficulty());
         bench_ = Bench::Reference;
     }
@@ -3193,6 +3294,26 @@ bool Driver::benchmark(Bench level) {
         bench_ = Bench::Compared;
     }
     return true;
+}
+
+void Driver::writePackage() {
+    namespace pkg = awow::analysis;
+    const ExtractedData* data = panelEvents();
+    const auto& encounter = CurrentEncounter::instance();
+    pkg::FightData fight;
+    fight.data = data;
+    fight.info = pkg::fightInfoFromSegment(log_->getEncounters()[encounterIndex(log_->getEncounters().size())], *data,
+                                           benchPlayer_.guid, 1, "WoWCombatLog.txt");
+    pkg::PackageRequest request;
+    request.type = pkg::PackageType::ReviewEncounter;
+    request.source = pkg::PackageSource::LocalLog;
+    const auto result = pkg::buildPackage(options_.outDir.string(), request, {fight});
+    if (!result.ok) {
+        reportError("The package wasn't written: " + result.error);
+        return;
+    }
+    reportInfo("Package of " + encounter.getName() + " for " + benchPlayer_.name + ": " +
+               std::to_string(result.fileCount) + " files, " + std::to_string(result.zipBytes) + " bytes, " + result.zipPath);
 }
 
 // What ImGui remembers between frames would otherwise carry one screen's
@@ -3318,6 +3439,10 @@ bool Driver::runScreen(const Screen& screen) {
         if (!runStep(screen, step)) {
             return false;
         }
+    }
+    if (const auto view = captureView(); view && replay_ && screen.stage == Stage::Replay) {
+        if (view->spot) replay_->standOverForCapture(view->spot->first, view->spot->second, view->distance);
+        replay_->moveCameraForCapture(view->distance, view->turn, view->tilt);
     }
     return settle() && capture(screen);
 }

@@ -123,6 +123,21 @@ TEST_CASE("files from a real install match what another reader got", "[gamefiles
     REQUIRE(same > 0);
 }
 
+TEST_CASE("a recipe says which model file each of its creatures is", "[gamefiles][recipe]") {
+    Bytes b;
+    b.data = {'A', 'W', 'R', 'C'};
+    b.put(2u).put(4u).put(3547u).put(0u).text("12.2.0.1").text("Boss").put(0u);
+    b.put(2u);
+    b.put(5u).put(uint8_t(0)).put(5u).put(uint16_t(0));                                          // an effect
+    b.put(0x40000009u).put(uint8_t(1)).put(777u).put(1u).put(2u).put(0u).put(0u);                // a creature
+    b.put(0u).put(uint8_t(1)).put(128u).put(1000u);
+    for (int i = 0; i < 16; ++i) b.put(uint8_t(0));
+    Recipe r;
+    REQUIRE(r.load(b.data));
+    REQUIRE(r.creatures() == std::vector<std::pair<uint32_t, uint32_t>>{{0x40000009u, 777u}});
+    REQUIRE_FALSE(Recipe{}.load(std::filesystem::path("no such recipe.awrc")));
+}
+
 TEST_CASE("a recipe reads back, and a cut short one is refused", "[gamefiles][recipe]") {
     const auto bytes = smallRecipe();
     Recipe r;

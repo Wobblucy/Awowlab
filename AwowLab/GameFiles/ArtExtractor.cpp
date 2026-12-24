@@ -1,5 +1,7 @@
 #include "ArtExtractor.h"
 #include <cstring>
+#include <fstream>
+#include <iterator>
 #include <set>
 #include <unordered_map>
 
@@ -95,9 +97,23 @@ bool Recipe::load(std::span<const uint8_t> bytes) {
     return true;
 }
 
+bool Recipe::load(const std::filesystem::path& file) {
+    std::ifstream f(file, std::ios::binary);
+    const std::vector<char> bytes((std::istreambuf_iterator<char>(f)), std::istreambuf_iterator<char>());
+    return load({reinterpret_cast<const uint8_t*>(bytes.data()), bytes.size()});
+}
+
 std::vector<uint32_t> Recipe::files() const {
     std::vector<uint32_t> out;
     for (const auto& [id, hash] : files_) out.push_back(id);
+    return out;
+}
+
+std::vector<std::pair<uint32_t, uint32_t>> Recipe::creatures() const {
+    std::vector<std::pair<uint32_t, uint32_t>> out;
+    for (const Model& m : models_) {
+        if (m.request.posed) out.emplace_back(m.id, m.request.file);
+    }
     return out;
 }
 

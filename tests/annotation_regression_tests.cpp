@@ -12,6 +12,7 @@
 #include "AnnotationManager.h"
 #include "AssetResolver.h"
 #include "Core/Utils/OldCodePage.h"
+#include "Database/AuraDatabase.h"
 #include "Database/EventDatabase.h"
 #include "Database/SpellCastDatabase.h"
 #include "Core/StringInterner.h"
@@ -763,6 +764,119 @@ TEST_CASE("Cast start rules fire for casts with a cast bar only", "[annotation][
     CHECK(starts == std::vector<int32_t>{5000, 9000});
     // And the given-up cast never went off
     CHECK(successes == std::vector<int32_t>{2000, 7500});
+}
+
+TEST_CASE("A line at a mark's end starts where the caster stood before it", "[annotation][trigger]") {
+    // Sszorak's Serpent's Fury: the mark comes off as his charge arrives, so
+    // by then he stands on the marked player and the line would have no length
+    const std::string_view bossGuid = guidInterner().lookup(guidInterner().intern("Creature-0-0-0-0-88"));
+    const std::string_view playerGuid = guidInterner().lookup(guidInterner().intern("Player-1-00000088"));
+    std::vector<ActorEvent> positions;
+    for (int32_t t = 0; t <= 60000; t += 250) {
+        ActorEvent e;
+        e.source_guid = bossGuid;
+        e.source_actor = actorNameInterner().lookup(actorNameInterner().intern("Boss"));
+        e.actor_type = ActorType::Creature;
+        e.timestamp_ms = t;
+        e.x_loc = t < 39500 ? 10.0f : 60.0f;
+        e.y_loc = 20.0f;
+        positions.push_back(e);
+        e.source_guid = playerGuid;
+        e.source_actor = actorNameInterner().lookup(actorNameInterner().intern("Marked"));
+        e.actor_type = ActorType::Player;
+        e.x_loc = 60.0f;
+        positions.push_back(e);
+    }
+    EventDatabase eventDb;
+    eventDb.loadEvents(positions);
+
+    auto mark = [&](int32_t at, AuraEventType what) {
+        AuraEvent e;
+        e.target_guid = std::string(playerGuid);
+        e.source_guid = std::string(bossGuid);
+        e.spell_id = 1305621;
+        e.aura_type = AuraType::DEBUFF;
+        e.timestamp_ms = at;
+        e.event_type = what;
+        e.stacks = 1;
+        return e;
+    };
+    AuraDatabase auras;
+    auras.loadFromEvents({mark(1000, AuraEventType::Applied), mark(40000, AuraEventType::Removed)});
+
+    AutoAnnotationTrigger rule;
+    rule.id = 1;
+    rule.spell_id = 1305621;
+    rule.timing = TriggerTiming::OnDebuffEnd;
+    rule.anchor = TriggerAnchor::SourceToTarget;
+    rule.shape = AnnotationShape::Line;
+    rule.leadTimeMs = 3000;
+    rule.durationMs = 4000;
+
+    AutoAnnotationTriggerManager manager;
+    REQUIRE(manager.deserializeTriggersFromJson(AutoAnnotationTriggerManager::serializeTriggersToJson({rule}, nullptr)));
+    manager.buildCache(nullptr, nullptr, &auras, &eventDb);
+
+    REQUIRE(manager.getCachedEvents().size() == 1);
+    const CachedAnnotationEvent& line = manager.getCachedEvents().front();
+    CHECK(line.timestamp_ms == 37000);
+    CHECK(line.worldX == Catch::Approx(60.0f));
+    REQUIRE(line.hasSourcePosition);
+    CHECK(line.sourceX == Catch::Approx(10.0f));
+    CHECK(line.sourceY == Catch::Approx(20.0f));
+}
+
+TEST_CASE("A line along a unit's facing starts at the unit", "[annotation][trigger]") {
+    // Lines are drawn round their middle, so the middle belongs half the
+    // length ahead: at the creature it left half the line behind its back
+    const std::string_view bossGuid = guidInterner().lookup(guidInterner().intern("Creature-0-0-0-0-89"));
+    std::vector<ActorEvent> positions;
+    for (int32_t t = 0; t <= 20000; t += 250) {
+        ActorEvent e;
+        e.source_guid = bossGuid;
+        e.source_actor = actorNameInterner().lookup(actorNameInterner().intern("Boss"));
+        e.actor_type = ActorType::Creature;
+        e.timestamp_ms = t;
+        e.x_loc = 100.0f;
+        e.y_loc = 50.0f;
+        e.facing_radians = 15708;    // a quarter turn: towards +Y
+        positions.push_back(e);
+    }
+    EventDatabase eventDb;
+    eventDb.loadEvents(positions);
+    SpellCastEvent cast{};
+    cast.actor_guid = std::string(bossGuid);
+    cast.spell_id = 4322;
+    cast.start_timestamp_ms = 5000;
+    cast.end_timestamp_ms = 7000;
+    SpellCastDatabase casts;
+    casts.loadSpellCasts({cast});
+
+    auto shown = [&](AnnotationShape shape, std::array<float, 4> dimensions) {
+        AutoAnnotationTrigger rule;
+        rule.id = 1;
+        rule.spell_id = 4322;
+        rule.timing = TriggerTiming::OnCastSuccess;
+        rule.anchor = TriggerAnchor::CasterFacing;
+        rule.shape = shape;
+        rule.dimensions = dimensions;
+        rule.durationMs = 3000;
+        AutoAnnotationTriggerManager manager;
+        REQUIRE(manager.deserializeTriggersFromJson(AutoAnnotationTriggerManager::serializeTriggersToJson({rule}, nullptr)));
+        manager.buildCache(&casts, nullptr, nullptr, &eventDb);
+        AnnotationManager notes;
+        manager.updateAnnotations(8000, &notes);
+        REQUIRE(notes.getAnnotations().size() == 1);
+        return std::pair{notes.getAnnotations().front().worldX, notes.getAnnotations().front().worldY};
+    };
+    const auto line = shown(AnnotationShape::Line, {30.0f, 2.0f, 0.3f, 0.0f});
+    CHECK(line.first == Catch::Approx(100.0f).margin(0.01f));
+    CHECK(line.second == Catch::Approx(65.0f).margin(0.01f));
+    const auto box = shown(AnnotationShape::Rectangle, {4.0f, 20.0f, 0.3f, 0.0f});
+    CHECK(box.second == Catch::Approx(60.0f).margin(0.01f));
+    // A cone's point is on the unit already
+    const auto cone = shown(AnnotationShape::Cone, {30.0f, 70.0f, 0.5f, 0.0f});
+    CHECK(cone.second == Catch::Approx(50.0f).margin(0.01f));
 }
 
 TEST_CASE("what a note is drawn as is saved only when it isn't its shape", "[annotation]") {

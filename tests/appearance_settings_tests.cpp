@@ -107,6 +107,17 @@ TEST_CASE("settings on the old default keep their spec icons", "[settings][migra
     CHECK(again.getRoleDefaults().playerLook == PlayerLook::RoleShapes);
 }
 
+TEST_CASE("enemies show their in-game look unless it is turned off", "[settings]") {
+    ActorAppearanceSettings settings, read;
+    REQUIRE(settings.deserializeFromString(oldAppearance("1")));   // saved before there was a choice
+    CHECK(settings.getRoleDefaults().enemyLook == EnemyLook::InGame);
+    const int changed = roleDefaultsDifferences(settings.getRoleDefaults());
+    settings.getRoleDefaults().enemyLook = EnemyLook::Plain;
+    CHECK(roleDefaultsDifferences(settings.getRoleDefaults()) == changed + 1);
+    REQUIRE(read.deserializeFromString(settings.serializeToString()));
+    CHECK(read.getRoleDefaults().enemyLook == EnemyLook::Plain);
+}
+
 TEST_CASE("role shapes turned off become spec icons", "[settings][migration]") {
     ActorAppearanceSettings settings;
     REQUIRE(settings.deserializeFromString(oldAppearance("0")));

@@ -94,7 +94,7 @@
             "castExtendMs": 0,
             "deathBehavior": "DisappearImmediately",
             "sourceFilter": "Any",
-            "timing": "Fixate",
+            "timing": "OnDebuffEnd",
             "anchor": "SourceToTarget",
             "shape": "line",
             "color": [
@@ -135,9 +135,9 @@
                 0.0,
                 0.5
             ],
-            "durationType": "encounter",
-            "durationMs": 30000,
-            "leadTimeMs": 0,
+            "durationType": "timed",
+            "durationMs": 4000,
+            "leadTimeMs": 3000,
             "ignoreEarlyPullCasts": false,
             "offsetX": 0.0,
             "offsetY": 0.0,
@@ -161,7 +161,7 @@
             "stackColors": [],
             "isNegation": false,
             "negatesSpellIds": [],
-            "look": "tether"
+            "look": "beam"
         },
         {
             "id": 3,

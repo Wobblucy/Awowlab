@@ -345,6 +345,31 @@ Place EffectScene::placeAt(double time) const {
     return p;
 }
 
+// One held pose. Its layers still take their colours from that animation.
+void EffectScene::addBody(const Model& model) {
+    add(model, nullptr, 0.0f);
+    Instance& body = instances_.back();
+    body.item.start = -1;
+    body.item.end = INT32_MAX;
+    body.item.play = {{0, model.firstSequence, 0, 0.0f, 1, true}};
+}
+
+void EffectScene::moveBody(const Vec3& at, float yaw, float scale) {
+    Instance& body = instances_.front();
+    body.item.yaw = yaw;
+    body.item.scale = scale;
+    body.from = body.to = at;
+}
+
+bool EffectScene::openBody(const PreviewPack& pack, const Caster& who) {
+    close();
+    const Model* model = pack.model(who.model);
+    if (!model) return false;
+    addBody(*model);
+    restart();
+    return true;
+}
+
 bool EffectScene::open(const PreviewPack& pack, const Ability& ability, const Caster& who) {
     close();
     const Model* boss = pack.model(who.model);
@@ -358,15 +383,8 @@ bool EffectScene::open(const PreviewPack& pack, const Ability& ability, const Ca
     const float yaw = std::atan2(kTarget[1] - kBoss[1], kTarget[0] - kBoss[0]);
     stage_ = {{{0.0, kBoss, kTarget, yaw}}, true, true};
 
-    // One held pose. Its layers still take their colours from that animation.
-    add(*boss, nullptr, 0.0f);
-    Instance& body = instances_.back();
-    body.item.yaw = yaw;
-    body.item.scale = who.scale;
-    body.item.start = -1;
-    body.item.end = INT32_MAX;
-    body.item.play = {{0, boss->firstSequence, 0, 0.0f, 1, true}};
-    body.from = body.to = {kBoss[0], kBoss[1], kBoss[2] + hover_};
+    addBody(*boss);
+    moveBody({kBoss[0], kBoss[1], kBoss[2] + hover_}, yaw, who.scale);
 
     addItems(pack, ability, 0.018f);
     restart();

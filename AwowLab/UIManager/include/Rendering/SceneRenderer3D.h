@@ -1,5 +1,6 @@
 #pragma once
 #include <vulkan/vulkan.h>
+#include <functional>
 #include <memory>
 #include <vector>
 #include <string>
@@ -114,7 +115,17 @@ public:
     // Process deferred texture deletions - call once per frame
     void processTextureCleanup();
 
+    // A better way to draw an enemy than its plain model, where there is one:
+    // `place` says whether it has this one, `draw` then draws those it took.
+    struct EnemyArt {
+        // plain model, name, x, y, facing, and the scale that model would have
+        std::function<bool(std::string_view, std::string_view, float, float, float, float)> place;
+        std::function<void(VkCommandBuffer, VkExtent2D, Camera3D&)> draw;
+    };
+    void setEnemyArt(EnemyArt art) { enemyArt_ = std::move(art); }
+
 private:
+    EnemyArt enemyArt_;
     std::unique_ptr<VulkanPipeline3D> pipeline_;
     std::unique_ptr<VulkanBufferManager3D> bufferManager_;
     std::unique_ptr<WorldMapTextureManager> worldMapTextureManager_;

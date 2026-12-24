@@ -208,9 +208,14 @@ void UIBenchmarkReportCard::renderVerdict(const ReportContext& context, float le
         fillerColour.w *= 0.45f;
         const awlui::SplitPart parts[] = {{burstText.c_str(), static_cast<double>(burst), theme::DeltaWorse},
                                           {fillerText.c_str(), static_cast<double>(filler), fillerColour}};
-        const float barW = 200.0f * s;
-        splitLeft = right - awlui::SplitBarWidth(missing.c_str(), parts, 2, barW);
-        awlui::SplitBar(ImVec2(splitLeft, midY), missing.c_str(), parts, 2, barW);
+        // A narrow window has a shorter bar, or none, so it keeps off the verdict
+        const float full = 200.0f * s;
+        const float over = x + 10.0f * s - (right - awlui::SplitBarWidth(missing.c_str(), parts, 2, full));
+        const float barW = std::min(full, full - over);
+        if (barW >= 40.0f * s) {
+            splitLeft = right - awlui::SplitBarWidth(missing.c_str(), parts, 2, barW);
+            awlui::SplitBar(ImVec2(splitLeft, midY), missing.c_str(), parts, 2, barW);
+        }
     }
     // Left out where only a few letters of it would fit
     if (splitLeft - 24.0f * s - x >= 120.0f * s) {

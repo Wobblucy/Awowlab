@@ -38,11 +38,9 @@ bool isFacing(const AutoAnnotationTrigger& note) {
     return note.anchor == TriggerAnchor::CasterFacing || note.anchor == TriggerAnchor::TargetFacing;
 }
 
-// How far in front of its unit the note's shape goes. Lines and boxes are
-// centred on the unit.
+// How far in front of its unit the note's shape goes
 float reachOf(const AutoAnnotationTrigger& note) {
-    const bool centred = note.shape == AnnotationShape::Line || note.shape == AnnotationShape::Rectangle;
-    return centred ? note.dimensions[0] * 0.5f : note.dimensions[0];
+    return note.shape == AnnotationShape::Rectangle ? note.dimensions[1] : note.dimensions[0];
 }
 
 bool showsAt(const TimelineItem& i, const AutoAnnotationTrigger& note, bool caster, bool target) {

@@ -2,6 +2,17 @@
 #include "../../Database/SpellCastDatabase.h"
 #include "../../Database/AuraDatabase.h"
 
+namespace {
+
+// 0 when the log never says when the aura ends
+uint32_t timeLeft(const AuraInstance& aura, uint32_t currentTimeMs) {
+    const auto now = static_cast<int32_t>(currentTimeMs);
+    if (aura.removed_at_ms == INT32_MAX || aura.removed_at_ms <= now) return 0;
+    return static_cast<uint32_t>(aura.removed_at_ms - now);
+}
+
+}  // namespace
+
 SpellStateResult SpellStateComputer::computeSpellState(
     const std::string& playerGuid,
     uint32_t spellId,
@@ -22,9 +33,7 @@ SpellStateResult SpellStateComputer::computeSpellState(
             if (aura->spell_id == spellId) {
                 result.state = SpellState::Active;
                 result.stacks = aura->current_stacks;
-                if (aura->removed_at_ms != UINT32_MAX && static_cast<int32_t>(aura->removed_at_ms) > static_cast<int32_t>(currentTimeMs)) {
-                    result.remainingMs = aura->removed_at_ms - currentTimeMs;
-                }
+                result.remainingMs = timeLeft(*aura, currentTimeMs);
                 return result;
             }
         }
@@ -70,9 +79,7 @@ std::vector<SpellStateResult> SpellStateComputer::computeSpellStates(
             if (aura->spell_id == spellId) {
                 result.state = SpellState::Active;
                 result.stacks = aura->current_stacks;
-                if (aura->removed_at_ms != UINT32_MAX && static_cast<int32_t>(aura->removed_at_ms) > static_cast<int32_t>(currentTimeMs)) {
-                    result.remainingMs = aura->removed_at_ms - currentTimeMs;
-                }
+                result.remainingMs = timeLeft(*aura, currentTimeMs);
                 isActive = true;
                 break;
             }

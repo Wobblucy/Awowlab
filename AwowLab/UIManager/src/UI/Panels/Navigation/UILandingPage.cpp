@@ -100,6 +100,11 @@ void UILandingPage::resetSessionForCapture() {
 
 UILandingPage::UILandingPage() {
     reportStrip_ = std::make_unique<ReportStrip>();
+    reportStrip_->setSavedReports([this](const ReportStrip::Link& link) {
+        if (!responseCache_) return false;
+        return link.fight > 0 ? responseCache_->hasCachedFightEvents(link.code, link.fight)
+                              : responseCache_->hasCachedReport(link.code);
+    });
 }
 
 void UILandingPage::reset() {
@@ -2245,7 +2250,7 @@ void UILandingPage::renderSettings(const Layout& layout) {
             value(at, L("common.signed_in"), nullptr, T::TextPrimary);
             if (rowButton(at, L("wcl.sign_out"), awlui::ButtonVariant::Ghost)) reportStrip_->signOut();
         } else {
-            value(at, L("common.not_signed_in"), L("settings.account_hint"), T::TextMuted);
+            value(at, L("common.not_signed_in"), L("settings.account_needed"), T::TextMuted);
             if (rowButton(at, L("wcl.sign_in"), awlui::ButtonVariant::Secondary)) reportStrip_->signIn();
         }
 

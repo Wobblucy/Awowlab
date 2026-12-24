@@ -114,6 +114,9 @@ public:
     // The same out on a replay's map: no body, and the units may move. `ability`
     // must outlive the scene. False when there is nothing to show.
     bool openOnMap(const PreviewPack& pack, const Ability& ability, MapStage stage);
+    // A creature on its own, for moveBody to put where the replay has it
+    bool openBody(const PreviewPack& pack, const Caster& who);
+    void moveBody(const Vec3& at, float yaw, float scale);
     void close();
 
     // Moves to `ms`. Particles are simulated in fixed steps, so a moment looks
@@ -140,6 +143,7 @@ public:
 
 private:
     void add(const Model& model, const TimelineItem* source, float lift);
+    void addBody(const Model& model);
     void addItems(const PreviewPack& pack, const Ability& ability, float lift);
     void aim(Instance& instance, const Place& at) const;
     Place placeAt(double time) const;

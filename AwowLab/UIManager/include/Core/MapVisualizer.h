@@ -223,6 +223,8 @@ public:
     // Points the camera at the player playerScreenPosition picks, when none is in view
     void lookAtPlayersForCapture();
     void standOverForCapture(float x, float y, float distance);
+    // Moves the camera around what it looks at, following stays as it is.
+    void moveCameraForCapture(float distance, float turn, float tilt);
     MapNotesPanel* mapNotesForCapture() { return mapNotesPanel_.get(); }
     // A shipped rules file (data/triggers/<name>.json) in place of the pull's
     // rules, as a fight with them would load it. The next reset puts them back.

@@ -440,6 +440,25 @@ bool displayRows(Context& context, bool free, float width) {
             awlui::EndRowValue();
             awlui::PopId();
         }
+        {
+            awlui::PushId("##enemies_as");
+            awlui::FormRowSpec spec = rowSpec(L("look.enemies_as"), roles.enemyLook != fresh.enemyLook);
+            spec.hint = L("look.enemies_as_hint");
+            const awlui::FormRowFrame frame = awlui::FormRow(spec, width);
+            if (frame.reverted) {
+                roles.enemyLook = fresh.enemyLook;
+                appearanceChanged = true;
+            }
+            const char* looks[2] = {L("look.enemies_plain"), L("look.enemies_in_game")};
+            int look = roles.enemyLook == EnemyLook::InGame ? 1 : 0;
+            awlui::BeginRowValue(frame);
+            if (awlui::SegmentedChoice("##look", looks, 2, &look)) {
+                roles.enemyLook = look == 1 ? EnemyLook::InGame : EnemyLook::Plain;
+                appearanceChanged = true;
+            }
+            awlui::EndRowValue();
+            awlui::PopId();
+        }
         // The role rows only matter while players show their role
         if (roles.playerLook == PlayerLook::RoleShapes) {
             appearanceChanged |= shapeRow(L("common.tanks"), "##tanks", &roles.tankShape, fresh.tankShape, 1, width);

@@ -91,9 +91,14 @@ struct ColorPreset {
 // as a shape (in their class colour)
 enum class PlayerLook : uint8_t { RoleShapes, SpecIcons };
 
+// How enemies show: as they look in the game where the player has made that
+// fight's art, or always as the plain models that come with the app
+enum class EnemyLook : uint8_t { Plain, InGame };
+
 // Role-based default shapes (editable by user)
 struct RoleDefaults {
     PlayerLook playerLook = PlayerLook::SpecIcons;
+    EnemyLook enemyLook = EnemyLook::InGame;
     ActorShape tankShape = ActorShape::Shield;
     ActorShape healerShape = ActorShape::MedicCross;
     ActorShape meleeDPSShape = ActorShape::Sword;

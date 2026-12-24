@@ -40,6 +40,12 @@ bool RenderingCoordinator::initialize3D(VkDevice device, VkPhysicalDevice physic
         return false;
     }
     noteEffects_->setUp(physicalDevice, device, graphicsQueue, commandPool, renderPass, srgbTarget);
+    ability_preview::NoteEffects* art = noteEffects_.get();
+    sceneRenderer3D_->setEnemyArt(
+        {[art](std::string_view plainModel, std::string_view name, float x, float y, float facing, float scale) {
+             return art->placeEnemy(plainModel, name, x, y, facing, scale);
+         },
+         [art](VkCommandBuffer cmd, VkExtent2D extent, Camera3D& camera) { art->drawEnemies(cmd, extent, camera); }});
 
     if (annotationRenderer_) {
         if (!annotationRenderer_->initialize(device, physicalDevice, renderPass, 0)) {

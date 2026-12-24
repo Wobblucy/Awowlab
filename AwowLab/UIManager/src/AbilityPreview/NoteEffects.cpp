@@ -4,8 +4,10 @@
 #include "Camera/Camera3D.h"
 #include "Core/CurrentEncounter.h"
 #include "Core/ErrorLogger.h"
+#include "GameFiles/ArtExtractor.h"
 #include <algorithm>
 #include <filesystem>
+#include <iterator>
 
 namespace ability_preview {
 
@@ -40,6 +42,7 @@ void NoteEffects::setUp(VkPhysicalDevice physicalDevice, VkDevice device, VkQueu
 }
 
 void NoteEffects::cleanup() {
+    bodies_.clear();
     live_.clear();
     plays_.clear();
     planned_.clear();
@@ -50,6 +53,8 @@ void NoteEffects::cleanup() {
 
 void NoteEffects::letGo() {
     encounter_ = 0;
+    bodies_.clear();
+    looks_ = {};
     live_.clear();
     plays_.clear();
     planned_.clear();
@@ -71,7 +76,43 @@ bool NoteEffects::loadPack() {
     if (!std::filesystem::exists(path, error)) return false;
     havePack_ = pack_.load(path.string());
     if (!havePack_) AWOW_LOG_ERROR("PREVIEW", "Could not read " + path.string());
+    game_files::Recipe recipe;     // the one the pack was made from
+    if (havePack_ && recipe.load(BossPreviewScreen::recipeFolder() / (std::to_string(id) + ".awrc"))) {
+        looks_ = CreatureLooks(pack_, recipe.creatures());
+    }
     return havePack_;
+}
+
+bool NoteEffects::placeEnemy(std::string_view plainModel, std::string_view name, float x, float y, float yaw,
+                             float scale) {
+    if (device_ == VK_NULL_HANDLE || !loadPack()) return false;
+    const Caster* look = looks_.find(plainModel, name);
+    if (!look || !readyToDraw()) return false;
+    auto body = std::ranges::find_if(bodies_, [&](const Body& b) { return b.look == look && !b.placed; });
+    if (body == bodies_.end()) {
+        Body b{look, std::make_unique<EffectScene>()};
+        if (!b.scene->openBody(pack_, *look) || !renderer_.prepare(pack_, *b.scene)) b.scene.reset();
+        if (b.scene) b.size = plainSize(*pack_.model(look->model));
+        bodies_.push_back(std::move(b));
+        body = std::prev(bodies_.end());
+    }
+    if (!body->scene) return false;
+    body->scene->moveBody({x, y, 0.0f}, yaw, body->size * scale);
+    body->placed = true;
+    return true;
+}
+
+void NoteEffects::drawEnemies(VkCommandBuffer cmd, VkExtent2D extent, Camera3D& camera) {
+    if (extent.height == 0) return;
+    const Camera view = cameraOf(camera, static_cast<float>(extent.width) / static_cast<float>(extent.height));
+    std::vector<const EffectScene*> scenes;
+    for (Body& b : bodies_) {
+        if (!b.placed) continue;
+        b.placed = false;
+        b.scene->seek(0, view);
+        scenes.push_back(b.scene.get());
+    }
+    if (!scenes.empty()) renderer_.recordInto(cmd, enemySlot_++ % 2, extent, scenes, view);
 }
 
 bool NoteEffects::canPlay(const AutoAnnotationTrigger& note) {
@@ -127,7 +168,7 @@ void NoteEffects::draw(VkCommandBuffer cmd, VkExtent2D extent, Camera3D& camera,
         scenes.push_back(l.scene.get());
     }
     // Two frames are in flight, and this runs at most once in each
-    renderer_.recordInto(cmd, slot_++ % 2, extent, scenes, view);
+    renderer_.recordInto(cmd, 2 + slot_++ % 2, extent, scenes, view);
 }
 
 }  // namespace ability_preview

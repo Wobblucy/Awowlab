@@ -3,9 +3,11 @@
 #include "CascStorage.h"
 #include <atomic>
 #include <cstdint>
+#include <filesystem>
 #include <functional>
 #include <map>
 #include <string>
+#include <utility>
 #include <vector>
 
 // Makes a preview pack (.awap) from an installed game by following a recipe
@@ -23,12 +25,15 @@ public:
     };
 
     bool load(std::span<const uint8_t> bytes);
+    bool load(const std::filesystem::path& file);
 
     uint32_t encounterId() const { return encounter_; }
     const std::string& name() const { return name_; }
     const std::string& build() const { return build_; }      // the game version it was made from
     const std::vector<Quality>& qualities() const { return qualities_; }
     std::vector<uint32_t> files() const;                     // what CascStorage::open should look for
+    // The creatures in the pack: each one's id there and its model file
+    std::vector<std::pair<uint32_t, uint32_t>> creatures() const;
 
 private:
     friend struct Extraction;

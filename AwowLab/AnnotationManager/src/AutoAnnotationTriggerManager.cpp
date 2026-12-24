@@ -58,6 +58,20 @@ float rotationForFacing(float facing) {
     return facing - kHalfPi;
 }
 
+// Lines and rectangles are drawn round their middle. Along a unit's facing they
+// start at the unit instead, so the middle goes half their length ahead of it.
+void startAtUnit(Annotation& annotation, float facing) {
+    float length = 0.0f;
+    if (annotation.shape == AnnotationShape::Line) length = annotation.dimensions[0];
+    if (annotation.shape == AnnotationShape::Rectangle) length = annotation.dimensions[1];
+    const float x = length * 0.5f * std::cos(facing);
+    const float y = length * 0.5f * std::sin(facing);
+    annotation.worldX += x;
+    annotation.worldY += y;
+    annotation.nextX += x;
+    annotation.nextY += y;
+}
+
 // --- Trigger file field names -------------------------------------------
 
 template <typename Enum>
@@ -727,7 +741,9 @@ void AutoAnnotationTriggerManager::updateAnnotationFromSample(
     annotation->color = trigger.getColorForStacks(event.stackCount);
 
     if (event.hasFacing) {
-        annotation->dimensions[3] = rotationForFacing(facingRadians(event, trigger));
+        const float facing = facingRadians(event, trigger);
+        annotation->dimensions[3] = rotationForFacing(facing);
+        startAtUnit(*annotation, facing);
     }
 }
 
@@ -795,17 +811,9 @@ uint64_t AutoAnnotationTriggerManager::createAnnotationFromCache(
         float facing = facingRadians(event, trigger);
         annotation->dimensions[3] = rotationForFacing(facing);
 
-        // Put the rectangle's back edge on the actor so it extends forward from them.
-        if (trigger.shape == AnnotationShape::Rectangle) {
-            float halfLength = annotation->dimensions[1] / 2.0f;
-            float offsetX = halfLength * std::cos(facing);
-            float offsetY = halfLength * std::sin(facing);
-
-            annotation->worldX += offsetX;
-            annotation->worldY += offsetY;
-            annotation->currentX += offsetX;
-            annotation->currentY += offsetY;
-        }
+        startAtUnit(*annotation, facing);
+        annotation->currentX = annotation->worldX;
+        annotation->currentY = annotation->worldY;
     }
 
     // Only non-facing Line shapes carry a source position; facing-based lines

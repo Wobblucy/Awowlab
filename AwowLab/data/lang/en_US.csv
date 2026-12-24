@@ -876,7 +876,8 @@ compare.needs_report,"Comparing reads a WarcraftLogs report; this pull is from a
 compare.no_class,Nobody in this group plays %s's class.
 wcl.strip_label,WarcraftLogs report
 wcl.fight_n, · fight %d
-wcl.signed_out,"Not signed in. Public reports load without it; private reports need it."
+wcl.sign_in_to_load,Sign in to load it. A free account is enough.
+wcl.signed_out_saved,Not signed in. Fights you opened before still load.
 wcl.ready,Signed in. Press Enter to load it.
 wcl.load,Load report
 wcl.load_public,Load without signing in
@@ -1223,7 +1224,7 @@ settings.sec_files,Files
 settings.tool_files,Save tool files to
 settings.tool_files_detail,Packages for AI and season baselines
 settings.account,Account
-settings.account_hint,Public reports load without it
+settings.account_needed,Needed for reports that aren't on this PC yet
 settings.ask_points_detail,Ask before spending points on a fight
 settings.points,Points this hour
 settings.points_detail,Estimated from the fights AwowLab loaded
@@ -1582,6 +1583,10 @@ look.players_as,Players show as
 look.role_shapes,Role shapes
 look.spec_icons,Spec icons
 look.players_as_hint,"Shape shows the role, colour shows the class."
+look.enemies_as,Enemies show as
+look.enemies_plain,Plain models
+look.enemies_in_game,In-game look
+look.enemies_as_hint,The in-game look needs the art you make in Encounter Preview.
 look.unit_size,Unit size
 look.unit_size_help,Every player and enemy. Enemies also grow or shrink with their health.
 camera.pan_speed,Pan speed

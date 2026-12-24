@@ -3,6 +3,7 @@
 #include <imgui.h>
 
 #include <chrono>
+#include <functional>
 #include <memory>
 #include <string>
 
@@ -42,6 +43,10 @@ public:
     ~ReportStrip();
     ReportStrip(const ReportStrip&) = delete;
     ReportStrip& operator=(const ReportStrip&) = delete;
+
+    // Whether a link's report, and its fight if it names one, is on this PC.
+    // Only those load without a sign-in: WarcraftLogs answers nobody else.
+    void setSavedReports(std::function<bool(const Link&)> isSaved) { isSaved_ = std::move(isSaved); }
 
     // A link from the paste field, on Enter or paste. Returns true when it
     // should load now; load() has it.
@@ -91,6 +96,8 @@ private:
     State state_ = State::Closed;
     std::string text_;          // the link as pasted
     Link link_;
+    std::function<bool(const Link&)> isSaved_;
+    bool saved_ = false;        // isSaved_ for the link
     std::string message_;       // a failure's own text, shown in quotes
     char fieldBuffer_[512] = {};
     char fightText_[32] = {};

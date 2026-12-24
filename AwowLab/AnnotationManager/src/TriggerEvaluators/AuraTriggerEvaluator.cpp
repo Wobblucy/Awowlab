@@ -304,7 +304,7 @@ void buildDebuffCache(
                     }
                 }
                 else if (trigger->timing == TriggerTiming::OnDebuffEnd) {
-                    // Only Target and TargetFacing apply.
+                    // Only Target, TargetFacing and SourceToTarget apply.
                     std::string anchorGuid = instance.target_guid;
                     bool needsFacing = (trigger->anchor == TriggerAnchor::TargetFacing);
 
@@ -340,6 +340,18 @@ void buildDebuffCache(
                     if (needsFacing) {
                         cached.anchorFacing = facing;
                         cached.hasFacing = true;
+                    }
+
+                    if (trigger->anchor == TriggerAnchor::SourceToTarget) {
+                        // A charge has reached the player by the time it takes the
+                        // mark off, so the line starts where the caster stood
+                        // when the note appears
+                        float srcX, srcY;
+                        if (findPositionAtTime(eventDb, instance.source_guid, cached.timestamp_ms, srcX, srcY)) {
+                            cached.sourceX = srcX;
+                            cached.sourceY = srcY;
+                            cached.hasSourcePosition = true;
+                        }
                     }
 
                     ctx.cachedEvents.push_back(std::move(cached));

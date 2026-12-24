@@ -108,6 +108,7 @@ add_executable(database_tests
     package_builder_test.cpp
     hostile_spell_tests.cpp
     ${CMAKE_SOURCE_DIR}/AwowLab/UIManager/src/Core/HostileSpellCollector.cpp
+    ${CMAKE_SOURCE_DIR}/AwowLab/UIManager/src/Core/SpellStateComputer.cpp
     ${CMAKE_SOURCE_DIR}/AwowLab/UIManager/src/Color/ActorColorGenerator.cpp
     spell_places_tests.cpp
     ${CMAKE_SOURCE_DIR}/AwowLab/UIManager/src/UI/SpellPlaces.cpp
@@ -547,6 +548,7 @@ add_executable(render_logic_tests
     ${CMAKE_SOURCE_DIR}/AwowLab/UIManager/src/Geometry/PackFile.cpp
     ${CMAKE_SOURCE_DIR}/AwowLab/UIManager/src/AbilityPreview/PreviewPack.cpp
     ${CMAKE_SOURCE_DIR}/AwowLab/UIManager/src/AbilityPreview/EffectScene.cpp
+    ${CMAKE_SOURCE_DIR}/AwowLab/UIManager/src/AbilityPreview/CreatureLooks.cpp
     ${CMAKE_SOURCE_DIR}/AwowLab/UIManager/src/AbilityPreview/NotePlays.cpp
 )
 

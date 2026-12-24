@@ -8,6 +8,8 @@
 #include "../AwowLab/Database/EventDatabase.h"
 #include "../AwowLab/Database/CooldownCalculator.h"
 #include "../AwowLab/Database/TalentDatabase.h"
+#include "../AwowLab/Database/AuraDatabase.h"
+#include "Core/SpellStateComputer.h"
 #include "../AwowLab/Database/CooldownModifiers/CooldownModifierRegistry.h"
 #include "../AwowLab/Txttokenizer/include/Txttokenizer/Txttokenizer.h"
 #include "../AwowLab/Parser/Include/Actor/ActorMap.h"
@@ -266,3 +268,26 @@ TEST_CASE("Damage taken dump counts each target's distinct sources",
     CHECK(row == "Creature-0-1-2-3-200000-00DUMPSRC1,300,3,100,0,2");
 }
 #endif
+
+TEST_CASE("a buff the log never ends has no time left to show", "[database][aura]") {
+    // Shown as "35790m": the end that stands for "never" was taken for a time
+    const auto buff = [](uint32_t spell, int32_t at, AuraEventType type) {
+        AuraEvent e;
+        e.target_guid = e.source_guid = "Player-1";
+        e.spell_id = spell;
+        e.aura_type = AuraType::BUFF;
+        e.event_type = type;
+        e.timestamp_ms = at;
+        return e;
+    };
+    AuraDatabase auras;
+    auras.loadFromEvents({buff(7, 1000, AuraEventType::Applied), buff(8, 1000, AuraEventType::Applied),
+                          buff(8, 9000, AuraEventType::Removed)});
+    const auto states = SpellStateComputer::computeSpellStates("Player-1", {7, 8, 9}, nullptr, &auras, 4000);
+    REQUIRE(states.size() == 3);
+    CHECK(states[0].state == SpellState::Active);
+    CHECK(states[0].remainingMs == 0);
+    CHECK(states[1].remainingMs == 5000);
+    CHECK(states[2].state == SpellState::Ready);
+    CHECK(SpellStateComputer::computeSpellState("Player-1", 7, nullptr, &auras, 4000).remainingMs == 0);
+}

@@ -53,6 +53,7 @@ ReportStrip::~ReportStrip() = default;
 void ReportStrip::setLink(const std::string& text) {
     text_ = awlui::format::trimmed(text);
     link_ = awow::parseReportLink(text_);
+    saved_ = !link_.code.empty() && isSaved_ && isSaved_(link_);
     fightText_[0] = '\0';
     if (link_.fight > 0) std::snprintf(fightText_, sizeof(fightText_), L("wcl.fight_n"), link_.fight);
 }
@@ -64,10 +65,15 @@ bool ReportStrip::submit(const std::string& text) {
         state_ = State::Invalid;
         return false;
     }
-    // Signed in, or Enter a second time on the signed-out strip: load
-    if (signedIn() || (sameLink && (state_ == State::SignedOut || state_ == State::Ready))) {
+    // Signed in, or Enter a second time on the signed-out strip: load, or sign in for it
+    const bool again = sameLink && (state_ == State::SignedOut || state_ == State::Ready);
+    if (signedIn() || (again && saved_)) {
         startLoad(signedIn());
         return true;
+    }
+    if (again) {
+        startAuthentication();
+        return false;
     }
     if (state_ != State::Waiting) state_ = State::SignedOut;
     return false;
@@ -87,6 +93,7 @@ void ReportStrip::openEmpty() {
     fieldBuffer_[0] = '\0';
     text_.clear();
     link_ = Link{};
+    saved_ = false;
     state_ = State::Empty;
 }
 
@@ -154,12 +161,19 @@ bool ReportStrip::render(ImVec2 min, ImVec2 max, float margin, float contentX) {
             primary = 0;
             break;
         case State::SignedOut:
-            status = L("wcl.signed_out");
             content.hint = L("common.points");
-            buttons[0] = {L("wcl.sign_in"), awlui::ButtonVariant::Secondary};
-            buttons[1] = {L("wcl.load"), awlui::ButtonVariant::Primary, "Enter"};
-            content.buttonCount = 2;
-            primary = 1;
+            if (saved_) {
+                status = L("wcl.signed_out_saved");
+                buttons[0] = {L("wcl.sign_in"), awlui::ButtonVariant::Secondary};
+                buttons[1] = {L("wcl.load"), awlui::ButtonVariant::Primary, "Enter"};
+                content.buttonCount = 2;
+                primary = 1;
+            } else {
+                status = L("wcl.sign_in_to_load");
+                buttons[0] = {L("wcl.sign_in"), awlui::ButtonVariant::Primary, "Enter"};
+                content.buttonCount = 1;
+                primary = 0;
+            }
             break;
         case State::Waiting: {
             status = L("wcl.waiting");
@@ -173,7 +187,7 @@ bool ReportStrip::render(ImVec2 min, ImVec2 max, float margin, float contentX) {
             content.figure = countdown_;
             buttons[0] = {L("wcl.stop_waiting"), awlui::ButtonVariant::Ghost};
             buttons[1] = {L("wcl.load_public"), awlui::ButtonVariant::Secondary};
-            content.buttonCount = 2;
+            content.buttonCount = saved_ ? 2 : 1;
             break;
         }
         case State::SignInRefused:
@@ -203,7 +217,7 @@ bool ReportStrip::render(ImVec2 min, ImVec2 max, float margin, float contentX) {
                                       : LF("wcl.err_sign_in_failed", message_.c_str());
             content.statusColour = T::Danger;
             edge = &T::Danger;
-            if (!link_.code.empty()) {
+            if (saved_) {
                 buttons[0] = {L("wcl.load_public"), awlui::ButtonVariant::Secondary};
                 buttons[1] = {L("wcl.sign_in"), awlui::ButtonVariant::Secondary};
                 content.buttonCount = 2;
@@ -333,6 +347,7 @@ void ReportStrip::pointsTooltipBody() {
 void ReportStrip::signIn() {
     if (text_.empty() || link_.problem != Problem::None) {
         link_ = Link{};
+        saved_ = false;
         text_.clear();
     }
     startAuthentication();

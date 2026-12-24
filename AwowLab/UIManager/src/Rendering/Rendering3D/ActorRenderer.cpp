@@ -169,6 +169,14 @@ void SceneRenderer3D::renderActors(VkCommandBuffer commandBuffer,
             colorB = defaultColor.b;
         }
 
+        // As it looks in the game
+        if (appearanceSettings_ && appearanceSettings_->getRoleDefaults().enemyLook == EnemyLook::InGame &&
+            !customShapeName.empty() && !interpPos.orientedShape && enemyArt_.place &&
+            enemyArt_.place(customShapeName, actorName, interpPos.x, interpPos.y, interpPos.facing,
+                            scale * interpPos.scaleOverride)) {
+            continue;
+        }
+
         // Play Along's clone and the player it follows: a larger cone
         if (interpPos.orientedShape) {
             shape = ActorShape::Cone;

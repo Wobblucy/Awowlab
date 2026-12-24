@@ -119,7 +119,9 @@ std::unordered_set<std::string> playerAndPets(const ExtractedData& data,
         if (c.owner_guid_id == 0) continue;
         if (resolveGuid(c.owner_guid_id) != playerGuid) continue;
         auto pet = resolveGuid(c.source_guid_id);
-        if (!pet.empty()) owned.emplace(pet);
+        // On some events the owner is that of the unit hit: a healer who heals
+        // the player's Mirror Image isn't the player's pet
+        if (!pet.empty() && !pet.starts_with("Player-")) owned.emplace(pet);
     }
     return owned;
 }

@@ -58,7 +58,7 @@ public:
     size_t textureBytes() const { return textureBytes_; }
 
 private:
-    static constexpr uint32_t kSlots = 2;
+    static constexpr uint32_t kSlots = 4;         // two frames in flight, and the replay records twice in each
 
     struct Buffer {
         VkBuffer buffer = VK_NULL_HANDLE;

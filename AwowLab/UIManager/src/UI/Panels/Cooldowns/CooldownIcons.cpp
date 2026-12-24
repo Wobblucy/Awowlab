@@ -62,6 +62,7 @@ std::string stateLine(const awlui::SpellIconSpec& icon, const Use& use, int32_t 
     const std::string last = use.lastMs >= 0 ? awlui::format::formatDuration(use.lastMs - pullStartMs) : std::string();
     switch (icon.state) {
         case awlui::SpellIconState::Active:
+            if (icon.remainingMs <= 0) return L("aura.status_active");   // the log never says until when
             return LF("raidcd.tip_active_fmt", std::max(1, (icon.remainingMs + 999) / 1000));
         case awlui::SpellIconState::Cooling:
             return LF("raidcd.tip_cooling_fmt", awlui::format::formatDuration(icon.remainingMs).c_str(), last.c_str());

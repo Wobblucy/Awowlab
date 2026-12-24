@@ -526,6 +526,7 @@ std::string ActorAppearanceSettings::serializeToString() const {
 
     ss << "[RoleDefaults]\n";
     ss << "playerLook=" << (roleDefaults_.playerLook == PlayerLook::SpecIcons ? "SpecIcons" : "RoleShapes") << "\n";
+    ss << "enemyLook=" << (roleDefaults_.enemyLook == EnemyLook::InGame ? "InGame" : "Plain") << "\n";
     ss << "tankShape=" << getShapeName(roleDefaults_.tankShape) << "\n";
     ss << "healerShape=" << getShapeName(roleDefaults_.healerShape) << "\n";
     ss << "meleeDPSShape=" << getShapeName(roleDefaults_.meleeDPSShape) << "\n";
@@ -634,6 +635,8 @@ bool ActorAppearanceSettings::deserializeFromString(const std::string& data) {
             if (key == "playerLook") {
                 sawPlayerLook = true;
                 roleDefaults_.playerLook = value == "SpecIcons" ? PlayerLook::SpecIcons : PlayerLook::RoleShapes;
+            } else if (key == "enemyLook") {
+                roleDefaults_.enemyLook = value == "Plain" ? EnemyLook::Plain : EnemyLook::InGame;
             } else if (key == "autoAssignRoleShapes") {
                 autoAssignOff = value == "0";
             } else if (key == "tankShape") {
@@ -791,6 +794,7 @@ int roleDefaultsDifferences(const RoleDefaults& roles) {
     const RoleDefaults fresh;
     int count = 0;
     count += roles.playerLook != fresh.playerLook ? 1 : 0;
+    count += roles.enemyLook != fresh.enemyLook ? 1 : 0;
     count += roles.tankShape != fresh.tankShape ? 1 : 0;
     count += roles.healerShape != fresh.healerShape ? 1 : 0;
     count += roles.meleeDPSShape != fresh.meleeDPSShape ? 1 : 0;

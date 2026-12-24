@@ -1437,6 +1437,11 @@ void MapVisualizer::standOverForCapture(float x, float y, float distance) {
     camera3D_->zoom(distance - camera3D_->getDistance());
 }
 
+void MapVisualizer::moveCameraForCapture(float distance, float turn, float tilt) {
+    camera3D_->zoom(distance - camera3D_->getDistance());
+    camera3D_->orbit(turn, tilt);
+}
+
 void MapVisualizer::addNoteAtForCapture(ImVec2 screenPos, bool marker) {
     if (!annotationManager_ || !mouseRaycaster_) return;
     const auto hit = mouseRaycaster_->raycastToFloor(screenPos.x, screenPos.y, 0.0f);

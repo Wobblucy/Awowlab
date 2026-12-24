@@ -2723,12 +2723,12 @@
   },
   "1297414": {
    "encounter": 3420,
-   "role": "tether",
+   "role": "beam",
    "flags": [],
    "source": "journal",
    "shape": "line",
    "yards": 10.0,
-   "durationMs": 0,
+   "durationMs": 4000,
    "drawnBy": 1305621,
    "width": 2.0
   },

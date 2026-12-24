@@ -312,6 +312,7 @@ void SceneRenderer3D::render(VkDevice device,
 
     // Each pass skips the actors the other two draw
     renderActors(commandBuffer, actorPositions, colorGen, camera, visibilitySettings, selectedPlayerGuid);
+    if (enemyArt_.draw) enemyArt_.draw(commandBuffer, extent, *camera);
 
     renderTexturedModelActors(commandBuffer, actorPositions, colorGen, camera, visibilitySettings, selectedPlayerGuid);
 

@@ -5,6 +5,7 @@
 #include <catch2/catch_test_macros.hpp>
 #include <catch2/catch_approx.hpp>
 #include "AbilityPreview/EffectScene.h"
+#include "AbilityPreview/CreatureLooks.h"
 #include "AbilityPreview/NotePlays.h"
 #include "AbilityPreview/PreviewPack.h"
 #include <cmath>
@@ -527,11 +528,63 @@ TEST_CASE("a beam reaches to the end of the shape its unit faces along", "[previ
         REQUIRE(unit[0] == Approx(100));
         REQUIRE(unit[1] == Approx(0).margin(0.01));
         REQUIRE(end[0] == Approx(100).margin(0.01));
-        REQUIRE(end[1] == Approx(15));                     // a line is centred on its unit
+        REQUIRE(end[1] == Approx(30));                     // the whole line, in front of its unit
         EffectScene scene;
         REQUIRE(scene.openOnMap(pack, *plays[0].ability, plays[0].stage));
         REQUIRE(scene.instances().size() == 1);
     }
+}
+
+TEST_CASE("an enemy of the replay finds its look in the pack", "[preview][enemies]") {
+    PreviewPack pack;
+    REQUIRE(loadFrom(pack, makePack()));                   // one creature, called Boss
+    const uint32_t id = pack.casters()[0].model;
+    const CreatureLooks looks(pack, {{id, 777}, {id + 1, 888}});
+    REQUIRE(looks.find("model_777", "Boss") == &pack.casters()[0]);
+    REQUIRE(looks.find("model_777", "Der Boss") == &pack.casters()[0]);   // in any language
+    REQUIRE(looks.find("model_888", "Imp") == nullptr);    // in the recipe, not in the pack
+    REQUIRE(looks.find("model_1", "Boss (2)") == &pack.casters()[0]);     // the plain one is only its portrait
+    REQUIRE(looks.find("model_1", "Bossy") == nullptr);
+    REQUIRE(CreatureLooks{}.find("model_777", "Boss") == nullptr);
+}
+
+TEST_CASE("a creature takes the room of its plain model", "[preview][enemies]") {
+    const auto sized = [](float width, float height) {
+        std::vector<EffectVertex> corners(2);
+        corners[0] = {{-width / 2, -1, 0}};
+        corners[1] = {{width / 2, 1, height}};
+        Model m;
+        m.vertices = corners.data();
+        m.vertexCount = 2;
+        return plainSize(m);
+    };
+    REQUIRE(sized(26, 10) == Approx(0.1));                 // wide: by its footprint
+    REQUIRE(sized(10, 40) == Approx(0.1));                 // tall: by its height
+    REQUIRE(sized(2.6f, 1) == Approx(1));
+    REQUIRE(plainSize(Model{}) > 0);
+}
+
+TEST_CASE("a creature on the map stands where the replay has it", "[preview][enemies]") {
+    PreviewPack pack;
+    REQUIRE(loadFrom(pack, makePack()));
+    EffectScene scene;
+    REQUIRE(scene.openBody(pack, pack.casters()[0]));
+    REQUIRE(scene.instances().size() == 1);
+    for (const float x : {120.0f, 80.0f}) {                // it is moved every frame
+        scene.moveBody({x, 40, 0}, 1.5708f, 3.0f);
+        scene.seek(0, kCamera);
+        const EffectScene::Instance& body = scene.instances()[0];
+        REQUIRE(body.visible);
+        const Vec3 at = transformPoint(body.root, {0, 0, 0}), front = transformPoint(body.root, {1, 0, 0});
+        REQUIRE(at[0] == Approx(x));
+        REQUIRE(at[1] == Approx(40));
+        REQUIRE(at[2] == Approx(0).margin(0.01));
+        REQUIRE(front[0] == Approx(x).margin(0.01));       // facing +Y, three times the size
+        REQUIRE(front[1] == Approx(43));
+    }
+    Caster missing = pack.casters()[0];
+    ++missing.model;
+    REQUIRE_FALSE(scene.openBody(pack, missing));
 }
 
 TEST_CASE("a sliding texture is moved before it is enlarged", "[preview][scene]") {

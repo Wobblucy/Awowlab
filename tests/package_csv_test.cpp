@@ -125,6 +125,35 @@ TEST_CASE("scoping keeps the player and their pets", "[package][reallog]") {
     std::filesystem::remove(allPath);
 }
 
+TEST_CASE("someone who heals the player's guardian isn't the player's pet", "[package]") {
+    // The log gives a heal the owner of the unit healed
+    const auto id = [](const char* guid) { return guidInterner().intern(guid); };
+    ExtractedData data;
+    CombatEvent heal;
+    heal.source_guid_id = id("Player-1-0000000E");
+    heal.target_guid_id = id("Creature-0-0-0-0-31216-00000001");
+    heal.owner_guid_id = id("Player-1-00000008");
+    heal.event_type = CombatEventType::HealingDone;
+    CombatEvent hit = heal;
+    hit.source_guid_id = id("Creature-0-0-0-0-31216-00000001");
+    hit.target_guid_id = id("Creature-0-0-0-0-257347-00000002");
+    hit.event_type = CombatEventType::DamageDealt;
+    data.combatEvents = {heal, hit};
+    for (const char* who : {"Player-1-00000008", "Player-1-0000000E", "Creature-0-0-0-0-31216-00000001"}) {
+        SpellCastEvent cast{};
+        cast.actor_guid = who;
+        cast.spell_id = 1;
+        data.spellCastEvents.push_back(cast);
+    }
+
+    const auto path = tempPath("guardian_casts.csv");
+    REQUIRE(awow::analysis::writeCastsCsv(path, data, "Player-1-00000008"));
+    const auto lines = readLines(path);
+    REQUIRE(lines.size() == 3);    // the header, the player and the guardian
+    for (const auto& line : lines) CHECK(line.find("0000000E") == std::string::npos);
+    std::filesystem::remove(path);
+}
+
 TEST_CASE("combat.csv keeps damage taken, not just damage done", "[package][reallog]") {
     std::string buffer;
     auto data = extractFromRealLog(buffer);

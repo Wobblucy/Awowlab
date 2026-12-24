@@ -91,12 +91,8 @@ void ArtSetup::loadRecipes(const fs::path& folder) {
     std::error_code error;
     for (const auto& entry : fs::directory_iterator(folder, error)) {
         if (entry.path().extension() != ".awrc") continue;
-        std::ifstream f(entry.path(), std::ios::binary);
-        const std::vector<char> bytes((std::istreambuf_iterator<char>(f)), std::istreambuf_iterator<char>());
         Recipe r;
-        if (r.load({reinterpret_cast<const uint8_t*>(bytes.data()), bytes.size()}) && !r.qualities().empty()) {
-            recipes_.push_back(std::move(r));
-        }
+        if (r.load(entry.path()) && !r.qualities().empty()) recipes_.push_back(std::move(r));
     }
     std::ranges::sort(recipes_, {}, &Recipe::encounterId);
 }
