@@ -301,13 +301,9 @@ std::vector<ActorCombatStats> CombatDatabase::getRankedByActorWithPets(
                     const auto* pet_table = getCombatTable(pet_it->second, type);
                     if (!pet_table || pet_table->empty()) continue;
 
-                    // Group key: NPC id when the guid has one (summons), else
-                    // the pet's own interned id so distinct real pets aren't
-                    // collapsed together.
                     std::string_view pet_guid_sv = guidInterner().lookup(pet_guid);
                     uint32_t npcId = MobWeightSettings::npcIdFromGuid(pet_guid_sv);
-                    uint64_t key = npcId != 0 ? (uint64_t{1} << 32 | npcId)
-                                              : (uint64_t{2} << 32 | pet_guid);
+                    const uint64_t key = petGroupKey(pet_guid);
 
                     auto& acc = petGroups[key];
                     if (acc.pet_guid.empty()) {

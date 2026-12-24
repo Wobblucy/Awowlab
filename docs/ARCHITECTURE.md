@@ -254,7 +254,7 @@ UIManager/
 | `UIActorSelector` | Player focus selection |
 | `UISpellHistory` | GCD history with icons |
 | `UIEncounterSelector` | Encounter selection |
-| `UIActorAppearancePanel` | Per-actor customization |
+| `UnitLookSheet` | One unit's shape and colour, from its right-click menu |
 | `UILandingPage` | Initial screen |
 | `UICachedFightsPanel` | Cached WCL fights |
 | `UIRaidFramePanel` | Raid frames grid |
@@ -308,7 +308,7 @@ RTS/MOBA-style 3rd person camera:
     { "extract_to": "PNG/Spell Icons", "sha256": "...", "url": ".../assets-v2/SpellIcons.zip" },
     { "extract_to": "shaders", "sha256": "...", "url": ".../v0.17.0/shaders.zip" }
   ],
-  "folders": ["custom_models", "triggers", "triggers/defaults"]
+  "folders": ["custom_models", "triggers"]
 }
 ```
 
@@ -321,13 +321,12 @@ AwowLab/
 ├── version.json
 ├── updater/AwowLabUpdater.exe
 ├── shaders/
-├── triggers/
-│   ├── defaults/           # Shipped defaults
-│   └── *.json              # User overrides
+├── triggers/               # User map rules and notes, over the shipped ones
 ├── data/
 │   ├── fonts/
 │   ├── lang/
 │   ├── spellnames/
+│   ├── triggers/           # Shipped map rules, one file per boss
 │   └── *.bin, *.csv, *.json
 └── PNG/
     ├── Spell Icons/

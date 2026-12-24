@@ -23,47 +23,54 @@ file.
 
 ## Steps
 
-### 1. Export the dungeon geometry
+Paths below: `<work>` is a folder of your own outside the checkout; a raid takes
+a few GB there.
 
-In the patched wow.export, open the dungeon's root WMO in the model viewer and
-export it as OBJ. Keep the `.json` written beside the `.obj`; step 3 needs it.
-Large raids crash unpatched wow.export.
-
-### 2. Build the scene
-
-In Blender, *File > Import > WoW Object (.obj)* and pick the exported OBJ. When
-a `<name>_ModelPlacementInformation.csv` sits beside it, the addon reads it and
-places each model in the world. Save the scene as a `.blend`; everything after
-this runs headless against that file.
-
-### 3. Add the liquid (WMO exports only)
-
-The importer skips liquid stored inside a WMO, so pools and acid floors come
-out dry. This builds them from the export's JSON and saves the scene:
+### 1. Get the boss positions
 
 ```bash
-blender -b scene.blend --python import_wmo_liquid.py -- <export>.json <imported object name>
+python boss_positions.py 3051 3086 3095 --out-dir <work>
 ```
 
-The object name is the OBJ's file name as Blender shows it, for example
-`12du_ulatek_raid01_set0.obj`.
+Reads the Adventure Guide's spot for each boss from the DB2 exports and writes
+`encounters_<map id>.json`. The map ids are in `dungeonencounter`. There is no
+height in the data, which is what step 4 is for.
 
-### 4. Get the boss positions
+### 2. Export the geometry
+
+From the patched wow.export checkout, with `headless-map.js` copied into it and
+`WOWEXPORT_MMAP_NODE` set (see `tools/external/wow.export/README.md`):
 
 ```bash
-node headless-encounters.js "<wow-install>" <wow|wowt> <mapId> encounters.json
+node --max-old-space-size=8192 headless-map.js "<wow-install>" <wow|wowt|wowxptr> \
+    <work>/encounters_3051.json <work>/export_3051
 ```
 
-(`tools/external/wow.export/scripts/`, run from the patched wow.export
-checkout.) This writes every journal encounter for the map with its world
-position. It has no height, which is what the next step is for.
+This writes the terrain tiles within 250 yards of a boss with every building and
+model on them. Export one map at a time: they share wow.export's cache.
 
-### 5. Pick the framing
+### 3. Build the scene
+
+```bash
+blender -b --factory-startup --python build_scene.py -- <work>/export_3051 <work>/worldcore.blend
+```
+
+Everything after this runs headless against that file.
+
+A pool stored inside a building (a WMO) is left out by the addon. Where an arena
+comes out dry, build it from the `.json` written beside that building's `.obj`,
+giving the building's object name as Blender shows it:
+
+```bash
+blender -b scene.blend --python import_wmo_liquid.py -- <export>.json 12du_ulatek_raid01_set0.obj
+```
+
+### 4. Pick the framing
 
 A first pass from the journal positions alone:
 
 ```bash
-blender -b scene.blend --python render_arenas.py -- first_pass --encounters encounters.json
+blender -b scene.blend --python render_arenas.py -- first_pass --encounters <work>/encounters_<map id>.json
 ```
 
 Rooms in these dungeons are stacked, so a boss position alone often frames the
@@ -77,24 +84,25 @@ python contact_sheet.py sweep -o sweep.png
 
 `--floors` tries candidate storeys; `--camera-z` sets camera heights directly
 for open rooms where no floor and ceiling pair gives a clean view. The floor
-heights printed by the first pass are a good place to start.
+heights printed by the first pass are a good place to start. They leave out
+terrain, so where a boss stands on open ground (Kith'ix) use `--camera-z`.
 
 Write the chosen values into `framing/<dungeon>.json`, one entry per encounter:
 `x`, `y`, `scale`, and either `floor` or `camera_z`. Add `"liquid": false` for
-an arena where the liquid from step 3 renders badly; Sszorak's ring, for one,
+an arena where the liquid from `import_wmo_liquid.py` renders badly; Sszorak's ring, for one,
 comes out covered in white sheets. See `framing/venomous_abyss_12.1.json`.
 
-### 6. Render
+### 5. Render
 
 ```bash
 blender -b scene.blend --python render_arenas.py -- renders \
-    --framing framing/<dungeon>.json --encounters encounters.json
+    --framing framing/<dungeon>.json --encounters <work>/encounters_<map id>.json
 ```
 
 Encounters in the framing file use the picked values; any others get a
 first-pass render from their journal position.
 
-### 7. Compress into the app
+### 6. Compress into the app
 
 ```bash
 python tools/encounter-map-compressor/compress_encounter_maps.py renders
@@ -107,7 +115,9 @@ This quantises each image with pngquant and copies it, name unchanged, into
 
 | File | Runs in | Does |
 |------|---------|------|
-| `arena_scene.py` | Blender | Lighting, liquid and camera setup shared by the render and sweep |
+| `boss_positions.py` | Python | Boss positions in the world, from the DB2 exports |
+| `build_scene.py` | Blender | Imports the exported tiles and saves the scene |
+| `arena_scene.py` | Blender | Lighting, liquid, see-through surfaces and camera setup shared by the render and sweep |
 | `render_arenas.py` | Blender | Renders every arena, named for the app |
 | `sweep_arena.py` | Blender | Renders one arena at several scales and heights |
 | `contact_sheet.py` | Python | Lays sweep shots out side by side |

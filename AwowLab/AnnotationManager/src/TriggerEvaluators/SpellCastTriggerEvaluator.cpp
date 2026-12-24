@@ -34,6 +34,9 @@ void buildCastCache(
             for (const auto* trigger : castTriggers) {
                 if (cast.spell_id != trigger->spell_id) continue;
 
+                // A cast that was given up never went off.
+                if (cast.cancelled) continue;
+
                 if (!trigger->creature_guid.empty() && actorGuid != trigger->creature_guid) {
                     continue;
                 }
@@ -153,8 +156,10 @@ void buildCastCache(
             for (const auto* trigger : castStartTriggers) {
                 if (cast.spell_id != trigger->spell_id) continue;
 
-                // Instant casts have no cast bar and so no start.
-                if (cast.start_timestamp_ms == 0) continue;
+                // Instant casts have no cast bar and so no start. Every source
+                // records one as starting when it finishes, never as 0; a cast
+                // given up part way still had its start.
+                if (cast.is_instant() && !cast.cancelled) continue;
 
                 if (!trigger->creature_guid.empty() && actorGuid != trigger->creature_guid) {
                     continue;

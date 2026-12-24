@@ -76,6 +76,16 @@ const char* basisName(SuggestionBasis basis) {
         case SuggestionBasis::Irregular:     return "irregular";
         case SuggestionBasis::SingleUse:     return "single";
         case SuggestionBasis::AuraSelfBuff:  return "selfbuff";
+        case SuggestionBasis::FasterThanGcd: return "fast";
+        case SuggestionBasis::AutoAttack:    return "auto";
+        case SuggestionBasis::SpendsResource: return "spends";
+        case SuggestionBasis::Rotational:    return "rotational";
+        case SuggestionBasis::OffGcdProc:    return "proc";
+        case SuggestionBasis::DamageSpike:   return "spike";
+        case SuggestionBasis::GameDefensive: return "defensive";
+        case SuggestionBasis::NotOnBar:      return "notonbar";
+        case SuggestionBasis::GameUtility:   return "utility";
+        case SuggestionBasis::GameEssential: return "essential";
         case SuggestionBasis::None:
         default:                             return "none";
     }
@@ -88,6 +98,16 @@ SuggestionBasis basisFromName(std::string_view name) {
     if (name == "irregular") return SuggestionBasis::Irregular;
     if (name == "single")    return SuggestionBasis::SingleUse;
     if (name == "selfbuff")  return SuggestionBasis::AuraSelfBuff;
+    if (name == "fast")      return SuggestionBasis::FasterThanGcd;
+    if (name == "auto")      return SuggestionBasis::AutoAttack;
+    if (name == "spends")    return SuggestionBasis::SpendsResource;
+    if (name == "rotational") return SuggestionBasis::Rotational;
+    if (name == "proc")      return SuggestionBasis::OffGcdProc;
+    if (name == "spike")     return SuggestionBasis::DamageSpike;
+    if (name == "defensive") return SuggestionBasis::GameDefensive;
+    if (name == "notonbar")  return SuggestionBasis::NotOnBar;
+    if (name == "utility")   return SuggestionBasis::GameUtility;
+    if (name == "essential") return SuggestionBasis::GameEssential;
     return SuggestionBasis::None;
 }
 
@@ -256,6 +276,7 @@ SpecClassification& ClassificationStore::getOrCreate(uint16_t specId, const std:
 }
 
 size_t ClassificationStore::mergeSuggestions(const SpecClassification& suggested) {
+    ++version_;
     SpecClassification& target = getOrCreate(suggested.specId, suggested.specName);
     size_t newEntries = 0;
 
@@ -273,18 +294,24 @@ size_t ClassificationStore::mergeSuggestions(const SpecClassification& suggested
             // evidence, so the review UI shows what this log actually did
             // without reopening a decision that has already been made.
             if (existing->second.confirmed) {
+                existing->second.suggestedRole = incoming.role;
                 existing->second.castsPerMinute = incoming.castsPerMinute;
                 existing->second.observedCasts  = incoming.observedCasts;
                 existing->second.medianGapMs    = incoming.medianGapMs;
+                existing->second.spendsPowerType = incoming.spendsPowerType;
+                existing->second.spendsCost     = incoming.spendsCost;
                 if (existing->second.name.empty()) existing->second.name = incoming.name;
                 continue;
             }
             // Still unconfirmed: take the fresher suggestion, since it was
             // built from the log the user is looking at right now.
             existing->second = incoming;
+            existing->second.suggestedRole = incoming.role;
             continue;
         }
-        target.spells[id] = incoming;
+        SpellClass& added = target.spells[id];
+        added = incoming;
+        added.suggestedRole = incoming.role;
         ++newEntries;
     }
 
@@ -346,7 +373,38 @@ void ClassificationStore::confirmSpell(uint16_t specId, uint32_t spellId, CastRo
     save();
 }
 
+void ClassificationStore::ruleSpell(uint16_t specId, const std::string& specName, uint32_t spellId,
+                                    const std::string& spellName, CastRole role) {
+    if (specId == 0 || spellId == 0) return;
+    SpecClassification& spec = getOrCreate(specId, specName);
+    auto [it, added] = spec.spells.try_emplace(spellId);
+    SpellClass& spell = it->second;
+    if (added) {
+        // Nothing was suggested for it, so the suggestion is "no role"
+        spell.spellId = spellId;
+        spell.suggestedRole = CastRole::Unclassified;
+    }
+    if (spell.name.empty()) spell.name = spellName;
+    spell.role = role;
+    spell.confirmed = true;
+    rebuildPending(spec);
+    save();
+}
+
+void ClassificationStore::useSuggestion(uint16_t specId, uint32_t spellId) {
+    SpecClassification* spec = find(specId);
+    if (!spec) return;
+    auto it = spec->spells.find(spellId);
+    if (it == spec->spells.end()) return;
+    it->second.role = it->second.suggestedRole;
+    it->second.confirmed = false;
+    rebuildPending(*spec);
+    save();
+}
+
 void ClassificationStore::save() const {
+    // Every ruling ends here
+    ++version_;
     if (batchDepth_ > 0) {
         savePending_ = true;
         return;
@@ -422,11 +480,16 @@ std::string ClassificationStore::toJson() const {
             obj.AddMember("name", rapidjson::Value(spell.name.c_str(), alloc), alloc);
             obj.AddMember("role", rapidjson::Value(castRoleName(spell.role), alloc), alloc);
             obj.AddMember("confirmed", spell.confirmed, alloc);
+            obj.AddMember("suggested", rapidjson::Value(castRoleName(spell.suggestedRole), alloc), alloc);
             obj.AddMember("basis", rapidjson::Value(basisName(spell.basis), alloc), alloc);
             obj.AddMember("confidence", spell.suggestionConfidence, alloc);
             obj.AddMember("cpm", spell.castsPerMinute, alloc);
             obj.AddMember("casts", spell.observedCasts, alloc);
             obj.AddMember("gap", spell.medianGapMs, alloc);
+            if (spell.spendsPowerType >= 0) {
+                obj.AddMember("spends", static_cast<int>(spell.spendsPowerType), alloc);
+                obj.AddMember("spendsCost", spell.spendsCost, alloc);
+            }
             obj.AddMember("windowAura", spell.windowAuraSpellId, alloc);
             obj.AddMember("windowMs", spell.assumedWindowMs, alloc);
             spellArray.PushBack(obj, alloc);
@@ -461,6 +524,7 @@ std::string ClassificationStore::toJson() const {
 }
 
 void ClassificationStore::fromJson(const std::string& json) {
+    ++version_;
     specs_.clear();
     if (json.empty()) return;
 
@@ -491,11 +555,17 @@ void ClassificationStore::fromJson(const std::string& json) {
                 spell.name                 = readString(v, "name");
                 spell.role                 = castRoleFromName(readString(v, "role"));
                 spell.confirmed            = readBool(v, "confirmed");
+                // Saved before suggestions were kept: the ruling stands for both
+                spell.suggestedRole        = v.HasMember("suggested")
+                                                 ? castRoleFromName(readString(v, "suggested"))
+                                                 : spell.role;
                 spell.basis                = basisFromName(readString(v, "basis"));
                 spell.suggestionConfidence = readFloat(v, "confidence");
                 spell.castsPerMinute       = readFloat(v, "cpm");
                 spell.observedCasts        = readInt(v, "casts");
                 spell.medianGapMs          = readInt(v, "gap");
+                spell.spendsPowerType      = static_cast<int8_t>(readInt(v, "spends", -1));
+                spell.spendsCost           = readInt(v, "spendsCost");
                 spell.windowAuraSpellId    = readUint(v, "windowAura");
                 spell.assumedWindowMs      = readInt(v, "windowMs");
                 spec.spells[spell.spellId] = std::move(spell);

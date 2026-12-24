@@ -21,6 +21,7 @@ class ActorAppearanceSettings;
 class FrameDataProvider;
 class AnnotationRenderer;
 class AnnotationManager;
+namespace ability_preview { class NoteEffects; }
 #include "Animation/ActorPositionInterpolator.h"  // For InterpolatedPosition
 
 // Coordinates 3D and 2D rendering operations
@@ -33,7 +34,7 @@ public:
     RenderingCoordinator& operator=(const RenderingCoordinator&) = delete;
 
     bool initialize3D(VkDevice device, VkPhysicalDevice physicalDevice, VkRenderPass renderPass,
-                      VkQueue graphicsQueue, VkCommandPool commandPool);
+                      VkQueue graphicsQueue, VkCommandPool commandPool, bool srgbTarget);
 
     bool initializeSpellIcons(VkDevice device, VkPhysicalDevice physicalDevice,
                               VkQueue graphicsQueue, VkCommandPool commandPool,
@@ -116,6 +117,9 @@ public:
 
     void setAnnotationManager(AnnotationManager* manager);
 
+    // The real spell effects of the automatic map notes
+    ability_preview::NoteEffects& noteEffects() { return *noteEffects_; }
+
     // Get annotation renderer for initialization (called by MapVisualizer after Vulkan setup)
     AnnotationRenderer* getAnnotationRenderer() { return annotationRenderer_.get(); }
 
@@ -125,11 +129,15 @@ public:
     // when models are unloaded, with the device idle)
     void clearTexturedModelDescriptorCache();
 
+    // Drops last frame's nameplates, which point into the fight being unloaded
+    void clearNameplates();
+
 private:
     std::unique_ptr<SceneRenderer3D> sceneRenderer3D_;
     std::shared_ptr<Minimap2D> minimap2D_;
     std::unique_ptr<SpellIconLoader> spellIconLoader_;
     std::unique_ptr<AnnotationRenderer> annotationRenderer_;
+    std::unique_ptr<ability_preview::NoteEffects> noteEffects_;
 
     std::shared_ptr<Camera3D> camera3D_;
     std::shared_ptr<CameraController> cameraController_;

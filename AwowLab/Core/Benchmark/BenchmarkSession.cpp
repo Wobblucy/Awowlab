@@ -1,6 +1,7 @@
 #include "Core/Benchmark/BenchmarkSession.h"
 
 #include "Core/Benchmark/BenchmarkStore.h"
+#include "Core/CurrentEncounter.h"
 #include "Core/MobWeightSettings.h"
 #include "Core/Benchmark/ClassificationSuggester.h"
 #include "Core/Benchmark/LivePullBridge.h"
@@ -15,11 +16,21 @@
 #include <rapidjson/stringbuffer.h>
 #include <rapidjson/writer.h>
 
+#include <chrono>
 #include <algorithm>
 #include <charconv>
 #include <unordered_set>
 
 namespace benchmark {
+
+namespace {
+
+int64_t nowMs() {
+    return std::chrono::duration_cast<std::chrono::milliseconds>(
+               std::chrono::system_clock::now().time_since_epoch()).count();
+}
+
+}  // namespace
 
 namespace {
 
@@ -95,14 +106,18 @@ bool BenchmarkSession::recutMentor(const ExtractedData& data,
     // the queue.
     const MentorProfile::Origin origin = mentor_.origin;
     const uint16_t specId = mentor_.specId;
+    const int64_t lastUsedMs = mentor_.lastUsedMs;
 
-    const ExtractionRequest request = buildRequest(actorGuid, mentor_.playerName,
-                                                   specId, mentor_.sourceLabel,
-                                                   mentor_.encounterId,
-                                                   mentor_.difficulty);
+    ExtractionRequest request = buildRequest(actorGuid, mentor_.playerName,
+                                             specId, mentor_.sourceLabel,
+                                             mentor_.encounterId,
+                                             mentor_.difficulty);
+    request.kill = mentor_.kill;
     mentor_ = extractProfile(data, request);
     mentor_.specId = specId;
     mentor_.origin = origin;
+    mentor_.savedAtMs = nowMs();
+    mentor_.lastUsedMs = lastUsedMs;
     if (!mentor_.isValid()) return false;
 
     saveMentorsFile();
@@ -131,6 +146,7 @@ bool BenchmarkSession::rebuildMentorFrom(const ExtractedData& data) {
     // too and the card falls back to "pick a pull".
     user_ = MentorProfile();
     result_ = BenchmarkResult();
+    ++resultGeneration_;
     refreshStage();
     return true;
 }
@@ -168,10 +184,13 @@ size_t BenchmarkSession::setMentor(const ExtractedData& data,
         alreadyIgnoredAuras.insert(auraIds.begin(), auraIds.end());
     }
 
-    const SuggesterInput input = buildSuggesterInput(data, actorGuid, specId,
-                                                     specName, pullEnd,
-                                                     alreadyIgnoredSpells,
-                                                     alreadyIgnoredAuras);
+    SuggesterInput input = buildSuggesterInput(data, actorGuid, specId,
+                                               specName, pullEnd,
+                                               alreadyIgnoredSpells,
+                                               alreadyIgnoredAuras);
+    input.fallbackName = [](uint32_t id) {
+        return SpellNameDatabase::instance().hasSpellName(id) ? std::string(SPELL_NAME(id)) : std::string();
+    };
     SpecClassification suggested = suggestClassifications(input);
     suggested.specId = specId;
     suggested.specName = specName;
@@ -181,9 +200,11 @@ size_t BenchmarkSession::setMentor(const ExtractedData& data,
 
     // Built after the merge above, so the request sees the freshly suggested
     // rulings rather than whatever the store held before this import.
-    const ExtractionRequest request = buildRequest(actorGuid, playerName, specId,
-                                                   sourceLabel, encounterId,
-                                                   difficulty);
+    ExtractionRequest request = buildRequest(actorGuid, playerName, specId,
+                                             sourceLabel, encounterId,
+                                             difficulty);
+    // The pull it comes from is the one that is open
+    request.kill = CurrentEncounter::instance().wasKill();
 
     mentor_ = extractProfile(data, request);
     mentor_.specId = specId;
@@ -204,6 +225,7 @@ size_t BenchmarkSession::setMentor(const ExtractedData& data,
 
     // Persist immediately: choosing a reference is deliberate work, and live
     // mode on a later night needs it to still be there.
+    mentor_.savedAtMs = nowMs();
     saveMentorsFile();
 
     refreshStage();
@@ -222,7 +244,15 @@ const BenchmarkResult& BenchmarkSession::compareAgainst(const ExtractedData& dat
                                              mentor_.encounterId,
                                              mentor_.difficulty);
     user_ = extractProfile(data, request);
+    // Their own spec, so another one is refused rather than compared. A report
+    // doesn't always say it; then it is taken to be the reference's.
     user_.specId = mentor_.specId;
+    for (const auto& info : data.combatantInfoEvents) {
+        if (info.player_guid == actorGuid && info.spec_id != 0) {
+            user_.specId = info.spec_id;
+            break;
+        }
+    }
     user_.playerName = playerName;
 
     for (const auto& [id, name] : data.spellNameMap) {
@@ -249,6 +279,7 @@ bool BenchmarkSession::compareLivePull(const std::filesystem::path& logPath,
                                        uint32_t encounterId,
                                        const std::string& selfName) {
     liveResultReady_ = false;
+    liveSkipReason_.clear();
 
     // The reference was chosen when live mode started, so it is already
     // active. All this checks is that it is for the boss that just wiped -
@@ -256,9 +287,11 @@ bool BenchmarkSession::compareLivePull(const std::filesystem::path& logPath,
     // rejected by the engine anyway, but only after doing all the work.
     if (!mentor_.isValid()) {
         AWOW_LOG_WARNING("BENCHMARK", "No reference active for this pull");
+        liveSkipReason_ = L("benchmark.skip_no_reference");
         return false;
     }
     if (mentor_.encounterId != encounterId) {
+        liveSkipReason_ = L("benchmark.skip_other_boss");
         AWOW_LOG_INFO("BENCHMARK",
             "Pull was encounter " + std::to_string(encounterId) +
             ", reference is for " + std::to_string(mentor_.encounterId));
@@ -272,6 +305,7 @@ bool BenchmarkSession::compareLivePull(const std::filesystem::path& logPath,
             "Could not re-read the pull from the log (bytes " +
             std::to_string(startByteOffset) + "-" +
             std::to_string(endByteOffset) + ")");
+        liveSkipReason_ = L("benchmark.skip_unreadable");
         return false;
     }
 
@@ -298,13 +332,85 @@ bool BenchmarkSession::compareLivePull(const std::filesystem::path& logPath,
             selfName.empty()
                 ? "No character name set yet - the roster needs picking from"
                 : "\"" + selfName + "\" was not in this pull");
+        liveSkipReason_ = LF("benchmark.skip_not_in_pull", selfName.c_str());
         return false;
     }
 
     compareAgainst(pull.data, selfGuid, resolvedName);
+    if (!result_.valid) liveSkipReason_ = result_.blockingReason;
 
     liveResultReady_ = result_.valid;
     return result_.valid;
+}
+
+void BenchmarkSession::recordLivePull(int number, int32_t durationMs, bool kill) {
+    LivePull pull;
+    pull.number = number;
+    pull.durationMs = durationMs;
+    pull.kill = kill;
+    pull.compared = true;
+    pull.result = std::make_shared<const BenchmarkResult>(result_);
+    pull.userProfile = std::make_shared<const MentorProfile>(user_);
+    pull.userDeathMs = userDeathMs_;
+    if (result_.summary.mentorDps > 0.0) {
+        pull.dpsDeltaPercent = result_.summary.dpsDelta / result_.summary.mentorDps * 100.0;
+    }
+    // On the latest pull means the latest one that was compared: a skipped
+    // pull since doesn't count as having moved off it
+    int latest = -1;
+    for (int i = static_cast<int>(livePulls_.size()) - 1; i >= 0; --i) {
+        if (livePulls_[i].compared) {
+            latest = i;
+            break;
+        }
+    }
+    const bool onLatest = shownLivePull_ < 0 || shownLivePull_ == latest;
+    livePulls_.push_back(std::move(pull));
+    if (onLatest) {
+        shownLivePull_ = static_cast<int>(livePulls_.size()) - 1;
+    } else {
+        // compareLivePull() wrote the new pull into the card's slot; put the
+        // one being read back
+        showLivePull(shownLivePull_);
+    }
+}
+
+void BenchmarkSession::recordSkippedLivePull(int number, int32_t durationMs, bool kill, std::string reason) {
+    LivePull pull;
+    pull.number = number;
+    pull.durationMs = durationMs;
+    pull.kill = kill;
+    pull.skipReason = std::move(reason);
+    livePulls_.push_back(std::move(pull));
+    // A failed comparison may have overwritten the card's slot
+    if (shownLivePull_ >= 0) showLivePull(shownLivePull_);
+}
+
+void BenchmarkSession::showLivePull(int index) {
+    if (index < 0 || index >= static_cast<int>(livePulls_.size())) return;
+    const LivePull& pull = livePulls_[index];
+    if (!pull.compared) return;
+    result_ = *pull.result;
+    user_ = *pull.userProfile;
+    userDeathMs_ = pull.userDeathMs;
+    ++resultGeneration_;
+    shownLivePull_ = index;
+    refreshStage();
+}
+
+void BenchmarkSession::clearLivePulls() {
+    livePulls_.clear();
+    shownLivePull_ = -1;
+}
+
+void BenchmarkSession::clearComparison() {
+    user_ = MentorProfile();
+    result_ = BenchmarkResult();
+    ++resultGeneration_;
+    userGuid_.clear();
+    userName_.clear();
+    userDeathMs_ = -1;
+    refreshStage();
 }
 
 bool BenchmarkSession::recompare() {
@@ -315,6 +421,7 @@ bool BenchmarkSession::recompare() {
     request.userDeathMs = userDeathMs_;
 
     result_ = compare(request);
+    ++resultGeneration_;
     refreshStage();
     return result_.valid;
 }
@@ -385,12 +492,7 @@ void BenchmarkSession::refreshStage() {
 
 void BenchmarkSession::clear() {
     mentor_ = MentorProfile();
-    user_ = MentorProfile();
-    result_ = BenchmarkResult();
-    stage_ = SessionStage::Empty;
-    userGuid_.clear();
-    userName_.clear();
-    userDeathMs_ = -1;
+    clearComparison();
     spellNames_.clear();
     npcNames_.clear();
     // savedMentors_ deliberately survives: this ends the active comparison,
@@ -408,6 +510,7 @@ bool BenchmarkSession::loadMentorFromJson(const std::string& json) {
     mentor_ = std::move(*restored);
     user_ = MentorProfile();
     result_ = BenchmarkResult();
+    ++resultGeneration_;
     refreshStage();
     return true;
 }
@@ -443,7 +546,7 @@ void BenchmarkSession::resolveSpellNames(const ExtractedData& data) {
     // named here and kept out of the lookup entirely.
     needed.erase(kMeleeSpellId);
     if (spellNames_[kMeleeSpellId].empty()) {
-        spellNames_[kMeleeSpellId] = L("benchmark.melee");
+        spellNames_[kMeleeSpellId] = L("common.melee");
     }
     if (!needed.empty()) {
         names.loadSpellIds(needed);
@@ -596,6 +699,7 @@ std::vector<BenchmarkSession::MentorEntry> BenchmarkSession::storedMentors() con
         entry.sourceLabel = profile->sourceLabel;
         entry.pullDurationMs = profile->pullDurationMs;
         entry.kill = profile->kill;
+        entry.lastUsedMs = std::max(profile->savedAtMs, profile->lastUsedMs);
         entry.specName = parser::getSpecName(profile->specId);
         entries.push_back(std::move(entry));
     }
@@ -638,6 +742,7 @@ void BenchmarkSession::forgetMentor(const MentorKey& key) {
         mentor_ = MentorProfile();
         user_ = MentorProfile();
         result_ = BenchmarkResult();
+        ++resultGeneration_;
         refreshStage();
     }
 
@@ -659,15 +764,16 @@ void BenchmarkSession::forgetMentor(const MentorKey& key) {
 }
 
 bool BenchmarkSession::activateMentor(const MentorKey& key) {
-    if (mentor_.isValid() && mentor_.encounterId == key.encounterId &&
-        mentor_.specId == key.specId) {
-        return true;   // Already active
+    const bool active = mentor_.isValid() && mentor_.encounterId == key.encounterId && mentor_.specId == key.specId;
+    if (!active) {
+        auto it = savedMentors_.find(mentorKeyString(key));
+        if (it == savedMentors_.end()) return false;
+        if (!loadMentorFromJson(it->second)) return false;
     }
-
-    auto it = savedMentors_.find(mentorKeyString(key));
-    if (it == savedMentors_.end()) return false;
-
-    return loadMentorFromJson(it->second);
+    // Chosen for a comparison: the home page lists the most recently used
+    mentor_.lastUsedMs = nowMs();
+    saveMentorsFile();
+    return true;
 }
 
 } // namespace benchmark

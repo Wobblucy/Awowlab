@@ -12,7 +12,7 @@ CMake files.
 | ImPlot | `AwowLab/UIManager/third_party/implot/` | MIT | Copyright (c) 2020 Evan Pezent |
 | stb_image | `AwowLab/UIManager/include/stb_image.h` | MIT or public domain, at your choice | Sean Barrett |
 | miniz 3.0.0 | `AwowLab/Updater/miniz.c`, `miniz.h` | MIT (parts released into the public domain) | Copyright 2013-2014 RAD Game Tools and Valve Software; Copyright 2010-2014 Rich Geldreich and Tenacious Software LLC |
-| Noto Sans | `AwowLab/data/fonts/NotoSans-Regular.ttf` | SIL Open Font License 1.1 (`AwowLab/data/fonts/OFL.txt`) | Copyright 2012 Google Inc. |
+| Noto Sans (Regular, Medium, SemiBold) and Noto Sans Mono, subset | `AwowLab/data/fonts/` | SIL Open Font License 1.1 (`AwowLab/data/fonts/OFL.txt`) | Copyright 2012 Google Inc. / The Noto Project Authors |
 
 ## Downloaded at build time
 

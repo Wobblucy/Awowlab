@@ -7,6 +7,8 @@
 #include <string>
 #include <cstdint>
 #include <functional>
+#include "Core/LocalizationManager.h"
+#include "Core/SnapshotSaveResult.h"
 
 struct GLFWwindow;
 struct ActorEvent;
@@ -52,9 +54,13 @@ public:
     void newFrame(bool renderMapVisualizer = true);
     void render(VkCommandBuffer commandBuffer);
 
+    // True when the swapchain is an sRGB format; the UI's colours are then
+    // converted so they come out as defined instead of lifted
+    void setSrgbTarget(bool srgb) { srgbTarget_ = srgb; }
+
     // 3D rendering
     bool initialize3DRendering(VkDevice device, VkPhysicalDevice physicalDevice, VkRenderPass renderPass,
-                               VkQueue graphicsQueue, VkCommandPool commandPool);
+                               VkQueue graphicsQueue, VkCommandPool commandPool, bool srgbTarget);
     bool initializeSpellIcons(VkDevice device, VkPhysicalDevice physicalDevice,
                              VkQueue graphicsQueue, VkCommandPool commandPool);
     void render3D(VkDevice device, VkCommandBuffer commandBuffer, VkExtent2D extent);
@@ -84,7 +90,7 @@ public:
     void loadHealthScalingData(uint64_t avgPlayerHealth,
                                const std::unordered_map<std::string, uint64_t>& actorMaxHealth);
     void setExtractedData(const struct ExtractedData* data);
-    void setExportCallback(std::function<void(
+    void setExportCallback(std::function<SnapshotSaveResult(
         const struct ExtractedData*,
         const std::vector<struct Annotation>&,
         const std::vector<struct AutoAnnotationTrigger>&,
@@ -111,7 +117,23 @@ public:
     // Ensures textures aren't destroyed while still in use by GPU
     void processTextureCleanup();
 
+#if AWOWLAB_UI_CAPTURE
+    // Cuts ImGui off from the real mouse and keyboard and steps time by a
+    // fixed amount per frame, so the UI capture mode drives every input
+    // itself (through ImGuiIO's Add*Event calls) and frames come out the same
+    // on every run.
+    void useScriptedInput(GLFWwindow* window, float secondsPerFrame);
+#endif
+
+    MapVisualizer* getMapVisualizer() { return mapVisualizer.get(); }
+
 private:
+    bool srgbTarget_ = false;
+#if AWOWLAB_UI_CAPTURE
+    GLFWwindow* scriptedWindow_ = nullptr;
+    float scriptedFrameSeconds_ = 0.0f;
+#endif
+
     VkDescriptorPool descriptorPool;
     bool isWhite;
     std::unique_ptr<MapVisualizer> mapVisualizer;
@@ -120,12 +142,34 @@ private:
     VkDevice device_ = VK_NULL_HANDLE;
     VkQueue graphicsQueue_ = VK_NULL_HANDLE;
 
-    // Track which CJK codepoints are currently loaded (empty = none loaded dynamically)
+    // The atlas stays light: only the CJK characters names have needed so
+    // far. The common Chinese or Korean range, and the characters the
+    // texts use, are there just while the interface is in that language.
     std::set<uint32_t> loadedCjkCodepoints_;
-
-    // Whether full CJK was loaded at startup (for CJK locale)
+    std::set<uint32_t> languageCodepoints_;
     bool fullCjkLoaded_ = false;
 
-    // Helper to rebuild font atlas with specific CJK codepoints
-    void rebuildFontAtlas(const std::set<uint32_t>& cjkCodepoints);
+    // The language the atlas was made for. takeLanguageGlyphs() follows the
+    // current one, and is true when the atlas has to be rebuilt.
+    Locale glyphLocale_{};
+    bool takeLanguageGlyphs();
+
+    // Adds every font to the atlas: the CJK glyphs wanted so far, each
+    // drawn at fontDensity_ so text stays sharp at larger text sizes
+    void addFonts();
+    // Clears the atlas and builds it again, uploading the new texture
+    void rebuildFontAtlas();
+    // ImGui keeps a pointer to the ranges until the atlas is built
+    std::vector<ImWchar> cjkRange_;
+
+    // Text size: the density the atlas was built at, and the size the app
+    // last saved. A change rebakes the atlas once it has held for a moment,
+    // so stepping through sizes doesn't rebuild on every step.
+    float fontDensity_ = 1.0f;
+    float savedFontScale_ = 1.0f;
+    double fontScaleChangedAt_ = 0.0;
+    // Saves a changed text size and rebakes the fonts; before the frame
+    void followTextSize();
+    // Ctrl+= / Ctrl+- / Ctrl+0; inside the frame
+    void textSizeKeys();
 };

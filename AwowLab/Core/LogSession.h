@@ -25,6 +25,12 @@ public:
     // Scans for encounters, then unmaps the file
     bool open(const std::string& filepath);
 
+    // Opens with the encounters already known (from the fight index) as of
+    // when the file was `scannedSize` bytes, without scanning. Anything
+    // written since shows up through refresh(), as for a scanned log.
+    bool openKnown(const std::string& filepath, std::vector<EncounterSegment> encounters,
+                   size_t scannedSize);
+
     void close();
     bool isOpen() const;
 

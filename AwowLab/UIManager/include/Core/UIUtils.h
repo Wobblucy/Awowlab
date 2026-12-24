@@ -83,39 +83,33 @@ inline bool isActorFriendly(
     return actor_guid.starts_with("Player-");
 }
 
-// Filter stats to only include friendly actors
-// Returns filtered vector with at most maxResults entries
+// The rows of a friendly meter: friendly players only, at most maxResults.
+// Pets and guardians are already folded into their owner by the queries, and
+// friendly NPCs (escorts, quest allies) are not part of the group - the same
+// rows the Details! addon shows.
+template <typename Stats>
+std::vector<Stats> keepFriendlyPlayers(
+    std::vector<Stats> stats,
+    const std::shared_ptr<ActorColorGenerator>& colorGen,
+    size_t maxResults = 40
+) {
+    std::vector<Stats> kept;
+    kept.reserve(std::min(stats.size(), maxResults));
+    for (auto& s : stats) {
+        if (kept.size() >= maxResults) break;
+        if (!s.actor_guid.starts_with("Player-")) continue;
+        if (colorGen && !isActorFriendly(s.actor_guid, colorGen)) continue;
+        kept.push_back(std::move(s));
+    }
+    return kept;
+}
+
 inline std::vector<ActorCombatStats> filterFriendlyActors(
     std::vector<ActorCombatStats> stats,
     const std::shared_ptr<ActorColorGenerator>& colorGen,
-    size_t maxResults = 40,
-    bool excludePets = false
+    size_t maxResults = 40
 ) {
-    if (!colorGen) {
-        if (stats.size() > maxResults) {
-            stats.resize(maxResults);
-        }
-        return stats;
-    }
-
-    std::vector<ActorCombatStats> filteredStats;
-    filteredStats.reserve(stats.size());
-
-    for (const auto& s : stats) {
-        // Damage-taken keeps each actor's own hits (pets aren't merged into
-        // their owner there), so a friendly pet would otherwise show as its
-        // own row. excludePets keeps the list to actual players - a pet's
-        // damage taken is its own, not the player's.
-        if (excludePets && !s.actor_guid.starts_with("Player-")) {
-            continue;
-        }
-        if (isActorFriendly(s.actor_guid, colorGen)) {
-            filteredStats.push_back(s);
-        }
-        if (filteredStats.size() >= maxResults) break;
-    }
-
-    return filteredStats;
+    return keepFriendlyPlayers(std::move(stats), colorGen, maxResults);
 }
 
 // Filter stats by reaction type (friendly or hostile)

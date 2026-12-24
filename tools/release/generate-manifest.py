@@ -62,7 +62,6 @@ def sha256_file(filepath: Path) -> str:
 STATIC_ARCHIVES = {
     'Worldmaps.zip': 'PNG/Worldmaps/defaults',
     'EncounterMaps.zip': 'PNG/EncounterMaps/defaults',
-    'Triggers.zip': 'triggers/defaults',
     'DemoReplays.zip': 'Demo Replays',
 }
 
@@ -81,8 +80,7 @@ DYNAMIC_ARCHIVES = {
 # Folders to create during installation (empty directories for user content)
 REQUIRED_FOLDERS = [
     'custom_models',
-    'triggers',
-    'triggers/defaults',              # Shipped default triggers
+    'triggers',                       # User rules; the shipped ones are in data.zip
     'PNG/Worldmaps',                  # User overrides (defaults/ populated by Worldmaps.zip)
     'PNG/EncounterMaps',              # User overrides (defaults/ populated by EncounterMaps.zip)
 ]
@@ -457,7 +455,7 @@ def verify_manifest_urls(manifest: dict, release_dir: str, version: str,
     # folder looks like a shippable file to the scan above, gets a URL, and
     # then never makes it into the upload list - which is exactly how
     # map_world_bounds.csv came to 404 for everyone who updated.
-    uploadable = {'AwowLab.exe', 'awowlab.ico', 'AwowLabUpdater.exe',
+    uploadable = {'AwowLab.exe', 'AwowLabOverlay.exe', 'awowlab.ico', 'AwowLabUpdater.exe',
                   'updater/AwowLabUpdater.exe', 'shaders.zip', 'data.zip',
                   'manifest.json', 'version.json', 'SHA256SUMS.txt',
                   'manifest.json.sig'}

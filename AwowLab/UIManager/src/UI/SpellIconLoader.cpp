@@ -4,6 +4,7 @@
 #include "Core/ErrorLogger.h"
 #include "Core/Utils/ExecutablePath.h"
 #include "UI/SpellLinkOpener.h"
+#include "AwlUI/Layout.h"
 #include "stb_image.h"  // Decode-only use; implementation lives in VulkanTextureManager.cpp
 #include <fstream>
 #include <algorithm>
@@ -52,11 +53,11 @@ bool SpellIconLoader::initialize(VkDevice device, VkPhysicalDevice physicalDevic
         return false;
     }
 
-    textureCache_ = std::make_unique<LRUCache<uint32_t, TextureHandle>>(
-        MAX_CACHED_TEXTURES,
-        [this](const uint32_t& /*spellId*/, TextureHandle& texture) {
+    textureCache_ = std::make_unique<LRUCache<uint32_t, CachedIcon>>(
+        MAX_LOADED_TEXTURES,
+        [this](const uint32_t& /*spellId*/, CachedIcon& icon) {
             if (textureManager_) {
-                textureManager_->destroyTexture(texture);
+                textureManager_->destroyTexture(icon.texture);
             }
         });
 
@@ -101,6 +102,12 @@ void SpellIconLoader::processTextureCleanup() {
     // Turn any freshly decoded icons into textures first - this runs
     // once per frame on the render thread, which owns the command pool
     uploadFinishedIcons();
+
+    ++frame_;
+    if (textureCache_) {
+        textureCache_->trim(MAX_CACHED_TEXTURES,
+                            [this](const CachedIcon& icon) { return frame_ - icon.lastAsked <= 2; });
+    }
 
     if (textureManager_) {
         textureManager_->processDeletionQueue();
@@ -191,7 +198,7 @@ void SpellIconLoader::uploadFinishedIcons() {
         auto textureOpt = textureManager_->createTexture(
             image.pixels.data(), image.width, image.height, debugName.c_str());
         if (textureOpt.has_value()) {
-            textureCache_->put(image.spellId, std::move(textureOpt.value()));
+            textureCache_->put(image.spellId, CachedIcon{*textureOpt, frame_});
         } else {
             failedIcons_.insert(image.spellId);
         }
@@ -308,6 +315,8 @@ size_t SpellIconLoader::loadMappingsForIds(const std::unordered_set<uint32_t>& s
         std::string filename = lookupFilenameInBinary(spellId);
         if (!filename.empty()) {
             spellToFilename_[spellId] = filename;
+            // Drawn before it had a mapping, in an earlier fight; it has one now
+            failedIcons_.erase(spellId);
             newCount++;
         }
     }
@@ -356,7 +365,7 @@ void SpellIconLoader::preloadSpellIcons(const std::vector<uint32_t>& spellIds) {
         auto textureOpt = textureManager_->loadTextureFromFile(filepath, debugName.c_str());
 
         if (textureOpt.has_value()) {
-            textureCache_->put(spellId, textureOpt.value());
+            textureCache_->put(spellId, CachedIcon{*textureOpt, frame_});
         }
     }
 }
@@ -376,9 +385,10 @@ ImTextureID SpellIconLoader::getSpellIcon(uint32_t spellId) {
     }
 
     // Check if already loaded (updates LRU order)
-    TextureHandle* cached = textureCache_->get(spellId);
+    CachedIcon* cached = textureCache_->get(spellId);
     if (cached) {
-        return VulkanTextureManager::getImGuiTextureID(*cached);
+        cached->lastAsked = frame_;
+        return VulkanTextureManager::getImGuiTextureID(cached->texture);
     }
 
     // Known-bad icons and ones already being decoded keep the default
@@ -395,6 +405,11 @@ ImTextureID SpellIconLoader::getSpellIcon(uint32_t spellId) {
 
     if (!isValidIconFilename(mappingIt->second)) {
         failedIcons_.insert(spellId);
+        return getDefaultIcon();
+    }
+
+    // Full of icons that are being drawn: ask again once some are let go
+    if (textureCache_->size() + iconsInFlight_.size() >= MAX_LOADED_TEXTURES) {
         return getDefaultIcon();
     }
 
@@ -435,7 +450,7 @@ void SpellIconLoader::checkWowheadLookup(uint32_t spellId) {
     if (!openSpellPage) {
         return;
     }
-    if (ImGui::IsItemHovered() && ImGui::IsItemClicked() && ImGui::GetIO().KeyCtrl) {
+    if (awlui::LastItemHovered() && awlui::LastItemClicked() && awlui::CtrlHeld()) {
         openSpellPage(spellId);
     }
 }
@@ -446,11 +461,10 @@ void SpellIconLoader::checkWowheadLookupRect(uint32_t spellId, ImVec2 min, ImVec
     if (!openSpellPage) {
         return;
     }
-    ImVec2 mousePos = ImGui::GetMousePos();
+    ImVec2 mousePos = awlui::MousePos();
     if (mousePos.x >= min.x && mousePos.x <= max.x &&
         mousePos.y >= min.y && mousePos.y <= max.y &&
-        ImGui::IsMouseClicked(ImGuiMouseButton_Left) &&
-        ImGui::GetIO().KeyCtrl) {
+        awlui::MouseClicked() && awlui::CtrlHeld()) {
         openSpellPage(spellId);
     }
 }
@@ -458,7 +472,7 @@ void SpellIconLoader::checkWowheadLookupRect(uint32_t spellId, ImVec2 min, ImVec
 bool SpellIconLoader::renderSpellIcon(uint32_t spellId, ImVec2 size) {
     ImTextureID icon = getSpellIcon(spellId);
     if (icon != 0) {
-        ImGui::Image(icon, size);
+        awlui::ImageItem(icon, size);
         checkWowheadLookup(spellId);
         return true;
     }

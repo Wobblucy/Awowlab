@@ -7,6 +7,7 @@
 #include "Auth/Credentials.h"
 #include "Database/OutputWriter.h"
 #include "Core/ErrorLogger.h"
+#include "Core/LocalizationManager.h"
 
 #include <rapidjson/document.h>
 #include <rapidjson/writer.h>
@@ -109,7 +110,7 @@ bool WarcraftLogsSession::fetchReport(ProgressCallback progressCallback) {
         auto cachedMeta = m_cache->loadRawMetadata(m_reportCode);
         if (cachedMeta) {
             if (progressCallback) {
-                progressCallback("Loading report from cache...", 0.5f);
+                progressCallback(L("wcl.progress_cache_report"), 0.5f);
             }
 
             rapidjson::Document metaDoc;
@@ -121,7 +122,7 @@ bool WarcraftLogsSession::fetchReport(ProgressCallback progressCallback) {
                 );
                 m_state = SessionState::ReportLoaded;
                 if (progressCallback) {
-                    progressCallback("Report loaded from cache", 1.0f);
+                    progressCallback(L("wcl.progress_cached_report"), 1.0f);
                 }
                 return true;
             }
@@ -130,7 +131,7 @@ bool WarcraftLogsSession::fetchReport(ProgressCallback progressCallback) {
     }
 
     if (progressCallback) {
-        progressCallback("Fetching report metadata...", 0.0f);
+        progressCallback(L("wcl.progress_metadata"), 0.0f);
     }
 
     try {
@@ -142,13 +143,13 @@ bool WarcraftLogsSession::fetchReport(ProgressCallback progressCallback) {
         variables.AddMember("code", rapidjson::Value(m_reportCode.c_str(), alloc), alloc);
 
         if (progressCallback) {
-            progressCallback("Querying WarcraftLogs API...", 0.3f);
+            progressCallback(L("wcl.progress_query"), 0.3f);
         }
 
         rapidjson::Document response = m_graphqlClient->executeQuery(queries::REPORT_METADATA, variables);
 
         if (progressCallback) {
-            progressCallback("Parsing response...", 0.7f);
+            progressCallback(L("wcl.progress_parse"), 0.7f);
         }
 
         if (!response.HasMember("data") ||
@@ -204,6 +205,15 @@ bool WarcraftLogsSession::fetchReport(ProgressCallback progressCallback) {
                 if (f.HasMember("kill") && f["kill"].IsBool()) {
                     fight.AddMember("kill", f["kill"].GetBool(), metaAlloc);
                 }
+                // The actor ids of the players in this pull: the report's
+                // actor list also holds everyone the log saw nearby
+                if (f.HasMember("friendlyPlayers") && f["friendlyPlayers"].IsArray()) {
+                    rapidjson::Value players(rapidjson::kArrayType);
+                    for (const auto& id : f["friendlyPlayers"].GetArray()) {
+                        if (id.IsInt()) players.PushBack(id.GetInt(), metaAlloc);
+                    }
+                    fight.AddMember("friendlyPlayers", players, metaAlloc);
+                }
                 fights.PushBack(fight, metaAlloc);
             }
             metaDoc.AddMember("fights", fights, metaAlloc);
@@ -243,7 +253,7 @@ bool WarcraftLogsSession::fetchReport(ProgressCallback progressCallback) {
         m_state = SessionState::ReportLoaded;
 
         if (progressCallback) {
-            progressCallback("Report loaded successfully", 1.0f);
+            progressCallback(L("wcl.progress_report_done"), 1.0f);
         }
 
         return true;
@@ -615,10 +625,13 @@ ExtractedData WarcraftLogsSession::fetchFightEvents(int32_t fightId,
         throw std::runtime_error(errorMsg);
     }
 
-    if (m_cacheEnabled && m_cache && m_cache->hasCachedFightEvents(m_reportCode, fightId)) {
-        std::vector<std::string> cachedPages = m_cache->loadFightEventsPages(m_reportCode, fightId);
+    // One player's events are cached apart from the whole fight's. Here 0
+    // means the whole fight; the cache's word for that is -1.
+    const int32_t cacheActor = onlyActorId != 0 ? onlyActorId : -1;
+    if (m_cacheEnabled && m_cache && m_cache->hasCachedFightEvents(m_reportCode, fightId, cacheActor)) {
+        std::vector<std::string> cachedPages = m_cache->loadFightEventsPages(m_reportCode, fightId, cacheActor);
         if (!cachedPages.empty()) {
-            safeProgressCallback(progressCallback, "Loading fight from cache...", 0.0f);
+            safeProgressCallback(progressCallback, L("wcl.progress_cache_fight"), 0.0f);
 
             // Reset adapter state for new fight (preserves state across pages)
             m_adapter.resetFightState();
@@ -628,7 +641,7 @@ ExtractedData WarcraftLogsSession::fetchFightEvents(int32_t fightId,
 
             for (size_t i = 0; i < cachedPages.size(); ++i) {
                 float progress = static_cast<float>(i) / cachedPages.size();
-                safeProgressCallback(progressCallback, "Converting cached events...", progress);
+                safeProgressCallback(progressCallback, L("wcl.progress_convert"), progress);
 
                 pages.push_back(m_adapter.convertEvents(
                     cachedPages[i],
@@ -637,10 +650,13 @@ ExtractedData WarcraftLogsSession::fetchFightEvents(int32_t fightId,
                 ));
             }
 
-            safeProgressCallback(progressCallback, "Fight loaded from cache", 1.0f);
+            safeProgressCallback(progressCallback, L("wcl.progress_cached_fight"), 1.0f);
+
+            ExtractedData cachedResult = WclToAwowAdapter::mergePages(pages);
+            m_adapter.finishFight(*m_reportMetadata, cachedResult);
 
             m_state = SessionState::FightLoaded;
-            return WclToAwowAdapter::mergePages(pages);
+            return cachedResult;
         }
     }
 
@@ -659,7 +675,7 @@ ExtractedData WarcraftLogsSession::fetchFightEvents(int32_t fightId,
 
         float progress = static_cast<float>(currentTime - fight->startTime) /
                        static_cast<float>(fight->endTime - fight->startTime);
-        safeProgressCallback(progressCallback, "Fetching page " + std::to_string(pageNum) + "...", progress * 0.8f);
+        safeProgressCallback(progressCallback, LF("wcl.progress_page", pageNum), progress * 0.8f);
 
         rapidjson::Document variables;
         variables.SetObject();
@@ -726,15 +742,17 @@ ExtractedData WarcraftLogsSession::fetchFightEvents(int32_t fightId,
 
     if (m_cacheEnabled && m_cache && !rawPages.empty()) {
         for (size_t i = 0; i < rawPages.size(); ++i) {
-            m_cache->saveFightEventsPage(m_reportCode, fightId, static_cast<int32_t>(i + 1), rawPages[i]);
+            m_cache->saveFightEventsPage(m_reportCode, fightId, static_cast<int32_t>(i + 1), rawPages[i],
+                                         cacheActor);
         }
     }
 
-    safeProgressCallback(progressCallback, "Processing events...", 0.9f);
+    safeProgressCallback(progressCallback, L("wcl.progress_events"), 0.9f);
 
     ExtractedData result = WclToAwowAdapter::mergePages(pages);
+    m_adapter.finishFight(*m_reportMetadata, result);
 
-    safeProgressCallback(progressCallback, "Fight loaded successfully", 1.0f);
+    safeProgressCallback(progressCallback, L("wcl.progress_fight_done"), 1.0f);
 
     m_state = SessionState::FightLoaded;
     return result;

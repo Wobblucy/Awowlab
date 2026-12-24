@@ -1,0 +1,9291 @@
+{
+ "version": "12.1",
+ "source": "journal",
+ "roles": [
+  "soak",
+  "spread",
+  "frontal",
+  "pool",
+  "beam",
+  "tether",
+  "drop",
+  "touch",
+  "dodge",
+  "tank",
+  "raid",
+  "buff",
+  "unknown"
+ ],
+ "spells": {
+  "1310311": {
+   "encounter": 2124,
+   "role": "unknown",
+   "flags": [
+    "important"
+   ],
+   "source": "journal"
+  },
+  "1292035": {
+   "encounter": 2124,
+   "role": "buff",
+   "flags": [],
+   "source": "journal"
+  },
+  "1288049": {
+   "encounter": 2124,
+   "role": "soak",
+   "flags": [],
+   "source": "journal",
+   "shape": "circle",
+   "yards": 8.0,
+   "durationMs": 3000,
+   "drawnBy": 1288092
+  },
+  "1288428": {
+   "encounter": 2124,
+   "role": "tank",
+   "flags": [
+    "tank"
+   ],
+   "source": "journal"
+  },
+  "1288864": {
+   "encounter": 2124,
+   "role": "soak",
+   "flags": [],
+   "source": "journal",
+   "shape": "circle",
+   "yards": 8.0,
+   "durationMs": 8000,
+   "drawnBy": 1311808
+  },
+  "1289059": {
+   "encounter": 2124,
+   "role": "raid",
+   "flags": [],
+   "source": "journal"
+  },
+  "1288455": {
+   "encounter": 2124,
+   "role": "unknown",
+   "flags": [
+    "healer"
+   ],
+   "source": "journal"
+  },
+  "1289205": {
+   "encounter": 2125,
+   "role": "unknown",
+   "flags": [
+    "important"
+   ],
+   "source": "journal"
+  },
+  "267027": {
+   "encounter": 2125,
+   "role": "unknown",
+   "flags": [
+    "poison"
+   ],
+   "source": "journal"
+  },
+  "1291622": {
+   "encounter": 2125,
+   "role": "dodge",
+   "flags": [],
+   "source": "journal",
+   "shape": "circle",
+   "yards": 4.0,
+   "durationMs": 3000,
+   "drawnBy": 1291622
+  },
+  "1289589": {
+   "encounter": 2125,
+   "role": "dodge",
+   "flags": [],
+   "source": "journal",
+   "shape": "circle",
+   "yards": 4.0,
+   "durationMs": 3000,
+   "drawnBy": 1289589
+  },
+  "264206": {
+   "encounter": 2125,
+   "role": "unknown",
+   "flags": [],
+   "source": "journal"
+  },
+  "1300227": {
+   "encounter": 2125,
+   "role": "raid",
+   "flags": [],
+   "source": "journal"
+  },
+  "263958": {
+   "encounter": 2125,
+   "role": "unknown",
+   "flags": [
+    "damage",
+    "mythic"
+   ],
+   "source": "journal"
+  },
+  "1290797": {
+   "encounter": 2125,
+   "role": "tank",
+   "flags": [
+    "tank"
+   ],
+   "source": "journal"
+  },
+  "1289109": {
+   "encounter": 2125,
+   "role": "spread",
+   "flags": [],
+   "source": "journal",
+   "shape": "circle",
+   "yards": 4.0,
+   "durationMs": 0,
+   "drawnBy": 1289109
+  },
+  "1293048": {
+   "encounter": 2125,
+   "role": "raid",
+   "flags": [
+    "healer"
+   ],
+   "source": "journal"
+  },
+  "1296912": {
+   "encounter": 2125,
+   "role": "pool",
+   "flags": [],
+   "source": "journal",
+   "shape": "circle",
+   "yards": 4.0,
+   "durationMs": 3000,
+   "drawnBy": 1296912
+  },
+  "1291618": {
+   "encounter": 2126,
+   "role": "pool",
+   "flags": [
+    "important"
+   ],
+   "source": "journal",
+   "shape": "circle",
+   "yards": 5.0,
+   "durationMs": 3000,
+   "drawnBy": 1291598
+  },
+  "265973": {
+   "encounter": 2126,
+   "role": "unknown",
+   "flags": [],
+   "source": "journal"
+  },
+  "266512": {
+   "encounter": 2126,
+   "role": "raid",
+   "flags": [],
+   "source": "journal"
+  },
+  "266511": {
+   "encounter": 2126,
+   "role": "buff",
+   "flags": [],
+   "source": "journal"
+  },
+  "266923": {
+   "encounter": 2126,
+   "role": "raid",
+   "flags": [],
+   "source": "journal"
+  },
+  "1290531": {
+   "encounter": 2126,
+   "role": "raid",
+   "flags": [
+    "healer"
+   ],
+   "source": "journal"
+  },
+  "1291815": {
+   "encounter": 2126,
+   "role": "dodge",
+   "flags": [],
+   "source": "journal",
+   "shape": "circle",
+   "yards": 10.0,
+   "durationMs": 3000,
+   "drawnBy": 1291815
+  },
+  "1300803": {
+   "encounter": 2127,
+   "role": "raid",
+   "flags": [
+    "tank"
+   ],
+   "source": "journal"
+  },
+  "1302616": {
+   "encounter": 2127,
+   "role": "dodge",
+   "flags": [],
+   "source": "journal",
+   "shape": "line",
+   "yards": 30.0,
+   "durationMs": 3000,
+   "drawnBy": 1302618,
+   "width": 2.0
+  },
+  "1300871": {
+   "encounter": 2127,
+   "role": "buff",
+   "flags": [
+    "important"
+   ],
+   "source": "journal"
+  },
+  "1300877": {
+   "encounter": 2127,
+   "role": "unknown",
+   "flags": [],
+   "source": "journal"
+  },
+  "1302826": {
+   "encounter": 2127,
+   "role": "raid",
+   "flags": [],
+   "source": "journal"
+  },
+  "1302895": {
+   "encounter": 2127,
+   "role": "unknown",
+   "flags": [],
+   "source": "journal"
+  },
+  "1302158": {
+   "encounter": 2127,
+   "role": "unknown",
+   "flags": [
+    "interruptible"
+   ],
+   "source": "journal"
+  },
+  "1302153": {
+   "encounter": 2127,
+   "role": "spread",
+   "flags": [],
+   "source": "journal",
+   "shape": "circle",
+   "yards": 10.0,
+   "durationMs": 0,
+   "drawnBy": 1311979
+  },
+  "1300684": {
+   "encounter": 2127,
+   "role": "unknown",
+   "flags": [],
+   "source": "journal"
+  },
+  "1301199": {
+   "encounter": 2127,
+   "role": "buff",
+   "flags": [],
+   "source": "journal"
+  },
+  "1300714": {
+   "encounter": 2127,
+   "role": "unknown",
+   "flags": [],
+   "source": "journal"
+  },
+  "1302296": {
+   "encounter": 2127,
+   "role": "unknown",
+   "flags": [],
+   "source": "journal"
+  },
+  "1301253": {
+   "encounter": 2127,
+   "role": "pool",
+   "flags": [],
+   "source": "journal",
+   "shape": "circle",
+   "yards": 4.5,
+   "durationMs": 3000,
+   "drawnBy": 1301253
+  },
+  "265773": {
+   "encounter": 2139,
+   "role": "spread",
+   "flags": [],
+   "source": "journal",
+   "shape": "circle",
+   "yards": 5.0,
+   "durationMs": 0,
+   "drawnBy": 265773
+  },
+  "265914": {
+   "encounter": 2139,
+   "role": "unknown",
+   "flags": [],
+   "source": "journal"
+  },
+  "265923": {
+   "encounter": 2139,
+   "role": "unknown",
+   "flags": [],
+   "source": "journal"
+  },
+  "265991": {
+   "encounter": 2139,
+   "role": "buff",
+   "flags": [],
+   "source": "journal"
+  },
+  "1311987": {
+   "encounter": 2139,
+   "role": "raid",
+   "flags": [],
+   "source": "journal"
+  },
+  "265910": {
+   "encounter": 2139,
+   "role": "tank",
+   "flags": [
+    "tank"
+   ],
+   "source": "journal"
+  },
+  "1312848": {
+   "encounter": 2142,
+   "role": "raid",
+   "flags": [],
+   "source": "journal"
+  },
+  "1312569": {
+   "encounter": 2142,
+   "role": "unknown",
+   "flags": [],
+   "source": "journal"
+  },
+  "1312146": {
+   "encounter": 2142,
+   "role": "raid",
+   "flags": [],
+   "source": "journal"
+  },
+  "267763": {
+   "encounter": 2142,
+   "role": "raid",
+   "flags": [
+    "deadly",
+    "interruptible",
+    "disease"
+   ],
+   "source": "journal"
+  },
+  "267639": {
+   "encounter": 2142,
+   "role": "soak",
+   "flags": [],
+   "source": "journal",
+   "shape": "circle",
+   "yards": 10.0,
+   "durationMs": 4000,
+   "drawnBy": 267639
+  },
+  "267874": {
+   "encounter": 2142,
+   "role": "dodge",
+   "flags": [],
+   "source": "journal",
+   "shape": "circle",
+   "yards": 10.0,
+   "durationMs": 3000,
+   "drawnBy": 267874
+  },
+  "267618": {
+   "encounter": 2142,
+   "role": "raid",
+   "flags": [],
+   "source": "journal"
+  },
+  "1312143": {
+   "encounter": 2142,
+   "role": "pool",
+   "flags": [],
+   "source": "journal",
+   "shape": "circle",
+   "yards": 4.0,
+   "durationMs": 3000,
+   "drawnBy": 1312143
+  },
+  "267626": {
+   "encounter": 2142,
+   "role": "buff",
+   "flags": [],
+   "source": "journal"
+  },
+  "267702": {
+   "encounter": 2142,
+   "role": "raid",
+   "flags": [
+    "important"
+   ],
+   "source": "journal"
+  },
+  "271290": {
+   "encounter": 2142,
+   "role": "unknown",
+   "flags": [],
+   "source": "journal"
+  },
+  "266206": {
+   "encounter": 2140,
+   "role": "dodge",
+   "flags": [],
+   "source": "journal",
+   "shape": "circle",
+   "yards": 10.0,
+   "durationMs": 3000,
+   "drawnBy": 266206
+  },
+  "266231": {
+   "encounter": 2140,
+   "role": "unknown",
+   "flags": [],
+   "source": "journal"
+  },
+  "266951": {
+   "encounter": 2140,
+   "role": "soak",
+   "flags": [
+    "important"
+   ],
+   "source": "journal",
+   "shape": "circle",
+   "yards": 7.0,
+   "durationMs": 0,
+   "drawnBy": 267494
+  },
+  "266237": {
+   "encounter": 2140,
+   "role": "tank",
+   "flags": [
+    "tank"
+   ],
+   "source": "journal"
+  },
+  "266238": {
+   "encounter": 2140,
+   "role": "buff",
+   "flags": [],
+   "source": "journal"
+  },
+  "1305810": {
+   "encounter": 2140,
+   "role": "unknown",
+   "flags": [],
+   "source": "journal"
+  },
+  "267273": {
+   "encounter": 2140,
+   "role": "raid",
+   "flags": [
+    "deadly",
+    "interruptible"
+   ],
+   "source": "journal"
+  },
+  "267060": {
+   "encounter": 2140,
+   "role": "unknown",
+   "flags": [
+    "important"
+   ],
+   "source": "journal"
+  },
+  "267077": {
+   "encounter": 2140,
+   "role": "raid",
+   "flags": [
+    "deadly"
+   ],
+   "source": "journal"
+  },
+  "267105": {
+   "encounter": 2140,
+   "role": "pool",
+   "flags": [],
+   "source": "journal",
+   "shape": "circle",
+   "yards": 3.0,
+   "durationMs": 3000,
+   "drawnBy": 267105
+  },
+  "267257": {
+   "encounter": 2140,
+   "role": "raid",
+   "flags": [],
+   "source": "journal"
+  },
+  "1303523": {
+   "encounter": 2143,
+   "role": "buff",
+   "flags": [],
+   "source": "journal"
+  },
+  "1303267": {
+   "encounter": 2143,
+   "role": "frontal",
+   "flags": [],
+   "source": "journal",
+   "shape": "cone",
+   "yards": 25.0,
+   "durationMs": 0,
+   "drawnBy": 1303372,
+   "angle": 60.0
+  },
+  "1303372": {
+   "encounter": 2143,
+   "role": "frontal",
+   "flags": [
+    "mythic"
+   ],
+   "source": "journal",
+   "shape": "cone",
+   "yards": 25.0,
+   "durationMs": 0,
+   "drawnBy": 1303372,
+   "angle": 60.0
+  },
+  "268586": {
+   "encounter": 2143,
+   "role": "buff",
+   "flags": [
+    "tank"
+   ],
+   "source": "journal"
+  },
+  "1303115": {
+   "encounter": 2143,
+   "role": "pool",
+   "flags": [],
+   "source": "journal",
+   "shape": "circle",
+   "yards": 8.0,
+   "durationMs": 3000,
+   "drawnBy": 1303115
+  },
+  "1302945": {
+   "encounter": 2143,
+   "role": "spread",
+   "flags": [],
+   "source": "journal",
+   "shape": "circle",
+   "yards": 7.0,
+   "durationMs": 0,
+   "drawnBy": 1302945
+  },
+  "269231": {
+   "encounter": 2143,
+   "role": "frontal",
+   "flags": [
+    "bleed"
+   ],
+   "source": "journal",
+   "shape": "cone",
+   "yards": 15.0,
+   "durationMs": 1000,
+   "drawnBy": 269232,
+   "angle": 60.0
+  },
+  "269369": {
+   "encounter": 2143,
+   "role": "raid",
+   "flags": [
+    "interruptible"
+   ],
+   "source": "journal"
+  },
+  "1303519": {
+   "encounter": 2143,
+   "role": "buff",
+   "flags": [],
+   "source": "journal"
+  },
+  "1303490": {
+   "encounter": 2143,
+   "role": "tank",
+   "flags": [
+    "tank"
+   ],
+   "source": "journal"
+  },
+  "1303324": {
+   "encounter": 2143,
+   "role": "pool",
+   "flags": [],
+   "source": "journal",
+   "shape": "circle",
+   "yards": 8.0,
+   "durationMs": 3000,
+   "drawnBy": 1303327
+  },
+  "373046": {
+   "encounter": 2609,
+   "role": "unknown",
+   "flags": [
+    "important"
+   ],
+   "source": "journal"
+  },
+  "1305233": {
+   "encounter": 2609,
+   "role": "buff",
+   "flags": [
+    "magic"
+   ],
+   "source": "journal"
+  },
+  "373593": {
+   "encounter": 2609,
+   "role": "unknown",
+   "flags": [],
+   "source": "journal"
+  },
+  "373680": {
+   "encounter": 2609,
+   "role": "raid",
+   "flags": [
+    "mythic"
+   ],
+   "source": "journal"
+  },
+  "372988": {
+   "encounter": 2609,
+   "role": "buff",
+   "flags": [
+    "damage"
+   ],
+   "source": "journal"
+  },
+  "372851": {
+   "encounter": 2609,
+   "role": "raid",
+   "flags": [],
+   "source": "journal"
+  },
+  "372963": {
+   "encounter": 2609,
+   "role": "unknown",
+   "flags": [
+    "deadly"
+   ],
+   "source": "journal"
+  },
+  "396044": {
+   "encounter": 2609,
+   "role": "raid",
+   "flags": [],
+   "source": "journal"
+  },
+  "384024": {
+   "encounter": 2609,
+   "role": "spread",
+   "flags": [],
+   "source": "journal",
+   "shape": "circle",
+   "yards": 4.0,
+   "durationMs": 0,
+   "drawnBy": 384024
+  },
+  "372808": {
+   "encounter": 2609,
+   "role": "tank",
+   "flags": [
+    "tank",
+    "interruptible"
+   ],
+   "source": "journal"
+  },
+  "372863": {
+   "encounter": 2606,
+   "role": "pool",
+   "flags": [
+    "important"
+   ],
+   "source": "journal",
+   "shape": "circle",
+   "yards": 12.0,
+   "durationMs": 30000,
+   "drawnBy": 1309540
+  },
+  "373087": {
+   "encounter": 2606,
+   "role": "dodge",
+   "flags": [],
+   "source": "journal",
+   "shape": "circle",
+   "yards": 20.0,
+   "durationMs": 3000,
+   "drawnBy": 373087
+  },
+  "372820": {
+   "encounter": 2606,
+   "role": "unknown",
+   "flags": [
+    "mythic"
+   ],
+   "source": "journal"
+  },
+  "373017": {
+   "encounter": 2606,
+   "role": "raid",
+   "flags": [
+    "interruptible"
+   ],
+   "source": "journal"
+  },
+  "384823": {
+   "encounter": 2606,
+   "role": "raid",
+   "flags": [
+    "healer"
+   ],
+   "source": "journal"
+  },
+  "372107": {
+   "encounter": 2606,
+   "role": "pool",
+   "flags": [],
+   "source": "journal",
+   "shape": "circle",
+   "yards": 6.0,
+   "durationMs": 3000,
+   "drawnBy": 372819
+  },
+  "372858": {
+   "encounter": 2606,
+   "role": "tank",
+   "flags": [
+    "tank"
+   ],
+   "source": "journal"
+  },
+  "372860": {
+   "encounter": 2606,
+   "role": "unknown",
+   "flags": [
+    "healer"
+   ],
+   "source": "journal"
+  },
+  "381862": {
+   "encounter": 2623,
+   "role": "drop",
+   "flags": [
+    "important"
+   ],
+   "source": "journal",
+   "shape": "circle",
+   "yards": 8.0,
+   "durationMs": 3000,
+   "drawnBy": 381862
+  },
+  "384773": {
+   "encounter": 2623,
+   "role": "dodge",
+   "flags": [],
+   "source": "journal",
+   "shape": "circle",
+   "yards": 8.0,
+   "durationMs": 3000,
+   "drawnBy": 384773
+  },
+  "381525": {
+   "encounter": 2623,
+   "role": "frontal",
+   "flags": [],
+   "source": "journal",
+   "shape": "cone",
+   "yards": 30.0,
+   "durationMs": 3000,
+   "drawnBy": 381525,
+   "angle": 90.0
+  },
+  "381517": {
+   "encounter": 2623,
+   "role": "unknown",
+   "flags": [
+    "important"
+   ],
+   "source": "journal"
+  },
+  "381516": {
+   "encounter": 2623,
+   "role": "raid",
+   "flags": [
+    "mythic"
+   ],
+   "source": "journal"
+  },
+  "381512": {
+   "encounter": 2623,
+   "role": "tank",
+   "flags": [
+    "tank"
+   ],
+   "source": "journal"
+  },
+  "1230289": {
+   "encounter": 3101,
+   "role": "buff",
+   "flags": [],
+   "source": "journal"
+  },
+  "1217989": {
+   "encounter": 3101,
+   "role": "buff",
+   "flags": [],
+   "source": "journal"
+  },
+  "1230298": {
+   "encounter": 3101,
+   "role": "tank",
+   "flags": [
+    "tank"
+   ],
+   "source": "journal"
+  },
+  "1223906": {
+   "encounter": 3101,
+   "role": "dodge",
+   "flags": [],
+   "source": "journal",
+   "shape": "circle",
+   "yards": 10.0,
+   "durationMs": 3000,
+   "drawnBy": 1223906
+  },
+  "1264095": {
+   "encounter": 3101,
+   "role": "buff",
+   "flags": [],
+   "source": "journal"
+  },
+  "1264106": {
+   "encounter": 3101,
+   "role": "raid",
+   "flags": [
+    "interruptible"
+   ],
+   "source": "journal"
+  },
+  "1253811": {
+   "encounter": 3101,
+   "role": "frontal",
+   "flags": [],
+   "source": "journal",
+   "shape": "cone",
+   "yards": 30.0,
+   "durationMs": 3000,
+   "drawnBy": 1253811,
+   "angle": 0.0
+  },
+  "1228198": {
+   "encounter": 3101,
+   "role": "unknown",
+   "flags": [
+    "magic"
+   ],
+   "source": "journal"
+  },
+  "1230304": {
+   "encounter": 3101,
+   "role": "unknown",
+   "flags": [
+    "important"
+   ],
+   "source": "journal"
+  },
+  "1265412": {
+   "encounter": 3101,
+   "role": "raid",
+   "flags": [],
+   "source": "journal"
+  },
+  "1218347": {
+   "encounter": 3102,
+   "role": "beam",
+   "flags": [
+    "deadly",
+    "bleed"
+   ],
+   "source": "journal",
+   "shape": "line",
+   "yards": 30.0,
+   "durationMs": 0,
+   "drawnBy": 1218347,
+   "width": 2.0
+  },
+  "474765": {
+   "encounter": 3102,
+   "role": "pool",
+   "flags": [],
+   "source": "journal",
+   "shape": "circle",
+   "yards": 5.0,
+   "durationMs": 3000,
+   "drawnBy": 474768
+  },
+  "1266241": {
+   "encounter": 3102,
+   "role": "dodge",
+   "flags": [
+    "heroic"
+   ],
+   "source": "journal",
+   "shape": "circle",
+   "yards": 7.0,
+   "durationMs": 3000,
+   "drawnBy": 1266241
+  },
+  "1201553": {
+   "encounter": 3102,
+   "role": "raid",
+   "flags": [
+    "mythic"
+   ],
+   "source": "journal"
+  },
+  "474478": {
+   "encounter": 3102,
+   "role": "raid",
+   "flags": [],
+   "source": "journal"
+  },
+  "1214357": {
+   "encounter": 3102,
+   "role": "dodge",
+   "flags": [
+    "important"
+   ],
+   "source": "journal",
+   "shape": "circle",
+   "yards": 6.0,
+   "durationMs": 0,
+   "drawnBy": 1214352
+  },
+  "1222795": {
+   "encounter": 3102,
+   "role": "tank",
+   "flags": [
+    "tank",
+    "poison"
+   ],
+   "source": "journal"
+  },
+  "474515": {
+   "encounter": 3102,
+   "role": "tank",
+   "flags": [
+    "tank",
+    "poison"
+   ],
+   "source": "journal"
+  },
+  "474197": {
+   "encounter": 3103,
+   "role": "raid",
+   "flags": [],
+   "source": "journal"
+  },
+  "474234": {
+   "encounter": 3103,
+   "role": "unknown",
+   "flags": [
+    "important"
+   ],
+   "source": "journal"
+  },
+  "1214663": {
+   "encounter": 3103,
+   "role": "raid",
+   "flags": [],
+   "source": "journal"
+  },
+  "1214650": {
+   "encounter": 3103,
+   "role": "raid",
+   "flags": [],
+   "source": "journal"
+  },
+  "1295455": {
+   "encounter": 3103,
+   "role": "pool",
+   "flags": [],
+   "source": "journal",
+   "shape": "circle",
+   "yards": 8.0,
+   "durationMs": 3000,
+   "drawnBy": 1295455
+  },
+  "473898": {
+   "encounter": 3103,
+   "role": "frontal",
+   "flags": [
+    "tank"
+   ],
+   "source": "journal",
+   "shape": "cone",
+   "yards": 30.0,
+   "durationMs": 3000,
+   "drawnBy": 473898,
+   "angle": 60.0
+  },
+  "1217384": {
+   "encounter": 3105,
+   "role": "unknown",
+   "flags": [
+    "deadly"
+   ],
+   "source": "journal"
+  },
+  "1226469": {
+   "encounter": 3105,
+   "role": "unknown",
+   "flags": [],
+   "source": "journal"
+  },
+  "1217415": {
+   "encounter": 3105,
+   "role": "buff",
+   "flags": [],
+   "source": "journal"
+  },
+  "1214675": {
+   "encounter": 3105,
+   "role": "unknown",
+   "flags": [],
+   "source": "journal"
+  },
+  "474375": {
+   "encounter": 3105,
+   "role": "unknown",
+   "flags": [
+    "interruptible"
+   ],
+   "source": "journal"
+  },
+  "474457": {
+   "encounter": 3105,
+   "role": "pool",
+   "flags": [],
+   "source": "journal",
+   "shape": "circle",
+   "yards": 6.0,
+   "durationMs": 3000,
+   "drawnBy": 474457
+  },
+  "1223204": {
+   "encounter": 3105,
+   "role": "unknown",
+   "flags": [],
+   "source": "journal"
+  },
+  "1217881": {
+   "encounter": 3105,
+   "role": "tank",
+   "flags": [
+    "tank"
+   ],
+   "source": "journal"
+  },
+  "1231262": {
+   "encounter": 3105,
+   "role": "dodge",
+   "flags": [
+    "mythic"
+   ],
+   "source": "journal",
+   "shape": "circle",
+   "yards": 8.0,
+   "durationMs": 0,
+   "drawnBy": 1231262
+  },
+  "1216945": {
+   "encounter": 3105,
+   "role": "raid",
+   "flags": [],
+   "source": "journal"
+  },
+  "1253028": {
+   "encounter": 3199,
+   "role": "buff",
+   "flags": [],
+   "source": "journal"
+  },
+  "1234753": {
+   "encounter": 3199,
+   "role": "tank",
+   "flags": [
+    "tank"
+   ],
+   "source": "journal"
+  },
+  "1234782": {
+   "encounter": 3199,
+   "role": "unknown",
+   "flags": [],
+   "source": "journal"
+  },
+  "1276586": {
+   "encounter": 3199,
+   "role": "raid",
+   "flags": [
+    "healer",
+    "mythic"
+   ],
+   "source": "journal"
+  },
+  "1234850": {
+   "encounter": 3199,
+   "role": "beam",
+   "flags": [],
+   "source": "journal",
+   "shape": "line",
+   "yards": 30.0,
+   "durationMs": 3000,
+   "drawnBy": 1234850,
+   "width": 2.0
+  },
+  "1235729": {
+   "encounter": 3199,
+   "role": "buff",
+   "flags": [],
+   "source": "journal"
+  },
+  "1235751": {
+   "encounter": 3199,
+   "role": "raid",
+   "flags": [
+    "deadly"
+   ],
+   "source": "journal"
+  },
+  "1235814": {
+   "encounter": 3199,
+   "role": "unknown",
+   "flags": [],
+   "source": "journal"
+  },
+  "1235640": {
+   "encounter": 3199,
+   "role": "unknown",
+   "flags": [
+    "bleed"
+   ],
+   "source": "journal"
+  },
+  "1261011": {
+   "encounter": 3199,
+   "role": "dodge",
+   "flags": [
+    "mythic"
+   ],
+   "source": "journal",
+   "shape": "circle",
+   "yards": 15.0,
+   "durationMs": 3000,
+   "drawnBy": 1261011
+  },
+  "1235564": {
+   "encounter": 3199,
+   "role": "raid",
+   "flags": [
+    "important"
+   ],
+   "source": "journal"
+  },
+  "1235616": {
+   "encounter": 3199,
+   "role": "unknown",
+   "flags": [
+    "interruptible"
+   ],
+   "source": "journal"
+  },
+  "1236658": {
+   "encounter": 3200,
+   "role": "unknown",
+   "flags": [
+    "important"
+   ],
+   "source": "journal"
+  },
+  "1237090": {
+   "encounter": 3200,
+   "role": "tether",
+   "flags": [],
+   "source": "journal",
+   "shape": "line",
+   "yards": 30.0,
+   "durationMs": 0,
+   "drawnBy": 1237091,
+   "width": 0.0
+  },
+  "1237093": {
+   "encounter": 3200,
+   "role": "dodge",
+   "flags": [],
+   "source": "journal",
+   "shape": "circle",
+   "yards": 7.0,
+   "durationMs": 0,
+   "drawnBy": 1237092
+  },
+  "1237166": {
+   "encounter": 3200,
+   "role": "dodge",
+   "flags": [
+    "bleed"
+   ],
+   "source": "journal",
+   "shape": "circle",
+   "yards": 7.0,
+   "durationMs": 0,
+   "drawnBy": 1237092
+  },
+  "1272290": {
+   "encounter": 3200,
+   "role": "unknown",
+   "flags": [],
+   "source": "journal"
+  },
+  "1236746": {
+   "encounter": 3200,
+   "role": "raid",
+   "flags": [],
+   "source": "journal"
+  },
+  "1236709": {
+   "encounter": 3200,
+   "role": "raid",
+   "flags": [],
+   "source": "journal"
+  },
+  "1237073": {
+   "encounter": 3200,
+   "role": "raid",
+   "flags": [],
+   "source": "journal"
+  },
+  "1239824": {
+   "encounter": 3201,
+   "role": "raid",
+   "flags": [
+    "healer"
+   ],
+   "source": "journal"
+  },
+  "1239830": {
+   "encounter": 3201,
+   "role": "unknown",
+   "flags": [],
+   "source": "journal"
+  },
+  "1240098": {
+   "encounter": 3201,
+   "role": "pool",
+   "flags": [],
+   "source": "journal",
+   "shape": "circle",
+   "yards": 4.0,
+   "durationMs": 3000,
+   "drawnBy": 1240152
+  },
+  "1239821": {
+   "encounter": 3201,
+   "role": "unknown",
+   "flags": [
+    "interruptible"
+   ],
+   "source": "journal"
+  },
+  "1240210": {
+   "encounter": 3201,
+   "role": "frontal",
+   "flags": [],
+   "source": "journal",
+   "shape": "cone",
+   "yards": 30.0,
+   "durationMs": 3000,
+   "drawnBy": 1240210,
+   "angle": 60.0
+  },
+  "1257094": {
+   "encounter": 3201,
+   "role": "unknown",
+   "flags": [],
+   "source": "journal"
+  },
+  "1241058": {
+   "encounter": 3201,
+   "role": "raid",
+   "flags": [
+    "bleed"
+   ],
+   "source": "journal"
+  },
+  "1272265": {
+   "encounter": 3201,
+   "role": "buff",
+   "flags": [
+    "tank"
+   ],
+   "source": "journal"
+  },
+  "1241067": {
+   "encounter": 3201,
+   "role": "buff",
+   "flags": [
+    "important"
+   ],
+   "source": "journal"
+  },
+  "1246372": {
+   "encounter": 3202,
+   "role": "unknown",
+   "flags": [
+    "important"
+   ],
+   "source": "journal"
+  },
+  "1247669": {
+   "encounter": 3202,
+   "role": "unknown",
+   "flags": [],
+   "source": "journal"
+  },
+  "1246379": {
+   "encounter": 3202,
+   "role": "buff",
+   "flags": [],
+   "source": "journal"
+  },
+  "1253320": {
+   "encounter": 3202,
+   "role": "buff",
+   "flags": [],
+   "source": "journal"
+  },
+  "1246607": {
+   "encounter": 3202,
+   "role": "beam",
+   "flags": [],
+   "source": "journal",
+   "shape": "line",
+   "yards": 30.0,
+   "durationMs": 3000,
+   "drawnBy": 1246607,
+   "width": 2.0
+  },
+  "1246660": {
+   "encounter": 3202,
+   "role": "unknown",
+   "flags": [],
+   "source": "journal"
+  },
+  "1246858": {
+   "encounter": 3202,
+   "role": "unknown",
+   "flags": [
+    "mythic"
+   ],
+   "source": "journal"
+  },
+  "1247039": {
+   "encounter": 3202,
+   "role": "raid",
+   "flags": [],
+   "source": "journal"
+  },
+  "1247050": {
+   "encounter": 3202,
+   "role": "buff",
+   "flags": [],
+   "source": "journal"
+  },
+  "1247052": {
+   "encounter": 3202,
+   "role": "unknown",
+   "flags": [],
+   "source": "journal"
+  },
+  "1247685": {
+   "encounter": 3202,
+   "role": "tank",
+   "flags": [
+    "tank"
+   ],
+   "source": "journal"
+  },
+  "1247377": {
+   "encounter": 3202,
+   "role": "raid",
+   "flags": [
+    "healer"
+   ],
+   "source": "journal"
+  },
+  "1235072": {
+   "encounter": 3207,
+   "role": "unknown",
+   "flags": [
+    "important"
+   ],
+   "source": "journal"
+  },
+  "1235105": {
+   "encounter": 3207,
+   "role": "buff",
+   "flags": [],
+   "source": "journal"
+  },
+  "1235129": {
+   "encounter": 3207,
+   "role": "frontal",
+   "flags": [],
+   "source": "journal",
+   "shape": "cone",
+   "yards": 50.0,
+   "durationMs": 3000,
+   "drawnBy": 1235129,
+   "angle": 120.0
+  },
+  "1235405": {
+   "encounter": 3207,
+   "role": "unknown",
+   "flags": [],
+   "source": "journal"
+  },
+  "1235125": {
+   "encounter": 3207,
+   "role": "raid",
+   "flags": [
+    "healer"
+   ],
+   "source": "journal"
+  },
+  "1234233": {
+   "encounter": 3207,
+   "role": "buff",
+   "flags": [],
+   "source": "journal"
+  },
+  "1234846": {
+   "encounter": 3207,
+   "role": "unknown",
+   "flags": [
+    "poison"
+   ],
+   "source": "journal"
+  },
+  "1245593": {
+   "encounter": 3207,
+   "role": "raid",
+   "flags": [],
+   "source": "journal"
+  },
+  "1234021": {
+   "encounter": 3207,
+   "role": "frontal",
+   "flags": [],
+   "source": "journal",
+   "shape": "cone",
+   "yards": 50.0,
+   "durationMs": 3000,
+   "drawnBy": 1234021,
+   "angle": 120.0
+  },
+  "1234681": {
+   "encounter": 3207,
+   "role": "raid",
+   "flags": [
+    "healer"
+   ],
+   "source": "journal"
+  },
+  "1235656": {
+   "encounter": 3208,
+   "role": "raid",
+   "flags": [
+    "important"
+   ],
+   "source": "journal"
+  },
+  "1235783": {
+   "encounter": 3208,
+   "role": "pool",
+   "flags": [
+    "damage"
+   ],
+   "source": "journal",
+   "shape": "circle",
+   "yards": 4.0,
+   "durationMs": 3000,
+   "drawnBy": 1235795
+  },
+  "1235829": {
+   "encounter": 3208,
+   "role": "raid",
+   "flags": [
+    "interruptible"
+   ],
+   "source": "journal"
+  },
+  "1234314": {
+   "encounter": 3208,
+   "role": "unknown",
+   "flags": [],
+   "source": "journal"
+  },
+  "1263590": {
+   "encounter": 3208,
+   "role": "pool",
+   "flags": [
+    "mythic"
+   ],
+   "source": "journal",
+   "shape": "circle",
+   "yards": 5.0,
+   "durationMs": 3000,
+   "drawnBy": 1263590
+  },
+  "1263597": {
+   "encounter": 3208,
+   "role": "raid",
+   "flags": [
+    "mythic"
+   ],
+   "source": "journal"
+  },
+  "1235623": {
+   "encounter": 3208,
+   "role": "pool",
+   "flags": [],
+   "source": "journal",
+   "shape": "circle",
+   "yards": 2.0,
+   "durationMs": 30000,
+   "drawnBy": 1235635
+  },
+  "1235548": {
+   "encounter": 3208,
+   "role": "raid",
+   "flags": [
+    "healer",
+    "magic"
+   ],
+   "source": "journal"
+  },
+  "1243002": {
+   "encounter": 3209,
+   "role": "buff",
+   "flags": [
+    "important"
+   ],
+   "source": "journal"
+  },
+  "1243063": {
+   "encounter": 3209,
+   "role": "unknown",
+   "flags": [],
+   "source": "journal"
+  },
+  "1262253": {
+   "encounter": 3209,
+   "role": "raid",
+   "flags": [],
+   "source": "journal"
+  },
+  "1243408": {
+   "encounter": 3209,
+   "role": "dodge",
+   "flags": [
+    "healer"
+   ],
+   "source": "journal",
+   "shape": "line",
+   "yards": 30.0,
+   "durationMs": 3000,
+   "drawnBy": 1243408,
+   "width": 2.0
+  },
+  "1297792": {
+   "encounter": 3209,
+   "role": "raid",
+   "flags": [
+    "healer",
+    "mythic"
+   ],
+   "source": "journal"
+  },
+  "1261776": {
+   "encounter": 3209,
+   "role": "buff",
+   "flags": [],
+   "source": "journal"
+  },
+  "1297797": {
+   "encounter": 3209,
+   "role": "pool",
+   "flags": [
+    "tank"
+   ],
+   "source": "journal",
+   "shape": "circle",
+   "yards": 6.0,
+   "durationMs": 3000,
+   "drawnBy": 1297797
+  },
+  "1242860": {
+   "encounter": 3209,
+   "role": "pool",
+   "flags": [],
+   "source": "journal",
+   "shape": "circle",
+   "yards": 8.0,
+   "durationMs": 3000,
+   "drawnBy": 1242887
+  },
+  "1255577": {
+   "encounter": 3209,
+   "role": "unknown",
+   "flags": [],
+   "source": "journal"
+  },
+  "1300259": {
+   "encounter": 3285,
+   "role": "raid",
+   "flags": [],
+   "source": "journal"
+  },
+  "1296963": {
+   "encounter": 3285,
+   "role": "dodge",
+   "flags": [],
+   "source": "journal",
+   "shape": "circle",
+   "yards": 10.0,
+   "durationMs": 3000,
+   "drawnBy": 1296963
+  },
+  "1296967": {
+   "encounter": 3285,
+   "role": "unknown",
+   "flags": [],
+   "source": "journal"
+  },
+  "1296889": {
+   "encounter": 3285,
+   "role": "unknown",
+   "flags": [],
+   "source": "journal"
+  },
+  "1222098": {
+   "encounter": 3285,
+   "role": "raid",
+   "flags": [],
+   "source": "journal"
+  },
+  "1297017": {
+   "encounter": 3285,
+   "role": "tank",
+   "flags": [
+    "tank"
+   ],
+   "source": "journal"
+  },
+  "1262497": {
+   "encounter": 3286,
+   "role": "raid",
+   "flags": [
+    "important"
+   ],
+   "source": "journal"
+  },
+  "1283506": {
+   "encounter": 3286,
+   "role": "tank",
+   "flags": [
+    "tank"
+   ],
+   "source": "journal"
+  },
+  "1282892": {
+   "encounter": 3286,
+   "role": "tank",
+   "flags": [
+    "tank"
+   ],
+   "source": "journal"
+  },
+  "1222692": {
+   "encounter": 3286,
+   "role": "raid",
+   "flags": [
+    "mythic"
+   ],
+   "source": "journal"
+  },
+  "1226031": {
+   "encounter": 3286,
+   "role": "pool",
+   "flags": [
+    "poison"
+   ],
+   "source": "journal",
+   "shape": "circle",
+   "yards": 5.0,
+   "durationMs": 3000,
+   "drawnBy": 1226031
+  },
+  "1222484": {
+   "encounter": 3286,
+   "role": "unknown",
+   "flags": [],
+   "source": "journal"
+  },
+  "1263971": {
+   "encounter": 3286,
+   "role": "unknown",
+   "flags": [
+    "poison"
+   ],
+   "source": "journal"
+  },
+  "1222724": {
+   "encounter": 3286,
+   "role": "frontal",
+   "flags": [
+    "important"
+   ],
+   "source": "journal",
+   "shape": "cone",
+   "yards": 60.0,
+   "durationMs": 3000,
+   "drawnBy": 1222721,
+   "angle": 60.0
+  },
+  "1222642": {
+   "encounter": 3286,
+   "role": "tank",
+   "flags": [
+    "tank",
+    "poison"
+   ],
+   "source": "journal"
+  },
+  "1264191": {
+   "encounter": 3287,
+   "role": "raid",
+   "flags": [],
+   "source": "journal"
+  },
+  "1310026": {
+   "encounter": 3287,
+   "role": "unknown",
+   "flags": [],
+   "source": "journal"
+  },
+  "1223298": {
+   "encounter": 3287,
+   "role": "unknown",
+   "flags": [],
+   "source": "journal"
+  },
+  "1263983": {
+   "encounter": 3287,
+   "role": "unknown",
+   "flags": [],
+   "source": "journal"
+  },
+  "1222755": {
+   "encounter": 3287,
+   "role": "unknown",
+   "flags": [
+    "mythic"
+   ],
+   "source": "journal"
+  },
+  "1311923": {
+   "encounter": 3287,
+   "role": "frontal",
+   "flags": [
+    "tank"
+   ],
+   "source": "journal",
+   "shape": "cone",
+   "yards": 50.0,
+   "durationMs": 3000,
+   "drawnBy": 1311923,
+   "angle": 60.0
+  },
+  "1227197": {
+   "encounter": 3287,
+   "role": "pool",
+   "flags": [],
+   "source": "journal",
+   "shape": "circle",
+   "yards": 8.0,
+   "durationMs": 20000,
+   "drawnBy": 1300372
+  },
+  "1284032": {
+   "encounter": 3470,
+   "role": "unknown",
+   "flags": [],
+   "source": "journal"
+  },
+  "1284033": {
+   "encounter": 3470,
+   "role": "raid",
+   "flags": [
+    "heroic",
+    "important"
+   ],
+   "source": "journal"
+  },
+  "1297624": {
+   "encounter": 3470,
+   "role": "unknown",
+   "flags": [
+    "heroic"
+   ],
+   "source": "journal"
+  },
+  "1284034": {
+   "encounter": 3470,
+   "role": "buff",
+   "flags": [
+    "deadly"
+   ],
+   "source": "journal"
+  },
+  "1290361": {
+   "encounter": 3470,
+   "role": "unknown",
+   "flags": [
+    "deadly"
+   ],
+   "source": "journal"
+  },
+  "1285681": {
+   "encounter": 3470,
+   "role": "raid",
+   "flags": [
+    "healer"
+   ],
+   "source": "journal"
+  },
+  "1294846": {
+   "encounter": 3470,
+   "role": "pool",
+   "flags": [],
+   "source": "journal",
+   "shape": "circle",
+   "yards": 5.0,
+   "durationMs": 3000,
+   "drawnBy": 1294846
+  },
+  "1287426": {
+   "encounter": 3470,
+   "role": "raid",
+   "flags": [
+    "magic"
+   ],
+   "source": "journal"
+  },
+  "1287198": {
+   "encounter": 3470,
+   "role": "pool",
+   "flags": [],
+   "source": "journal",
+   "shape": "circle",
+   "yards": 6.0,
+   "durationMs": 3000,
+   "drawnBy": 1292899
+  },
+  "1295263": {
+   "encounter": 3470,
+   "role": "raid",
+   "flags": [
+    "heroic"
+   ],
+   "source": "journal"
+  },
+  "1287533": {
+   "encounter": 3470,
+   "role": "buff",
+   "flags": [],
+   "source": "journal"
+  },
+  "1294729": {
+   "encounter": 3470,
+   "role": "raid",
+   "flags": [],
+   "source": "journal"
+  },
+  "1284103": {
+   "encounter": 3470,
+   "role": "raid",
+   "flags": [
+    "tank"
+   ],
+   "source": "journal"
+  },
+  "1284110": {
+   "encounter": 3470,
+   "role": "buff",
+   "flags": [
+    "tank"
+   ],
+   "source": "journal"
+  },
+  "1292248": {
+   "encounter": 3470,
+   "role": "unknown",
+   "flags": [],
+   "source": "journal"
+  },
+  "1289696": {
+   "encounter": 3470,
+   "role": "buff",
+   "flags": [
+    "important"
+   ],
+   "source": "journal"
+  },
+  "1289855": {
+   "encounter": 3470,
+   "role": "soak",
+   "flags": [
+    "heroic"
+   ],
+   "source": "journal",
+   "shape": "circle",
+   "yards": 10.0,
+   "durationMs": 7500,
+   "drawnBy": 1289855
+  },
+  "1294933": {
+   "encounter": 3470,
+   "role": "unknown",
+   "flags": [],
+   "source": "journal"
+  },
+  "1289875": {
+   "encounter": 3470,
+   "role": "spread",
+   "flags": [],
+   "source": "journal",
+   "shape": "circle",
+   "yards": 4.0,
+   "durationMs": 0,
+   "drawnBy": 1289875
+  },
+  "1293212": {
+   "encounter": 3470,
+   "role": "spread",
+   "flags": [
+    "mythic"
+   ],
+   "source": "journal",
+   "shape": "circle",
+   "yards": 3.0,
+   "durationMs": 0,
+   "drawnBy": 1293214
+  },
+  "1299988": {
+   "encounter": 3470,
+   "role": "unknown",
+   "flags": [],
+   "source": "journal"
+  },
+  "1300238": {
+   "encounter": 3470,
+   "role": "raid",
+   "flags": [
+    "interruptible"
+   ],
+   "source": "journal"
+  },
+  "1300239": {
+   "encounter": 3470,
+   "role": "unknown",
+   "flags": [],
+   "source": "journal"
+  },
+  "1300235": {
+   "encounter": 3470,
+   "role": "unknown",
+   "flags": [],
+   "source": "journal"
+  },
+  "1290003": {
+   "encounter": 3470,
+   "role": "raid",
+   "flags": [],
+   "source": "journal"
+  },
+  "1299673": {
+   "encounter": 3470,
+   "role": "unknown",
+   "flags": [
+    "mythic"
+   ],
+   "source": "journal"
+  },
+  "1293497": {
+   "encounter": 3470,
+   "role": "unknown",
+   "flags": [],
+   "source": "journal"
+  },
+  "1296878": {
+   "encounter": 3445,
+   "role": "unknown",
+   "flags": [],
+   "source": "journal"
+  },
+  "1296962": {
+   "encounter": 3445,
+   "role": "pool",
+   "flags": [],
+   "source": "journal",
+   "shape": "circle",
+   "yards": 10.0,
+   "durationMs": 3000,
+   "drawnBy": 1296962
+  },
+  "1290193": {
+   "encounter": 3445,
+   "role": "buff",
+   "flags": [
+    "important"
+   ],
+   "source": "journal"
+  },
+  "1284494": {
+   "encounter": 3445,
+   "role": "dodge",
+   "flags": [],
+   "source": "journal",
+   "shape": "circle",
+   "yards": 40.0,
+   "durationMs": 0,
+   "drawnBy": 1284494
+  },
+  "1284503": {
+   "encounter": 3445,
+   "role": "dodge",
+   "flags": [],
+   "source": "journal",
+   "shape": "circle",
+   "yards": 40.0,
+   "durationMs": 0,
+   "drawnBy": 1284503
+  },
+  "1284207": {
+   "encounter": 3445,
+   "role": "buff",
+   "flags": [
+    "heroic"
+   ],
+   "source": "journal"
+  },
+  "1284257": {
+   "encounter": 3445,
+   "role": "raid",
+   "flags": [],
+   "source": "journal"
+  },
+  "1284434": {
+   "encounter": 3445,
+   "role": "unknown",
+   "flags": [],
+   "source": "journal"
+  },
+  "1284452": {
+   "encounter": 3445,
+   "role": "raid",
+   "flags": [
+    "deadly"
+   ],
+   "source": "journal"
+  },
+  "1284458": {
+   "encounter": 3445,
+   "role": "tank",
+   "flags": [
+    "tank"
+   ],
+   "source": "journal"
+  },
+  "1284208": {
+   "encounter": 3445,
+   "role": "buff",
+   "flags": [
+    "heroic"
+   ],
+   "source": "journal"
+  },
+  "1284471": {
+   "encounter": 3445,
+   "role": "unknown",
+   "flags": [
+    "magic"
+   ],
+   "source": "journal"
+  },
+  "1288232": {
+   "encounter": 3445,
+   "role": "soak",
+   "flags": [],
+   "source": "journal",
+   "shape": "circle",
+   "yards": 7.5,
+   "durationMs": 0,
+   "drawnBy": 1288260
+  },
+  "1288297": {
+   "encounter": 3445,
+   "role": "unknown",
+   "flags": [],
+   "source": "journal"
+  },
+  "1284487": {
+   "encounter": 3445,
+   "role": "tank",
+   "flags": [
+    "tank"
+   ],
+   "source": "journal"
+  },
+  "1284588": {
+   "encounter": 3445,
+   "role": "buff",
+   "flags": [
+    "important"
+   ],
+   "source": "journal"
+  },
+  "1284590": {
+   "encounter": 3445,
+   "role": "raid",
+   "flags": [],
+   "source": "journal"
+  },
+  "1284941": {
+   "encounter": 3445,
+   "role": "unknown",
+   "flags": [
+    "deadly"
+   ],
+   "source": "journal"
+  },
+  "1295451": {
+   "encounter": 3497,
+   "role": "raid",
+   "flags": [
+    "important"
+   ],
+   "source": "journal"
+  },
+  "1297022": {
+   "encounter": 3497,
+   "role": "raid",
+   "flags": [],
+   "source": "journal"
+  },
+  "1292388": {
+   "encounter": 3497,
+   "role": "pool",
+   "flags": [],
+   "source": "journal",
+   "shape": "circle",
+   "yards": 3.0,
+   "durationMs": 3000,
+   "drawnBy": 1292764
+  },
+  "1295449": {
+   "encounter": 3497,
+   "role": "raid",
+   "flags": [
+    "healer"
+   ],
+   "source": "journal"
+  },
+  "1313303": {
+   "encounter": 3497,
+   "role": "raid",
+   "flags": [],
+   "source": "journal"
+  },
+  "1292780": {
+   "encounter": 3497,
+   "role": "raid",
+   "flags": [
+    "deadly"
+   ],
+   "source": "journal"
+  },
+  "1291933": {
+   "encounter": 3497,
+   "role": "pool",
+   "flags": [
+    "important"
+   ],
+   "source": "journal",
+   "shape": "circle",
+   "yards": 3.0,
+   "durationMs": 3000,
+   "drawnBy": 1291935
+  },
+  "1312868": {
+   "encounter": 3497,
+   "role": "raid",
+   "flags": [
+    "mythic",
+    "bleed"
+   ],
+   "source": "journal"
+  },
+  "1310027": {
+   "encounter": 3497,
+   "role": "raid",
+   "flags": [],
+   "source": "journal"
+  },
+  "1292104": {
+   "encounter": 3497,
+   "role": "raid",
+   "flags": [],
+   "source": "journal"
+  },
+  "1299855": {
+   "encounter": 3497,
+   "role": "unknown",
+   "flags": [],
+   "source": "journal"
+  },
+  "1305618": {
+   "encounter": 3497,
+   "role": "dodge",
+   "flags": [],
+   "source": "journal",
+   "shape": "circle",
+   "yards": 5.0,
+   "durationMs": 3000,
+   "drawnBy": 1305618
+  },
+  "1297625": {
+   "encounter": 3497,
+   "role": "spread",
+   "flags": [],
+   "source": "journal",
+   "shape": "circle",
+   "yards": 10.0,
+   "durationMs": 0,
+   "drawnBy": 1297625
+  },
+  "1296247": {
+   "encounter": 3497,
+   "role": "dodge",
+   "flags": [],
+   "source": "journal",
+   "shape": "circle",
+   "yards": 10.0,
+   "durationMs": 3000,
+   "drawnBy": 1296247
+  },
+  "1305844": {
+   "encounter": 3497,
+   "role": "unknown",
+   "flags": [
+    "deadly"
+   ],
+   "source": "journal"
+  },
+  "1297650": {
+   "encounter": 3497,
+   "role": "unknown",
+   "flags": [],
+   "source": "journal"
+  },
+  "1296252": {
+   "encounter": 3497,
+   "role": "buff",
+   "flags": [
+    "deadly"
+   ],
+   "source": "journal"
+  },
+  "1295893": {
+   "encounter": 3497,
+   "role": "pool",
+   "flags": [],
+   "source": "journal",
+   "shape": "circle",
+   "yards": 10.0,
+   "durationMs": 3000,
+   "drawnBy": 1295893
+  },
+  "1295952": {
+   "encounter": 3497,
+   "role": "raid",
+   "flags": [
+    "important"
+   ],
+   "source": "journal"
+  },
+  "1295928": {
+   "encounter": 3497,
+   "role": "unknown",
+   "flags": [],
+   "source": "journal"
+  },
+  "1297649": {
+   "encounter": 3497,
+   "role": "dodge",
+   "flags": [],
+   "source": "journal",
+   "shape": "circle",
+   "yards": 10.0,
+   "durationMs": 3000,
+   "drawnBy": 1297649
+  },
+  "1295954": {
+   "encounter": 3497,
+   "role": "unknown",
+   "flags": [],
+   "source": "journal"
+  },
+  "1297648": {
+   "encounter": 3497,
+   "role": "dodge",
+   "flags": [],
+   "source": "journal",
+   "shape": "circle",
+   "yards": 10.0,
+   "durationMs": 3000,
+   "drawnBy": 1297648
+  },
+  "1296025": {
+   "encounter": 3497,
+   "role": "raid",
+   "flags": [],
+   "source": "journal"
+  },
+  "1286921": {
+   "encounter": 3497,
+   "role": "raid",
+   "flags": [
+    "interruptible",
+    "magic"
+   ],
+   "source": "journal"
+  },
+  "1295854": {
+   "encounter": 3497,
+   "role": "buff",
+   "flags": [
+    "tank"
+   ],
+   "source": "journal"
+  },
+  "1291390": {
+   "encounter": 3497,
+   "role": "raid",
+   "flags": [
+    "deadly"
+   ],
+   "source": "journal"
+  },
+  "1297646": {
+   "encounter": 3497,
+   "role": "tank",
+   "flags": [
+    "tank",
+    "heroic"
+   ],
+   "source": "journal"
+  },
+  "1296092": {
+   "encounter": 3497,
+   "role": "soak",
+   "flags": [],
+   "source": "journal",
+   "shape": "circle",
+   "yards": 6.0,
+   "durationMs": 3000,
+   "drawnBy": 1300237
+  },
+  "1313690": {
+   "encounter": 3497,
+   "role": "soak",
+   "flags": [],
+   "source": "journal",
+   "shape": "circle",
+   "yards": 6.0,
+   "durationMs": 0,
+   "drawnBy": 1310500
+  },
+  "1296061": {
+   "encounter": 3497,
+   "role": "frontal",
+   "flags": [],
+   "source": "journal",
+   "shape": "cone",
+   "yards": 30.0,
+   "durationMs": 3000,
+   "drawnBy": 1296062,
+   "angle": 90.0
+  },
+  "1291930": {
+   "encounter": 3497,
+   "role": "buff",
+   "flags": [
+    "tank"
+   ],
+   "source": "journal"
+  },
+  "1296227": {
+   "encounter": 3497,
+   "role": "buff",
+   "flags": [
+    "deadly"
+   ],
+   "source": "journal"
+  },
+  "1283164": {
+   "encounter": 3455,
+   "role": "raid",
+   "flags": [
+    "important"
+   ],
+   "source": "journal"
+  },
+  "1304459": {
+   "encounter": 3455,
+   "role": "raid",
+   "flags": [
+    "deadly"
+   ],
+   "source": "journal"
+  },
+  "1293969": {
+   "encounter": 3455,
+   "role": "buff",
+   "flags": [],
+   "source": "journal"
+  },
+  "1298582": {
+   "encounter": 3455,
+   "role": "raid",
+   "flags": [],
+   "source": "journal"
+  },
+  "1291530": {
+   "encounter": 3455,
+   "role": "buff",
+   "flags": [
+    "damage"
+   ],
+   "source": "journal"
+  },
+  "1286631": {
+   "encounter": 3455,
+   "role": "unknown",
+   "flags": [],
+   "source": "journal"
+  },
+  "1293968": {
+   "encounter": 3455,
+   "role": "buff",
+   "flags": [],
+   "source": "journal"
+  },
+  "1298583": {
+   "encounter": 3455,
+   "role": "raid",
+   "flags": [],
+   "source": "journal"
+  },
+  "1312366": {
+   "encounter": 3455,
+   "role": "buff",
+   "flags": [
+    "damage"
+   ],
+   "source": "journal"
+  },
+  "1286737": {
+   "encounter": 3455,
+   "role": "pool",
+   "flags": [],
+   "source": "journal",
+   "shape": "circle",
+   "yards": 3.0,
+   "durationMs": 3000,
+   "drawnBy": 1286737
+  },
+  "1293971": {
+   "encounter": 3455,
+   "role": "buff",
+   "flags": [],
+   "source": "journal"
+  },
+  "1298587": {
+   "encounter": 3455,
+   "role": "raid",
+   "flags": [],
+   "source": "journal"
+  },
+  "1305902": {
+   "encounter": 3455,
+   "role": "raid",
+   "flags": [
+    "healer"
+   ],
+   "source": "journal"
+  },
+  "1285979": {
+   "encounter": 3455,
+   "role": "raid",
+   "flags": [
+    "heroic"
+   ],
+   "source": "journal"
+  },
+  "1284561": {
+   "encounter": 3455,
+   "role": "raid",
+   "flags": [
+    "healer"
+   ],
+   "source": "journal"
+  },
+  "1280189": {
+   "encounter": 3455,
+   "role": "raid",
+   "flags": [
+    "deadly"
+   ],
+   "source": "journal"
+  },
+  "1282525": {
+   "encounter": 3455,
+   "role": "raid",
+   "flags": [
+    "heroic"
+   ],
+   "source": "journal"
+  },
+  "1282601": {
+   "encounter": 3455,
+   "role": "pool",
+   "flags": [],
+   "source": "journal",
+   "shape": "circle",
+   "yards": 6.0,
+   "durationMs": 3000,
+   "drawnBy": 1282602
+  },
+  "1281907": {
+   "encounter": 3455,
+   "role": "pool",
+   "flags": [],
+   "source": "journal",
+   "shape": "circle",
+   "yards": 4.5,
+   "durationMs": 3000,
+   "drawnBy": 1281925
+  },
+  "1295798": {
+   "encounter": 3455,
+   "role": "unknown",
+   "flags": [],
+   "source": "journal"
+  },
+  "1280935": {
+   "encounter": 3455,
+   "role": "tank",
+   "flags": [
+    "tank"
+   ],
+   "source": "journal"
+  },
+  "1282117": {
+   "encounter": 3455,
+   "role": "raid",
+   "flags": [],
+   "source": "journal"
+  },
+  "1299941": {
+   "encounter": 3455,
+   "role": "raid",
+   "flags": [],
+   "source": "journal"
+  },
+  "1295229": {
+   "encounter": 3455,
+   "role": "dodge",
+   "flags": [],
+   "source": "journal",
+   "shape": "circle",
+   "yards": 10.0,
+   "durationMs": 3000,
+   "drawnBy": 1295229
+  },
+  "1295173": {
+   "encounter": 3455,
+   "role": "raid",
+   "flags": [
+    "mythic"
+   ],
+   "source": "journal"
+  },
+  "1295209": {
+   "encounter": 3455,
+   "role": "raid",
+   "flags": [],
+   "source": "journal"
+  },
+  "1294994": {
+   "encounter": 3455,
+   "role": "unknown",
+   "flags": [
+    "healer"
+   ],
+   "source": "journal"
+  },
+  "1302489": {
+   "encounter": 3455,
+   "role": "pool",
+   "flags": [],
+   "source": "journal",
+   "shape": "circle",
+   "yards": 6.0,
+   "durationMs": 3000,
+   "drawnBy": 1302489
+  },
+  "1285732": {
+   "encounter": 3420,
+   "role": "unknown",
+   "flags": [
+    "important"
+   ],
+   "source": "journal"
+  },
+  "1286033": {
+   "encounter": 3420,
+   "role": "buff",
+   "flags": [
+    "damage"
+   ],
+   "source": "journal"
+  },
+  "1297367": {
+   "encounter": 3420,
+   "role": "dodge",
+   "flags": [
+    "mythic"
+   ],
+   "source": "journal",
+   "shape": "circle",
+   "yards": 8.0,
+   "durationMs": 0,
+   "drawnBy": 1305621
+  },
+  "1296898": {
+   "encounter": 3420,
+   "role": "buff",
+   "flags": [
+    "deadly"
+   ],
+   "source": "journal"
+  },
+  "1297414": {
+   "encounter": 3420,
+   "role": "tether",
+   "flags": [],
+   "source": "journal",
+   "shape": "line",
+   "yards": 10.0,
+   "durationMs": 0,
+   "drawnBy": 1305621,
+   "width": 2.0
+  },
+  "1297707": {
+   "encounter": 3420,
+   "role": "unknown",
+   "flags": [],
+   "source": "journal"
+  },
+  "1277025": {
+   "encounter": 3420,
+   "role": "unknown",
+   "flags": [
+    "heroic"
+   ],
+   "source": "journal"
+  },
+  "1277002": {
+   "encounter": 3420,
+   "role": "frontal",
+   "flags": [
+    "tank"
+   ],
+   "source": "journal",
+   "shape": "cone",
+   "yards": 30.0,
+   "durationMs": 3000,
+   "drawnBy": 1277002,
+   "angle": 70.0
+  },
+  "1277027": {
+   "encounter": 3420,
+   "role": "frontal",
+   "flags": [
+    "heroic"
+   ],
+   "source": "journal",
+   "shape": "cone",
+   "yards": 30.0,
+   "durationMs": 3000,
+   "drawnBy": 1277027,
+   "angle": 70.0
+  },
+  "1277051": {
+   "encounter": 3420,
+   "role": "unknown",
+   "flags": [
+    "heroic"
+   ],
+   "source": "journal"
+  },
+  "1287072": {
+   "encounter": 3420,
+   "role": "unknown",
+   "flags": [
+    "poison"
+   ],
+   "source": "journal"
+  },
+  "1305959": {
+   "encounter": 3420,
+   "role": "unknown",
+   "flags": [
+    "heroic"
+   ],
+   "source": "journal"
+  },
+  "1287008": {
+   "encounter": 3420,
+   "role": "touch",
+   "flags": [],
+   "source": "journal",
+   "shape": "circle",
+   "yards": 3.0,
+   "durationMs": 120000,
+   "drawnBy": 1305963
+  },
+  "1305998": {
+   "encounter": 3420,
+   "role": "pool",
+   "flags": [
+    "heroic"
+   ],
+   "source": "journal",
+   "shape": "circle",
+   "yards": 6.0,
+   "durationMs": 3000,
+   "drawnBy": 1305998
+  },
+  "1296602": {
+   "encounter": 3420,
+   "role": "pool",
+   "flags": [],
+   "source": "journal"
+  },
+  "1285419": {
+   "encounter": 3420,
+   "role": "drop",
+   "flags": [],
+   "source": "journal",
+   "shape": "circle",
+   "yards": 6.0,
+   "durationMs": 3000,
+   "drawnBy": 1285425
+  },
+  "1285447": {
+   "encounter": 3420,
+   "role": "unknown",
+   "flags": [],
+   "source": "journal"
+  },
+  "1282869": {
+   "encounter": 3420,
+   "role": "buff",
+   "flags": [
+    "tank"
+   ],
+   "source": "journal"
+  },
+  "1285961": {
+   "encounter": 3420,
+   "role": "raid",
+   "flags": [
+    "healer"
+   ],
+   "source": "journal"
+  },
+  "1290336": {
+   "encounter": 3421,
+   "role": "spread",
+   "flags": [
+    "important",
+    "mythic"
+   ],
+   "source": "journal",
+   "shape": "circle",
+   "yards": 4.0,
+   "durationMs": 0,
+   "drawnBy": 1290336
+  },
+  "1289192": {
+   "encounter": 3421,
+   "role": "spread",
+   "flags": [
+    "tank"
+   ],
+   "source": "journal",
+   "shape": "circle",
+   "yards": 4.0,
+   "durationMs": 0,
+   "drawnBy": 1289192
+  },
+  "1289993": {
+   "encounter": 3421,
+   "role": "touch",
+   "flags": [],
+   "source": "journal",
+   "shape": "circle",
+   "yards": 3.0,
+   "durationMs": 10000,
+   "drawnBy": 1289192
+  },
+  "1310360": {
+   "encounter": 3421,
+   "role": "tank",
+   "flags": [
+    "tank"
+   ],
+   "source": "journal"
+  },
+  "1291404": {
+   "encounter": 3421,
+   "role": "pool",
+   "flags": [],
+   "source": "journal",
+   "shape": "circle",
+   "yards": 4.0,
+   "durationMs": 3000,
+   "drawnBy": 1289994
+  },
+  "1291478": {
+   "encounter": 3421,
+   "role": "pool",
+   "flags": [],
+   "source": "journal",
+   "shape": "circle",
+   "yards": 4.0,
+   "durationMs": 3000,
+   "drawnBy": 1289994
+  },
+  "1290956": {
+   "encounter": 3421,
+   "role": "raid",
+   "flags": [],
+   "source": "journal"
+  },
+  "1294293": {
+   "encounter": 3421,
+   "role": "frontal",
+   "flags": [
+    "deadly"
+   ],
+   "source": "journal",
+   "shape": "cone",
+   "yards": 30.0,
+   "durationMs": 3000,
+   "drawnBy": 1294293,
+   "angle": 0.0
+  },
+  "1295107": {
+   "encounter": 3421,
+   "role": "tank",
+   "flags": [
+    "tank"
+   ],
+   "source": "journal"
+  },
+  "1303230": {
+   "encounter": 3421,
+   "role": "unknown",
+   "flags": [
+    "mythic"
+   ],
+   "source": "journal"
+  },
+  "1303378": {
+   "encounter": 3421,
+   "role": "buff",
+   "flags": [
+    "interruptible"
+   ],
+   "source": "journal"
+  },
+  "1308356": {
+   "encounter": 3421,
+   "role": "raid",
+   "flags": [
+    "mythic"
+   ],
+   "source": "journal"
+  },
+  "1308385": {
+   "encounter": 3421,
+   "role": "raid",
+   "flags": [
+    "deadly",
+    "interruptible"
+   ],
+   "source": "journal"
+  },
+  "1290516": {
+   "encounter": 3421,
+   "role": "soak",
+   "flags": [
+    "important",
+    "mythic"
+   ],
+   "source": "journal",
+   "shape": "circle",
+   "yards": 14.0,
+   "durationMs": 4250,
+   "drawnBy": 1290662
+  },
+  "1310096": {
+   "encounter": 3421,
+   "role": "unknown",
+   "flags": [
+    "heroic"
+   ],
+   "source": "journal"
+  },
+  "1310099": {
+   "encounter": 3421,
+   "role": "pool",
+   "flags": [
+    "mythic"
+   ],
+   "source": "journal",
+   "shape": "circle",
+   "yards": 5.0,
+   "durationMs": 3000,
+   "drawnBy": 1310102
+  },
+  "1310105": {
+   "encounter": 3421,
+   "role": "raid",
+   "flags": [
+    "deadly"
+   ],
+   "source": "journal"
+  },
+  "1290809": {
+   "encounter": 3421,
+   "role": "raid",
+   "flags": [],
+   "source": "journal"
+  },
+  "1292505": {
+   "encounter": 3421,
+   "role": "unknown",
+   "flags": [],
+   "source": "journal"
+  },
+  "1288538": {
+   "encounter": 3421,
+   "role": "raid",
+   "flags": [
+    "tank"
+   ],
+   "source": "journal"
+  },
+  "1306872": {
+   "encounter": 3421,
+   "role": "pool",
+   "flags": [
+    "heroic"
+   ],
+   "source": "journal",
+   "shape": "circle",
+   "yards": 4.0,
+   "durationMs": 3000,
+   "drawnBy": 1306876
+  },
+  "1306922": {
+   "encounter": 3421,
+   "role": "dodge",
+   "flags": [
+    "heroic"
+   ],
+   "source": "journal",
+   "shape": "circle",
+   "yards": 4.0,
+   "durationMs": 3000,
+   "drawnBy": 1306925
+  },
+  "1295115": {
+   "encounter": 3421,
+   "role": "tank",
+   "flags": [
+    "tank"
+   ],
+   "source": "journal"
+  },
+  "1308556": {
+   "encounter": 3421,
+   "role": "pool",
+   "flags": [],
+   "source": "journal",
+   "shape": "circle",
+   "yards": 6.0,
+   "durationMs": 3000,
+   "drawnBy": 1308556
+  },
+  "1309471": {
+   "encounter": 3421,
+   "role": "dodge",
+   "flags": [],
+   "source": "journal",
+   "shape": "circle",
+   "yards": 6.0,
+   "durationMs": 3000,
+   "drawnBy": 1309471
+  },
+  "1295049": {
+   "encounter": 3421,
+   "role": "raid",
+   "flags": [
+    "healer"
+   ],
+   "source": "journal"
+  },
+  "1308583": {
+   "encounter": 3421,
+   "role": "buff",
+   "flags": [
+    "damage"
+   ],
+   "source": "journal"
+  },
+  "1282487": {
+   "encounter": 3429,
+   "role": "raid",
+   "flags": [
+    "healer"
+   ],
+   "source": "journal"
+  },
+  "1300322": {
+   "encounter": 3429,
+   "role": "tank",
+   "flags": [
+    "tank"
+   ],
+   "source": "journal"
+  },
+  "1283290": {
+   "encounter": 3429,
+   "role": "unknown",
+   "flags": [],
+   "source": "journal"
+  },
+  "1299960": {
+   "encounter": 3429,
+   "role": "pool",
+   "flags": [
+    "important",
+    "mythic"
+   ],
+   "source": "journal",
+   "shape": "circle",
+   "yards": 4.0,
+   "durationMs": 3000,
+   "drawnBy": 1300137
+  },
+  "1282403": {
+   "encounter": 3429,
+   "role": "raid",
+   "flags": [
+    "heroic"
+   ],
+   "source": "journal"
+  },
+  "1299838": {
+   "encounter": 3429,
+   "role": "raid",
+   "flags": [
+    "heroic"
+   ],
+   "source": "journal"
+  },
+  "1282419": {
+   "encounter": 3429,
+   "role": "spread",
+   "flags": [],
+   "source": "journal",
+   "shape": "circle",
+   "yards": 5.0,
+   "durationMs": 0,
+   "drawnBy": 1282419
+  },
+  "1310544": {
+   "encounter": 3429,
+   "role": "raid",
+   "flags": [
+    "mythic"
+   ],
+   "source": "journal"
+  },
+  "1310498": {
+   "encounter": 3429,
+   "role": "spread",
+   "flags": [
+    "mythic"
+   ],
+   "source": "journal",
+   "shape": "circle",
+   "yards": 8.0,
+   "durationMs": 0,
+   "drawnBy": 1310498
+  },
+  "1283623": {
+   "encounter": 3429,
+   "role": "raid",
+   "flags": [
+    "deadly"
+   ],
+   "source": "journal"
+  },
+  "1283489": {
+   "encounter": 3429,
+   "role": "soak",
+   "flags": [
+    "heroic"
+   ],
+   "source": "journal",
+   "shape": "circle",
+   "yards": 9.0,
+   "durationMs": 0,
+   "drawnBy": 1283485
+  },
+  "1283606": {
+   "encounter": 3429,
+   "role": "raid",
+   "flags": [
+    "deadly"
+   ],
+   "source": "journal"
+  },
+  "1283631": {
+   "encounter": 3429,
+   "role": "raid",
+   "flags": [],
+   "source": "journal"
+  },
+  "1299680": {
+   "encounter": 3429,
+   "role": "frontal",
+   "flags": [
+    "tank"
+   ],
+   "source": "journal",
+   "shape": "cone",
+   "yards": 35.0,
+   "durationMs": 3000,
+   "drawnBy": 1299684,
+   "angle": 60.0
+  },
+  "1282287": {
+   "encounter": 3429,
+   "role": "unknown",
+   "flags": [
+    "poison"
+   ],
+   "source": "journal"
+  },
+  "1283832": {
+   "encounter": 3429,
+   "role": "pool",
+   "flags": [],
+   "source": "journal",
+   "shape": "circle",
+   "yards": 4.0,
+   "durationMs": 30000,
+   "drawnBy": 1283840
+  },
+  "1285643": {
+   "encounter": 3429,
+   "role": "unknown",
+   "flags": [
+    "important",
+    "mythic"
+   ],
+   "source": "journal"
+  },
+  "1285911": {
+   "encounter": 3429,
+   "role": "raid",
+   "flags": [],
+   "source": "journal"
+  },
+  "1310732": {
+   "encounter": 3429,
+   "role": "buff",
+   "flags": [
+    "deadly",
+    "mythic"
+   ],
+   "source": "journal"
+  },
+  "1286620": {
+   "encounter": 3429,
+   "role": "frontal",
+   "flags": [
+    "tank"
+   ],
+   "source": "journal",
+   "shape": "cone",
+   "yards": 45.0,
+   "durationMs": 3000,
+   "drawnBy": 1286620,
+   "angle": 60.0
+  },
+  "1286837": {
+   "encounter": 3429,
+   "role": "unknown",
+   "flags": [
+    "deadly"
+   ],
+   "source": "journal"
+  },
+  "1286918": {
+   "encounter": 3429,
+   "role": "spread",
+   "flags": [
+    "damage",
+    "deadly"
+   ],
+   "source": "journal",
+   "shape": "circle",
+   "yards": 5.0,
+   "durationMs": 0,
+   "drawnBy": 1286918
+  },
+  "1286912": {
+   "encounter": 3429,
+   "role": "raid",
+   "flags": [],
+   "source": "journal"
+  },
+  "1286947": {
+   "encounter": 3429,
+   "role": "unknown",
+   "flags": [
+    "healer"
+   ],
+   "source": "journal"
+  },
+  "1286441": {
+   "encounter": 3429,
+   "role": "buff",
+   "flags": [
+    "damage",
+    "mythic"
+   ],
+   "source": "journal"
+  },
+  "1309105": {
+   "encounter": 3429,
+   "role": "buff",
+   "flags": [
+    "mythic"
+   ],
+   "source": "journal"
+  },
+  "1286399": {
+   "encounter": 3429,
+   "role": "raid",
+   "flags": [
+    "interruptible",
+    "mythic"
+   ],
+   "source": "journal"
+  },
+  "1308323": {
+   "encounter": 3429,
+   "role": "raid",
+   "flags": [],
+   "source": "journal"
+  },
+  "1310882": {
+   "encounter": 3429,
+   "role": "spread",
+   "flags": [],
+   "source": "journal",
+   "shape": "circle",
+   "yards": 15.0,
+   "durationMs": 0,
+   "drawnBy": 1310881
+  },
+  "1307184": {
+   "encounter": 3429,
+   "role": "tank",
+   "flags": [
+    "tank"
+   ],
+   "source": "journal"
+  },
+  "1288624": {
+   "encounter": 3429,
+   "role": "raid",
+   "flags": [
+    "healer"
+   ],
+   "source": "journal"
+  },
+  "1304032": {
+   "encounter": 3429,
+   "role": "raid",
+   "flags": [
+    "mythic"
+   ],
+   "source": "journal"
+  },
+  "1304033": {
+   "encounter": 3429,
+   "role": "buff",
+   "flags": [
+    "important"
+   ],
+   "source": "journal"
+  },
+  "1287722": {
+   "encounter": 3429,
+   "role": "raid",
+   "flags": [
+    "mythic"
+   ],
+   "source": "journal"
+  },
+  "1287718": {
+   "encounter": 3429,
+   "role": "unknown",
+   "flags": [],
+   "source": "journal"
+  },
+  "1304028": {
+   "encounter": 3429,
+   "role": "buff",
+   "flags": [],
+   "source": "journal"
+  },
+  "1309987": {
+   "encounter": 3429,
+   "role": "buff",
+   "flags": [
+    "deadly"
+   ],
+   "source": "journal"
+  },
+  "1298381": {
+   "encounter": 3429,
+   "role": "raid",
+   "flags": [
+    "healer"
+   ],
+   "source": "journal"
+  },
+  "1298795": {
+   "encounter": 3429,
+   "role": "tank",
+   "flags": [
+    "tank"
+   ],
+   "source": "journal"
+  },
+  "1298591": {
+   "encounter": 3429,
+   "role": "unknown",
+   "flags": [],
+   "source": "journal"
+  },
+  "1299396": {
+   "encounter": 3429,
+   "role": "raid",
+   "flags": [
+    "deadly"
+   ],
+   "source": "journal"
+  },
+  "1299267": {
+   "encounter": 3429,
+   "role": "soak",
+   "flags": [],
+   "source": "journal",
+   "shape": "circle",
+   "yards": 9.0,
+   "durationMs": 0,
+   "drawnBy": 1299266
+  },
+  "1299301": {
+   "encounter": 3429,
+   "role": "raid",
+   "flags": [
+    "deadly"
+   ],
+   "source": "journal"
+  },
+  "1299401": {
+   "encounter": 3429,
+   "role": "raid",
+   "flags": [],
+   "source": "journal"
+  },
+  "1307279": {
+   "encounter": 3429,
+   "role": "frontal",
+   "flags": [
+    "tank"
+   ],
+   "source": "journal",
+   "shape": "cone",
+   "yards": 45.0,
+   "durationMs": 3000,
+   "drawnBy": 1307292,
+   "angle": 60.0
+  },
+  "1303414": {
+   "encounter": 3492,
+   "role": "spread",
+   "flags": [
+    "heroic"
+   ],
+   "source": "journal",
+   "shape": "circle",
+   "yards": 10.0,
+   "durationMs": 0,
+   "drawnBy": 1303414
+  },
+  "1299650": {
+   "encounter": 3492,
+   "role": "buff",
+   "flags": [
+    "mythic"
+   ],
+   "source": "journal"
+  },
+  "1307612": {
+   "encounter": 3492,
+   "role": "unknown",
+   "flags": [
+    "mythic"
+   ],
+   "source": "journal"
+  },
+  "1307635": {
+   "encounter": 3492,
+   "role": "unknown",
+   "flags": [
+    "deadly"
+   ],
+   "source": "journal"
+  },
+  "1312150": {
+   "encounter": 3492,
+   "role": "unknown",
+   "flags": [],
+   "source": "journal"
+  },
+  "1301268": {
+   "encounter": 3492,
+   "role": "raid",
+   "flags": [],
+   "source": "journal"
+  },
+  "1313757": {
+   "encounter": 3492,
+   "role": "buff",
+   "flags": [
+    "mythic"
+   ],
+   "source": "journal"
+  },
+  "1313531": {
+   "encounter": 3492,
+   "role": "raid",
+   "flags": [
+    "poison",
+    "mythic"
+   ],
+   "source": "journal"
+  },
+  "1287036": {
+   "encounter": 3492,
+   "role": "unknown",
+   "flags": [
+    "poison"
+   ],
+   "source": "journal"
+  },
+  "1301800": {
+   "encounter": 3492,
+   "role": "unknown",
+   "flags": [
+    "poison"
+   ],
+   "source": "journal"
+  },
+  "1310738": {
+   "encounter": 3492,
+   "role": "pool",
+   "flags": [
+    "damage",
+    "mythic"
+   ],
+   "source": "journal",
+   "shape": "circle",
+   "yards": 7.0,
+   "durationMs": 3000,
+   "drawnBy": 1310738
+  },
+  "1310763": {
+   "encounter": 3492,
+   "role": "raid",
+   "flags": [],
+   "source": "journal"
+  },
+  "1299757": {
+   "encounter": 3492,
+   "role": "raid",
+   "flags": [
+    "tank",
+    "mythic"
+   ],
+   "source": "journal"
+  },
+  "1299764": {
+   "encounter": 3492,
+   "role": "unknown",
+   "flags": [],
+   "source": "journal"
+  },
+  "1302842": {
+   "encounter": 3492,
+   "role": "unknown",
+   "flags": [],
+   "source": "journal"
+  },
+  "1292403": {
+   "encounter": 3492,
+   "role": "unknown",
+   "flags": [
+    "deadly"
+   ],
+   "source": "journal"
+  },
+  "1304012": {
+   "encounter": 3492,
+   "role": "pool",
+   "flags": [],
+   "source": "journal",
+   "shape": "circle",
+   "yards": 4.0,
+   "durationMs": 3000,
+   "drawnBy": 1304270
+  },
+  "1298367": {
+   "encounter": 3492,
+   "role": "raid",
+   "flags": [
+    "tank"
+   ],
+   "source": "journal"
+  },
+  "1298417": {
+   "encounter": 3492,
+   "role": "unknown",
+   "flags": [],
+   "source": "journal"
+  },
+  "1300938": {
+   "encounter": 3492,
+   "role": "unknown",
+   "flags": [],
+   "source": "journal"
+  },
+  "1299206": {
+   "encounter": 3492,
+   "role": "raid",
+   "flags": [
+    "deadly"
+   ],
+   "source": "journal"
+  },
+  "1296301": {
+   "encounter": 3492,
+   "role": "raid",
+   "flags": [
+    "poison"
+   ],
+   "source": "journal"
+  },
+  "1287265": {
+   "encounter": 3492,
+   "role": "pool",
+   "flags": [],
+   "source": "journal",
+   "shape": "circle",
+   "yards": 10.0,
+   "durationMs": 3000,
+   "drawnBy": 1287265
+  },
+  "1300685": {
+   "encounter": 3492,
+   "role": "unknown",
+   "flags": [],
+   "source": "journal"
+  },
+  "1286834": {
+   "encounter": 3492,
+   "role": "raid",
+   "flags": [
+    "healer"
+   ],
+   "source": "journal"
+  },
+  "1302505": {
+   "encounter": 3492,
+   "role": "unknown",
+   "flags": [
+    "damage"
+   ],
+   "source": "journal"
+  },
+  "1286860": {
+   "encounter": 3492,
+   "role": "raid",
+   "flags": [],
+   "source": "journal"
+  },
+  "1286885": {
+   "encounter": 3492,
+   "role": "pool",
+   "flags": [
+    "deadly"
+   ],
+   "source": "journal",
+   "shape": "circle",
+   "yards": 7.0,
+   "durationMs": 3000,
+   "drawnBy": 1286885
+  },
+  "1299526": {
+   "encounter": 3492,
+   "role": "buff",
+   "flags": [
+    "damage"
+   ],
+   "source": "journal"
+  },
+  "1286945": {
+   "encounter": 3492,
+   "role": "raid",
+   "flags": [
+    "tank",
+    "deadly"
+   ],
+   "source": "journal"
+  },
+  "1308038": {
+   "encounter": 3492,
+   "role": "unknown",
+   "flags": [],
+   "source": "journal"
+  },
+  "1306862": {
+   "encounter": 3492,
+   "role": "unknown",
+   "flags": [],
+   "source": "journal"
+  },
+  "1300312": {
+   "encounter": 3492,
+   "role": "unknown",
+   "flags": [],
+   "source": "journal"
+  },
+  "1305775": {
+   "encounter": 3492,
+   "role": "raid",
+   "flags": [
+    "deadly"
+   ],
+   "source": "journal"
+  },
+  "1303410": {
+   "encounter": 3492,
+   "role": "buff",
+   "flags": [
+    "mythic"
+   ],
+   "source": "journal"
+  },
+  "1307941": {
+   "encounter": 3492,
+   "role": "buff",
+   "flags": [
+    "mythic"
+   ],
+   "source": "journal"
+  },
+  "1305650": {
+   "encounter": 3492,
+   "role": "raid",
+   "flags": [
+    "interruptible"
+   ],
+   "source": "journal"
+  },
+  "1305709": {
+   "encounter": 3492,
+   "role": "frontal",
+   "flags": [
+    "tank"
+   ],
+   "source": "journal",
+   "shape": "cone",
+   "yards": 25.0,
+   "durationMs": 3000,
+   "drawnBy": 1305709,
+   "angle": 100.0
+  },
+  "1301117": {
+   "encounter": 3492,
+   "role": "unknown",
+   "flags": [
+    "mythic"
+   ],
+   "source": "journal"
+  },
+  "1311609": {
+   "encounter": 3492,
+   "role": "raid",
+   "flags": [],
+   "source": "journal"
+  },
+  "1306858": {
+   "encounter": 3492,
+   "role": "unknown",
+   "flags": [],
+   "source": "journal"
+  },
+  "1290779": {
+   "encounter": 3492,
+   "role": "raid",
+   "flags": [
+    "deadly",
+    "interruptible"
+   ],
+   "source": "journal"
+  },
+  "1301213": {
+   "encounter": 3492,
+   "role": "unknown",
+   "flags": [],
+   "source": "journal"
+  },
+  "1290990": {
+   "encounter": 3492,
+   "role": "buff",
+   "flags": [],
+   "source": "journal"
+  },
+  "1313355": {
+   "encounter": 3492,
+   "role": "unknown",
+   "flags": [],
+   "source": "journal"
+  },
+  "1289962": {
+   "encounter": 3492,
+   "role": "raid",
+   "flags": [
+    "damage"
+   ],
+   "source": "journal"
+  },
+  "1302982": {
+   "encounter": 3492,
+   "role": "pool",
+   "flags": [],
+   "source": "journal",
+   "shape": "circle",
+   "yards": 4.0,
+   "durationMs": 3000,
+   "drawnBy": 1302982
+  },
+  "1301510": {
+   "encounter": 3492,
+   "role": "pool",
+   "flags": [
+    "deadly",
+    "important"
+   ],
+   "source": "journal",
+   "shape": "circle",
+   "yards": 13.0,
+   "durationMs": 3000,
+   "drawnBy": 1301510
+  },
+  "1300751": {
+   "encounter": 3492,
+   "role": "unknown",
+   "flags": [
+    "mythic"
+   ],
+   "source": "journal"
+  },
+  "1310764": {
+   "encounter": 3492,
+   "role": "raid",
+   "flags": [
+    "interruptible"
+   ],
+   "source": "journal"
+  },
+  "1295905": {
+   "encounter": 3492,
+   "role": "dodge",
+   "flags": [
+    "mythic"
+   ],
+   "source": "journal",
+   "shape": "circle",
+   "yards": 7.0,
+   "durationMs": 3000,
+   "drawnBy": 1295905
+  },
+  "1306119": {
+   "encounter": 3492,
+   "role": "unknown",
+   "flags": [
+    "deadly"
+   ],
+   "source": "journal"
+  },
+  "1306086": {
+   "encounter": 3492,
+   "role": "spread",
+   "flags": [
+    "mythic"
+   ],
+   "source": "journal",
+   "shape": "circle",
+   "yards": 7.0,
+   "durationMs": 0,
+   "drawnBy": 1312967
+  },
+  "1286905": {
+   "encounter": 3492,
+   "role": "raid",
+   "flags": [
+    "deadly"
+   ],
+   "source": "journal"
+  },
+  "1298221": {
+   "encounter": 3456,
+   "role": "buff",
+   "flags": [
+    "damage",
+    "important"
+   ],
+   "source": "journal"
+  },
+  "1307765": {
+   "encounter": 3456,
+   "role": "buff",
+   "flags": [
+    "damage"
+   ],
+   "source": "journal"
+  },
+  "1307700": {
+   "encounter": 3456,
+   "role": "raid",
+   "flags": [],
+   "source": "journal"
+  },
+  "1306345": {
+   "encounter": 3456,
+   "role": "pool",
+   "flags": [
+    "healer",
+    "mythic"
+   ],
+   "source": "journal",
+   "shape": "circle",
+   "yards": 3.5,
+   "durationMs": 3000,
+   "drawnBy": 1306345
+  },
+  "1307703": {
+   "encounter": 3456,
+   "role": "tank",
+   "flags": [
+    "tank"
+   ],
+   "source": "journal"
+  },
+  "1310378": {
+   "encounter": 3456,
+   "role": "buff",
+   "flags": [
+    "tank"
+   ],
+   "source": "journal"
+  },
+  "1307915": {
+   "encounter": 3456,
+   "role": "spread",
+   "flags": [],
+   "source": "journal",
+   "shape": "circle",
+   "yards": 5.0,
+   "durationMs": 0,
+   "drawnBy": 1307915
+  },
+  "1297876": {
+   "encounter": 3456,
+   "role": "spread",
+   "flags": [
+    "healer"
+   ],
+   "source": "journal",
+   "shape": "circle",
+   "yards": 5.0,
+   "durationMs": 0,
+   "drawnBy": 1297876
+  },
+  "1296069": {
+   "encounter": 3456,
+   "role": "spread",
+   "flags": [
+    "disease"
+   ],
+   "source": "journal",
+   "shape": "circle",
+   "yards": 10.0,
+   "durationMs": 0,
+   "drawnBy": 1296069
+  },
+  "1298683": {
+   "encounter": 3456,
+   "role": "tank",
+   "flags": [
+    "tank"
+   ],
+   "source": "journal"
+  },
+  "1299053": {
+   "encounter": 3457,
+   "role": "raid",
+   "flags": [
+    "healer",
+    "important"
+   ],
+   "source": "journal"
+  },
+  "1287798": {
+   "encounter": 3457,
+   "role": "buff",
+   "flags": [],
+   "source": "journal"
+  },
+  "1287811": {
+   "encounter": 3457,
+   "role": "raid",
+   "flags": [],
+   "source": "journal"
+  },
+  "1310357": {
+   "encounter": 3457,
+   "role": "buff",
+   "flags": [],
+   "source": "journal"
+  },
+  "1310974": {
+   "encounter": 3457,
+   "role": "raid",
+   "flags": [
+    "interruptible"
+   ],
+   "source": "journal"
+  },
+  "1299940": {
+   "encounter": 3457,
+   "role": "raid",
+   "flags": [],
+   "source": "journal"
+  },
+  "1300083": {
+   "encounter": 3457,
+   "role": "beam",
+   "flags": [],
+   "source": "journal",
+   "shape": "line",
+   "yards": 30.0,
+   "durationMs": 3000,
+   "drawnBy": 1299130,
+   "width": 2.0
+  },
+  "1300044": {
+   "encounter": 3457,
+   "role": "frontal",
+   "flags": [],
+   "source": "journal",
+   "shape": "cone",
+   "yards": 60.0,
+   "durationMs": 3000,
+   "drawnBy": 1300044,
+   "angle": 60.0
+  },
+  "1298949": {
+   "encounter": 3457,
+   "role": "tank",
+   "flags": [
+    "tank"
+   ],
+   "source": "journal"
+  },
+  "1299189": {
+   "encounter": 3457,
+   "role": "unknown",
+   "flags": [
+    "healer"
+   ],
+   "source": "journal"
+  },
+  "1300612": {
+   "encounter": 3457,
+   "role": "raid",
+   "flags": [],
+   "source": "journal"
+  },
+  "1300503": {
+   "encounter": 3457,
+   "role": "tether",
+   "flags": [
+    "mythic"
+   ],
+   "source": "journal",
+   "shape": "line",
+   "yards": 30.0,
+   "durationMs": 0,
+   "drawnBy": 1300503,
+   "width": 0.0
+  },
+  "1305393": {
+   "encounter": 3457,
+   "role": "unknown",
+   "flags": [],
+   "source": "journal"
+  },
+  "1300876": {
+   "encounter": 3458,
+   "role": "buff",
+   "flags": [],
+   "source": "journal"
+  },
+  "1300888": {
+   "encounter": 3458,
+   "role": "raid",
+   "flags": [],
+   "source": "journal"
+  },
+  "1300894": {
+   "encounter": 3458,
+   "role": "unknown",
+   "flags": [],
+   "source": "journal"
+  },
+  "1301217": {
+   "encounter": 3458,
+   "role": "raid",
+   "flags": [
+    "important"
+   ],
+   "source": "journal"
+  },
+  "1301413": {
+   "encounter": 3458,
+   "role": "beam",
+   "flags": [],
+   "source": "journal",
+   "shape": "line",
+   "yards": 30.0,
+   "durationMs": 3000,
+   "drawnBy": 1301413,
+   "width": 2.0
+  },
+  "1301111": {
+   "encounter": 3458,
+   "role": "buff",
+   "flags": [],
+   "source": "journal"
+  },
+  "1301350": {
+   "encounter": 3458,
+   "role": "tank",
+   "flags": [
+    "tank"
+   ],
+   "source": "journal"
+  }
+ },
+ "abilities": {
+  "2124": [
+   {
+    "spell": 1310311,
+    "caster": "Adderis",
+    "kind": "target"
+   },
+   {
+    "spell": 1289229,
+    "caster": "Adderis",
+    "kind": "buff",
+    "of": 1310311
+   },
+   {
+    "spell": 1292035,
+    "caster": "Adderis",
+    "kind": "buff"
+   },
+   {
+    "spell": 1288049,
+    "caster": "Adderis",
+    "kind": "script",
+    "logged": false,
+    "drawnBy": 1288092
+   },
+   {
+    "spell": 1288092,
+    "caster": "Adderis",
+    "kind": "target",
+    "of": 1288049
+   },
+   {
+    "spell": 1288235,
+    "caster": "Adderis",
+    "kind": "target",
+    "of": 1288049
+   },
+   {
+    "spell": 1288428,
+    "caster": "Adderis",
+    "kind": "tank"
+   },
+   {
+    "spell": 1308738,
+    "caster": "Adderis",
+    "kind": "buff",
+    "of": 1288428
+   },
+   {
+    "spell": 1308740,
+    "caster": "Adderis",
+    "kind": "tank",
+    "of": 1288428
+   },
+   {
+    "spell": 1288864,
+    "caster": "Aspix",
+    "kind": "script",
+    "drawnBy": 1311808
+   },
+   {
+    "spell": 1288873,
+    "caster": "Aspix",
+    "kind": "target",
+    "of": 1288864
+   },
+   {
+    "spell": 1311808,
+    "caster": "Aspix",
+    "kind": "target",
+    "of": 1288864
+   },
+   {
+    "spell": 1289059,
+    "caster": "Aspix",
+    "kind": "debuff",
+    "raid": true,
+    "logged": false
+   },
+   {
+    "spell": 1310712,
+    "caster": "Aspix",
+    "kind": "target",
+    "of": 1289059
+   },
+   {
+    "spell": 1288455,
+    "caster": "Aspix",
+    "kind": "script",
+    "logged": false
+   },
+   {
+    "spell": 1288457,
+    "caster": "Aspix",
+    "kind": "debuff",
+    "of": 1288455
+   }
+  ],
+  "2125": [
+   {
+    "spell": 1289205,
+    "caster": "Merektha",
+    "kind": "script"
+   },
+   {
+    "spell": 1296738,
+    "caster": "Merektha",
+    "kind": "debuff",
+    "of": 1289205
+   },
+   {
+    "spell": 267027,
+    "caster": "Toxic Viper",
+    "kind": "debuff"
+   },
+   {
+    "spell": 278303,
+    "caster": "Toxic Viper",
+    "kind": "debuff",
+    "of": 267027
+   },
+   {
+    "spell": 1291622,
+    "caster": "Storm Serpent",
+    "kind": "target"
+   },
+   {
+    "spell": 1289589,
+    "caster": "Storm Serpent",
+    "kind": "debuff"
+   },
+   {
+    "spell": 1293133,
+    "caster": "Storm Serpent",
+    "kind": "debuff",
+    "of": 1289589
+   },
+   {
+    "spell": 264206,
+    "caster": "Merektha",
+    "kind": "debuff"
+   },
+   {
+    "spell": 1290787,
+    "caster": "Merektha",
+    "kind": "debuff",
+    "of": 264206
+   },
+   {
+    "spell": 1300227,
+    "caster": "Merektha",
+    "kind": "debuff",
+    "raid": true
+   },
+   {
+    "spell": 263958,
+    "caster": "Merektha",
+    "kind": "debuff"
+   },
+   {
+    "spell": 1290797,
+    "caster": "Merektha",
+    "kind": "tank"
+   },
+   {
+    "spell": 1308838,
+    "caster": "Merektha",
+    "kind": "debuff",
+    "of": 1290797
+   },
+   {
+    "spell": 1289109,
+    "caster": "Merektha",
+    "kind": "debuff"
+   },
+   {
+    "spell": 1298329,
+    "caster": "Merektha",
+    "kind": "target",
+    "of": 1289109
+   },
+   {
+    "spell": 1289588,
+    "caster": "Merektha",
+    "kind": "debuff",
+    "of": 1289109
+   },
+   {
+    "spell": 1291734,
+    "caster": "Merektha",
+    "kind": "target",
+    "of": 1289109
+   },
+   {
+    "spell": 1293048,
+    "caster": "Merektha",
+    "kind": "debuff",
+    "raid": true
+   },
+   {
+    "spell": 1296912,
+    "caster": "Merektha",
+    "kind": "target"
+   }
+  ],
+  "2126": [
+   {
+    "spell": 1291618,
+    "caster": "Galvazzt",
+    "kind": "script",
+    "logged": false,
+    "drawnBy": 1291598
+   },
+   {
+    "spell": 1291598,
+    "caster": "Galvazzt",
+    "kind": "target",
+    "of": 1291618
+   },
+   {
+    "spell": 265973,
+    "caster": "Galvazzt",
+    "kind": "target"
+   },
+   {
+    "spell": 266512,
+    "caster": "Galvazzt",
+    "kind": "debuff",
+    "raid": true
+   },
+   {
+    "spell": 266511,
+    "caster": "Galvazzt",
+    "kind": "buff"
+   },
+   {
+    "spell": 266923,
+    "caster": "Galvazzt",
+    "kind": "debuff",
+    "raid": true
+   },
+   {
+    "spell": 1290531,
+    "caster": "Galvazzt",
+    "kind": "raid",
+    "raid": true
+   },
+   {
+    "spell": 1291815,
+    "caster": "Galvazzt",
+    "kind": "debuff"
+   }
+  ],
+  "2127": [
+   {
+    "spell": 1300803,
+    "caster": "Corrupted Guardian",
+    "kind": "tank",
+    "raid": true
+   },
+   {
+    "spell": 1303446,
+    "caster": "Corrupted Guardian",
+    "kind": "debuff",
+    "of": 1300803
+   },
+   {
+    "spell": 1302618,
+    "caster": "Corrupted Guardian",
+    "kind": "debuff",
+    "of": 1300803
+   },
+   {
+    "spell": 1302616,
+    "caster": "Corrupted Guardian",
+    "kind": "target",
+    "drawnBy": 1302618
+   },
+   {
+    "spell": 1300871,
+    "caster": "Corrupted Guardian",
+    "kind": "buff"
+   },
+   {
+    "spell": 1300877,
+    "caster": "Corrupted Guardian",
+    "kind": "debuff"
+   },
+   {
+    "spell": 1312214,
+    "caster": "Corrupted Guardian",
+    "kind": "target",
+    "of": 1300877
+   },
+   {
+    "spell": 1302826,
+    "caster": "Corrupted Guardian",
+    "kind": "debuff",
+    "raid": true
+   },
+   {
+    "spell": 1302895,
+    "caster": "Corrupted Guardian",
+    "kind": "script"
+   },
+   {
+    "spell": 1302897,
+    "caster": "Corrupted Guardian",
+    "kind": "debuff",
+    "of": 1302895
+   },
+   {
+    "spell": 1300907,
+    "caster": "Corrupted Guardian",
+    "kind": "buff",
+    "of": 1302895
+   },
+   {
+    "spell": 1302158,
+    "caster": "Twisted Hexxer",
+    "kind": "debuff"
+   },
+   {
+    "spell": 1307165,
+    "caster": "Twisted Hexxer",
+    "kind": "debuff",
+    "of": 1302158
+   },
+   {
+    "spell": 1302153,
+    "caster": "Twisted Hexxer",
+    "kind": "target",
+    "drawnBy": 1311979
+   },
+   {
+    "spell": 1311979,
+    "caster": "Twisted Hexxer",
+    "kind": "debuff",
+    "of": 1302153
+   },
+   {
+    "spell": 1311964,
+    "caster": "Twisted Hexxer",
+    "kind": "target",
+    "of": 1302153
+   },
+   {
+    "spell": 1311981,
+    "caster": "Twisted Hexxer",
+    "kind": "debuff",
+    "of": 1302153
+   },
+   {
+    "spell": 1300684,
+    "caster": "Twisted Hexxer",
+    "kind": "debuff"
+   },
+   {
+    "spell": 1301199,
+    "caster": "Essence Defiler",
+    "kind": "buff"
+   },
+   {
+    "spell": 1300714,
+    "caster": "Faithless Tormentor",
+    "kind": "debuff"
+   },
+   {
+    "spell": 1302296,
+    "caster": "Avatar of Sethraliss",
+    "kind": "debuff"
+   },
+   {
+    "spell": 1301253,
+    "caster": "Avatar of Sethraliss",
+    "kind": "target"
+   }
+  ],
+  "2139": [
+   {
+    "spell": 265773,
+    "caster": "The Golden Serpent",
+    "kind": "debuff"
+   },
+   {
+    "spell": 1312104,
+    "caster": "The Golden Serpent",
+    "kind": "target",
+    "of": 265773
+   },
+   {
+    "spell": 290421,
+    "caster": "The Golden Serpent",
+    "kind": "debuff",
+    "of": 265773
+   },
+   {
+    "spell": 265914,
+    "caster": "The Golden Serpent",
+    "kind": "debuff"
+   },
+   {
+    "spell": 255591,
+    "caster": "The Golden Serpent",
+    "kind": "debuff",
+    "of": 265914
+   },
+   {
+    "spell": 265923,
+    "caster": "The Golden Serpent",
+    "kind": "target"
+   },
+   {
+    "spell": 265915,
+    "caster": "The Golden Serpent",
+    "kind": "buff",
+    "of": 265923
+   },
+   {
+    "spell": 265991,
+    "caster": "Animated Gold",
+    "kind": "buff"
+   },
+   {
+    "spell": 1311987,
+    "caster": "The Golden Serpent",
+    "kind": "target",
+    "raid": true
+   },
+   {
+    "spell": 1311988,
+    "caster": "The Golden Serpent",
+    "kind": "raid",
+    "of": 1311987
+   },
+   {
+    "spell": 265910,
+    "caster": "The Golden Serpent",
+    "kind": "tank"
+   }
+  ],
+  "2142": [
+   {
+    "spell": 1312848,
+    "caster": "Mchimba the Embalmer",
+    "kind": "raid",
+    "raid": true
+   },
+   {
+    "spell": 1312569,
+    "caster": "Interment Construct",
+    "kind": "debuff"
+   },
+   {
+    "spell": 1312146,
+    "caster": "Mchimba the Embalmer",
+    "kind": "raid",
+    "raid": true
+   },
+   {
+    "spell": 267763,
+    "caster": "Half-Finished Mummy",
+    "kind": "debuff",
+    "raid": true
+   },
+   {
+    "spell": 267639,
+    "caster": "Mchimba the Embalmer",
+    "kind": "target"
+   },
+   {
+    "spell": 267874,
+    "caster": "Mchimba the Embalmer",
+    "kind": "debuff"
+   },
+   {
+    "spell": 267618,
+    "caster": "Mchimba the Embalmer",
+    "kind": "debuff",
+    "raid": true
+   },
+   {
+    "spell": 1312143,
+    "caster": "Mchimba the Embalmer",
+    "kind": "target"
+   },
+   {
+    "spell": 267626,
+    "caster": "Mchimba the Embalmer",
+    "kind": "buff"
+   },
+   {
+    "spell": 267702,
+    "caster": "Mchimba the Embalmer",
+    "kind": "debuff",
+    "raid": true
+   },
+   {
+    "spell": 271290,
+    "caster": "Mchimba the Embalmer",
+    "kind": "target"
+   }
+  ],
+  "2140": [
+   {
+    "spell": 266206,
+    "caster": "Kula the Butcher",
+    "kind": "target"
+   },
+   {
+    "spell": 266191,
+    "caster": "Kula the Butcher",
+    "kind": "debuff",
+    "of": 266206
+   },
+   {
+    "spell": 266231,
+    "caster": "Kula the Butcher",
+    "kind": "debuff"
+   },
+   {
+    "spell": 266951,
+    "caster": "Aka'ali the Conqueror",
+    "kind": "target",
+    "drawnBy": 267494
+   },
+   {
+    "spell": 1310761,
+    "caster": "Aka'ali the Conqueror",
+    "kind": "target",
+    "of": 266951
+   },
+   {
+    "spell": 267494,
+    "caster": "Aka'ali the Conqueror",
+    "kind": "debuff",
+    "of": 266951
+   },
+   {
+    "spell": 266237,
+    "caster": "Aka'ali the Conqueror",
+    "kind": "tank"
+   },
+   {
+    "spell": 266238,
+    "caster": "Aka'ali the Conqueror",
+    "kind": "buff"
+   },
+   {
+    "spell": 1305810,
+    "caster": "Zanazal the Wise",
+    "kind": "target"
+   },
+   {
+    "spell": 267273,
+    "caster": "Zanazal the Wise",
+    "kind": "debuff",
+    "raid": true
+   },
+   {
+    "spell": 267060,
+    "caster": "Zanazal the Wise",
+    "kind": "script"
+   },
+   {
+    "spell": 267077,
+    "caster": "Explosive Totem",
+    "kind": "raid",
+    "raid": true
+   },
+   {
+    "spell": 267105,
+    "caster": "Torrent Totem",
+    "kind": "target"
+   },
+   {
+    "spell": 275849,
+    "caster": "Torrent Totem",
+    "kind": "debuff",
+    "of": 267105
+   },
+   {
+    "spell": 267257,
+    "caster": "Thundering Totem",
+    "kind": "target",
+    "raid": true
+   }
+  ],
+  "2143": [
+   {
+    "spell": 1303523,
+    "caster": "King Dazar",
+    "kind": "buff",
+    "logged": false
+   },
+   {
+    "spell": 1303267,
+    "caster": "King Dazar",
+    "kind": "debuff",
+    "drawnBy": 1303372
+   },
+   {
+    "spell": 1303374,
+    "caster": "King Dazar",
+    "kind": "target",
+    "of": 1303267
+   },
+   {
+    "spell": 1303372,
+    "caster": "King Dazar",
+    "kind": "buff"
+   },
+   {
+    "spell": 268586,
+    "caster": "King Dazar",
+    "kind": "buff"
+   },
+   {
+    "spell": 1303115,
+    "caster": "King Dazar",
+    "kind": "target"
+   },
+   {
+    "spell": 1302945,
+    "caster": "King Dazar",
+    "kind": "debuff"
+   },
+   {
+    "spell": 269231,
+    "caster": "Reban",
+    "kind": "target",
+    "drawnBy": 269232
+   },
+   {
+    "spell": 1303039,
+    "caster": "Reban",
+    "kind": "debuff",
+    "of": 269231
+   },
+   {
+    "spell": 269230,
+    "caster": "Reban",
+    "kind": "target",
+    "of": 269231
+   },
+   {
+    "spell": 269232,
+    "caster": "Reban",
+    "kind": "buff",
+    "of": 269231
+   },
+   {
+    "spell": 269369,
+    "caster": "Reban",
+    "kind": "debuff",
+    "raid": true
+   },
+   {
+    "spell": 1303519,
+    "caster": "T'zala",
+    "kind": "buff",
+    "logged": false
+   },
+   {
+    "spell": 1303490,
+    "caster": "T'zala",
+    "kind": "debuff"
+   },
+   {
+    "spell": 1303324,
+    "caster": "T'zala",
+    "kind": "buff",
+    "drawnBy": 1303327
+   },
+   {
+    "spell": 1303327,
+    "caster": "T'zala",
+    "kind": "target",
+    "of": 1303324
+   }
+  ],
+  "2609": [
+   {
+    "spell": 373046,
+    "caster": "Melidrussa Chillworn",
+    "kind": "script"
+   },
+   {
+    "spell": 374035,
+    "caster": "Melidrussa Chillworn",
+    "kind": "debuff",
+    "of": 373046
+   },
+   {
+    "spell": 1305233,
+    "caster": "Infused Whelp",
+    "kind": "buff",
+    "logged": false
+   },
+   {
+    "spell": 1305234,
+    "caster": "Infused Whelp",
+    "kind": "debuff",
+    "of": 1305233
+   },
+   {
+    "spell": 373593,
+    "caster": "Infused Whelp",
+    "kind": "debuff"
+   },
+   {
+    "spell": 373022,
+    "caster": "Infused Whelp",
+    "kind": "debuff",
+    "of": 373593
+   },
+   {
+    "spell": 373680,
+    "caster": "Melidrussa Chillworn",
+    "kind": "buff",
+    "raid": true
+   },
+   {
+    "spell": 373688,
+    "caster": "Melidrussa Chillworn",
+    "kind": "debuff",
+    "of": 373680
+   },
+   {
+    "spell": 372988,
+    "caster": "Melidrussa Chillworn",
+    "kind": "buff"
+   },
+   {
+    "spell": 372851,
+    "caster": "Melidrussa Chillworn",
+    "kind": "script",
+    "raid": true
+   },
+   {
+    "spell": 397077,
+    "caster": "Melidrussa Chillworn",
+    "kind": "debuff",
+    "of": 372851
+   },
+   {
+    "spell": 383925,
+    "caster": "Melidrussa Chillworn",
+    "kind": "raid",
+    "of": 372851
+   },
+   {
+    "spell": 372963,
+    "caster": "Melidrussa Chillworn",
+    "kind": "debuff"
+   },
+   {
+    "spell": 396044,
+    "caster": "Melidrussa Chillworn",
+    "kind": "raid",
+    "raid": true
+   },
+   {
+    "spell": 383972,
+    "caster": "Melidrussa Chillworn",
+    "kind": "target",
+    "of": 396044
+   },
+   {
+    "spell": 383982,
+    "caster": "Melidrussa Chillworn",
+    "kind": "target",
+    "of": 396044
+   },
+   {
+    "spell": 384024,
+    "caster": "Melidrussa Chillworn",
+    "kind": "debuff"
+   },
+   {
+    "spell": 372808,
+    "caster": "Melidrussa Chillworn",
+    "kind": "tank"
+   }
+  ],
+  "2606": [
+   {
+    "spell": 372863,
+    "caster": "Ko'kia Blazehoof",
+    "kind": "script",
+    "drawnBy": 1309540
+   },
+   {
+    "spell": 1309540,
+    "caster": "Ko'kia Blazehoof",
+    "kind": "target",
+    "of": 372863
+   },
+   {
+    "spell": 372865,
+    "caster": "Ko'kia Blazehoof",
+    "kind": "debuff",
+    "of": 372863
+   },
+   {
+    "spell": 373087,
+    "caster": "Blazebound Firestorm",
+    "kind": "target"
+   },
+   {
+    "spell": 372820,
+    "caster": "Blazebound Firestorm",
+    "kind": "debuff"
+   },
+   {
+    "spell": 370468,
+    "caster": "Blazebound Firestorm",
+    "kind": "debuff",
+    "of": 372820
+   },
+   {
+    "spell": 373017,
+    "caster": "Blazebound Firestorm",
+    "kind": "raid",
+    "raid": true
+   },
+   {
+    "spell": 384823,
+    "caster": "Blazebound Firestorm",
+    "kind": "debuff",
+    "raid": true
+   },
+   {
+    "spell": 373692,
+    "caster": "Blazebound Firestorm",
+    "kind": "debuff",
+    "of": 384823
+   },
+   {
+    "spell": 372107,
+    "caster": "Ko'kia Blazehoof",
+    "kind": "script",
+    "drawnBy": 372819
+   },
+   {
+    "spell": 372811,
+    "caster": "Ko'kia Blazehoof",
+    "kind": "target",
+    "of": 372107
+   },
+   {
+    "spell": 372819,
+    "caster": "Ko'kia Blazehoof",
+    "kind": "target",
+    "of": 372107
+   },
+   {
+    "spell": 372858,
+    "caster": "Ko'kia Blazehoof",
+    "kind": "debuff"
+   },
+   {
+    "spell": 372859,
+    "caster": "Ko'kia Blazehoof",
+    "kind": "tank",
+    "of": 372858
+   },
+   {
+    "spell": 372860,
+    "caster": "Ko'kia Blazehoof",
+    "kind": "debuff"
+   }
+  ],
+  "2623": [
+   {
+    "spell": 381862,
+    "caster": "Kyrakka",
+    "kind": "debuff"
+   },
+   {
+    "spell": 381864,
+    "caster": "Kyrakka",
+    "kind": "target",
+    "of": 381862
+   },
+   {
+    "spell": 381866,
+    "caster": "Kyrakka",
+    "kind": "target",
+    "of": 381862
+   },
+   {
+    "spell": 381868,
+    "caster": "Kyrakka",
+    "kind": "target",
+    "of": 381862
+   },
+   {
+    "spell": 384773,
+    "caster": "Kyrakka",
+    "kind": "debuff"
+   },
+   {
+    "spell": 381525,
+    "caster": "Kyrakka",
+    "kind": "target"
+   },
+   {
+    "spell": 381526,
+    "caster": "Kyrakka",
+    "kind": "debuff",
+    "of": 381525
+   },
+   {
+    "spell": 381517,
+    "caster": "Erkhart Stormvein",
+    "kind": "target"
+   },
+   {
+    "spell": 381518,
+    "caster": "Erkhart Stormvein",
+    "kind": "debuff",
+    "of": 381517
+   },
+   {
+    "spell": 381516,
+    "caster": "Erkhart Stormvein",
+    "kind": "raid",
+    "raid": true
+   },
+   {
+    "spell": 381512,
+    "caster": "Erkhart Stormvein",
+    "kind": "script"
+   },
+   {
+    "spell": 381514,
+    "caster": "Erkhart Stormvein",
+    "kind": "tank",
+    "of": 381512
+   },
+   {
+    "spell": 381513,
+    "caster": "Erkhart Stormvein",
+    "kind": "tank",
+    "of": 381512
+   },
+   {
+    "spell": 381515,
+    "caster": "Erkhart Stormvein",
+    "kind": "debuff",
+    "of": 381512
+   }
+  ],
+  "3101": [
+   {
+    "spell": 1230289,
+    "caster": "Kystia Manaheart",
+    "kind": "buff"
+   },
+   {
+    "spell": 1230557,
+    "caster": "Kystia Manaheart",
+    "kind": "debuff",
+    "of": 1230289
+   },
+   {
+    "spell": 1217989,
+    "caster": "Kystia Manaheart",
+    "kind": "buff"
+   },
+   {
+    "spell": 1230298,
+    "caster": "Kystia Manaheart",
+    "kind": "tank"
+   },
+   {
+    "spell": 1223906,
+    "caster": "Kystia Manaheart",
+    "kind": "target"
+   },
+   {
+    "spell": 1264095,
+    "caster": "Kystia Manaheart",
+    "kind": "buff"
+   },
+   {
+    "spell": 1264106,
+    "caster": "Kystia Manaheart",
+    "kind": "buff",
+    "raid": true
+   },
+   {
+    "spell": 1264110,
+    "caster": "Kystia Manaheart",
+    "kind": "raid",
+    "of": 1264106
+   },
+   {
+    "spell": 1253811,
+    "caster": "Nibbles",
+    "kind": "debuff"
+   },
+   {
+    "spell": 1253813,
+    "caster": "Nibbles",
+    "kind": "debuff",
+    "of": 1253811
+   },
+   {
+    "spell": 1228198,
+    "caster": "Nibbles",
+    "kind": "debuff"
+   },
+   {
+    "spell": 1217633,
+    "caster": "Nibbles",
+    "kind": "debuff",
+    "of": 1228198
+   },
+   {
+    "spell": 1230304,
+    "caster": "Nibbles",
+    "kind": "debuff"
+   },
+   {
+    "spell": 1265412,
+    "caster": "Nibbles",
+    "kind": "buff",
+    "raid": true
+   },
+   {
+    "spell": 1214959,
+    "caster": "Nibbles",
+    "kind": "raid",
+    "of": 1265412
+   }
+  ],
+  "3102": [
+   {
+    "spell": 1218347,
+    "caster": "Zaen Bladesorrow",
+    "kind": "buff"
+   },
+   {
+    "spell": 474740,
+    "caster": "Zaen Bladesorrow",
+    "kind": "debuff",
+    "of": 1218347
+   },
+   {
+    "spell": 1222598,
+    "caster": "Zaen Bladesorrow",
+    "kind": "debuff",
+    "of": 1218347
+   },
+   {
+    "spell": 474765,
+    "caster": "Zaen Bladesorrow",
+    "kind": "script",
+    "drawnBy": 474768
+   },
+   {
+    "spell": 474768,
+    "caster": "Zaen Bladesorrow",
+    "kind": "target",
+    "of": 474765
+   },
+   {
+    "spell": 1266241,
+    "caster": "Forbidden Freight",
+    "kind": "target"
+   },
+   {
+    "spell": 1201553,
+    "caster": "Forbidden Freight",
+    "kind": "buff",
+    "raid": true
+   },
+   {
+    "spell": 1217099,
+    "caster": "Forbidden Freight",
+    "kind": "raid",
+    "of": 1201553
+   },
+   {
+    "spell": 1217100,
+    "caster": "Forbidden Freight",
+    "kind": "buff",
+    "of": 1201553
+   },
+   {
+    "spell": 1219631,
+    "caster": "Forbidden Freight",
+    "kind": "debuff",
+    "of": 1201553
+   },
+   {
+    "spell": 474478,
+    "caster": "Zaen Bladesorrow",
+    "kind": "buff",
+    "raid": true
+   },
+   {
+    "spell": 474483,
+    "caster": "Zaen Bladesorrow",
+    "kind": "raid",
+    "of": 474478
+   },
+   {
+    "spell": 1214357,
+    "caster": "Zaen Bladesorrow",
+    "kind": "script",
+    "drawnBy": 1214352
+   },
+   {
+    "spell": 1214352,
+    "caster": "Zaen Bladesorrow",
+    "kind": "debuff",
+    "of": 1214357
+   },
+   {
+    "spell": 1214355,
+    "caster": "Zaen Bladesorrow",
+    "kind": "target",
+    "of": 1214357
+   },
+   {
+    "spell": 1222795,
+    "caster": "Zaen Bladesorrow",
+    "kind": "tank"
+   },
+   {
+    "spell": 1223939,
+    "caster": "Zaen Bladesorrow",
+    "kind": "tank",
+    "of": 1222795
+   },
+   {
+    "spell": 474515,
+    "caster": "Zaen Bladesorrow",
+    "kind": "debuff"
+   }
+  ],
+  "3103": [
+   {
+    "spell": 474197,
+    "caster": "Xathuux the Annihilator",
+    "kind": "raid",
+    "raid": true
+   },
+   {
+    "spell": 474234,
+    "caster": "Xathuux the Annihilator",
+    "kind": "debuff"
+   },
+   {
+    "spell": 1214663,
+    "caster": "Xathuux the Annihilator",
+    "kind": "target",
+    "raid": true
+   },
+   {
+    "spell": 1214637,
+    "caster": "Xathuux the Annihilator",
+    "kind": "debuff",
+    "of": 1214663
+   },
+   {
+    "spell": 1214650,
+    "caster": "Xathuux the Annihilator",
+    "kind": "debuff",
+    "raid": true
+   },
+   {
+    "spell": 1214646,
+    "caster": "Xathuux the Annihilator",
+    "kind": "buff",
+    "of": 1214650
+   },
+   {
+    "spell": 1295455,
+    "caster": "Xathuux the Annihilator",
+    "kind": "debuff"
+   },
+   {
+    "spell": 473898,
+    "caster": "Xathuux the Annihilator",
+    "kind": "tank"
+   }
+  ],
+  "3105": [
+   {
+    "spell": 1217384,
+    "caster": "Lithiel Cinderfury",
+    "kind": "debuff"
+   },
+   {
+    "spell": 1263424,
+    "caster": "Lithiel Cinderfury",
+    "kind": "debuff",
+    "of": 1217384
+   },
+   {
+    "spell": 1226469,
+    "caster": "Lithiel Cinderfury",
+    "kind": "debuff"
+   },
+   {
+    "spell": 1217415,
+    "caster": "Lithiel Cinderfury",
+    "kind": "buff"
+   },
+   {
+    "spell": 1214675,
+    "caster": "Lithiel Cinderfury",
+    "kind": "script"
+   },
+   {
+    "spell": 474375,
+    "caster": "Lithiel Cinderfury",
+    "kind": "target"
+   },
+   {
+    "spell": 474457,
+    "caster": "Lithiel Cinderfury",
+    "kind": "target"
+   },
+   {
+    "spell": 1223204,
+    "caster": "Wild Imp",
+    "kind": "target"
+   },
+   {
+    "spell": 1217881,
+    "caster": "Summon Vilefiend",
+    "kind": "tank"
+   },
+   {
+    "spell": 1231366,
+    "caster": "Summon Vilefiend",
+    "kind": "debuff",
+    "of": 1217881
+   },
+   {
+    "spell": 1231262,
+    "caster": "Summon Infernal",
+    "kind": "buff"
+   },
+   {
+    "spell": 1231353,
+    "caster": "Summon Infernal",
+    "kind": "target",
+    "of": 1231262
+   },
+   {
+    "spell": 1216945,
+    "caster": "Lithiel Cinderfury",
+    "kind": "raid",
+    "raid": true
+   },
+   {
+    "spell": 1287627,
+    "caster": "Lithiel Cinderfury",
+    "kind": "buff",
+    "of": 1216945
+   }
+  ],
+  "3199": [
+   {
+    "spell": 1253028,
+    "caster": "Meittik",
+    "kind": "buff"
+   },
+   {
+    "spell": 1234753,
+    "caster": "Meittik",
+    "kind": "tank"
+   },
+   {
+    "spell": 1234773,
+    "caster": "Meittik",
+    "kind": "tank",
+    "of": 1234753
+   },
+   {
+    "spell": 1234782,
+    "caster": "Meittik",
+    "kind": "target"
+   },
+   {
+    "spell": 1234802,
+    "caster": "Meittik",
+    "kind": "debuff",
+    "of": 1234782
+   },
+   {
+    "spell": 1276586,
+    "caster": "Meittik",
+    "kind": "debuff",
+    "raid": true
+   },
+   {
+    "spell": 1234850,
+    "caster": "Lekshi",
+    "kind": "script"
+   },
+   {
+    "spell": 1235546,
+    "caster": "Lekshi",
+    "kind": "target",
+    "of": 1234850
+   },
+   {
+    "spell": 1235373,
+    "caster": "Lekshi",
+    "kind": "debuff",
+    "of": 1234850
+   },
+   {
+    "spell": 1235729,
+    "caster": "Lightblossom",
+    "kind": "buff"
+   },
+   {
+    "spell": 1235751,
+    "caster": "Lightblossom",
+    "kind": "buff",
+    "raid": true
+   },
+   {
+    "spell": 1235752,
+    "caster": "Lightblossom",
+    "kind": "raid",
+    "of": 1235751
+   },
+   {
+    "spell": 1235814,
+    "caster": "Lightblossom",
+    "kind": "target"
+   },
+   {
+    "spell": 1235828,
+    "caster": "Lightblossom",
+    "kind": "debuff",
+    "of": 1235814
+   },
+   {
+    "spell": 1235640,
+    "caster": "Lekshi",
+    "kind": "target"
+   },
+   {
+    "spell": 1235642,
+    "caster": "Lekshi",
+    "kind": "target",
+    "of": 1235640
+   },
+   {
+    "spell": 1235865,
+    "caster": "Lekshi",
+    "kind": "debuff",
+    "of": 1235640
+   },
+   {
+    "spell": 1261011,
+    "caster": "Lekshi",
+    "kind": "buff"
+   },
+   {
+    "spell": 1261013,
+    "caster": "Lekshi",
+    "kind": "target",
+    "of": 1261011
+   },
+   {
+    "spell": 1235564,
+    "caster": "Kezkitt",
+    "kind": "debuff",
+    "raid": true
+   },
+   {
+    "spell": 1235574,
+    "caster": "Kezkitt",
+    "kind": "debuff",
+    "of": 1235564
+   },
+   {
+    "spell": 1235616,
+    "caster": "Kezkitt",
+    "kind": "target"
+   }
+  ],
+  "3200": [
+   {
+    "spell": 1236658,
+    "caster": "Ikuzz the Light Hunter",
+    "kind": "debuff"
+   },
+   {
+    "spell": 1237330,
+    "caster": "Ikuzz the Light Hunter",
+    "kind": "target",
+    "of": 1236658
+   },
+   {
+    "spell": 1236987,
+    "caster": "Ikuzz the Light Hunter",
+    "kind": "debuff",
+    "of": 1236658
+   },
+   {
+    "spell": 1237090,
+    "caster": "Ikuzz the Light Hunter",
+    "kind": "script",
+    "drawnBy": 1237091
+   },
+   {
+    "spell": 1237091,
+    "caster": "Ikuzz the Light Hunter",
+    "kind": "debuff",
+    "of": 1237090
+   },
+   {
+    "spell": 1237093,
+    "caster": "Ikuzz the Light Hunter",
+    "kind": "target",
+    "drawnBy": 1237092
+   },
+   {
+    "spell": 1237092,
+    "caster": "Ikuzz the Light Hunter",
+    "kind": "buff",
+    "of": 1237093
+   },
+   {
+    "spell": 1237166,
+    "caster": "Ikuzz the Light Hunter",
+    "kind": "target",
+    "drawnBy": 1237092
+   },
+   {
+    "spell": 1237267,
+    "caster": "Ikuzz the Light Hunter",
+    "kind": "debuff",
+    "of": 1237166
+   },
+   {
+    "spell": 1237167,
+    "caster": "Ikuzz the Light Hunter",
+    "kind": "debuff",
+    "of": 1237166
+   },
+   {
+    "spell": 1272290,
+    "caster": "Ikuzz the Light Hunter",
+    "kind": "debuff"
+   },
+   {
+    "spell": 1236746,
+    "caster": "Ikuzz the Light Hunter",
+    "kind": "raid",
+    "raid": true
+   },
+   {
+    "spell": 1236747,
+    "caster": "Ikuzz the Light Hunter",
+    "kind": "debuff",
+    "of": 1236746
+   },
+   {
+    "spell": 1236709,
+    "caster": "Ikuzz the Light Hunter",
+    "kind": "buff",
+    "raid": true
+   },
+   {
+    "spell": 1236731,
+    "caster": "Ikuzz the Light Hunter",
+    "kind": "raid",
+    "of": 1236709
+   },
+   {
+    "spell": 1237073,
+    "caster": "Ikuzz the Light Hunter",
+    "kind": "buff",
+    "raid": true
+   },
+   {
+    "spell": 1263420,
+    "caster": "Ikuzz the Light Hunter",
+    "kind": "raid",
+    "of": 1237073
+   }
+  ],
+  "3201": [
+   {
+    "spell": 1239824,
+    "caster": "Lightwarden Ruia",
+    "kind": "script",
+    "raid": true
+   },
+   {
+    "spell": 1239825,
+    "caster": "Lightwarden Ruia",
+    "kind": "debuff",
+    "of": 1239824
+   },
+   {
+    "spell": 1239830,
+    "caster": "Lightwarden Ruia",
+    "kind": "target"
+   },
+   {
+    "spell": 1239919,
+    "caster": "Lightwarden Ruia",
+    "kind": "debuff",
+    "of": 1239830
+   },
+   {
+    "spell": 1240098,
+    "caster": "Lightwarden Ruia",
+    "kind": "script",
+    "logged": false,
+    "drawnBy": 1240152
+   },
+   {
+    "spell": 1240152,
+    "caster": "Lightwarden Ruia",
+    "kind": "target",
+    "of": 1240098
+   },
+   {
+    "spell": 1239821,
+    "caster": "Lightwarden Ruia",
+    "kind": "target"
+   },
+   {
+    "spell": 1240210,
+    "caster": "Lightwarden Ruia",
+    "kind": "buff"
+   },
+   {
+    "spell": 1240257,
+    "caster": "Lightwarden Ruia",
+    "kind": "target",
+    "of": 1240210
+   },
+   {
+    "spell": 1257094,
+    "caster": "Lightwarden Ruia",
+    "kind": "debuff"
+   },
+   {
+    "spell": 1241058,
+    "caster": "Lightwarden Ruia",
+    "kind": "debuff",
+    "raid": true
+   },
+   {
+    "spell": 1272265,
+    "caster": "Lightwarden Ruia",
+    "kind": "buff"
+   },
+   {
+    "spell": 1241067,
+    "caster": "Lightwarden Ruia",
+    "kind": "buff"
+   }
+  ],
+  "3202": [
+   {
+    "spell": 1246372,
+    "caster": "Ziekket",
+    "kind": "script"
+   },
+   {
+    "spell": 1246527,
+    "caster": "Ziekket",
+    "kind": "debuff",
+    "of": 1246372
+   },
+   {
+    "spell": 1247669,
+    "caster": "Lightspawn Lasher",
+    "kind": "target"
+   },
+   {
+    "spell": 1246379,
+    "caster": "Lightspawn Lasher",
+    "kind": "buff",
+    "logged": false
+   },
+   {
+    "spell": 1253320,
+    "caster": "Lightspawn Lasher",
+    "kind": "buff"
+   },
+   {
+    "spell": 1246607,
+    "caster": "Ziekket",
+    "kind": "script"
+   },
+   {
+    "spell": 1246751,
+    "caster": "Ziekket",
+    "kind": "debuff",
+    "of": 1246607
+   },
+   {
+    "spell": 1246660,
+    "caster": "Ziekket",
+    "kind": "target"
+   },
+   {
+    "spell": 1246753,
+    "caster": "Ziekket",
+    "kind": "debuff",
+    "of": 1246660
+   },
+   {
+    "spell": 1246858,
+    "caster": "Ziekket",
+    "kind": "script"
+   },
+   {
+    "spell": 1247039,
+    "caster": "Ziekket",
+    "kind": "raid",
+    "raid": true
+   },
+   {
+    "spell": 1247050,
+    "caster": "Ziekket",
+    "kind": "buff"
+   },
+   {
+    "spell": 1247052,
+    "caster": "Ziekket",
+    "kind": "debuff"
+   },
+   {
+    "spell": 1247685,
+    "caster": "Ziekket",
+    "kind": "tank"
+   },
+   {
+    "spell": 1247746,
+    "caster": "Ziekket",
+    "kind": "debuff",
+    "of": 1247685
+   },
+   {
+    "spell": 1247377,
+    "caster": "Ziekket",
+    "kind": "buff",
+    "raid": true
+   },
+   {
+    "spell": 1247644,
+    "caster": "Ziekket",
+    "kind": "raid",
+    "of": 1247377
+   }
+  ],
+  "3207": [
+   {
+    "spell": 1235072,
+    "caster": "The Hoardmonger",
+    "kind": "script"
+   },
+   {
+    "spell": 1235105,
+    "caster": "The Hoardmonger",
+    "kind": "buff"
+   },
+   {
+    "spell": 1235129,
+    "caster": "The Hoardmonger",
+    "kind": "target"
+   },
+   {
+    "spell": 1235192,
+    "caster": "The Hoardmonger",
+    "kind": "target",
+    "of": 1235129
+   },
+   {
+    "spell": 1235405,
+    "caster": "The Hoardmonger",
+    "kind": "debuff"
+   },
+   {
+    "spell": 1235125,
+    "caster": "The Hoardmonger",
+    "kind": "debuff",
+    "raid": true
+   },
+   {
+    "spell": 1234233,
+    "caster": "The Hoardmonger",
+    "kind": "buff"
+   },
+   {
+    "spell": 1234734,
+    "caster": "The Hoardmonger",
+    "kind": "target",
+    "of": 1234233
+   },
+   {
+    "spell": 1234846,
+    "caster": "Rotten Mushroom",
+    "kind": "debuff"
+   },
+   {
+    "spell": 1245593,
+    "caster": "Rotten Mushroom",
+    "kind": "raid",
+    "raid": true
+   },
+   {
+    "spell": 1234021,
+    "caster": "The Hoardmonger",
+    "kind": "target"
+   },
+   {
+    "spell": 1234681,
+    "caster": "The Hoardmonger",
+    "kind": "debuff",
+    "raid": true
+   }
+  ],
+  "3208": [
+   {
+    "spell": 1235656,
+    "caster": "Sentinel of Winter",
+    "kind": "target",
+    "raid": true
+   },
+   {
+    "spell": 1235658,
+    "caster": "Sentinel of Winter",
+    "kind": "raid",
+    "of": 1235656
+   },
+   {
+    "spell": 1297749,
+    "caster": "Sentinel of Winter",
+    "kind": "debuff",
+    "of": 1235656
+   },
+   {
+    "spell": 1235783,
+    "caster": "Sentinel of Winter",
+    "kind": "script",
+    "drawnBy": 1235795
+   },
+   {
+    "spell": 1235795,
+    "caster": "Sentinel of Winter",
+    "kind": "target",
+    "of": 1235783
+   },
+   {
+    "spell": 1235829,
+    "caster": "Sentinel of Winter",
+    "kind": "debuff",
+    "raid": true
+   },
+   {
+    "spell": 1234314,
+    "caster": "Sentinel of Winter",
+    "kind": "target"
+   },
+   {
+    "spell": 1235841,
+    "caster": "Sentinel of Winter",
+    "kind": "buff",
+    "of": 1234314
+   },
+   {
+    "spell": 1263590,
+    "caster": "Sentinel of Winter",
+    "kind": "target"
+   },
+   {
+    "spell": 1263585,
+    "caster": "Sentinel of Winter",
+    "kind": "target",
+    "of": 1263590
+   },
+   {
+    "spell": 1263597,
+    "caster": "Sentinel of Winter",
+    "kind": "debuff",
+    "raid": true
+   },
+   {
+    "spell": 1235623,
+    "caster": "Sentinel of Winter",
+    "kind": "script",
+    "drawnBy": 1235635
+   },
+   {
+    "spell": 1235635,
+    "caster": "Sentinel of Winter",
+    "kind": "target",
+    "of": 1235623
+   },
+   {
+    "spell": 1235641,
+    "caster": "Sentinel of Winter",
+    "kind": "target",
+    "of": 1235623
+   },
+   {
+    "spell": 1235548,
+    "caster": "Sentinel of Winter",
+    "kind": "script",
+    "raid": true
+   },
+   {
+    "spell": 1235549,
+    "caster": "Sentinel of Winter",
+    "kind": "debuff",
+    "of": 1235548
+   }
+  ],
+  "3209": [
+   {
+    "spell": 1243002,
+    "caster": "Nalorakk",
+    "kind": "buff"
+   },
+   {
+    "spell": 1243029,
+    "caster": "Nalorakk",
+    "kind": "debuff",
+    "of": 1243002
+   },
+   {
+    "spell": 1243063,
+    "caster": "Nalorakk",
+    "kind": "target"
+   },
+   {
+    "spell": 1262253,
+    "caster": "Nalorakk",
+    "kind": "debuff",
+    "raid": true
+   },
+   {
+    "spell": 1243408,
+    "caster": "Nalorakk",
+    "kind": "target"
+   },
+   {
+    "spell": 1297792,
+    "caster": "Nalorakk",
+    "kind": "debuff",
+    "raid": true
+   },
+   {
+    "spell": 1297793,
+    "caster": "Nalorakk",
+    "kind": "raid",
+    "of": 1297792
+   },
+   {
+    "spell": 1261776,
+    "caster": "Nalorakk",
+    "kind": "buff"
+   },
+   {
+    "spell": 1261781,
+    "caster": "Nalorakk",
+    "kind": "debuff",
+    "of": 1261776
+   },
+   {
+    "spell": 1297797,
+    "caster": "Nalorakk",
+    "kind": "tank"
+   },
+   {
+    "spell": 1242860,
+    "caster": "Nalorakk",
+    "kind": "script",
+    "drawnBy": 1242887
+   },
+   {
+    "spell": 1242869,
+    "caster": "Nalorakk",
+    "kind": "debuff",
+    "of": 1242860
+   },
+   {
+    "spell": 1242887,
+    "caster": "Nalorakk",
+    "kind": "target",
+    "of": 1242860
+   },
+   {
+    "spell": 1255577,
+    "caster": "Echo of Nalorakk",
+    "kind": "debuff"
+   }
+  ],
+  "3285": [
+   {
+    "spell": 1300259,
+    "caster": "Taz'Rah",
+    "kind": "raid",
+    "raid": true
+   },
+   {
+    "spell": 1300262,
+    "caster": "Taz'Rah",
+    "kind": "target",
+    "of": 1300259
+   },
+   {
+    "spell": 1296963,
+    "caster": "Taz'Rah",
+    "kind": "target"
+   },
+   {
+    "spell": 1296967,
+    "caster": "Taz'Rah",
+    "kind": "debuff"
+   },
+   {
+    "spell": 1296889,
+    "caster": "Taz'Rah",
+    "kind": "target"
+   },
+   {
+    "spell": 1222098,
+    "caster": "Ethereal Shade",
+    "kind": "debuff",
+    "raid": true,
+    "logged": false
+   },
+   {
+    "spell": 1222103,
+    "caster": "Ethereal Shade",
+    "kind": "debuff",
+    "of": 1222098
+   },
+   {
+    "spell": 1297017,
+    "caster": "Taz'Rah",
+    "kind": "tank"
+   },
+   {
+    "spell": 1269613,
+    "caster": "Taz'Rah",
+    "kind": "debuff",
+    "of": 1297017
+   }
+  ],
+  "3286": [
+   {
+    "spell": 1262497,
+    "caster": "Atroxus",
+    "kind": "raid",
+    "raid": true
+   },
+   {
+    "spell": 1283506,
+    "caster": "Toxic Creeper",
+    "kind": "debuff",
+    "logged": false
+   },
+   {
+    "spell": 1282892,
+    "caster": "Toxic Creeper",
+    "kind": "debuff"
+   },
+   {
+    "spell": 1222692,
+    "caster": "Toxic Creeper",
+    "kind": "debuff",
+    "raid": true
+   },
+   {
+    "spell": 1226031,
+    "caster": "Atroxus",
+    "kind": "debuff"
+   },
+   {
+    "spell": 1300351,
+    "caster": "Atroxus",
+    "kind": "raid",
+    "of": 1226031
+   },
+   {
+    "spell": 1226120,
+    "caster": "Atroxus",
+    "kind": "buff",
+    "of": 1226031
+   },
+   {
+    "spell": 1225921,
+    "caster": "Atroxus",
+    "kind": "target",
+    "of": 1226031
+   },
+   {
+    "spell": 1222484,
+    "caster": "Atroxus",
+    "kind": "debuff"
+   },
+   {
+    "spell": 1263971,
+    "caster": "Atroxus",
+    "kind": "debuff"
+   },
+   {
+    "spell": 1222724,
+    "caster": "Atroxus",
+    "kind": "target",
+    "drawnBy": 1222721
+   },
+   {
+    "spell": 1222721,
+    "caster": "Atroxus",
+    "kind": "target",
+    "of": 1222724
+   },
+   {
+    "spell": 1222642,
+    "caster": "Atroxus",
+    "kind": "debuff"
+   }
+  ],
+  "3287": [
+   {
+    "spell": 1264191,
+    "caster": "Charonus",
+    "kind": "target",
+    "raid": true
+   },
+   {
+    "spell": 1264188,
+    "caster": "Charonus",
+    "kind": "debuff",
+    "of": 1264191
+   },
+   {
+    "spell": 1310026,
+    "caster": "Charonus",
+    "kind": "debuff"
+   },
+   {
+    "spell": 1223298,
+    "caster": "Charonus",
+    "kind": "target"
+   },
+   {
+    "spell": 1287450,
+    "caster": "Charonus",
+    "kind": "debuff",
+    "of": 1223298
+   },
+   {
+    "spell": 1263983,
+    "caster": "Charonus",
+    "kind": "debuff"
+   },
+   {
+    "spell": 1222755,
+    "caster": "Charonus",
+    "kind": "target"
+   },
+   {
+    "spell": 1311923,
+    "caster": "Charonus",
+    "kind": "tank"
+   },
+   {
+    "spell": 1227197,
+    "caster": "Charonus",
+    "kind": "target",
+    "drawnBy": 1300372
+   },
+   {
+    "spell": 1300372,
+    "caster": "Charonus",
+    "kind": "debuff",
+    "of": 1227197
+   }
+  ],
+  "3470": [
+   {
+    "spell": 1284032,
+    "caster": "Nek'zali",
+    "kind": "target"
+   },
+   {
+    "spell": 1290390,
+    "caster": "Nek'zali",
+    "kind": "target",
+    "of": 1284032
+   },
+   {
+    "spell": 1285623,
+    "caster": "Nek'zali",
+    "kind": "debuff",
+    "of": 1284032
+   },
+   {
+    "spell": 1284033,
+    "caster": "Nek'zali",
+    "kind": "buff",
+    "raid": true,
+    "logged": false
+   },
+   {
+    "spell": 1288772,
+    "caster": "Nek'zali",
+    "kind": "debuff",
+    "of": 1284033
+   },
+   {
+    "spell": 1288773,
+    "caster": "Nek'zali",
+    "kind": "buff",
+    "of": 1284033
+   },
+   {
+    "spell": 1297624,
+    "caster": "Nek'zali",
+    "kind": "debuff"
+   },
+   {
+    "spell": 1284034,
+    "caster": "Nek'zali",
+    "kind": "buff"
+   },
+   {
+    "spell": 1290361,
+    "caster": "Nek'zali",
+    "kind": "debuff"
+   },
+   {
+    "spell": 1311763,
+    "caster": "Nek'zali",
+    "kind": "debuff",
+    "of": 1290361
+   },
+   {
+    "spell": 1285681,
+    "caster": "Nek'zali",
+    "kind": "buff",
+    "raid": true
+   },
+   {
+    "spell": 1287301,
+    "caster": "Nek'zali",
+    "kind": "raid",
+    "of": 1285681
+   },
+   {
+    "spell": 1294846,
+    "caster": "Nek'zali",
+    "kind": "target"
+   },
+   {
+    "spell": 1287426,
+    "caster": "Nek'zali",
+    "kind": "script",
+    "raid": true,
+    "logged": false
+   },
+   {
+    "spell": 1287427,
+    "caster": "Nek'zali",
+    "kind": "debuff",
+    "of": 1287426
+   },
+   {
+    "spell": 1287434,
+    "caster": "Nek'zali",
+    "kind": "debuff",
+    "of": 1287426
+   },
+   {
+    "spell": 1287198,
+    "caster": "Nek'zali",
+    "kind": "target",
+    "drawnBy": 1292899
+   },
+   {
+    "spell": 1292899,
+    "caster": "Nek'zali",
+    "kind": "target",
+    "of": 1287198
+   },
+   {
+    "spell": 1288554,
+    "caster": "Nek'zali",
+    "kind": "debuff",
+    "of": 1287198
+   },
+   {
+    "spell": 1295263,
+    "caster": "Restless Amani",
+    "kind": "debuff",
+    "raid": true
+   },
+   {
+    "spell": 1297630,
+    "caster": "Restless Amani",
+    "kind": "raid",
+    "of": 1295263
+   },
+   {
+    "spell": 1297631,
+    "caster": "Restless Amani",
+    "kind": "buff",
+    "of": 1295263
+   },
+   {
+    "spell": 1313131,
+    "caster": "Restless Amani",
+    "kind": "debuff",
+    "of": 1295263
+   },
+   {
+    "spell": 1287533,
+    "caster": "Restless Amani",
+    "kind": "buff"
+   },
+   {
+    "spell": 1294729,
+    "caster": "Restless Amani",
+    "kind": "raid",
+    "raid": true
+   },
+   {
+    "spell": 1307939,
+    "caster": "Restless Amani",
+    "kind": "debuff",
+    "of": 1294729
+   },
+   {
+    "spell": 1296439,
+    "caster": "Restless Amani",
+    "kind": "debuff",
+    "of": 1294729
+   },
+   {
+    "spell": 1284103,
+    "caster": "Nek'zali",
+    "kind": "debuff",
+    "raid": true
+   },
+   {
+    "spell": 1292034,
+    "caster": "Nek'zali",
+    "kind": "raid",
+    "of": 1284103
+   },
+   {
+    "spell": 1284110,
+    "caster": "Nek'zali",
+    "kind": "buff"
+   },
+   {
+    "spell": 1284109,
+    "caster": "Nek'zali",
+    "kind": "debuff",
+    "of": 1284110
+   },
+   {
+    "spell": 1292248,
+    "caster": "Echo of Jawae",
+    "kind": "script"
+   },
+   {
+    "spell": 1295085,
+    "caster": "Echo of Jawae",
+    "kind": "target",
+    "of": 1292248
+   },
+   {
+    "spell": 1289696,
+    "caster": "Echo of Jawae",
+    "kind": "buff"
+   },
+   {
+    "spell": 1295196,
+    "caster": "Echo of Jawae",
+    "kind": "debuff",
+    "of": 1289696
+   },
+   {
+    "spell": 1289855,
+    "caster": "Echo of Jawae",
+    "kind": "target"
+   },
+   {
+    "spell": 1306666,
+    "caster": "Echo of Jawae",
+    "kind": "debuff",
+    "of": 1289855
+   },
+   {
+    "spell": 1294933,
+    "caster": "Echo of Jawae",
+    "kind": "debuff"
+   },
+   {
+    "spell": 1289875,
+    "caster": "Echo of Jawae",
+    "kind": "debuff"
+   },
+   {
+    "spell": 1295269,
+    "caster": "Echo of Jawae",
+    "kind": "debuff",
+    "of": 1289875
+   },
+   {
+    "spell": 1293212,
+    "caster": "Nek'zali",
+    "kind": "target",
+    "drawnBy": 1293214
+   },
+   {
+    "spell": 1293214,
+    "caster": "Nek'zali",
+    "kind": "debuff",
+    "of": 1293212
+   },
+   {
+    "spell": 1299988,
+    "caster": "Nek'zali",
+    "kind": "debuff"
+   },
+   {
+    "spell": 1308227,
+    "caster": "Nek'zali",
+    "kind": "target",
+    "of": 1299988
+   },
+   {
+    "spell": 1300238,
+    "caster": "Drowned Echo",
+    "kind": "script",
+    "raid": true
+   },
+   {
+    "spell": 1300239,
+    "caster": "Nek'zali",
+    "kind": "debuff"
+   },
+   {
+    "spell": 1300235,
+    "caster": "Nek'zali",
+    "kind": "debuff"
+   },
+   {
+    "spell": 1290003,
+    "caster": "Nek'zali",
+    "kind": "buff",
+    "raid": true
+   },
+   {
+    "spell": 1292315,
+    "caster": "Nek'zali",
+    "kind": "raid",
+    "of": 1290003
+   },
+   {
+    "spell": 1299673,
+    "caster": "Nek'zali",
+    "kind": "target"
+   },
+   {
+    "spell": 1299722,
+    "caster": "Nek'zali",
+    "kind": "debuff",
+    "of": 1299673
+   },
+   {
+    "spell": 1293497,
+    "caster": "Nek'zali",
+    "kind": "script"
+   }
+  ],
+  "3445": [
+   {
+    "spell": 1296878,
+    "caster": "Vashnik the Malignant",
+    "kind": "script"
+   },
+   {
+    "spell": 1296882,
+    "caster": "Vashnik the Malignant",
+    "kind": "target",
+    "of": 1296878
+   },
+   {
+    "spell": 1296880,
+    "caster": "Vashnik the Malignant",
+    "kind": "debuff",
+    "of": 1296878
+   },
+   {
+    "spell": 1296962,
+    "caster": "Vashnik the Malignant",
+    "kind": "target"
+   },
+   {
+    "spell": 1290193,
+    "caster": "Breath of Ula'tek",
+    "kind": "buff"
+   },
+   {
+    "spell": 1284494,
+    "caster": "Breath of Ula'tek",
+    "kind": "buff"
+   },
+   {
+    "spell": 1284500,
+    "caster": "Breath of Ula'tek",
+    "kind": "debuff",
+    "of": 1284494
+   },
+   {
+    "spell": 1284503,
+    "caster": "Breath of Ula'tek",
+    "kind": "buff"
+   },
+   {
+    "spell": 1284506,
+    "caster": "Breath of Ula'tek",
+    "kind": "debuff",
+    "of": 1284503
+   },
+   {
+    "spell": 1284207,
+    "caster": "Breath of Ula'tek",
+    "kind": "buff"
+   },
+   {
+    "spell": 1284209,
+    "caster": "Breath of Ula'tek",
+    "kind": "target",
+    "of": 1284207
+   },
+   {
+    "spell": 1284257,
+    "caster": "Venom Coagulation",
+    "kind": "buff",
+    "raid": true
+   },
+   {
+    "spell": 1284258,
+    "caster": "Venom Coagulation",
+    "kind": "raid",
+    "of": 1284257
+   },
+   {
+    "spell": 1294932,
+    "caster": "Venom Coagulation",
+    "kind": "debuff",
+    "of": 1284257
+   },
+   {
+    "spell": 1284434,
+    "caster": "Breath of Ula'tek",
+    "kind": "script"
+   },
+   {
+    "spell": 1284451,
+    "caster": "Breath of Ula'tek",
+    "kind": "target",
+    "of": 1284434
+   },
+   {
+    "spell": 1284452,
+    "caster": "Breath of Ula'tek",
+    "kind": "raid",
+    "raid": true
+   },
+   {
+    "spell": 1270859,
+    "caster": "Breath of Ula'tek",
+    "kind": "debuff",
+    "of": 1284452
+   },
+   {
+    "spell": 1284458,
+    "caster": "Breath of Ula'tek",
+    "kind": "tank"
+   },
+   {
+    "spell": 1284459,
+    "caster": "Breath of Ula'tek",
+    "kind": "debuff",
+    "of": 1284458
+   },
+   {
+    "spell": 1284208,
+    "caster": "Blood of Ula'tek",
+    "kind": "buff"
+   },
+   {
+    "spell": 1284210,
+    "caster": "Blood of Ula'tek",
+    "kind": "debuff",
+    "of": 1284208
+   },
+   {
+    "spell": 1284471,
+    "caster": "Blood of Ula'tek",
+    "kind": "debuff"
+   },
+   {
+    "spell": 1288232,
+    "caster": "Blood of Ula'tek",
+    "kind": "script",
+    "drawnBy": 1288260
+   },
+   {
+    "spell": 1288282,
+    "caster": "Blood of Ula'tek",
+    "kind": "target",
+    "of": 1288232
+   },
+   {
+    "spell": 1288260,
+    "caster": "Blood of Ula'tek",
+    "kind": "debuff",
+    "of": 1288232
+   },
+   {
+    "spell": 1288297,
+    "caster": "Blood of Ula'tek",
+    "kind": "debuff"
+   },
+   {
+    "spell": 1303097,
+    "caster": "Blood of Ula'tek",
+    "kind": "target",
+    "of": 1288297
+   },
+   {
+    "spell": 1284487,
+    "caster": "Blood of Ula'tek",
+    "kind": "tank"
+   },
+   {
+    "spell": 1310126,
+    "caster": "Blood of Ula'tek",
+    "kind": "tank",
+    "of": 1284487
+   },
+   {
+    "spell": 1284491,
+    "caster": "Blood of Ula'tek",
+    "kind": "debuff",
+    "of": 1284487
+   },
+   {
+    "spell": 1284588,
+    "caster": "Breath of Ula'tek",
+    "kind": "buff"
+   },
+   {
+    "spell": 1284590,
+    "caster": "Breath of Ula'tek",
+    "kind": "buff",
+    "raid": true
+   },
+   {
+    "spell": 1284813,
+    "caster": "Breath of Ula'tek",
+    "kind": "target",
+    "of": 1284590
+   },
+   {
+    "spell": 1284941,
+    "caster": "Breath of Ula'tek",
+    "kind": "target"
+   },
+   {
+    "spell": 1284948,
+    "caster": "Breath of Ula'tek",
+    "kind": "target",
+    "of": 1284941
+   },
+   {
+    "spell": 1284947,
+    "caster": "Breath of Ula'tek",
+    "kind": "debuff",
+    "of": 1284941
+   }
+  ],
+  "3497": [
+   {
+    "spell": 1295451,
+    "caster": "Mor'zahi",
+    "kind": "debuff",
+    "raid": true
+   },
+   {
+    "spell": 1297022,
+    "caster": "Mor'zahi",
+    "kind": "debuff",
+    "raid": true
+   },
+   {
+    "spell": 1297024,
+    "caster": "Mor'zahi",
+    "kind": "debuff",
+    "of": 1297022
+   },
+   {
+    "spell": 1292388,
+    "caster": "Mor'zahi",
+    "kind": "buff",
+    "drawnBy": 1292764
+   },
+   {
+    "spell": 1292764,
+    "caster": "Mor'zahi",
+    "kind": "target",
+    "of": 1292388
+   },
+   {
+    "spell": 1295449,
+    "caster": "Mor'zahi",
+    "kind": "buff",
+    "raid": true
+   },
+   {
+    "spell": 1295450,
+    "caster": "Mor'zahi",
+    "kind": "raid",
+    "of": 1295449
+   },
+   {
+    "spell": 1313303,
+    "caster": "Mor'zahi",
+    "kind": "debuff",
+    "raid": true
+   },
+   {
+    "spell": 1292780,
+    "caster": "Mor'zahi",
+    "kind": "target",
+    "raid": true
+   },
+   {
+    "spell": 1292779,
+    "caster": "Mor'zahi",
+    "kind": "buff",
+    "of": 1292780
+   },
+   {
+    "spell": 1292778,
+    "caster": "Mor'zahi",
+    "kind": "raid",
+    "of": 1292780
+   },
+   {
+    "spell": 1291933,
+    "caster": "Trader Gebbo",
+    "kind": "script",
+    "drawnBy": 1291935
+   },
+   {
+    "spell": 1291935,
+    "caster": "Trader Gebbo",
+    "kind": "target",
+    "of": 1291933
+   },
+   {
+    "spell": 1312868,
+    "caster": "Trader Gebbo",
+    "kind": "target",
+    "raid": true,
+    "logged": false
+   },
+   {
+    "spell": 1312853,
+    "caster": "Trader Gebbo",
+    "kind": "debuff",
+    "of": 1312868
+   },
+   {
+    "spell": 1310027,
+    "caster": "Trader Gebbo",
+    "kind": "raid",
+    "raid": true
+   },
+   {
+    "spell": 1292104,
+    "caster": "Trader Gebbo",
+    "kind": "script",
+    "raid": true
+   },
+   {
+    "spell": 1299855,
+    "caster": "Trader Gebbo",
+    "kind": "target"
+   },
+   {
+    "spell": 1299854,
+    "caster": "Trader Gebbo",
+    "kind": "debuff",
+    "of": 1299855
+   },
+   {
+    "spell": 1305618,
+    "caster": "Trader Gebbo",
+    "kind": "target"
+   },
+   {
+    "spell": 1292292,
+    "caster": "Trader Gebbo",
+    "kind": "debuff",
+    "of": 1305618
+   },
+   {
+    "spell": 1297625,
+    "caster": "Trader Gebbo",
+    "kind": "debuff"
+   },
+   {
+    "spell": 1296245,
+    "caster": "Trader Gebbo",
+    "kind": "target",
+    "of": 1297625
+   },
+   {
+    "spell": 1296247,
+    "caster": "Trader Gebbo",
+    "kind": "target"
+   },
+   {
+    "spell": 1305856,
+    "caster": "Trader Gebbo",
+    "kind": "target",
+    "of": 1296247
+   },
+   {
+    "spell": 1299947,
+    "caster": "Trader Gebbo",
+    "kind": "debuff",
+    "of": 1296247
+   },
+   {
+    "spell": 1305844,
+    "caster": "Trader Gebbo",
+    "kind": "debuff"
+   },
+   {
+    "spell": 1279002,
+    "caster": "Trader Gebbo",
+    "kind": "debuff",
+    "of": 1305844
+   },
+   {
+    "spell": 1297650,
+    "caster": "Trader Gebbo",
+    "kind": "debuff"
+   },
+   {
+    "spell": 1296252,
+    "caster": "Trader Gebbo",
+    "kind": "buff"
+   },
+   {
+    "spell": 1296251,
+    "caster": "Trader Gebbo",
+    "kind": "target",
+    "of": 1296252
+   },
+   {
+    "spell": 1295893,
+    "caster": "Scrollsage Iku",
+    "kind": "target"
+   },
+   {
+    "spell": 1295985,
+    "caster": "Scrollsage Iku",
+    "kind": "target",
+    "of": 1295893
+   },
+   {
+    "spell": 1295952,
+    "caster": "Scrollsage Iku",
+    "kind": "raid",
+    "raid": true
+   },
+   {
+    "spell": 1295928,
+    "caster": "Scrollsage Iku",
+    "kind": "debuff"
+   },
+   {
+    "spell": 1310667,
+    "caster": "Scrollsage Iku",
+    "kind": "target",
+    "of": 1295928
+   },
+   {
+    "spell": 1297649,
+    "caster": "Scrollsage Iku",
+    "kind": "debuff"
+   },
+   {
+    "spell": 1295954,
+    "caster": "Scrollsage Iku",
+    "kind": "debuff"
+   },
+   {
+    "spell": 1310662,
+    "caster": "Scrollsage Iku",
+    "kind": "target",
+    "of": 1295954
+   },
+   {
+    "spell": 1297648,
+    "caster": "Scrollsage Iku",
+    "kind": "debuff"
+   },
+   {
+    "spell": 1296025,
+    "caster": "Scrollsage Iku",
+    "kind": "debuff",
+    "raid": true,
+    "logged": false
+   },
+   {
+    "spell": 1294334,
+    "caster": "Scrollsage Iku",
+    "kind": "raid",
+    "of": 1296025
+   },
+   {
+    "spell": 1286921,
+    "caster": "Scrollsage Iku",
+    "kind": "script",
+    "raid": true,
+    "logged": false
+   },
+   {
+    "spell": 1286922,
+    "caster": "Scrollsage Iku",
+    "kind": "debuff",
+    "of": 1286921
+   },
+   {
+    "spell": 1295854,
+    "caster": "Scrollsage Iku",
+    "kind": "buff"
+   },
+   {
+    "spell": 1295858,
+    "caster": "Scrollsage Iku",
+    "kind": "debuff",
+    "of": 1295854
+   },
+   {
+    "spell": 1310616,
+    "caster": "Scrollsage Iku",
+    "kind": "tank",
+    "of": 1295854
+   },
+   {
+    "spell": 1291390,
+    "caster": "Scrollsage Iku",
+    "kind": "debuff",
+    "raid": true
+   },
+   {
+    "spell": 1297646,
+    "caster": "First Mate Nama",
+    "kind": "debuff"
+   },
+   {
+    "spell": 1296092,
+    "caster": "First Mate Nama",
+    "kind": "debuff",
+    "logged": false,
+    "drawnBy": 1300237
+   },
+   {
+    "spell": 1311871,
+    "caster": "First Mate Nama",
+    "kind": "target",
+    "of": 1296092
+   },
+   {
+    "spell": 1296133,
+    "caster": "First Mate Nama",
+    "kind": "target",
+    "of": 1296092
+   },
+   {
+    "spell": 1300237,
+    "caster": "First Mate Nama",
+    "kind": "target",
+    "of": 1296092
+   },
+   {
+    "spell": 1313690,
+    "caster": "First Mate Nama",
+    "kind": "target",
+    "logged": false,
+    "drawnBy": 1310500
+   },
+   {
+    "spell": 1310500,
+    "caster": "First Mate Nama",
+    "kind": "debuff",
+    "of": 1313690
+   },
+   {
+    "spell": 1296061,
+    "caster": "First Mate Nama",
+    "kind": "debuff",
+    "logged": false,
+    "drawnBy": 1296062
+   },
+   {
+    "spell": 1291918,
+    "caster": "First Mate Nama",
+    "kind": "debuff",
+    "of": 1296061
+   },
+   {
+    "spell": 1291919,
+    "caster": "First Mate Nama",
+    "kind": "debuff",
+    "of": 1296061
+   },
+   {
+    "spell": 1291930,
+    "caster": "First Mate Nama",
+    "kind": "buff"
+   },
+   {
+    "spell": 1291929,
+    "caster": "First Mate Nama",
+    "kind": "debuff",
+    "of": 1291930
+   },
+   {
+    "spell": 1296227,
+    "caster": "First Mate Nama",
+    "kind": "buff"
+   },
+   {
+    "spell": 1296228,
+    "caster": "First Mate Nama",
+    "kind": "buff",
+    "of": 1296227
+   }
+  ],
+  "3455": [
+   {
+    "spell": 1283164,
+    "caster": "Vashnik the Malignant",
+    "kind": "script",
+    "raid": true
+   },
+   {
+    "spell": 1284669,
+    "caster": "Vashnik the Malignant",
+    "kind": "debuff",
+    "of": 1283164
+   },
+   {
+    "spell": 1304459,
+    "caster": "Malignant Totem",
+    "kind": "debuff",
+    "raid": true
+   },
+   {
+    "spell": 1311540,
+    "caster": "Malignant Totem",
+    "kind": "debuff",
+    "of": 1304459
+   },
+   {
+    "spell": 1293969,
+    "caster": "Vashnik the Malignant",
+    "kind": "buff"
+   },
+   {
+    "spell": 1298484,
+    "caster": "Vashnik the Malignant",
+    "kind": "debuff",
+    "of": 1293969
+   },
+   {
+    "spell": 1298582,
+    "caster": "Vashnik the Malignant",
+    "kind": "raid",
+    "raid": true
+   },
+   {
+    "spell": 1291530,
+    "caster": "Clotting Venom",
+    "kind": "buff"
+   },
+   {
+    "spell": 1286631,
+    "caster": "Clotting Venom",
+    "kind": "target"
+   },
+   {
+    "spell": 1286627,
+    "caster": "Clotting Venom",
+    "kind": "target",
+    "of": 1286631
+   },
+   {
+    "spell": 1293968,
+    "caster": "Vashnik the Malignant",
+    "kind": "buff"
+   },
+   {
+    "spell": 1298490,
+    "caster": "Vashnik the Malignant",
+    "kind": "debuff",
+    "of": 1293968
+   },
+   {
+    "spell": 1298583,
+    "caster": "Vashnik the Malignant",
+    "kind": "raid",
+    "raid": true
+   },
+   {
+    "spell": 1312366,
+    "caster": "Shrouded Venom",
+    "kind": "buff"
+   },
+   {
+    "spell": 1286737,
+    "caster": "Shrouded Venom",
+    "kind": "target"
+   },
+   {
+    "spell": 1293971,
+    "caster": "Vashnik the Malignant",
+    "kind": "buff"
+   },
+   {
+    "spell": 1298489,
+    "caster": "Vashnik the Malignant",
+    "kind": "debuff",
+    "of": 1293971
+   },
+   {
+    "spell": 1298587,
+    "caster": "Vashnik the Malignant",
+    "kind": "raid",
+    "raid": true
+   },
+   {
+    "spell": 1305902,
+    "caster": "Burning Venom",
+    "kind": "buff",
+    "raid": true
+   },
+   {
+    "spell": 1305901,
+    "caster": "Burning Venom",
+    "kind": "raid",
+    "of": 1305902
+   },
+   {
+    "spell": 1285979,
+    "caster": "Burning Venom",
+    "kind": "debuff",
+    "raid": true
+   },
+   {
+    "spell": 1284561,
+    "caster": "Vashnik the Malignant",
+    "kind": "raid",
+    "raid": true
+   },
+   {
+    "spell": 1284563,
+    "caster": "Vashnik the Malignant",
+    "kind": "buff",
+    "of": 1284561
+   },
+   {
+    "spell": 1280189,
+    "caster": "Vashnik the Malignant",
+    "kind": "debuff",
+    "raid": true
+   },
+   {
+    "spell": 1282525,
+    "caster": "Vashnik the Malignant",
+    "kind": "raid",
+    "raid": true
+   },
+   {
+    "spell": 1282624,
+    "caster": "Vashnik the Malignant",
+    "kind": "debuff",
+    "of": 1282525
+   },
+   {
+    "spell": 1282601,
+    "caster": "Vashnik the Malignant",
+    "kind": "target",
+    "drawnBy": 1282602
+   },
+   {
+    "spell": 1282616,
+    "caster": "Vashnik the Malignant",
+    "kind": "raid",
+    "of": 1282601
+   },
+   {
+    "spell": 1282602,
+    "caster": "Vashnik the Malignant",
+    "kind": "target",
+    "of": 1282601
+   },
+   {
+    "spell": 1282622,
+    "caster": "Vashnik the Malignant",
+    "kind": "debuff",
+    "of": 1282601
+   },
+   {
+    "spell": 1281907,
+    "caster": "Vashnik the Malignant",
+    "kind": "script",
+    "drawnBy": 1281925
+   },
+   {
+    "spell": 1281925,
+    "caster": "Vashnik the Malignant",
+    "kind": "target",
+    "of": 1281907
+   },
+   {
+    "spell": 1281913,
+    "caster": "Vashnik the Malignant",
+    "kind": "debuff",
+    "of": 1281907
+   },
+   {
+    "spell": 1281908,
+    "caster": "Vashnik the Malignant",
+    "kind": "debuff",
+    "of": 1281907
+   },
+   {
+    "spell": 1295798,
+    "caster": "Vashnik the Malignant",
+    "kind": "target"
+   },
+   {
+    "spell": 1280935,
+    "caster": "Vashnik the Malignant",
+    "kind": "tank"
+   },
+   {
+    "spell": 1280934,
+    "caster": "Vashnik the Malignant",
+    "kind": "debuff",
+    "of": 1280935
+   },
+   {
+    "spell": 1282117,
+    "caster": "Vashnik the Malignant",
+    "kind": "debuff",
+    "raid": true
+   },
+   {
+    "spell": 1282159,
+    "caster": "Vashnik the Malignant",
+    "kind": "debuff",
+    "of": 1282117
+   },
+   {
+    "spell": 1282184,
+    "caster": "Vashnik the Malignant",
+    "kind": "buff",
+    "of": 1282117
+   },
+   {
+    "spell": 1299941,
+    "caster": "Vashnik the Malignant",
+    "kind": "script",
+    "raid": true
+   },
+   {
+    "spell": 1295224,
+    "caster": "Vashnik the Malignant",
+    "kind": "debuff",
+    "of": 1299941
+   },
+   {
+    "spell": 1295244,
+    "caster": "Vashnik the Malignant",
+    "kind": "debuff",
+    "of": 1299941
+   },
+   {
+    "spell": 1295229,
+    "caster": "Vashnik the Malignant",
+    "kind": "target"
+   },
+   {
+    "spell": 1295173,
+    "caster": "Vashnik the Malignant",
+    "kind": "debuff",
+    "raid": true
+   },
+   {
+    "spell": 1295174,
+    "caster": "Vashnik the Malignant",
+    "kind": "debuff",
+    "of": 1295173
+   },
+   {
+    "spell": 1295209,
+    "caster": "Vashnik the Malignant",
+    "kind": "raid",
+    "raid": true
+   },
+   {
+    "spell": 1294994,
+    "caster": "Vashnik the Malignant",
+    "kind": "debuff"
+   },
+   {
+    "spell": 1295022,
+    "caster": "Vashnik the Malignant",
+    "kind": "debuff",
+    "of": 1294994
+   },
+   {
+    "spell": 1302489,
+    "caster": "Vashnik the Malignant",
+    "kind": "target"
+   }
+  ],
+  "3420": [
+   {
+    "spell": 1285732,
+    "caster": "Sszorak",
+    "kind": "script",
+    "logged": false
+   },
+   {
+    "spell": 1285828,
+    "caster": "Sszorak",
+    "kind": "target",
+    "of": 1285732
+   },
+   {
+    "spell": 1287302,
+    "caster": "Sszorak",
+    "kind": "target",
+    "of": 1285732
+   },
+   {
+    "spell": 1301549,
+    "caster": "Sszorak",
+    "kind": "target",
+    "of": 1285732
+   },
+   {
+    "spell": 1286033,
+    "caster": "Sszorak",
+    "kind": "buff"
+   },
+   {
+    "spell": 1297367,
+    "caster": "Sszorak",
+    "kind": "script",
+    "drawnBy": 1305621
+   },
+   {
+    "spell": 1305621,
+    "caster": "Sszorak",
+    "kind": "debuff",
+    "of": 1297367
+   },
+   {
+    "spell": 1296898,
+    "caster": "Sszorak",
+    "kind": "buff"
+   },
+   {
+    "spell": 1297414,
+    "caster": "Sszorak",
+    "kind": "target",
+    "drawnBy": 1305621
+   },
+   {
+    "spell": 1306721,
+    "caster": "Sszorak",
+    "kind": "target",
+    "of": 1297414
+   },
+   {
+    "spell": 1297707,
+    "caster": "Sszorak",
+    "kind": "debuff"
+   },
+   {
+    "spell": 1312189,
+    "caster": "Sszorak",
+    "kind": "target",
+    "of": 1297707
+   },
+   {
+    "spell": 1300089,
+    "caster": "Sszorak",
+    "kind": "target",
+    "of": 1297707
+   },
+   {
+    "spell": 1299899,
+    "caster": "Sszorak",
+    "kind": "debuff",
+    "of": 1297707
+   },
+   {
+    "spell": 1277025,
+    "caster": "Sszorak",
+    "kind": "script"
+   },
+   {
+    "spell": 1277002,
+    "caster": "Sszorak",
+    "kind": "script"
+   },
+   {
+    "spell": 1277101,
+    "caster": "Sszorak",
+    "kind": "tank",
+    "of": 1277002
+   },
+   {
+    "spell": 1277027,
+    "caster": "Sszorak",
+    "kind": "script"
+   },
+   {
+    "spell": 1285998,
+    "caster": "Sszorak",
+    "kind": "target",
+    "of": 1277027
+   },
+   {
+    "spell": 1285999,
+    "caster": "Sszorak",
+    "kind": "target",
+    "of": 1277027
+   },
+   {
+    "spell": 1277051,
+    "caster": "Sszorak",
+    "kind": "debuff"
+   },
+   {
+    "spell": 1287072,
+    "caster": "Sszorak",
+    "kind": "script"
+   },
+   {
+    "spell": 1287083,
+    "caster": "Sszorak",
+    "kind": "debuff",
+    "of": 1287072
+   },
+   {
+    "spell": 1305959,
+    "caster": "Sszorak",
+    "kind": "buff"
+   },
+   {
+    "spell": 1305963,
+    "caster": "Sszorak",
+    "kind": "debuff",
+    "of": 1305959
+   },
+   {
+    "spell": 1312156,
+    "caster": "Sszorak",
+    "kind": "target",
+    "of": 1305959
+   },
+   {
+    "spell": 1306120,
+    "caster": "Sszorak",
+    "kind": "raid",
+    "of": 1305959
+   },
+   {
+    "spell": 1287008,
+    "caster": "Sszorak",
+    "kind": "target",
+    "drawnBy": 1305963
+   },
+   {
+    "spell": 1287205,
+    "caster": "Sszorak",
+    "kind": "debuff",
+    "of": 1287008
+   },
+   {
+    "spell": 1287460,
+    "caster": "Sszorak",
+    "kind": "debuff",
+    "of": 1287008
+   },
+   {
+    "spell": 1305998,
+    "caster": "Sszorak",
+    "kind": "target"
+   },
+   {
+    "spell": 1296602,
+    "caster": "Sszorak",
+    "kind": "target"
+   },
+   {
+    "spell": 1296667,
+    "caster": "Sszorak",
+    "kind": "debuff",
+    "of": 1296602
+   },
+   {
+    "spell": 1285419,
+    "caster": "Sszorak",
+    "kind": "script",
+    "drawnBy": 1285425
+   },
+   {
+    "spell": 1285425,
+    "caster": "Sszorak",
+    "kind": "debuff",
+    "of": 1285419
+   },
+   {
+    "spell": 1297111,
+    "caster": "Sszorak",
+    "kind": "debuff",
+    "of": 1285419
+   },
+   {
+    "spell": 1312219,
+    "caster": "Sszorak",
+    "kind": "target",
+    "of": 1285419
+   },
+   {
+    "spell": 1285616,
+    "caster": "Sszorak",
+    "kind": "target",
+    "of": 1285419
+   },
+   {
+    "spell": 1285447,
+    "caster": "Sszorak",
+    "kind": "debuff"
+   },
+   {
+    "spell": 1285587,
+    "caster": "Sszorak",
+    "kind": "debuff",
+    "of": 1285447
+   },
+   {
+    "spell": 1282869,
+    "caster": "Sszorak",
+    "kind": "buff"
+   },
+   {
+    "spell": 1282873,
+    "caster": "Sszorak",
+    "kind": "debuff",
+    "of": 1282869
+   },
+   {
+    "spell": 1285961,
+    "caster": "Sszorak",
+    "kind": "buff",
+    "raid": true,
+    "logged": false
+   },
+   {
+    "spell": 1285965,
+    "caster": "Sszorak",
+    "kind": "raid",
+    "of": 1285961
+   }
+  ],
+  "3421": [
+   {
+    "spell": 1290336,
+    "caster": "Vexhul",
+    "kind": "debuff"
+   },
+   {
+    "spell": 1290480,
+    "caster": "Vexhul",
+    "kind": "target",
+    "of": 1290336
+   },
+   {
+    "spell": 1289994,
+    "caster": "Vexhul",
+    "kind": "target",
+    "of": 1290336
+   },
+   {
+    "spell": 1303196,
+    "caster": "Vexhul",
+    "kind": "debuff",
+    "of": 1290336
+   },
+   {
+    "spell": 1289192,
+    "caster": "Vexhul",
+    "kind": "debuff"
+   },
+   {
+    "spell": 1289237,
+    "caster": "Vexhul",
+    "kind": "tank",
+    "of": 1289192
+   },
+   {
+    "spell": 1289993,
+    "caster": "Vexhul",
+    "kind": "target",
+    "drawnBy": 1289192
+   },
+   {
+    "spell": 1290338,
+    "caster": "Vexhul",
+    "kind": "raid",
+    "of": 1289993
+   },
+   {
+    "spell": 1310360,
+    "caster": "Vexhul",
+    "kind": "debuff"
+   },
+   {
+    "spell": 1291404,
+    "caster": "Vexhul",
+    "kind": "target",
+    "drawnBy": 1289994
+   },
+   {
+    "spell": 1308122,
+    "caster": "Vexhul",
+    "kind": "target",
+    "of": 1291404
+   },
+   {
+    "spell": 1291478,
+    "caster": "Spawn of Vexhul",
+    "kind": "target",
+    "drawnBy": 1289994
+   },
+   {
+    "spell": 1293295,
+    "caster": "Spawn of Vexhul",
+    "kind": "target",
+    "of": 1291478
+   },
+   {
+    "spell": 1293979,
+    "caster": "Spawn of Vexhul",
+    "kind": "debuff",
+    "of": 1291478
+   },
+   {
+    "spell": 1290956,
+    "caster": "Vexhul",
+    "kind": "buff",
+    "raid": true
+   },
+   {
+    "spell": 1292806,
+    "caster": "Vexhul",
+    "kind": "raid",
+    "of": 1290956
+   },
+   {
+    "spell": 1292807,
+    "caster": "Vexhul",
+    "kind": "debuff",
+    "of": 1290956
+   },
+   {
+    "spell": 1294880,
+    "caster": "Vexhul",
+    "kind": "debuff",
+    "of": 1290956
+   },
+   {
+    "spell": 1294293,
+    "caster": "Vexhul",
+    "kind": "debuff"
+   },
+   {
+    "spell": 1294605,
+    "caster": "Vexhul",
+    "kind": "debuff",
+    "of": 1294293
+   },
+   {
+    "spell": 1294599,
+    "caster": "Vexhul",
+    "kind": "debuff",
+    "of": 1294293
+   },
+   {
+    "spell": 1295107,
+    "caster": "Vexhul",
+    "kind": "tank"
+   },
+   {
+    "spell": 1303230,
+    "caster": "Ithraz",
+    "kind": "debuff"
+   },
+   {
+    "spell": 1303235,
+    "caster": "Ithraz",
+    "kind": "debuff",
+    "of": 1303230
+   },
+   {
+    "spell": 1303378,
+    "caster": "Ithraz",
+    "kind": "buff"
+   },
+   {
+    "spell": 1307363,
+    "caster": "Ithraz",
+    "kind": "target",
+    "of": 1303378
+   },
+   {
+    "spell": 1307538,
+    "caster": "Ithraz",
+    "kind": "target",
+    "of": 1303378
+   },
+   {
+    "spell": 1308356,
+    "caster": "Ithraz",
+    "kind": "script",
+    "raid": true
+   },
+   {
+    "spell": 1308482,
+    "caster": "Ithraz",
+    "kind": "target",
+    "of": 1308356
+   },
+   {
+    "spell": 1308385,
+    "caster": "Broodling of Ithraz",
+    "kind": "script",
+    "raid": true
+   },
+   {
+    "spell": 1308386,
+    "caster": "Broodling of Ithraz",
+    "kind": "debuff",
+    "of": 1308385
+   },
+   {
+    "spell": 1290516,
+    "caster": "Ithraz",
+    "kind": "target",
+    "drawnBy": 1290662
+   },
+   {
+    "spell": 1290662,
+    "caster": "Ithraz",
+    "kind": "target",
+    "of": 1290516
+   },
+   {
+    "spell": 1302013,
+    "caster": "Ithraz",
+    "kind": "buff",
+    "of": 1290516
+   },
+   {
+    "spell": 1302695,
+    "caster": "Ithraz",
+    "kind": "raid",
+    "of": 1290516
+   },
+   {
+    "spell": 1310096,
+    "caster": "Ithraz",
+    "kind": "debuff"
+   },
+   {
+    "spell": 1310099,
+    "caster": "Ithraz",
+    "kind": "target",
+    "drawnBy": 1310102
+   },
+   {
+    "spell": 1310102,
+    "caster": "Ithraz",
+    "kind": "debuff",
+    "of": 1310099
+   },
+   {
+    "spell": 1310105,
+    "caster": "Ithraz",
+    "kind": "raid",
+    "raid": true
+   },
+   {
+    "spell": 1290809,
+    "caster": "Ithraz",
+    "kind": "script",
+    "raid": true
+   },
+   {
+    "spell": 1290814,
+    "caster": "Ithraz",
+    "kind": "debuff",
+    "of": 1290809
+   },
+   {
+    "spell": 1290878,
+    "caster": "Ithraz",
+    "kind": "target",
+    "of": 1290809
+   },
+   {
+    "spell": 1292505,
+    "caster": "Ithraz",
+    "kind": "target"
+   },
+   {
+    "spell": 1292552,
+    "caster": "Ithraz",
+    "kind": "debuff",
+    "of": 1292505
+   },
+   {
+    "spell": 1288538,
+    "caster": "Ithraz",
+    "kind": "script",
+    "raid": true
+   },
+   {
+    "spell": 1289092,
+    "caster": "Ithraz",
+    "kind": "debuff",
+    "of": 1288538
+   },
+   {
+    "spell": 1310371,
+    "caster": "Ithraz",
+    "kind": "tank",
+    "of": 1288538
+   },
+   {
+    "spell": 1289153,
+    "caster": "Ithraz",
+    "kind": "raid",
+    "of": 1288538
+   },
+   {
+    "spell": 1289154,
+    "caster": "Ithraz",
+    "kind": "tank",
+    "of": 1288538
+   },
+   {
+    "spell": 1306872,
+    "caster": "Ithraz",
+    "kind": "buff",
+    "drawnBy": 1306876
+   },
+   {
+    "spell": 1306876,
+    "caster": "Ithraz",
+    "kind": "target",
+    "of": 1306872
+   },
+   {
+    "spell": 1306922,
+    "caster": "Ithraz",
+    "kind": "target",
+    "drawnBy": 1306925
+   },
+   {
+    "spell": 1306925,
+    "caster": "Ithraz",
+    "kind": "debuff",
+    "of": 1306922
+   },
+   {
+    "spell": 1295115,
+    "caster": "Ithraz",
+    "kind": "tank"
+   },
+   {
+    "spell": 1308556,
+    "caster": "Vexhul",
+    "kind": "target",
+    "logged": false
+   },
+   {
+    "spell": 1309471,
+    "caster": "Vexhul",
+    "kind": "debuff"
+   },
+   {
+    "spell": 1295049,
+    "caster": "Vexhul",
+    "kind": "buff",
+    "raid": true,
+    "logged": false
+   },
+   {
+    "spell": 1294976,
+    "caster": "Vexhul",
+    "kind": "raid",
+    "of": 1295049
+   },
+   {
+    "spell": 1308583,
+    "caster": "Vexhul",
+    "kind": "buff",
+    "logged": false
+   },
+   {
+    "spell": 1308711,
+    "caster": "Vexhul",
+    "kind": "buff",
+    "of": 1308583
+   }
+  ],
+  "3429": [
+   {
+    "spell": 1282487,
+    "caster": "Zul'jan",
+    "kind": "buff",
+    "raid": true
+   },
+   {
+    "spell": 1282512,
+    "caster": "Zul'jan",
+    "kind": "raid",
+    "of": 1282487
+   },
+   {
+    "spell": 1282520,
+    "caster": "Zul'jan",
+    "kind": "buff",
+    "of": 1282487
+   },
+   {
+    "spell": 1300322,
+    "caster": "Zul'jan",
+    "kind": "tank"
+   },
+   {
+    "spell": 1283345,
+    "caster": "Zul'jan",
+    "kind": "debuff",
+    "of": 1300322
+   },
+   {
+    "spell": 1283290,
+    "caster": "Zul'jan",
+    "kind": "debuff"
+   },
+   {
+    "spell": 1299960,
+    "caster": "Zul'jan",
+    "kind": "script",
+    "drawnBy": 1300137
+   },
+   {
+    "spell": 1300137,
+    "caster": "Zul'jan",
+    "kind": "target",
+    "of": 1299960
+   },
+   {
+    "spell": 1282403,
+    "caster": "Zul'jan",
+    "kind": "buff",
+    "raid": true
+   },
+   {
+    "spell": 1282408,
+    "caster": "Zul'jan",
+    "kind": "raid",
+    "of": 1282403
+   },
+   {
+    "spell": 1299838,
+    "caster": "Zul'jan",
+    "kind": "raid",
+    "raid": true
+   },
+   {
+    "spell": 1282419,
+    "caster": "Zul'jan",
+    "kind": "debuff"
+   },
+   {
+    "spell": 1282288,
+    "caster": "Zul'jan",
+    "kind": "target",
+    "of": 1282419
+   },
+   {
+    "spell": 1292289,
+    "caster": "Zul'jan",
+    "kind": "debuff",
+    "of": 1282419
+   },
+   {
+    "spell": 1310005,
+    "caster": "Zul'jan",
+    "kind": "debuff",
+    "of": 1282419
+   },
+   {
+    "spell": 1310544,
+    "caster": "Zul'jan",
+    "kind": "target",
+    "raid": true
+   },
+   {
+    "spell": 1310555,
+    "caster": "Zul'jan",
+    "kind": "buff",
+    "of": 1310544
+   },
+   {
+    "spell": 1310498,
+    "caster": "Zul'jan",
+    "kind": "debuff"
+   },
+   {
+    "spell": 1309759,
+    "caster": "Zul'jan",
+    "kind": "target",
+    "of": 1310498
+   },
+   {
+    "spell": 1309959,
+    "caster": "Zul'jan",
+    "kind": "debuff",
+    "of": 1310498
+   },
+   {
+    "spell": 1283623,
+    "caster": "Zul'jan",
+    "kind": "target",
+    "raid": true
+   },
+   {
+    "spell": 1283489,
+    "caster": "Zul'jan",
+    "kind": "target",
+    "drawnBy": 1283485
+   },
+   {
+    "spell": 1283594,
+    "caster": "Zul'jan",
+    "kind": "target",
+    "of": 1283489
+   },
+   {
+    "spell": 1307425,
+    "caster": "Zul'jan",
+    "kind": "debuff",
+    "of": 1283489
+   },
+   {
+    "spell": 1283485,
+    "caster": "Zul'jan",
+    "kind": "debuff",
+    "of": 1283489
+   },
+   {
+    "spell": 1283606,
+    "caster": "Zul'jan",
+    "kind": "raid",
+    "raid": true
+   },
+   {
+    "spell": 1283631,
+    "caster": "Zul'jan",
+    "kind": "raid",
+    "raid": true
+   },
+   {
+    "spell": 1299680,
+    "caster": "Zul'jan",
+    "kind": "debuff",
+    "logged": false,
+    "drawnBy": 1299684
+   },
+   {
+    "spell": 1299684,
+    "caster": "Zul'jan",
+    "kind": "tank",
+    "of": 1299680
+   },
+   {
+    "spell": 1301690,
+    "caster": "Zul'jan",
+    "kind": "debuff",
+    "of": 1299680
+   },
+   {
+    "spell": 1282287,
+    "caster": "Zul'jan",
+    "kind": "target"
+   },
+   {
+    "spell": 1306906,
+    "caster": "Zul'jan",
+    "kind": "debuff",
+    "of": 1282287
+   },
+   {
+    "spell": 1283832,
+    "caster": "Zul'jan",
+    "kind": "script",
+    "drawnBy": 1283840
+   },
+   {
+    "spell": 1283840,
+    "caster": "Zul'jan",
+    "kind": "target",
+    "of": 1283832
+   },
+   {
+    "spell": 1285017,
+    "caster": "Zul'jan",
+    "kind": "debuff",
+    "of": 1283832
+   },
+   {
+    "spell": 1283841,
+    "caster": "Zul'jan",
+    "kind": "buff",
+    "of": 1283832
+   },
+   {
+    "spell": 1285643,
+    "caster": "Zul'jan",
+    "kind": "script"
+   },
+   {
+    "spell": 1297445,
+    "caster": "Zul'jan",
+    "kind": "debuff",
+    "of": 1285643
+   },
+   {
+    "spell": 1285911,
+    "caster": "Manifestation of Dread",
+    "kind": "debuff",
+    "raid": true
+   },
+   {
+    "spell": 1310732,
+    "caster": "Manifestation of Dread",
+    "kind": "buff",
+    "logged": false
+   },
+   {
+    "spell": 1312132,
+    "caster": "Manifestation of Dread",
+    "kind": "target",
+    "of": 1310732
+   },
+   {
+    "spell": 1310744,
+    "caster": "Manifestation of Dread",
+    "kind": "debuff",
+    "of": 1310732
+   },
+   {
+    "spell": 1286620,
+    "caster": "Zul'jan",
+    "kind": "tank"
+   },
+   {
+    "spell": 1307959,
+    "caster": "Zul'jan",
+    "kind": "debuff",
+    "of": 1286620
+   },
+   {
+    "spell": 1312630,
+    "caster": "Zul'jan",
+    "kind": "tank",
+    "of": 1286620
+   },
+   {
+    "spell": 1286837,
+    "caster": "Zul'jan",
+    "kind": "debuff"
+   },
+   {
+    "spell": 1308330,
+    "caster": "Zul'jan",
+    "kind": "target",
+    "of": 1286837
+   },
+   {
+    "spell": 1286918,
+    "caster": "Zul'jan",
+    "kind": "debuff"
+   },
+   {
+    "spell": 1312339,
+    "caster": "Zul'jan",
+    "kind": "debuff",
+    "of": 1286918
+   },
+   {
+    "spell": 1286912,
+    "caster": "Zul'jan",
+    "kind": "buff",
+    "raid": true
+   },
+   {
+    "spell": 1286947,
+    "caster": "Zul'jan",
+    "kind": "debuff"
+   },
+   {
+    "spell": 1286441,
+    "caster": "Zul'jan",
+    "kind": "buff"
+   },
+   {
+    "spell": 1309105,
+    "caster": "Zul'jan",
+    "kind": "buff"
+   },
+   {
+    "spell": 1286399,
+    "caster": "Zul'jan",
+    "kind": "debuff",
+    "raid": true
+   },
+   {
+    "spell": 1308323,
+    "caster": "Zul'jan",
+    "kind": "target",
+    "raid": true
+   },
+   {
+    "spell": 1308311,
+    "caster": "Zul'jan",
+    "kind": "buff",
+    "of": 1308323
+   },
+   {
+    "spell": 1310882,
+    "caster": "Zul'jan",
+    "kind": "script",
+    "drawnBy": 1310881
+   },
+   {
+    "spell": 1310883,
+    "caster": "Zul'jan",
+    "kind": "target",
+    "of": 1310882
+   },
+   {
+    "spell": 1310881,
+    "caster": "Zul'jan",
+    "kind": "debuff",
+    "of": 1310882
+   },
+   {
+    "spell": 1307184,
+    "caster": "Zul'jan",
+    "kind": "tank"
+   },
+   {
+    "spell": 1288624,
+    "caster": "Zul'jan",
+    "kind": "buff",
+    "raid": true
+   },
+   {
+    "spell": 1288635,
+    "caster": "Zul'jan",
+    "kind": "raid",
+    "of": 1288624
+   },
+   {
+    "spell": 1304032,
+    "caster": "Zul'jan",
+    "kind": "debuff",
+    "raid": true
+   },
+   {
+    "spell": 1304033,
+    "caster": "Zul'jan",
+    "kind": "buff"
+   },
+   {
+    "spell": 1287722,
+    "caster": "Zul'jan",
+    "kind": "raid",
+    "raid": true
+   },
+   {
+    "spell": 1300665,
+    "caster": "Zul'jan",
+    "kind": "debuff",
+    "of": 1287722
+   },
+   {
+    "spell": 1287718,
+    "caster": "Zul'jan",
+    "kind": "target"
+   },
+   {
+    "spell": 1304028,
+    "caster": "Zul'jan",
+    "kind": "buff"
+   },
+   {
+    "spell": 1309987,
+    "caster": "Zul'jan",
+    "kind": "buff"
+   },
+   {
+    "spell": 1309995,
+    "caster": "Zul'jan",
+    "kind": "buff",
+    "of": 1309987
+   },
+   {
+    "spell": 1313204,
+    "caster": "Zul'jan",
+    "kind": "debuff",
+    "of": 1309987
+   },
+   {
+    "spell": 1298381,
+    "caster": "Zul'jan",
+    "kind": "buff",
+    "raid": true
+   },
+   {
+    "spell": 1298594,
+    "caster": "Zul'jan",
+    "kind": "debuff",
+    "of": 1298381
+   },
+   {
+    "spell": 1298395,
+    "caster": "Zul'jan",
+    "kind": "buff",
+    "of": 1298381
+   },
+   {
+    "spell": 1298795,
+    "caster": "Zul'jan",
+    "kind": "debuff"
+   },
+   {
+    "spell": 1298591,
+    "caster": "Zul'jan",
+    "kind": "debuff"
+   },
+   {
+    "spell": 1299396,
+    "caster": "Zul'jan",
+    "kind": "target",
+    "raid": true
+   },
+   {
+    "spell": 1299267,
+    "caster": "Zul'jan",
+    "kind": "target",
+    "drawnBy": 1299266
+   },
+   {
+    "spell": 1307652,
+    "caster": "Zul'jan",
+    "kind": "debuff",
+    "of": 1299267
+   },
+   {
+    "spell": 1299296,
+    "caster": "Zul'jan",
+    "kind": "target",
+    "of": 1299267
+   },
+   {
+    "spell": 1299266,
+    "caster": "Zul'jan",
+    "kind": "debuff",
+    "of": 1299267
+   },
+   {
+    "spell": 1299301,
+    "caster": "Zul'jan",
+    "kind": "raid",
+    "raid": true
+   },
+   {
+    "spell": 1299401,
+    "caster": "Zul'jan",
+    "kind": "raid",
+    "raid": true
+   },
+   {
+    "spell": 1307279,
+    "caster": "Zul'jan",
+    "kind": "debuff",
+    "logged": false,
+    "drawnBy": 1307292
+   },
+   {
+    "spell": 1307292,
+    "caster": "Zul'jan",
+    "kind": "tank",
+    "of": 1307279
+   },
+   {
+    "spell": 1307403,
+    "caster": "Zul'jan",
+    "kind": "debuff",
+    "of": 1307279
+   }
+  ],
+  "3492": [
+   {
+    "spell": 1303414,
+    "caster": "Blightscale Viper",
+    "kind": "debuff"
+   },
+   {
+    "spell": 1305163,
+    "caster": "Blightscale Viper",
+    "kind": "debuff",
+    "of": 1303414
+   },
+   {
+    "spell": 1299650,
+    "caster": "Blightscale Spawn",
+    "kind": "buff"
+   },
+   {
+    "spell": 1307612,
+    "caster": "Blightscale Spawn",
+    "kind": "debuff"
+   },
+   {
+    "spell": 1307617,
+    "caster": "Blightscale Spawn",
+    "kind": "target",
+    "of": 1307612
+   },
+   {
+    "spell": 1307635,
+    "caster": "Blightscale Spawn",
+    "kind": "debuff"
+   },
+   {
+    "spell": 1312150,
+    "caster": "Blightscale Spawn",
+    "kind": "debuff"
+   },
+   {
+    "spell": 1301268,
+    "caster": "Blightscale Spawn",
+    "kind": "debuff",
+    "raid": true
+   },
+   {
+    "spell": 1308275,
+    "caster": "Blightscale Spawn",
+    "kind": "target",
+    "of": 1301268
+   },
+   {
+    "spell": 1313757,
+    "caster": "Blightscale Rawling",
+    "kind": "buff"
+   },
+   {
+    "spell": 1313758,
+    "caster": "Blightscale Rawling",
+    "kind": "buff",
+    "of": 1313757
+   },
+   {
+    "spell": 1313531,
+    "caster": "Blightscale Rawling",
+    "kind": "debuff",
+    "raid": true
+   },
+   {
+    "spell": 1287036,
+    "caster": "Blightscale Rawling",
+    "kind": "debuff"
+   },
+   {
+    "spell": 1287032,
+    "caster": "Blightscale Rawling",
+    "kind": "target",
+    "of": 1287036
+   },
+   {
+    "spell": 1251368,
+    "caster": "Blightscale Rawling",
+    "kind": "debuff",
+    "of": 1287036
+   },
+   {
+    "spell": 1301800,
+    "caster": "Blightscale Viper",
+    "kind": "debuff"
+   },
+   {
+    "spell": 1310738,
+    "caster": "Ula'tek",
+    "kind": "target"
+   },
+   {
+    "spell": 1303620,
+    "caster": "Ula'tek",
+    "kind": "buff",
+    "of": 1310738
+   },
+   {
+    "spell": 1310763,
+    "caster": "Toxic Blightscale",
+    "kind": "debuff",
+    "raid": true
+   },
+   {
+    "spell": 1299757,
+    "caster": "Ula'tek",
+    "kind": "script",
+    "raid": true,
+    "logged": false
+   },
+   {
+    "spell": 1299759,
+    "caster": "Ula'tek",
+    "kind": "buff",
+    "of": 1299757
+   },
+   {
+    "spell": 1299919,
+    "caster": "Ula'tek",
+    "kind": "tank",
+    "of": 1299757
+   },
+   {
+    "spell": 1299764,
+    "caster": "Ula'tek",
+    "kind": "debuff"
+   },
+   {
+    "spell": 1302842,
+    "caster": "Ula'tek",
+    "kind": "debuff"
+   },
+   {
+    "spell": 1312262,
+    "caster": "Ula'tek",
+    "kind": "target",
+    "of": 1302842
+   },
+   {
+    "spell": 1292403,
+    "caster": "Ula'tek",
+    "kind": "debuff"
+   },
+   {
+    "spell": 1304012,
+    "caster": "Ula'tek",
+    "kind": "script",
+    "drawnBy": 1304270
+   },
+   {
+    "spell": 1304270,
+    "caster": "Ula'tek",
+    "kind": "target",
+    "of": 1304012
+   },
+   {
+    "spell": 1298367,
+    "caster": "Ula'tek",
+    "kind": "debuff",
+    "raid": true
+   },
+   {
+    "spell": 1298369,
+    "caster": "Ula'tek",
+    "kind": "tank",
+    "of": 1298367
+   },
+   {
+    "spell": 1298417,
+    "caster": "Ula'tek",
+    "kind": "debuff"
+   },
+   {
+    "spell": 1298418,
+    "caster": "Ula'tek",
+    "kind": "target",
+    "of": 1298417
+   },
+   {
+    "spell": 1300938,
+    "caster": "Ula'tek",
+    "kind": "debuff"
+   },
+   {
+    "spell": 1299206,
+    "caster": "Gore Rattle",
+    "kind": "raid",
+    "raid": true
+   },
+   {
+    "spell": 1296301,
+    "caster": "Gore Rattle",
+    "kind": "debuff",
+    "raid": true
+   },
+   {
+    "spell": 1287265,
+    "caster": "Gore Rattle",
+    "kind": "raid"
+   },
+   {
+    "spell": 1300685,
+    "caster": "Gore Rattle",
+    "kind": "debuff"
+   },
+   {
+    "spell": 1286834,
+    "caster": "Ula'tek",
+    "kind": "buff",
+    "raid": true
+   },
+   {
+    "spell": 1286835,
+    "caster": "Ula'tek",
+    "kind": "raid",
+    "of": 1286834
+   },
+   {
+    "spell": 1302505,
+    "caster": "Ula'tek",
+    "kind": "debuff",
+    "logged": false
+   },
+   {
+    "spell": 1286860,
+    "caster": "Ula'tek",
+    "kind": "buff",
+    "raid": true
+   },
+   {
+    "spell": 1307367,
+    "caster": "Ula'tek",
+    "kind": "raid",
+    "of": 1286860
+   },
+   {
+    "spell": 1286885,
+    "caster": "Ula'tek",
+    "kind": "target"
+   },
+   {
+    "spell": 1299526,
+    "caster": "Ula'tek",
+    "kind": "buff"
+   },
+   {
+    "spell": 1286945,
+    "caster": "Ula'tek",
+    "kind": "tank",
+    "raid": true
+   },
+   {
+    "spell": 1308038,
+    "caster": "Doomscale Egg",
+    "kind": "script",
+    "logged": false
+   },
+   {
+    "spell": 1306862,
+    "caster": "Doomscale Egg",
+    "kind": "script"
+   },
+   {
+    "spell": 1300312,
+    "caster": "Doomscale Egg",
+    "kind": "debuff"
+   },
+   {
+    "spell": 1297213,
+    "caster": "Doomscale Egg",
+    "kind": "target",
+    "of": 1300312
+   },
+   {
+    "spell": 1305775,
+    "caster": "Ravenous Doomscale",
+    "kind": "debuff",
+    "raid": true
+   },
+   {
+    "spell": 1303410,
+    "caster": "Ravenous Doomscale",
+    "kind": "buff"
+   },
+   {
+    "spell": 1307941,
+    "caster": "Ravenous Doomscale",
+    "kind": "buff"
+   },
+   {
+    "spell": 1305650,
+    "caster": "Ravenous Doomscale",
+    "kind": "debuff",
+    "raid": true
+   },
+   {
+    "spell": 1305709,
+    "caster": "Ravenous Doomscale",
+    "kind": "tank"
+   },
+   {
+    "spell": 1301117,
+    "caster": "Doomscale Warden",
+    "kind": "script"
+   },
+   {
+    "spell": 1311612,
+    "caster": "Doomscale Warden",
+    "kind": "target",
+    "of": 1301117
+   },
+   {
+    "spell": 1311611,
+    "caster": "Doomscale Warden",
+    "kind": "debuff",
+    "of": 1301117
+   },
+   {
+    "spell": 1301118,
+    "caster": "Doomscale Warden",
+    "kind": "debuff",
+    "of": 1301117
+   },
+   {
+    "spell": 1311609,
+    "caster": "Doomscale Warden",
+    "kind": "debuff",
+    "raid": true
+   },
+   {
+    "spell": 1311602,
+    "caster": "Doomscale Warden",
+    "kind": "target",
+    "of": 1311609
+   },
+   {
+    "spell": 1311600,
+    "caster": "Doomscale Warden",
+    "kind": "debuff",
+    "of": 1311609
+   },
+   {
+    "spell": 1306858,
+    "caster": "Doomscale Warden",
+    "kind": "debuff"
+   },
+   {
+    "spell": 1290779,
+    "caster": "Doomscale Warden",
+    "kind": "buff",
+    "raid": true
+   },
+   {
+    "spell": 1290991,
+    "caster": "Doomscale Warden",
+    "kind": "raid",
+    "of": 1290779
+   },
+   {
+    "spell": 1301213,
+    "caster": "Doomscale Warden",
+    "kind": "script"
+   },
+   {
+    "spell": 1290990,
+    "caster": "Doomscale Warden",
+    "kind": "buff"
+   },
+   {
+    "spell": 1313355,
+    "caster": "Ula'tek",
+    "kind": "script",
+    "logged": false
+   },
+   {
+    "spell": 1289962,
+    "caster": "Ula'tek",
+    "kind": "script",
+    "raid": true,
+    "logged": false
+   },
+   {
+    "spell": 1302982,
+    "caster": "Ula'tek",
+    "kind": "target"
+   },
+   {
+    "spell": 1301510,
+    "caster": "Ula'tek",
+    "kind": "target"
+   },
+   {
+    "spell": 1300751,
+    "caster": "Ula'tek",
+    "kind": "script"
+   },
+   {
+    "spell": 1310764,
+    "caster": "Shrieking Blightscale",
+    "kind": "debuff",
+    "raid": true
+   },
+   {
+    "spell": 1291700,
+    "caster": "Shrieking Blightscale",
+    "kind": "debuff",
+    "of": 1310764
+   },
+   {
+    "spell": 1295905,
+    "caster": "Ula'tek",
+    "kind": "script"
+   },
+   {
+    "spell": 1295838,
+    "caster": "Ula'tek",
+    "kind": "target",
+    "of": 1295905
+   },
+   {
+    "spell": 1293146,
+    "caster": "Ula'tek",
+    "kind": "target",
+    "of": 1295905
+   },
+   {
+    "spell": 1288879,
+    "caster": "Ula'tek",
+    "kind": "debuff",
+    "of": 1295905
+   },
+   {
+    "spell": 1306119,
+    "caster": "Ula'tek",
+    "kind": "debuff"
+   },
+   {
+    "spell": 1306086,
+    "caster": "Ula'tek",
+    "kind": "script",
+    "logged": false,
+    "drawnBy": 1312967
+   },
+   {
+    "spell": 1312967,
+    "caster": "Ula'tek",
+    "kind": "debuff",
+    "of": 1306086
+   },
+   {
+    "spell": 1305878,
+    "caster": "Ula'tek",
+    "kind": "target",
+    "of": 1306086
+   },
+   {
+    "spell": 1286905,
+    "caster": "Ula'tek",
+    "kind": "raid",
+    "raid": true
+   },
+   {
+    "spell": 1295004,
+    "caster": "Ula'tek",
+    "kind": "raid",
+    "of": 1286905
+   }
+  ],
+  "3456": [
+   {
+    "spell": 1298221,
+    "caster": "Rav'i",
+    "kind": "buff"
+   },
+   {
+    "spell": 1298223,
+    "caster": "Rav'i",
+    "kind": "buff",
+    "of": 1298221
+   },
+   {
+    "spell": 1307765,
+    "caster": "Rav'i",
+    "kind": "buff"
+   },
+   {
+    "spell": 1307768,
+    "caster": "Rav'i",
+    "kind": "buff",
+    "of": 1307765
+   },
+   {
+    "spell": 1307700,
+    "caster": "Rav'i",
+    "kind": "debuff",
+    "raid": true
+   },
+   {
+    "spell": 1306345,
+    "caster": "Rav'i",
+    "kind": "target"
+   },
+   {
+    "spell": 1307703,
+    "caster": "Rav'i",
+    "kind": "debuff",
+    "logged": false
+   },
+   {
+    "spell": 1310378,
+    "caster": "Rav'i",
+    "kind": "buff"
+   },
+   {
+    "spell": 1307915,
+    "caster": "Rav'i",
+    "kind": "debuff"
+   },
+   {
+    "spell": 1307894,
+    "caster": "Rav'i",
+    "kind": "raid",
+    "of": 1307915
+   },
+   {
+    "spell": 1297876,
+    "caster": "Rav'i",
+    "kind": "debuff"
+   },
+   {
+    "spell": 1307573,
+    "caster": "Rav'i",
+    "kind": "target",
+    "of": 1297876
+   },
+   {
+    "spell": 1297854,
+    "caster": "Rav'i",
+    "kind": "debuff",
+    "of": 1297876
+   },
+   {
+    "spell": 1296069,
+    "caster": "Rav'i",
+    "kind": "debuff"
+   },
+   {
+    "spell": 1298683,
+    "caster": "Rav'i",
+    "kind": "tank"
+   }
+  ],
+  "3457": [
+   {
+    "spell": 1299053,
+    "caster": "The Writhing Coil",
+    "kind": "buff",
+    "raid": true
+   },
+   {
+    "spell": 1299080,
+    "caster": "The Writhing Coil",
+    "kind": "debuff",
+    "of": 1299053
+   },
+   {
+    "spell": 1287798,
+    "caster": "The Writhing Coil",
+    "kind": "buff"
+   },
+   {
+    "spell": 1287811,
+    "caster": "The Writhing Coil",
+    "kind": "raid",
+    "raid": true
+   },
+   {
+    "spell": 1310357,
+    "caster": "The Writhing Coil",
+    "kind": "buff"
+   },
+   {
+    "spell": 1310974,
+    "caster": "The Writhing Coil",
+    "kind": "debuff",
+    "raid": true
+   },
+   {
+    "spell": 1299940,
+    "caster": "The Writhing Coil",
+    "kind": "script",
+    "raid": true
+   },
+   {
+    "spell": 1300083,
+    "caster": "The Writhing Coil",
+    "kind": "target",
+    "drawnBy": 1299130
+   },
+   {
+    "spell": 1300044,
+    "caster": "The Writhing Coil",
+    "kind": "target"
+   },
+   {
+    "spell": 1298949,
+    "caster": "The Writhing Coil",
+    "kind": "tank"
+   },
+   {
+    "spell": 1299189,
+    "caster": "The Writhing Coil",
+    "kind": "debuff"
+   },
+   {
+    "spell": 1300612,
+    "caster": "The Writhing Coil",
+    "kind": "buff",
+    "raid": true,
+    "logged": false
+   },
+   {
+    "spell": 1300503,
+    "caster": "The Writhing Coil",
+    "kind": "debuff"
+   },
+   {
+    "spell": 1305393,
+    "caster": "The Writhing Coil",
+    "kind": "target"
+   },
+   {
+    "spell": 1313472,
+    "caster": "The Writhing Coil",
+    "kind": "debuff",
+    "of": 1305393
+   }
+  ],
+  "3458": [
+   {
+    "spell": 1300876,
+    "caster": "Zul'jan",
+    "kind": "buff"
+   },
+   {
+    "spell": 1300886,
+    "caster": "Zul'jan",
+    "kind": "target",
+    "of": 1300876
+   },
+   {
+    "spell": 1300885,
+    "caster": "Zul'jan",
+    "kind": "debuff",
+    "of": 1300876
+   },
+   {
+    "spell": 1300888,
+    "caster": "Zul'jan",
+    "kind": "buff",
+    "raid": true
+   },
+   {
+    "spell": 1300892,
+    "caster": "Zul'jan",
+    "kind": "raid",
+    "of": 1300888
+   },
+   {
+    "spell": 1300894,
+    "caster": "Zul'jan",
+    "kind": "debuff"
+   },
+   {
+    "spell": 1300901,
+    "caster": "Zul'jan",
+    "kind": "target",
+    "of": 1300894
+   },
+   {
+    "spell": 1301217,
+    "caster": "Zul'jan",
+    "kind": "debuff",
+    "raid": true
+   },
+   {
+    "spell": 1301230,
+    "caster": "Zul'jan",
+    "kind": "target",
+    "of": 1301217
+   },
+   {
+    "spell": 1301231,
+    "caster": "Zul'jan",
+    "kind": "debuff",
+    "of": 1301217
+   },
+   {
+    "spell": 1301413,
+    "caster": "Zul'jan",
+    "kind": "script"
+   },
+   {
+    "spell": 1301508,
+    "caster": "Zul'jan",
+    "kind": "debuff",
+    "of": 1301413
+   },
+   {
+    "spell": 1301111,
+    "caster": "Zul'jan",
+    "kind": "buff"
+   },
+   {
+    "spell": 1301114,
+    "caster": "Zul'jan",
+    "kind": "target",
+    "of": 1301111
+   },
+   {
+    "spell": 1301113,
+    "caster": "Zul'jan",
+    "kind": "debuff",
+    "of": 1301111
+   },
+   {
+    "spell": 1301350,
+    "caster": "Zul'jan",
+    "kind": "debuff"
+   },
+   {
+    "spell": 1301353,
+    "caster": "Zul'jan",
+    "kind": "tank",
+    "of": 1301350
+   }
+  ]
+ }
+}

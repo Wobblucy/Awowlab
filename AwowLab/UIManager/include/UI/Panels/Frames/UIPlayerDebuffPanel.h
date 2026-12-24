@@ -7,7 +7,7 @@ class SpellIconLoader;
 class ActorColorGenerator;
 
 // Panel displaying the focused actor's active debuffs
-// Uses SpellAssignmentSettings exclusions to filter which debuffs to show
+// Shows every debuff the user didn't turn off in Spells
 class UIPlayerDebuffPanel {
 public:
     UIPlayerDebuffPanel();

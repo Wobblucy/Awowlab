@@ -5,12 +5,20 @@
 #include "Parser/Include/Encounter/EncounterScanner.h"
 #include "Parser/Include/Encounter/EncounterSegment.h"
 #include <algorithm>
+#include <cstdio>
 #include <filesystem>
 
 namespace {
 
 size_t countLines(const char* data, size_t size) {
     return static_cast<size_t>(std::count(data, data + size, '\n'));
+}
+
+// "12.3 MB", for the progress lines
+std::string logSizeText(size_t bytes) {
+    char text[32];
+    std::snprintf(text, sizeof(text), "%.1f MB", bytes / (1024.0 * 1024.0));
+    return text;
 }
 
 } // namespace
@@ -90,16 +98,37 @@ bool LogSession::open(const std::string& filepath) {
     }
 
     totalFileSize_ = mmapFile_->get_size();
+    AWOW_LOG_INFO("LOG", "Opened " + filepath + " (" + logSizeText(totalFileSize_) + "), scanning for encounters");
 
     encounters_ = EncounterScanner::scanForEncountersLightweight(
         mmapFile_->get_data(), totalFileSize_
     );
     lastScannedOffset_ = totalFileSize_;
     totalLineCount_ = countLines(mmapFile_->get_data(), totalFileSize_);
+    AWOW_LOG_INFO("LOG", std::to_string(totalLineCount_) + " lines, " + std::to_string(encounters_.size()) +
+                             " encounter(s)");
 
     // The encounter list is cached, so the mapping is not needed until an
     // encounter is tokenized.
     releaseMmap();
+    return true;
+}
+
+bool LogSession::openKnown(const std::string& filepath, std::vector<EncounterSegment> encounters,
+                           size_t scannedSize) {
+    close();
+    std::error_code error;
+    const auto size = std::filesystem::file_size(filepath, error);
+    if (error || size < scannedSize) {
+        return false;
+    }
+    filepath_ = filepath;
+    encounters_ = std::move(encounters);
+    lastScannedOffset_ = scannedSize;
+    totalFileSize_ = static_cast<size_t>(size);
+    // Line counts are for display only, and counting them means reading
+    // the whole file, which is what opening this way avoids
+    totalLineCount_ = 0;
     return true;
 }
 
@@ -144,10 +173,12 @@ bool LogSession::refresh() {
     if (newFileSize <= lastScannedOffset_) {
         totalFileSize_ = newFileSize;
         releaseMmap();
+        AWOW_LOG_INFO("LOG", "Refresh: nothing new");
         return false;
     }
 
     size_t oldEncounterCount = encounters_.size();
+    AWOW_LOG_INFO("LOG", "Refresh: " + logSizeText(newFileSize - lastScannedOffset_) + " new, rescanning");
 
     // Rescan from the start: an encounter can straddle the old end of file,
     // and the marker-only scan is cheap enough to repeat.
@@ -160,6 +191,8 @@ bool LogSession::refresh() {
     totalLineCount_ = countLines(mmapFile_->get_data(), totalFileSize_);
 
     releaseMmap();
+    AWOW_LOG_INFO("LOG", "Refresh: " + std::to_string(encounters_.size() - std::min(encounters_.size(), oldEncounterCount)) +
+                             " new encounter(s)");
     return encounters_.size() > oldEncounterCount;
 }
 
@@ -198,6 +231,8 @@ std::vector<std::vector<std::string_view>> LogSession::getEncounterLines(size_t 
 
     tokenized_segment tokenizer;
     result = tokenizer.tokenize(dataStart, byteLen);
+    AWOW_LOG_INFO("LOG", "Encounter " + std::to_string(encounterIndex) + " (" + encounter.encounterName + "): " +
+                             std::to_string(result.size()) + " lines, " + logSizeText(byteLen));
 
     return result;
 }
@@ -217,6 +252,8 @@ std::vector<std::vector<std::string_view>> LogSession::getAllLines() {
 
     tokenized_segment tokenizer;
     result = tokenizer.tokenize(mmapFile_->get_data(), mmapFile_->get_size());
+    AWOW_LOG_INFO("LOG", "Whole log: " + std::to_string(result.size()) + " lines, " +
+                             logSizeText(mmapFile_->get_size()));
 
     return result;
 }

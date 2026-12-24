@@ -2,6 +2,7 @@
 #include "Core/UnifiedSettings.h"
 #include "Core/Utils/ExecutablePath.h"
 #include "Database/SpellDataTable.h"
+#include "Database/ClassSpellTable.h"
 
 #include "Core/MobWeightSettings.h"
 #include "Core/PhaseResolver.h"
@@ -41,7 +42,8 @@ constexpr int32_t kStandardGcdMs = 1500;
 // Haste cannot push a global below this
 constexpr int32_t kMinGcdMs = 750;
 
-int32_t baseGcdFor(uint32_t spellId) {
+// The game's spell data, loaded once; null when the file isn't there
+const awow::SpellDataTable* spellData() {
     static const std::unique_ptr<awow::SpellDataTable> table = [] {
         auto loaded = std::make_unique<awow::SpellDataTable>();
         const std::string version =
@@ -51,7 +53,13 @@ int32_t baseGcdFor(uint32_t spellId) {
         if (!loaded->loadFromBinary(path)) loaded.reset();
         return loaded;
     }();
+    return table.get();
+}
 
+const awow::ClassSpellTable* classSpells() { return shippedClassSpells(); }
+
+int32_t baseGcdFor(uint32_t spellId) {
+    const awow::SpellDataTable* table = spellData();
     if (!table) return kStandardGcdMs;
     return table->getBaseGCD(spellId);
 }
@@ -173,12 +181,46 @@ SuggesterInput buildSuggesterInput(const ExtractedData& data,
         // Already-ignored spells are left out so they neither return to the
         // review queue nor skew the cadence bands for everything else.
         if (ignoredSpellIds.count(cast.spell_id)) continue;
-        input.casts.push_back({cast.spell_id, cast.end_timestamp_ms});
+        input.casts.push_back({cast.spell_id, cast.end_timestamp_ms, cast.power_cost > 0 ? cast.power_type : int8_t{-1},
+                               cast.power_cost});
 
-        // The log's own cooldown value, where known. Cadence alone cannot tell
-        // a long cooldown from a spell that was only cast twice.
+        // The cooldown, where known. Cadence alone cannot tell a long
+        // cooldown from a spell that was only cast twice. The events carry
+        // none (cooldowns are worked out on the replay's own copy), so the
+        // game's spell data supplies the base one.
+        if (const awow::ClassSpellTable* table = classSpells(); table && !input.classSpells.count(cast.spell_id)) {
+            // Only the player's own class: another class's spell (a Warlock's
+            // Healthstone in a Warrior's hands) says nothing about this spec
+            const auto* entry = table->find(cast.spell_id, specId);
+            if (entry && entry->classId == table->classOfSpec(specId)) {
+                constexpr uint8_t kAnyDefensive = awow::ClassSpellTable::kDefensive |
+                                                  awow::ClassSpellTable::kPersonalDefensive |
+                                                  awow::ClassSpellTable::kImmunity;
+                input.classSpells[cast.spell_id] = {entry->source != awow::ClassSpellTable::Source::FamilyOnly,
+                                                    (entry->flags & kAnyDefensive) != 0,
+                                                    (entry->flags & awow::ClassSpellTable::kEssential) != 0,
+                                                    (entry->flags & awow::ClassSpellTable::kUtility) != 0};
+            }
+        }
+
         if (cast.cooldown_ms > 0) {
             input.cooldownMs[cast.spell_id] = cast.cooldown_ms;
+        } else if (!input.cooldownMs.count(cast.spell_id)) {
+            if (const awow::SpellDataTable* table = spellData()) {
+                if (const int32_t cooldown = table->getBaseCooldown(cast.spell_id); cooldown > 0) {
+                    input.cooldownMs[cast.spell_id] = cooldown;
+                }
+            }
+        }
+    }
+
+    // The player's damage, pets included. A guid that was never interned
+    // would match every event without an owner, so it gets none.
+    if (const auto actorId = guidInterner().find(actorGuid); actorId != StringInterner::INVALID) {
+        for (const auto& event : data.combatEvents) {
+            if (event.event_type != CombatEventType::DamageDealt) continue;
+            if (event.source_guid_id != actorId && event.owner_guid_id != actorId) continue;
+            input.damage.emplace_back(event.timestamp_ms, event.amount);
         }
     }
 
@@ -1152,6 +1194,17 @@ MentorProfile extractProfile(const ExtractedData& data,
     }
 
     return profile;
+}
+
+const awow::ClassSpellTable* shippedClassSpells() {
+    static const std::unique_ptr<awow::ClassSpellTable> table = [] {
+        auto loaded = std::make_unique<awow::ClassSpellTable>();
+        const std::string version = SettingsCache::instance().get().spellDataVersion;
+        const std::string path = awow::getExecutableDirectory() + "data\\class_spells_" + version + ".bin";
+        if (!loaded->loadFromBinary(path) || loaded->empty()) loaded.reset();
+        return loaded;
+    }();
+    return table.get();
 }
 
 } // namespace benchmark

@@ -39,6 +39,7 @@ struct WclFight {
     int32_t size = 0;             // Raid size
     int32_t keystoneLevel = 0;    // M+ keystone level (0 if not M+)
     bool kill = false;            // Whether the pull killed the boss
+    std::vector<int32_t> friendlyPlayers;   // Actor ids of the players in it; empty if not known
 
     [[nodiscard]] uint64_t duration() const noexcept {
         return endTime > startTime ? endTime - startTime : 0;
@@ -132,7 +133,14 @@ public:
         m_pendingCasts.clear();
         m_petToOwnerMap.clear();
         m_currentMapId = 0;
+        m_lastEventMs = 0;
     }
+
+    // Call once after the last page of a fight. A cast still in progress when
+    // the fight ended goes in as cancelled, ending with the fight, the way the
+    // local parser closes a SPELL_CAST_START that never finished. Casts carry
+    // over from page to page, so this cannot happen per page.
+    void finishFight(const WclReportMetadata& metadata, ExtractedData& merged);
 
 private:
     void processEvent(
@@ -254,15 +262,27 @@ private:
 
     ActorIdMapper m_actorMapper;
 
-    // (actorId, spellId) -> begincast timestamp, for pairing a begincast with
-    // the cast that completes it.
+    // The cast each unit has in progress, keyed by (actorId, instance). Like a
+    // local log, a unit casts one thing at a time: its next begincast ends the
+    // one before, and a cast of some other spell leaves it running.
+    struct PendingCast {
+        uint32_t spellId = 0;
+        int32_t startMs = 0;
+    };
     struct PairHash {
-        std::size_t operator()(const std::pair<int32_t, uint32_t>& p) const {
+        std::size_t operator()(const std::pair<int32_t, int32_t>& p) const {
             return std::hash<int64_t>{}(
-                (static_cast<int64_t>(p.first) << 32) | static_cast<int64_t>(p.second));
+                (static_cast<int64_t>(p.first) << 32) | static_cast<uint32_t>(p.second));
         }
     };
-    std::unordered_map<std::pair<int32_t, uint32_t>, int32_t, PairHash> m_pendingCasts;
+    std::unordered_map<std::pair<int32_t, int32_t>, PendingCast, PairHash> m_pendingCasts;
+
+    SpellCastEvent cancelledCast(const std::pair<int32_t, int32_t>& unit,
+                                 const PendingCast& pending, int32_t endMs,
+                                 const WclReportMetadata& metadata) const;
+
+    // The latest event time seen in this fight, where unfinished casts end.
+    int32_t m_lastEventMs = 0;
 
     // petId -> ownerId, from summon events and sourceOwner, so pet damage is
     // credited to the owner.

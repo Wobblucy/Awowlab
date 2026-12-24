@@ -12,10 +12,6 @@ struct FacingIndicatorSettings;
 struct BossTimerSettings;
 struct RaidFrameConfig;
 
-namespace spell_assignment {
-    class SpellAssignmentSettings;
-}
-
 namespace spell_grouping {
     class SpellGroupSettings;
 }
@@ -30,12 +26,13 @@ public:
 
     rapidjson::Value exportToJson(rapidjson::Document::AllocatorType& alloc) const override;
     bool importFromJson(const rapidjson::Value& json) override;
+    int differencesFromDefault() const override;
 
 private:
     ActorAppearanceSettings* settings_;
 };
 
-// Adapter for SpellAssignmentSettings (singleton)
+// Adapter for where spells show (SpellPlaces, a singleton)
 class SpellAssignmentExporter : public IExportableSettings {
 public:
     std::string getExportKey() const override { return "spell_assignments"; }
@@ -43,6 +40,18 @@ public:
 
     rapidjson::Value exportToJson(rapidjson::Document::AllocatorType& alloc) const override;
     bool importFromJson(const rapidjson::Value& json) override;
+    int differencesFromDefault() const override;
+};
+
+// Adapter for the mob weights (MobWeightSettings, a singleton)
+class MobWeightsExporter : public IExportableSettings {
+public:
+    std::string getExportKey() const override { return "mob_weights"; }
+    std::string getDisplayName() const override { return "Mob Weights"; }
+
+    rapidjson::Value exportToJson(rapidjson::Document::AllocatorType& alloc) const override;
+    bool importFromJson(const rapidjson::Value& json) override;
+    int differencesFromDefault() const override;
 };
 
 // Adapter for SpellGroupSettings
@@ -70,6 +79,7 @@ public:
 
     rapidjson::Value exportToJson(rapidjson::Document::AllocatorType& alloc) const override;
     bool importFromJson(const rapidjson::Value& json) override;
+    int differencesFromDefault() const override;
 
 private:
     NameplateSettings* settings_;
@@ -85,6 +95,7 @@ public:
 
     rapidjson::Value exportToJson(rapidjson::Document::AllocatorType& alloc) const override;
     bool importFromJson(const rapidjson::Value& json) override;
+    int differencesFromDefault() const override;
 
 private:
     FacingIndicatorSettings* settings_;
@@ -100,6 +111,7 @@ public:
 
     rapidjson::Value exportToJson(rapidjson::Document::AllocatorType& alloc) const override;
     bool importFromJson(const rapidjson::Value& json) override;
+    int differencesFromDefault() const override;
 
 private:
     BossTimerSettings* settings_;

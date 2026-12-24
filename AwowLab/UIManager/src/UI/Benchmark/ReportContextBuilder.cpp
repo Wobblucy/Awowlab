@@ -9,6 +9,7 @@ ReportContext buildReportContext(benchmark::BenchmarkSession& session,
                                  SpellIconLoader* iconLoader) {
     ReportContext context;
     context.result = &session.result();
+    context.generation = session.resultGeneration();
     context.userProfile = session.userProfile();
     context.mentorProfile = session.mentorProfile();
     context.spellNames = &session.spellNames();
@@ -19,6 +20,8 @@ ReportContext buildReportContext(benchmark::BenchmarkSession& session,
     context.profilesStale = session.needsRebuild();
     context.canRebuild = session.mentorOrigin().isValid();
     context.iconLoader = iconLoader;
+    context.livePulls = &session.livePulls();
+    context.shownLivePull = session.shownLivePull();
     return context;
 }
 

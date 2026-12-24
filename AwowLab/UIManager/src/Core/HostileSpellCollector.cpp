@@ -176,6 +176,13 @@ void HostileSpellCollector::scanBuffs(
             if (aura.aura_type != AuraType::BUFF) continue;
             if (aura.spell_id == 0) continue;
 
+            // Snapshots before 1.4 don't say who applied an aura. There, only a
+            // buff on an enemy is an enemy's: the rest are the raid's own.
+            if (aura.source_guid.empty()) {
+                const UnitFlags* target = findActorByGuidPrefix(colorGen, targetGuid).second;
+                if (!target || !(target->isHostile() || target->isNeutral())) continue;
+            }
+
             bool isEnvironment = aura.source_guid == "0000000000000000" ||
                                  aura.source_guid.starts_with("000000") ||
                                  aura.source_guid.empty();

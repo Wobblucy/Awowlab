@@ -1,9 +1,13 @@
 #pragma once
 #include "UI/Panels/IconTextOverlay.h"
 #include "UI/SpellIconLoader.h"
-#include "UI/RaidNoteIconMenu.h"
+#include "UI/SpellContextMenu.h"
 #include "Core/SpellNameDatabase.h"
 #include "Database/AuraDatabase.h"
+#include "AwlUI/Components.h"
+#include "AwlUI/Layout.h"
+#include "AwlUI/Text.h"
+#include "Core/LocalizationManager.h"
 #include <imgui.h>
 #include <vector>
 
@@ -13,23 +17,23 @@ struct AuraIconStyle {
     ImU32 border;
     ImU32 glow;
     ImU32 missingIconFill;
-    // Offered to raid notes as a hostile spell (debuffs can be boss abilities)
-    bool hostileForRaidNotes;
+    // Treated as a hostile spell in the right-click menu (debuffs can be boss abilities)
+    bool hostile;
 };
 
 inline void drawAuraIcon(const AuraInstance& aura, uint32_t currentTimeMs, SpellIconLoader* loader,
                          float size, const AuraIconStyle& style) {
     uint32_t spellId = aura.spell_id;
-    ImDrawList* drawList = ImGui::GetWindowDrawList();
-    ImVec2 iconMin = ImGui::GetCursorScreenPos();
+    ImDrawList* drawList = awlui::DrawList();
+    ImVec2 iconMin = awlui::Cursor();
     ImVec2 iconMax(iconMin.x + size, iconMin.y + size);
 
-    ImGui::PushID(spellId);
-    ImGui::InvisibleButton("##aura_icon", ImVec2(size, size));
-    bool hovered = ImGui::IsItemHovered();
+    awlui::PushId(static_cast<int>(spellId));
+    awlui::HitArea("##aura_icon", ImVec2(size, size));
+    bool hovered = awlui::LastItemHovered();
     SpellIconLoader::checkWowheadLookup(spellId);
-    ui::checkRaidNoteContextMenu(spellId, SPELL_NAME(spellId), 0, style.hostileForRaidNotes);
-    ImGui::PopID();
+    SpellContextMenu::checkAndShow(spellId, SPELL_NAME(spellId), 0, style.hostile);
+    awlui::PopId();
 
     drawList->AddRect(
         ImVec2(iconMin.x - 1, iconMin.y - 1),
@@ -51,11 +55,10 @@ inline void drawAuraIcon(const AuraInstance& aura, uint32_t currentTimeMs, Spell
     }
     drawStackCount(drawList, iconMax, aura.current_stacks);
 
-    if (hovered) {
-        ImGui::BeginTooltip();
-        ImGui::Text("%s", SPELL_NAME(spellId));
-        ImGui::TextDisabled("Spell ID: %u", spellId);
-        ImGui::EndTooltip();
+    if (hovered && awlui::BeginRichTooltipNow()) {
+        awlui::TextIn(awlui::TextRole::Body, awlui::theme::TextPrimary, SPELL_NAME(spellId));
+        awlui::Text(awlui::TextRole::Disabled, L("format.spell_id"), spellId);
+        awlui::EndRichTooltip();
     }
 }
 
@@ -65,17 +68,17 @@ inline void drawAuraIconRow(const std::vector<const AuraInstance*>& auras, uint3
                             SpellIconLoader* loader, float iconSize, float iconSpacing,
                             const AuraIconStyle& style) {
     if (auras.empty()) {
-        ImGui::TextDisabled("-");
+        awlui::Text(awlui::TextRole::Disabled, "-");
         return;
     }
 
-    float windowWidth = ImGui::GetContentRegionAvail().x;
+    float windowWidth = awlui::Available().x;
     float cursorX = 0.0f;
     for (const AuraInstance* aura : auras) {
         if (cursorX > 0 && (cursorX + iconSize) > windowWidth) {
             cursorX = 0.0f;
         } else if (cursorX > 0) {
-            ImGui::SameLine(0, iconSpacing);
+            awlui::SameLineGap(iconSpacing);
         }
         cursorX += iconSize + iconSpacing;
 

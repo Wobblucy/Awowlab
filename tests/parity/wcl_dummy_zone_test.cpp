@@ -103,39 +103,41 @@ TEST_CASE("dummy configurations are separate encounters", "[wcl][season][dummy]"
 
     const auto dummies =
         warcraftlogs::parseSeasonZones(json, warcraftlogs::ZoneKind::Dummy);
-    REQUIRE(dummies.size() == 1);
+    // More than one while a new season's dummies are open beside the old one's
+    REQUIRE_FALSE(dummies.empty());
 
-    const auto& dome = dummies.front();
-    UNSCOPED_INFO("dummy zone: " << dome.name << " (" << dome.id << ")");
+    for (const auto& dome : dummies) {
+        INFO("dummy zone: " << dome.name << " (" << dome.id << ")");
 
-    // Five configurations, each its own encounter id. The sampler keys its
-    // cache and its per-encounter pull cap on that id, so duplicates would
-    // silently merge two configurations into one sample.
-    CHECK(dome.encounters.size() == 5);
+        // Each configuration is its own encounter id. The sampler keys its
+        // cache and its per-encounter pull cap on that id, so duplicates would
+        // silently merge two configurations into one sample.
+        CHECK(dome.encounters.size() >= 5);
 
-    std::vector<int32_t> ids;
-    for (const auto& enc : dome.encounters) {
-        INFO("configuration " << enc.name << " (" << enc.id << ")");
-        CHECK(enc.id > 0);
-        CHECK_FALSE(enc.name.empty());
-        ids.push_back(enc.id);
-    }
-    std::sort(ids.begin(), ids.end());
-    CHECK(std::adjacent_find(ids.begin(), ids.end()) == ids.end());
+        std::vector<int32_t> ids;
+        for (const auto& enc : dome.encounters) {
+            INFO("configuration " << enc.name << " (" << enc.id << ")");
+            CHECK(enc.id > 0);
+            CHECK_FALSE(enc.name.empty());
+            ids.push_back(enc.id);
+        }
+        std::sort(ids.begin(), ids.end());
+        CHECK(std::adjacent_find(ids.begin(), ids.end()) == ids.end());
 
-    // Normal and nothing harder. This is what separates a dummy zone from a
-    // single boss raid, which still lists all four tiers.
-    const auto& diffs = dome.difficultyIds;
-    CHECK(std::find(diffs.begin(), diffs.end(), 3) != diffs.end());
-    CHECK(std::find(diffs.begin(), diffs.end(), 4) == diffs.end());
-    CHECK(std::find(diffs.begin(), diffs.end(), 5) == diffs.end());
+        // Normal and nothing harder. This is what separates a dummy zone from
+        // a single boss raid, which still lists all four tiers.
+        const auto& diffs = dome.difficultyIds;
+        CHECK(std::find(diffs.begin(), diffs.end(), 3) != diffs.end());
+        CHECK(std::find(diffs.begin(), diffs.end(), 4) == diffs.end());
+        CHECK(std::find(diffs.begin(), diffs.end(), 5) == diffs.end());
 
-    // And the dummy zone must not appear on the raid or keystone side, or a
-    // raid baseline would quietly include dummy pulls.
-    for (const auto kind : { warcraftlogs::ZoneKind::Raid,
-                             warcraftlogs::ZoneKind::Dungeon }) {
-        for (const auto& zone : warcraftlogs::parseSeasonZones(json, kind)) {
-            CHECK(zone.id != dome.id);
+        // And the dummy zone must not appear on the raid or keystone side, or a
+        // raid baseline would quietly include dummy pulls.
+        for (const auto kind : { warcraftlogs::ZoneKind::Raid,
+                                 warcraftlogs::ZoneKind::Dungeon }) {
+            for (const auto& zone : warcraftlogs::parseSeasonZones(json, kind)) {
+                CHECK(zone.id != dome.id);
+            }
         }
     }
 }

@@ -282,6 +282,10 @@ struct MentorProfile {
     uint32_t difficulty = 0;
     int32_t pullDurationMs = 0;
     bool kill = false;
+    // When it was built and when it was last chosen for a comparison, Unix
+    // ms; 0 in files saved before they were kept
+    int64_t savedAtMs = 0;
+    int64_t lastUsedMs = 0;
 
     // The phase rules this profile was cut with. The comparison checks they
     // still match the user's current rules.

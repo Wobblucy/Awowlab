@@ -31,6 +31,7 @@ struct FeedbackEvent {
     int32_t expectedCastMs;     // When log expected it (0 if no match)
     int32_t deltaMs;            // playerPress - expectedCast (negative = early)
     FeedbackResult result;
+    Keybind pressed;            // the key pressed; unbound for a missed cast
 };
 
 // Tracks expected casts from log
@@ -74,6 +75,10 @@ public:
     // Reset to a specific time (on rewind) - clears scores and repositions
     void resetToTime(int32_t timeMs);
 
+    // Moved forward along the timeline: the casts passed are skipped, not
+    // missed, and the scores so far stay
+    void skipTo(int32_t timeMs);
+
     // Record a player keybind press
     void recordPlayerInput(const Keybind& keybind, int32_t timestampMs);
 
@@ -83,6 +88,13 @@ public:
 
     // Get recent feedback events (for UI display)
     const std::deque<FeedbackEvent>& getRecentFeedback() const { return recentFeedback_; }
+    // Every feedback event since the last reset; the recent list stops
+    // growing at its cap, this doesn't
+    size_t getFeedbackCount() const { return allFeedback_.size(); }
+    const std::vector<FeedbackEvent>& getAllFeedback() const { return allFeedback_; }
+
+    // The casts to press, in time order, and which were pressed
+    const std::vector<ExpectedCast>& getExpectedCasts() const { return expectedCasts_; }
 
     // Get section scores for report card
     std::vector<SectionScore> getSectionScores() const;

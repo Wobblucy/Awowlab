@@ -42,15 +42,11 @@ bool isCombatEventType(std::string_view eventType) {
            eventType == "SPELL_STOLEN";
 }
 
-// The event name of a segment boundary line (ENCOUNTER_START/END or
-// CHALLENGE_MODE_START/END), or empty for any other line.
+// The event name of a log line, or empty if it has none.
 //
 // Lines look like "M/D/YYYY HH:MM:SS.mmm-Z  EVENT_NAME,...", so the event
 // name runs from the last space before the first comma up to that comma.
-// Almost every line is a damage or heal event, and all four boundary events
-// start with 'E' or 'C', so one character rejects most lines before any
-// string comparison.
-std::string_view boundaryEventName(std::string_view line) {
+std::string_view lineEventName(std::string_view line) {
     const size_t commaPos = line.find(',');
     if (commaPos == std::string_view::npos || commaPos == 0) return {};
 
@@ -58,17 +54,35 @@ std::string_view boundaryEventName(std::string_view line) {
     if (nameStart == std::string_view::npos) return {};
     ++nameStart;
     if (nameStart >= commaPos) return {};
-
-    const char first = line[nameStart];
-    if (first != 'E' && first != 'C') return {};
-
-    const std::string_view name = line.substr(nameStart, commaPos - nameStart);
-    if (name == "ENCOUNTER_START" || name == "ENCOUNTER_END" ||
-        name == "CHALLENGE_MODE_START" || name == "CHALLENGE_MODE_END") {
-        return name;
-    }
-    return {};
+    return line.substr(nameStart, commaPos - nameStart);
 }
+
+// True for the lines the segment scan reads: the segment boundaries, and
+// COMBATANT_INFO for the class colours. Almost every line is a damage or heal
+// event, and all of these start with 'E' or 'C', so one character rejects
+// most lines before any string comparison.
+bool isScannedEvent(std::string_view name) {
+    if (name.empty() || (name[0] != 'E' && name[0] != 'C')) return false;
+    return name == "ENCOUNTER_START" || name == "ENCOUNTER_END" ||
+           name == "CHALLENGE_MODE_START" || name == "CHALLENGE_MODE_END" ||
+           name == "COMBATANT_INFO";
+}
+
+// Keeps the spec id of a COMBATANT_INFO line; gear and talents are skipped
+void rememberSpec(const std::vector<std::string_view>& tokens,
+                  std::unordered_map<std::string, uint16_t>& specIds) {
+    using Parser = parser::EventParser<parser::CombatantInfoTag>;
+    if (tokens.size() < Parser::minimum_token_count()) return;
+
+    const std::string_view playerGuid = Parser::extract_player_guid(tokens);
+    const uint16_t specId = Parser::extract_spec_id(tokens);
+    if (!playerGuid.empty() && specId > 0) {
+        specIds[std::string(playerGuid)] = specId;
+    }
+}
+
+// Most a single poll() reads, unless one line is longer
+constexpr size_t kMaxPollBytes = 8 * 1024 * 1024;
 
 } // namespace
 
@@ -109,6 +123,7 @@ bool LiveLogSession::attach(const std::filesystem::path& logPath, bool scanExist
     logStartTimestampSet_ = false;
     inMythicPlus_ = false;
     currentKeystoneLevel_ = 0;
+    resumesOpenPull_ = false;
 
     // Only segment boundaries are found here, not full events. That still
     // reads the whole file, which takes seconds on a large raid log, so the
@@ -158,20 +173,28 @@ bool LiveLogSession::poll() {
         return false;
     }
 
-    size_t bytesToRead = currentSize - lastParsedOffset_;
-    std::string fullBuffer(bytesToRead, '\0');
-    file.read(fullBuffer.data(), static_cast<std::streamsize>(bytesToRead));
-    size_t bytesRead = static_cast<size_t>(file.gcount());
-
-    if (bytesRead == 0) {
-        return false;
-    }
-
-    // Only whole lines are parsed. A line WoW is still writing stays past
-    // lastParsedOffset_, so the next poll reads it again from its start.
-    size_t lastNewline = fullBuffer.rfind('\n', bytesRead - 1);
-    if (lastNewline == std::string::npos) {
-        return false;
+    // Read in pieces, so catching up on a long pull does not need the whole
+    // of it in memory at once. The caller polls again for the rest.
+    const size_t bytesNew = currentSize - lastParsedOffset_;
+    std::string fullBuffer;
+    size_t lastNewline = std::string::npos;
+    for (size_t want = kMaxPollBytes; lastNewline == std::string::npos; want *= 2) {
+        const size_t have = fullBuffer.size();
+        const size_t upTo = (std::min)(want, bytesNew);
+        if (upTo <= have) {
+            // Only whole lines are parsed. A line WoW is still writing stays
+            // past lastParsedOffset_, so the next poll reads it again from
+            // its start.
+            return false;
+        }
+        fullBuffer.resize(upTo);
+        file.read(fullBuffer.data() + have, static_cast<std::streamsize>(upTo - have));
+        const size_t got = static_cast<size_t>(file.gcount());
+        fullBuffer.resize(have + got);
+        if (got == 0) {
+            return false;
+        }
+        lastNewline = fullBuffer.rfind('\n');
     }
     fullBuffer.resize(lastNewline + 1);
     const size_t bytesConsumed = lastNewline + 1;
@@ -486,6 +509,14 @@ void LiveLogSession::startNewPull(int32_t timestamp_ms, size_t byteOffset,
     // trash pull clears, so memory stays bounded.
     if (clearData) {
         clearLivePullData();
+    }
+
+    // A log opened just after a key started has the run down as left without
+    // a fight. This is its first one.
+    if (inMythicPlus_ && !pullHistory_.empty() &&
+        pullHistory_.back().segmentType == PullSegmentType::EmptyRun &&
+        pullHistory_.back().dungeonRunId == currentDungeonRunId_) {
+        pullHistory_.pop_back();
     }
 
     currentPull_ = PullSegment{};
@@ -851,6 +882,12 @@ void LiveLogSession::scanForSegments() {
     size_t lastBoundaryOffset = 0;
     int32_t lastBoundaryTime_ms = 0;
 
+    // Where live parsing takes over if a boss pull is still open at the end
+    // of the log: the line after its ENCOUNTER_START
+    size_t openPullOffset = 0;
+    // Whether the key's current trash segment has any combat yet
+    bool trashHasCombat = false;
+
     // New segments are published after each chunk
     size_t publishedPulls = 0;
     auto publishProgress = [&]() {
@@ -880,10 +917,9 @@ void LiveLogSession::scanForSegments() {
             if (refill()) {
                 continue;
             }
-            if (lineStart >= buffer.size()) {
-                break;
-            }
-            lineEnd = buffer.size();  // Partial final line at EOF
+            // A last line without its end is still being written. poll()
+            // reads it once it is whole.
+            break;
         }
 
         std::string_view line(buffer.data() + lineStart, lineEnd - lineStart);
@@ -892,21 +928,38 @@ void LiveLogSession::scanForSegments() {
         const size_t absLineStart = chunkBase + lineStart;
         const size_t absLineEnd = chunkBase + lineEnd;
 
-        const std::string_view eventType = boundaryEventName(line);
-        if (!eventType.empty()) {
-            handleScannedBoundary(eventType, line, absLineStart, absLineEnd,
+        const std::string_view eventType = lineEventName(line);
+        if (isScannedEvent(eventType)) {
+            handleScannedBoundary(eventType, line, absLineStart, absLineEnd, trashHasCombat,
                                   lastBoundaryOffset, lastBoundaryTime_ms);
+            if (eventType == "ENCOUNTER_START") {
+                openPullOffset = absLineEnd + 1;
+            }
+            if (eventType != "COMBATANT_INFO") {
+                trashHasCombat = false;
+            }
+        } else if (inMythicPlus_ && !trashHasCombat) {
+            trashHasCombat = isCombatEventType(eventType);
         }
 
         lineStart = lineEnd + 1;
     }
 
-    // poll() continues from here
-    lastParsedOffset_ = chunkBase + buffer.size();
-
-    // A key still open at the end of the log is closed here, timed to the
-    // last event seen (or given a placeholder if it had no combat).
-    closeCurrentRun(lastParsedOffset_, lastCombatEventTime_ms_);
+    // poll() continues from here. What is still going on is read from its
+    // start: an overlay opened in the middle of a pull must count the damage
+    // done before it was opened, because the pull is timed from its start.
+    lastParsedOffset_ = chunkBase + (std::min)(lineStart, buffer.size());
+    if (combatState_ == CombatState::InEncounter && openPullOffset > 0) {
+        lastParsedOffset_ = openPullOffset;
+        resumesOpenPull_ = true;
+    } else if (inMythicPlus_ && trashHasCombat && lastBoundaryOffset > 0) {
+        lastParsedOffset_ = lastBoundaryOffset;
+        resumesOpenPull_ = true;
+    } else {
+        // A key left without a fight going on is closed here, timed to the
+        // last event seen (or given a placeholder if it had no combat).
+        closeCurrentRun(lastParsedOffset_, lastCombatEventTime_ms_);
+    }
 
     segmentScanInProgress_.store(false);
     parsingInProgress_.store(false);
@@ -920,6 +973,7 @@ void LiveLogSession::scanForSegments() {
 
 void LiveLogSession::handleScannedBoundary(std::string_view eventType, std::string_view line,
                                            size_t absLineStart, size_t absLineEnd,
+                                           bool trashHasCombat,
                                            size_t& lastBoundaryOffset,
                                            int32_t& lastBoundaryTime_ms) {
     tokenized_segment tokenizer;
@@ -930,6 +984,11 @@ void LiveLogSession::handleScannedBoundary(std::string_view eventType, std::stri
     }
     const auto& tokens = result[0];
 
+    if (eventType == "COMBATANT_INFO") {
+        rememberSpec(tokens, guidToSpecId_);
+        return;
+    }
+
     int64_t absolute_ms = parseTimestampMs(tokens[0], tokens[1]);
     if (!logStartTimestampSet_ && absolute_ms > 0) {
         logStartTimestamp_ = absolute_ms;
@@ -937,9 +996,10 @@ void LiveLogSession::handleScannedBoundary(std::string_view eventType, std::stri
     }
     int32_t timestamp_ms = static_cast<int32_t>(absolute_ms - logStartTimestamp_);
 
-    // Trash runs from the previous boundary of the key to this line
+    // Trash runs from the previous boundary of the key to this line. As in
+    // the live parse, there is none without combat.
     const bool trashBeforeThisLine =
-        inMythicPlus_ && lastBoundaryOffset > 0 && lastBoundaryOffset < absLineStart;
+        inMythicPlus_ && trashHasCombat && lastBoundaryOffset > 0;
 
     if (eventType == "CHALLENGE_MODE_START") {
         // Close the previous run and reset only the per-run state. Earlier
@@ -966,8 +1026,12 @@ void LiveLogSession::handleScannedBoundary(std::string_view eventType, std::stri
             lastBoundaryTime_ms = timestamp_ms;
         }
     } else if (eventType == "CHALLENGE_MODE_END") {
-        // Trash after the last boss
-        if (trashBeforeThisLine) {
+        if (combatState_ != CombatState::Idle) {
+            // The key was left in the middle of a boss
+            endCurrentPull(timestamp_ms, absLineStart);
+            combatState_ = CombatState::Idle;
+        } else if (trashBeforeThisLine) {
+            // Trash after the last boss
             pushTrashSegment(lastBoundaryOffset, absLineStart, lastBoundaryTime_ms, timestamp_ms);
         }
 
@@ -1655,6 +1719,21 @@ bool LiveLogSession::parseAndStoreEvent(CombatDataBundle& target,
                 }
             }
         }
+        // A pet's cast describes the pet and names its owner. A hunter's pet
+        // has no summon line, and its damage lines describe the target.
+        if (tokens.size() >= parser::EventParser<parser::SpellCastSuccessTag>::expected_token_count()) {
+            auto data = parser::EventParser<parser::SpellCastSuccessTag>::parse_and_return(tokens);
+            const uint32_t petOrGuardian = UnitFlagMasks::TYPE_PET | UnitFlagMasks::TYPE_GUARDIAN;
+            if ((data.source_flags.raw & petOrGuardian) != 0 &&
+                data.advanced_info.info_guid == data.source_guid &&
+                !data.source_guid.starts_with("Player-") &&
+                data.advanced_info.owner_guid.starts_with("Player-")) {
+                std::string petGuid(data.source_guid);
+                if (!petOwners.contains(petGuid)) {
+                    petOwners.emplace(std::move(petGuid), std::string(data.advanced_info.owner_guid));
+                }
+            }
+        }
     }
     // Boss speech, for "first emote saying X" phase rules and the phase
     // editor's list of split points. EMOTE lines have no flag fields
@@ -1676,15 +1755,7 @@ bool LiveLogSession::parseAndStoreEvent(CombatDataBundle& target,
     // One line per player at each encounter or key start. Only the spec id
     // is read, for class-coloured bars; gear and talents are skipped.
     else if (eventType == "COMBATANT_INFO") {
-        if (tokens.size() >= parser::EventParser<parser::CombatantInfoTag>::minimum_token_count()) {
-            std::string_view playerGuid =
-                parser::EventParser<parser::CombatantInfoTag>::extract_player_guid(tokens);
-            uint16_t specId =
-                parser::EventParser<parser::CombatantInfoTag>::extract_spec_id(tokens);
-            if (!playerGuid.empty() && specId > 0) {
-                specIds[std::string(playerGuid)] = specId;
-            }
-        }
+        rememberSpec(tokens, specIds);
     }
 
     return isCombatEvent;

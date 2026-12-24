@@ -233,6 +233,28 @@ TEST_CASE("the zip name follows the spec", "[builder]") {
     CHECK(bare.find("unknown") == std::string::npos);
 }
 
+TEST_CASE("a review's zip names the fight, and a second one doesn't replace it", "[builder]") {
+    ExtractedData data;
+    const auto outDir = scratchDir("awl_pkg_twice");
+    awow::analysis::PackageRequest request;
+    request.type = awow::analysis::PackageType::ReviewEncounter;
+    auto fight = makeFight(data, "");
+    fight.info.encounterName = "Gemellus Prime";
+
+    const auto first = awow::analysis::buildPackage(outDir.string(), request, {fight});
+    const auto second = awow::analysis::buildPackage(outDir.string(), request, {fight});
+    INFO("errors: " << first.error << " / " << second.error);
+    REQUIRE(first.ok);
+    REQUIRE(second.ok);
+    CHECK(fs::path(first.zipPath).filename().string().rfind("review_encounter_gemellus_prime_", 0) == 0);
+    CHECK(second.zipPath != first.zipPath);
+    CHECK(fs::exists(first.zipPath));
+    CHECK(fs::exists(second.zipPath));
+
+    std::error_code ec;
+    fs::remove_all(outDir, ec);
+}
+
 TEST_CASE("a bad request fails without leaving a zip behind", "[builder]") {
     ExtractedData data;
     const auto outDir = scratchDir("awl_pkg_fail");

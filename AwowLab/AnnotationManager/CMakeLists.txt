@@ -10,17 +10,8 @@ add_library(AnnotationManager STATIC
     ${CMAKE_CURRENT_SOURCE_DIR}/src/AnnotationMotionCalculator.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/AnnotationVulkanSetup.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/AnnotationWorldMarkerRenderer.cpp
-    ${CMAKE_CURRENT_SOURCE_DIR}/src/UIAnnotationContextMenu.cpp
-    ${CMAKE_CURRENT_SOURCE_DIR}/src/UIAnnotationPropertiesPanel.cpp
-    ${CMAKE_CURRENT_SOURCE_DIR}/src/UIAnnotationListPanel.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/AutoAnnotationTriggerManager.cpp
-    ${CMAKE_CURRENT_SOURCE_DIR}/src/UIAutoAnnotationPanel.cpp
-    ${CMAKE_CURRENT_SOURCE_DIR}/src/UIAutoAnnotationPanel_CreatureList.cpp
-    ${CMAKE_CURRENT_SOURCE_DIR}/src/UIAutoAnnotationPanel_TriggerConfig.cpp
-    ${CMAKE_CURRENT_SOURCE_DIR}/src/UIAutoAnnotationPanel_ActiveTriggers.cpp
-    ${CMAKE_CURRENT_SOURCE_DIR}/src/AutoAnnotationWizardState.cpp
-    ${CMAKE_CURRENT_SOURCE_DIR}/src/UIAutoAnnotationWizard.cpp
-    ${CMAKE_CURRENT_SOURCE_DIR}/src/UIAutoAnnotationWizard_Steps.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/TriggerSentence.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/Geometry/AnnotationCircleGeometry.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/Geometry/AnnotationRectangleGeometry.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/Geometry/AnnotationConeGeometry.cpp
@@ -31,6 +22,7 @@ add_library(AnnotationManager STATIC
     ${CMAKE_CURRENT_SOURCE_DIR}/src/TriggerEvaluators/DamageTakenTriggerEvaluator.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/TriggerEvaluators/AuraTriggerEvaluator.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/TriggerEvaluators/ActorTriggerEvaluator.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/TriggerEvaluators/UntilEventEvaluator.cpp
 )
 
 target_include_directories(AnnotationManager
@@ -46,6 +38,7 @@ target_link_libraries(AnnotationManager
     PUBLIC
         Vulkan::Vulkan
         imgui
+        awlui
         Database
         AssetManager
 )

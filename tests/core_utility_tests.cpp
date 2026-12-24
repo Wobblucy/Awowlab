@@ -1,10 +1,12 @@
 #define CATCH_CONFIG_MAIN
 #include <catch2/catch_all.hpp>
+#include "../AwowLab/Core/CurrentEncounter.h"
 #include "../AwowLab/Core/LRUCache.h"
 #include "../AwowLab/Core/StringInterner.h"
 #include "../AwowLab/Core/PhaseSettings.h"
 #include "../AwowLab/Core/PhaseResolver.h"
 #include "../AwowLab/Core/DefaultDefensives.h"
+#include "../AwowLab/Core/ReplayNavigation.h"
 #include "../AwowLab/Core/Utils/FileNameUtils.h"
 #include "../AwowLab/UIManager/include/UI/SpellIconTable.h"
 #include "../AwowLab/Parser/Include/Parser/Parser_Damage.h"
@@ -90,6 +92,28 @@ TEST_CASE("LRUCache - eviction order is least recently used from back", "[utilit
     REQUIRE(cache.get(2) != nullptr);
     REQUIRE(cache.get(3) != nullptr);
     REQUIRE(cache.get(4) != nullptr);
+}
+
+TEST_CASE("LRUCache - trim keeps what is still in use", "[utility][lrucache]") {
+    // A list of 5 icons over a cache of 2: none of the 5 may go while it is
+    // drawn, or it would be loaded again on every frame
+    std::vector<int> evictedKeys;
+    LRUCache<int, int> cache(10, [&](const int& key, int& /*lastUsed*/) { evictedKeys.push_back(key); });
+    for (int key = 1; key <= 5; ++key) cache.put(key, 7);
+
+    cache.trim(2, [](int lastUsed) { return lastUsed == 7; });
+    CHECK(evictedKeys.empty());
+    CHECK(cache.size() == 5);
+
+    // Scrolled on: only the last two are drawn now
+    *cache.get(4) = 8;
+    *cache.get(5) = 8;
+    cache.trim(1, [](int lastUsed) { return lastUsed == 8; });
+    CHECK(evictedKeys == std::vector<int>{1, 2, 3});
+    CHECK(cache.size() == 2);
+
+    cache.trim(0, [](int) { return false; });
+    CHECK(cache.empty());
 }
 
 TEST_CASE("LRUCache - get updates LRU order", "[utility][lrucache]") {
@@ -1051,7 +1075,7 @@ TEST_CASE("pathFromUtf8 - round-trips UTF-8 names", "[utility][filename]") {
     using namespace awow::files;
     const std::string name = "\xe5\x9b\xa2\xe9\x98\x9f.json";  // CJK
     CHECK(utf8FromPath(pathFromUtf8(name)) == name);
-    CHECK(utf8FromPath(pathFromUtf8("data/raid_notes").filename()) == "raid_notes");
+    CHECK(utf8FromPath(pathFromUtf8("data/spell_roles").filename()) == "spell_roles");
 }
 
 // Spell icon table
@@ -1119,4 +1143,42 @@ TEST_CASE("Spell icon table - header counts larger than the file are refused", "
         CHECK_FALSE(spell_icon_table::parse(data.data(), data.size(), error).has_value());
     }
     CHECK_FALSE(error.empty());
+}
+
+// Replay navigation
+
+TEST_CASE("Replay navigation - a local log goes back to its encounter list", "[utility][navigation]") {
+    using namespace awow;
+    CHECK(nextAfterReplay(ReplaySource::LocalLog, ReplayExit::ChangeEncounter) == ReplayNext::EncounterSelector);
+    CHECK(nextAfterReplay(ReplaySource::LocalLog, ReplayExit::Refresh) == ReplayNext::RescanThenSelect);
+    CHECK(nextAfterReplay(ReplaySource::LocalLog, ReplayExit::ReturnHome) == ReplayNext::Leave);
+    CHECK(nextAfterReplay(ReplaySource::LocalLog, ReplayExit::Closed) == ReplayNext::Leave);
+}
+
+TEST_CASE("Replay navigation - a report goes back to its fight list, not home", "[utility][navigation]") {
+    using namespace awow;
+    CHECK(nextAfterReplay(ReplaySource::WarcraftLogs, ReplayExit::ChangeEncounter) == ReplayNext::FightSelector);
+    CHECK(nextAfterReplay(ReplaySource::WarcraftLogs, ReplayExit::Refresh) == ReplayNext::FightSelector);
+    CHECK(nextAfterReplay(ReplaySource::WarcraftLogs, ReplayExit::ReturnHome) == ReplayNext::Leave);
+    CHECK(nextAfterReplay(ReplaySource::WarcraftLogs, ReplayExit::Closed) == ReplayNext::Leave);
+}
+
+// CurrentEncounter
+
+TEST_CASE("a new encounter forgets the keystone and kill of the last one", "[utility][encounter]") {
+    auto& current = CurrentEncounter::instance();
+    current.set("Mists of Tirna Scithe", 12290, 8, 0, 1800000);
+    current.setMythicPlusInfo(15);
+    current.setKill(true);
+
+    current.set("Vexamus", 2614, 16, 0, 240000);
+
+    CHECK(current.getName() == "Vexamus");
+    CHECK(current.getId() == 2614);
+    CHECK_FALSE(current.isMythicPlus());
+    CHECK(current.getKeystoneLevel() == 0);
+    CHECK_FALSE(current.isKillKnown());
+    CHECK(current.generateSnapshotFilename(0, 1000) == "Vexamus_0_1000.awsnap");
+
+    current.clear();
 }

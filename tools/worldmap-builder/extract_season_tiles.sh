@@ -17,9 +17,16 @@
 #
 # Settings, all optional:
 #   AWOWLAB_WOW_DIR   WoW install root (default: C:/Program Files (x86)/World of Warcraft)
-#   AWOWLAB_LISTFILE  fileDataID listfile to extract (default: season_12.1_listfile.csv here)
+#   AWOWLAB_LISTFILE  fileDataID listfile to extract (default: season_12.2_listfile.csv here)
 #   RUSTYDEMON_CLI    rustydemon-cli executable (default: on PATH, else a
 #                     rustydemon checkout built beside this repository)
+#   WOWEXPORT_SRC     wow.export checkout, for the tiles rustydemon cannot read
+#                     (default: wowexport-src beside this repository)
+#
+# rustydemon reads most tiles in seconds but not always all of them: on the 12.2
+# PTR it failed on 109 of 300 that the install did hold. Whatever it leaves out
+# is read again with wow.export's CASC code (dump_tiles.js, needs node), which
+# also falls back to Blizzard's CDN.
 
 set -u
 
@@ -29,7 +36,7 @@ HERE="$(cd "$(dirname "$0")" && pwd)"
 CLI="${RUSTYDEMON_CLI:-$(command -v rustydemon-cli || echo "$HERE/../../../rustydemon/target/release/rustydemon-cli.exe")}"
 WOW="${AWOWLAB_WOW_DIR:-C:/Program Files (x86)/World of Warcraft}"
 OUT="$HERE/tiles_blp"
-LISTFILE="${AWOWLAB_LISTFILE:-$HERE/season_12.1_listfile.csv}"
+LISTFILE="${AWOWLAB_LISTFILE:-$HERE/season_12.2_listfile.csv}"
 
 [ -x "$CLI" ] || {
     echo "rustydemon-cli not found at $CLI"
@@ -52,14 +59,44 @@ echo "Extracting world map tiles (product: $PRODUCT)"
     -o "$OUT" \
     --flat --overwrite 2>&1 | grep -vE "^open .*: config error" | tail -3
 
-want=$(wc -l < "$LISTFILE")
-got=$(ls "$OUT" 2>/dev/null | wc -l)
+# Listfile entries with no file in the output folder, compared without case.
+missing_tiles() {
+    ls "$OUT" 2>/dev/null | tr 'A-Z' 'a-z' | sort > "$OUT/.have"
+    while IFS= read -r line; do
+        name="${line##*/}"
+        grep -qxF "$(printf '%s' "$name" | tr 'A-Z' 'a-z')" "$OUT/.have" || printf '%s\n' "$line"
+    done < <(tr -d '\r' < "$LISTFILE" | grep -i '\.blp$')
+    rm -f "$OUT/.have"
+}
+
+MISSING="$OUT/.missing.csv"
+missing_tiles > "$MISSING"
+if [ -s "$MISSING" ]; then
+    WOWEXPORT="${WOWEXPORT_SRC:-$HERE/../../../wowexport-src}"
+    echo
+    echo "rustydemon left out $(wc -l < "$MISSING") tiles; reading them with wow.export"
+    if ! command -v node >/dev/null; then
+        echo "  node is not on PATH, so they were not retried"
+    elif [ ! -f "$WOWEXPORT/package.json" ]; then
+        echo "  no wow.export checkout at $WOWEXPORT (set WOWEXPORT_SRC), so they were not retried"
+    else
+        node "$HERE/dump_tiles.js" "$WOWEXPORT" "$WOW" "$PRODUCT" "$MISSING" "$OUT" 2>&1 | tail -5
+    fi
+    missing_tiles > "$MISSING"
+fi
+
+want=$(tr -d '\r' < "$LISTFILE" | grep -ci '\.blp$')
+got=$((want - $(wc -l < "$MISSING")))
 echo
 echo "$got / $want tiles present in $OUT"
 
 if [ "$got" -lt "$want" ]; then
     echo
-    echo "Tiles are missing. A 'read <hash> failed locally ... and via CDN (404)'"
-    echo "error means those chunks were never downloaded - the install is partial."
-    echo "Run a Battle.net Scan and Repair on this product, then re-run this script."
+    echo "Still missing:"
+    sed 's/^/  /' "$MISSING"
+    echo
+    echo "Neither reader has these. Run a Battle.net Scan and Repair on this product"
+    echo "and re-run this script, or export them with CASC Explorer"
+    echo "(docs/CASC-EXTRACTION.md)."
 fi
+rm -f "$MISSING"

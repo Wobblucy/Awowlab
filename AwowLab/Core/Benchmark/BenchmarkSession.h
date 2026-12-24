@@ -129,6 +129,9 @@ public:
         return user_.isValid() ? &user_ : nullptr;
     }
     const BenchmarkResult& result() const { return result_; }
+    // Changes every time the result does, so a view built from it knows when
+    // to build again
+    uint64_t resultGeneration() const { return resultGeneration_; }
 
     uint16_t specId() const { return mentor_.specId; }
     const std::string& mentorName() const { return mentor_.playerName; }
@@ -166,6 +169,38 @@ public:
     // start doing analysis nobody asked for.
     void setLiveCompareArmed(bool armed) { liveCompareArmed_ = armed; }
     bool isLiveCompareArmed() const { return liveCompareArmed_; }
+
+    // One pull of a live watch, compared or not. Kept for the length of the
+    // watch so every earlier pull can be shown again and the session reads
+    // as a trend.
+    struct LivePull {
+        int number = 0;                 // 1 for the first pull of the watch
+        int32_t durationMs = 0;
+        bool kill = false;
+        bool compared = false;
+        std::string skipReason;         // localised, when it wasn't compared
+        double dpsDeltaPercent = 0.0;   // (you - reference) / reference * 100
+        std::shared_ptr<const BenchmarkResult> result;
+        std::shared_ptr<const MentorProfile> userProfile;
+        int32_t userDeathMs = -1;
+    };
+    const std::vector<LivePull>& livePulls() const { return livePulls_; }
+    // The pull the card shows, an index into livePulls(); -1 before any
+    int shownLivePull() const { return shownLivePull_; }
+    // Adds the comparison compareLivePull() just made. The card moves to it
+    // only when it was already on the latest pull; otherwise the user is
+    // reading an older one and keeps it.
+    void recordLivePull(int number, int32_t durationMs, bool kill);
+    // A pull that couldn't be compared; the card keeps what it shows
+    void recordSkippedLivePull(int number, int32_t durationMs, bool kill, std::string reason);
+    // Shows an earlier pull's comparison in the card
+    void showLivePull(int index);
+    void clearLivePulls();
+    // Forgets the last comparison and keeps the reference, so a watch starts
+    // on an empty card rather than on an older pull
+    void clearComparison();
+    // Why the last compareLivePull() produced nothing, localised
+    const std::string& liveSkipReason() const { return liveSkipReason_; }
 
     // Run a comparison for a pull that just ended live. Re-reads the pull from
     // the log, so it must NOT be called from the poll thread - that thread can
@@ -253,6 +288,8 @@ public:
         std::string specName;
         int32_t pullDurationMs = 0;
         bool kill = false;
+        // The later of when it was built and when it was last used, Unix ms
+        int64_t lastUsedMs = 0;
     };
 
     // Make a stored reference the active one. Returns false when none matches,
@@ -304,6 +341,7 @@ private:
     MentorProfile mentor_;
     MentorProfile user_;
     BenchmarkResult result_;
+    uint64_t resultGeneration_ = 0;
     SessionStage stage_ = SessionStage::Empty;
 
     // Kept so recompare() can rebuild the user's side after classification
@@ -334,6 +372,11 @@ private:
     // Written by the worker that runs a live comparison, read by the UI
     // thread. Atomic because those are genuinely different threads.
     std::atomic<bool> liveResultReady_{false};
+    std::string liveSkipReason_;
+
+    // Every pull of the live watch, written and read on the render thread
+    std::vector<LivePull> livePulls_;
+    int shownLivePull_ = -1;
 
     // Serialized profiles, keyed "<encounterId>:<specId>". Kept as JSON
     // because only the active one is ever parsed. The string key matches the

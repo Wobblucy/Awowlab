@@ -8,14 +8,15 @@
 struct SpellCastEvent {
     std::string actor_guid;
     std::string target_guid;      // Target of the spell (dest_guid from combat log)
-    uint32_t spell_id;
-    int32_t start_timestamp_ms;   // When cast began (SPELL_CAST_START), 0 if instant (negative = before encounter)
-    int32_t end_timestamp_ms;     // When cast completed (SPELL_CAST_SUCCESS) or cancelled
-    uint16_t haste_permille;      // Haste at time of cast in permille (300 = 30.0%)
-    bool cancelled;               // True if cast was started but never completed
+    uint32_t spell_id = 0;
+    int32_t start_timestamp_ms = 0;  // When cast began (SPELL_CAST_START), 0 if instant (negative = before encounter)
+    int32_t end_timestamp_ms = 0;    // When cast completed (SPELL_CAST_SUCCESS) or cancelled
+    uint16_t haste_permille = 0;     // Haste at time of cast in permille (300 = 30.0%)
+    bool cancelled = false;          // True if cast was started but never completed
     int32_t cooldown_ms = 0;         // Cooldown duration in ms (from SpellGCDDatabase)
     int32_t cooldown_ready_ms = 0;   // When cooldown will be ready (end_timestamp + cooldown)
     int32_t power_cost = 0;          // Resource cost of the spell (drives resource-based CD reductions)
+    int8_t power_type = -1;          // The resource power_cost was paid in (PowerType), -1 when nothing was
     int32_t gcd_ms = 0;              // GCD duration in ms (pre-calculated with haste)
 
     // For backward compatibility and convenience

@@ -18,6 +18,13 @@ public:
     // Main loop control
     bool shouldClose() const;
     void pollEvents() const;
+    // Sleeps until there is input or the timeout passes, for screens with
+    // nothing moving
+    void waitEvents(double timeoutSeconds) const;
+    // Sleeps until the next frame is due, then takes in input. Slows down
+    // while the window is in the background (see FramePacing.h); getting
+    // focus or the mouse back ends the wait at once.
+    void waitForNextFrame(bool playing = false);
 
     // Getters
     GLFWwindow* getWindow() const { return window; }
@@ -40,8 +47,8 @@ private:
     int height;
     std::string title;
     bool framebufferResized;
+    double lastFrameTime_ = 0.0;
 
     void cleanup();
     void saveWindowSize();
-    void loadWindowIcon();
 };

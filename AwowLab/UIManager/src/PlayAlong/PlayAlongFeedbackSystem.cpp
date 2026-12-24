@@ -55,6 +55,14 @@ void PlayAlongFeedbackSystem::resetToTime(int32_t timeMs) {
     }
 }
 
+void PlayAlongFeedbackSystem::skipTo(int32_t timeMs) {
+    pendingInputs_.clear();
+    while (nextExpectedIndex_ < expectedCasts_.size() &&
+           timeMs > expectedCasts_[nextExpectedIndex_].timestampMs + LATE_WINDOW_MS) {
+        ++nextExpectedIndex_;
+    }
+}
+
 void PlayAlongFeedbackSystem::loadExpectedCasts() {
     if (!spellCastDb_) return;
 
@@ -146,6 +154,7 @@ void PlayAlongFeedbackSystem::processInput(PlayerInput& input, int32_t currentTi
                     event.expectedCastMs = expected.timestampMs;
                     event.deltaMs = input.timestampMs - expected.timestampMs;
                     event.result = FeedbackResult::Good;
+                    event.pressed = input.keybind;
 
                     recentFeedback_.push_back(event);
                     allFeedback_.push_back(event);
@@ -177,6 +186,7 @@ void PlayAlongFeedbackSystem::processInput(PlayerInput& input, int32_t currentTi
                         event.expectedCastMs = futureExpected.timestampMs;
                         event.deltaMs = input.timestampMs - futureExpected.timestampMs;
                         event.result = FeedbackResult::Good;
+                    event.pressed = input.keybind;
 
                         recentFeedback_.push_back(event);
                         allFeedback_.push_back(event);
@@ -208,6 +218,7 @@ void PlayAlongFeedbackSystem::processInput(PlayerInput& input, int32_t currentTi
     event.expectedCastMs = 0;
     event.deltaMs = 0;
     event.result = FeedbackResult::Bad;
+    event.pressed = input.keybind;
 
     recentFeedback_.push_back(event);
     allFeedback_.push_back(event);

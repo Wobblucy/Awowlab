@@ -3,6 +3,7 @@
 #include "UI/ActorVisibilitySettings.h"
 #include "UI/NameplateSettings.h"
 #include "../../Database/EventDatabase.h"
+#include "AwlUI/Layout.h"
 #include <imgui.h>
 #include <algorithm>
 #include <cmath>
@@ -252,7 +253,7 @@ void Minimap2D::render(ImDrawList* drawList, ImVec2 canvasPos, ImVec2 canvasSize
         drawList->AddCircleFilled(pos, 6.0f, imColor);
         drawList->AddCircle(pos, 6.0f, IM_COL32(255, 255, 255, 255), 0, 2.0f);
 
-        ImVec2 mousePos = ImGui::GetMousePos();
+        ImVec2 mousePos = awlui::MousePos();
         float dx = mousePos.x - pos.x;
         float dy = mousePos.y - pos.y;
         float distSq = dx * dx + dy * dy;
@@ -260,7 +261,7 @@ void Minimap2D::render(ImDrawList* drawList, ImVec2 canvasPos, ImVec2 canvasSize
 
         if (distSq <= hoverRadius * hoverRadius) {
             std::string nameplateStr(actor.name);
-            ImVec2 textSize = ImGui::CalcTextSize(nameplateStr.c_str());
+            ImVec2 textSize = awlui::TextSize(nameplateStr.c_str());
             ImVec2 textPos(pos.x - textSize.x * 0.5f, pos.y - 20.0f);  // Center text above actor
             drawList->AddText(textPos, IM_COL32(255, 255, 255, 255), nameplateStr.c_str());
         }

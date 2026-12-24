@@ -110,18 +110,21 @@ public:
     LiveLogSession& operator=(const LiveLogSession&) = delete;
 
     // With scanExisting, the existing content is scanned for segment
-    // boundaries only; events before the attach are not parsed.
+    // boundaries only. A pull still going on is then read from its start by
+    // the next poll(); anything before it is not parsed.
     bool attach(const std::filesystem::path& logPath, bool scanExisting = false);
 
     // Records byte offsets and metadata for ENCOUNTER_START/END and
-    // CHALLENGE_MODE_START/END without parsing combat data
+    // CHALLENGE_MODE_START/END, and players' specs, without parsing combat
+    // data. poll() goes on from the start of whatever is still open.
     void scanForSegments();
 
     void detach();
     bool isAttached() const { return !logPath_.empty(); }
     const std::filesystem::path& getLogPath() const { return logPath_; }
 
-    // Parses bytes added since the last poll. True if any lines were parsed.
+    // Parses bytes added since the last poll, a few MB at most. True if any
+    // lines were parsed; poll again until it is false to catch up.
     bool poll();
 
     const std::vector<PullSegment>& getPullHistory() const { return pullHistory_; }
@@ -210,6 +213,9 @@ public:
     const std::vector<EncounterSegment>& getEncounters() const { return encounters_; }
     bool isInEncounter() const { return combatState_ == CombatState::InEncounter; }
     bool isInCombat() const { return combatState_ != CombatState::Idle; }
+    // True if the scan ended inside a pull, which poll() then reads from its
+    // start and shows as the live one
+    bool resumesOpenPull() const { return resumesOpenPull_; }
 
     void resetAll();
 
@@ -225,6 +231,7 @@ public:
 private:
     std::filesystem::path logPath_;
     size_t lastParsedOffset_ = 0;
+    bool resumesOpenPull_ = false;
     std::chrono::steady_clock::time_point lastParseTime_;
 
     mutable std::mutex snapshotMutex_;
@@ -402,7 +409,7 @@ private:
     // One boundary line found by scanForSegments(). lastBoundaryOffset and
     // lastBoundaryTime_ms mark where the key's next trash segment starts.
     void handleScannedBoundary(std::string_view eventType, std::string_view line,
-                               size_t absLineStart, size_t absLineEnd,
+                               size_t absLineStart, size_t absLineEnd, bool trashHasCombat,
                                size_t& lastBoundaryOffset, int32_t& lastBoundaryTime_ms);
     void checkIdleTimeout(int32_t currentTime_ms, size_t byteOffset);
     // Sets the group header fields from the current key; no-op outside M+

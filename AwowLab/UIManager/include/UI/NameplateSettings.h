@@ -29,3 +29,20 @@ struct NameplateSettings {
     std::string toJson() const;
     void fromJson(const std::string& json);
 };
+
+// How many of the rows Settings shows differ from a fresh install
+inline int nameplateDifferences(const NameplateSettings& n) {
+    const NameplateSettings fresh;
+    const auto differs = [](float a, float b) { return a < b - 0.001f || a > b + 0.001f; };
+    int count = 0;
+    count += n.showNameplates != fresh.showNameplates ? 1 : 0;
+    count += n.showHealthBars != fresh.showHealthBars ? 1 : 0;
+    count += n.showAuras != fresh.showAuras ? 1 : 0;
+    count += differs(n.auraIconSize, fresh.auraIconSize) ? 1 : 0;
+    count += n.showLastCast != fresh.showLastCast ? 1 : 0;
+    count += differs(n.lastCastIconSize, fresh.lastCastIconSize) ? 1 : 0;
+    count += differs(n.playerSettings.fontScale, fresh.playerSettings.fontScale) ? 1 : 0;
+    count += differs(n.otherSettings.fontScale, fresh.otherSettings.fontScale) ? 1 : 0;
+    count += n.playerSettings.maxNameLength != fresh.playerSettings.maxNameLength ? 1 : 0;
+    return count;
+}

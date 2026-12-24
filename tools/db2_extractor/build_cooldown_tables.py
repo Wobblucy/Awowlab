@@ -97,7 +97,7 @@ from dataclasses import dataclass
 from typing import List, Dict, Tuple, Set, Optional
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-from db2_layouts import (find_export, verify_layout, LayoutMismatch, DEFAULT_VERSION,
+from db2_layouts import (find_export, verify_layout, read_layout_hash, LayoutMismatch, DEFAULT_VERSION,
                          DB2_DIR_ENV, default_db2_dir, resolve_db2_dir)
 
 
@@ -333,6 +333,10 @@ POWER_TYPE_MAP = {
 
 # Reverse mapping: ID -> Display name (for JSON output)
 POWER_TYPE_NAMES = {v: k.title() for k, v in POWER_TYPE_MAP.items()}
+
+# Layouts of the spell table from before 12.2, whose rows are
+# NameSubtext,Description,AuraDescription. Later ones lead with the name.
+SPELL_LAYOUTS_WITHOUT_NAME = {"e3d134fb"}
 
 
 # ============================================================================
@@ -1139,12 +1143,26 @@ class DB2CooldownParser:
             print(f"Warning: {filepath} not found")
             return
 
+        # From 12.2 each row leads with the spell's name. Names hold commas, so
+        # the name is taken off by matching it against the spellname export.
+        name_first = read_layout_hash(filepath) not in SPELL_LAYOUTS_WITHOUT_NAME
+        names = self.read_raw_spell_names() if name_first else {}
+
         with open(filepath, 'r', encoding='utf-8') as f:
             next(f)  # Skip header
 
             for line in f:
                 if not line.strip():
                     continue
+
+                if name_first:
+                    row = re.match(r'^(\d+): (.*)$', line)
+                    if not row:
+                        continue
+                    name = names.get(int(row.group(1)))
+                    if name is None or not row.group(2).startswith(name + ','):
+                        continue
+                    line = f"{row.group(1)}: {row.group(2)[len(name) + 1:]}"
 
                 # Format: SpellID: ,description,$
                 match = re.match(r'^(\d+):\s*,(.*),$', line)
@@ -1155,6 +1173,22 @@ class DB2CooldownParser:
                 description = match.group(2)
 
                 self.spell_descriptions[spell_id] = description
+
+    def read_raw_spell_names(self) -> Dict[int, str]:
+        """Spell names exactly as exported, for matching the start of a spell row."""
+        filepath = self.resolve_export("spellname")
+        if filepath is None:
+            raise SystemExit("spell rows lead with the name in this version, and there is no "
+                             "spellname export to match it against. Run "
+                             "tools/db2-export/export_db2.py, which writes one from spell.")
+        names = {}
+        with open(filepath, 'r', encoding='utf-8') as f:
+            next(f)  # Skip header
+            for line in f:
+                row = re.match(r'^(\d+): (.*)$', line)
+                if row:
+                    names[int(row.group(1))] = row.group(2)
+        return names
 
     def parse_spell_names(self):
         """Parse spell names from spellname_export.txt"""
@@ -1756,7 +1790,9 @@ class DB2CooldownParser:
                     spell.cast_time_ms,
                     1 if spell.gcd_haste_affected else 0,
                     1 if spell.cd_haste_affected else 0,
-                    spell.base_charges  # NEW: include base charges from category
+                    # One byte in the file. 12.2 has a counter category with 9999
+                    # charges (2431, run lives remaining); no ability comes near 255.
+                    min(spell.base_charges, 255)
                 )
                 f.write(record)
 

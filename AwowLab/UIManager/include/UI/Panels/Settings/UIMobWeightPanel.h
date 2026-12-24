@@ -7,26 +7,31 @@
 #include <unordered_map>
 #include <vector>
 
+#include "AwlUI/Timeline.h"
+
 class CombatDatabase;
 struct ExtractedData;
 
-// Settings panel for per-mob damage weighting
-// Lists the creatures of the loaded encounter and lets the user dial
-// each npc's damage credit between 0% and 100%; damage-done meters
-// then count damage to that mob at the chosen fraction.
+// Per-mob damage weighting: the mobs of the fight, how much damage each took,
+// and a weight per mob; damage-done meters and every comparison then count
+// damage to that mob at the chosen fraction. The body is drawn through awlui;
+// the replay and the overlay show it in their own window, saving a reference
+// shows it with the reference player's damage and the pull's time axis.
 class UIMobWeightPanel {
 public:
     UIMobWeightPanel();
     ~UIMobWeightPanel();
 
-    // Render the panel (no-op while hidden)
+    // Render the panel in its own window (no-op while hidden)
     void render(const CombatDatabase* combatDb,
                 const std::unordered_map<std::string, std::string>* guidToName);
 
-    // Render against raw extracted events instead of a loaded database.
-    // The mentor prepare flow runs before any database is built, so the
-    // creature list has to come from the events themselves.
-    void renderFromEvents(const ExtractedData* data);
+    // The body inside [min, max], gathered from raw extracted events: saving
+    // a reference runs before any database is built. `actorGuid` is the player
+    // whose damage the rows show (all damage when empty); with an axis each
+    // mob shows when it was being hit.
+    void renderFromEvents(const ExtractedData* data, const std::string& actorGuid, const std::string& who, ImVec2 min,
+                          ImVec2 max, const awlui::PullAxis* axis);
 
     // Visibility control
     bool isVisible() const { return visible_; }
@@ -51,7 +56,10 @@ private:
     struct CreatureRow {
         uint32_t npcId = 0;
         std::string name;
-        size_t hitCount = 0;  // damage-taken records summed over spawns
+        size_t hitCount = 0;     // damage-taken records summed over spawns
+        int64_t damage = 0;      // from the player the rows are for, or everyone
+        int spawns = 0;
+        std::vector<awlui::TrackSpan> activity;   // when it was being hit
     };
 
     bool visible_ = false;
@@ -67,9 +75,15 @@ private:
     // without a manual click.
     const CombatDatabase* cachedDb_ = nullptr;
     const ExtractedData* cachedEvents_ = nullptr;
+    std::string cachedActor_;
     uint64_t builtFingerprint_ = 0;
     bool wasVisible_ = false;
     std::vector<CreatureRow> rows_;
+    int64_t totalDamage_ = 0;
+    bool showOthers_ = true;
+    bool confirmReset_ = false;
+    int tab_ = 0;            // All, Changed
+    char search_[64] = {};
 
     // Cheap "has the loaded data changed?" fingerprint for combatDb.
     static uint64_t databaseFingerprint(const CombatDatabase* combatDb);
@@ -81,16 +95,13 @@ private:
     // path rather than merged behind a common interface: the two sources
     // answer "who owns this pet" differently, and the database's answer is
     // the resolved one.
-    void rebuildRowsFromEvents(const ExtractedData* data);
+    void rebuildRowsFromEvents(const ExtractedData* data, const std::string& actorGuid);
 
-    // Window chrome and the list body, shared by both entry points so the
-    // two sources can't drift apart visually.
-    void renderWindowBody();
+    // The ledger, the saved weights for other mobs and Reset, inside
+    // [min, max]; shared by both entry points so they can't drift apart
+    void renderBody(const std::string& who, ImVec2 min, ImVec2 max, const awlui::PullAxis* axis);
 
     // Persist current weights to the settings cache and raise the
     // changed flag for the owner
     void saveAndFlagChanged();
-
-    void renderCreatureRow(const CreatureRow& row);
-    void renderStaleEntries();
 };

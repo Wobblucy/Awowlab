@@ -47,6 +47,9 @@ seconds) with identical output.
 5. Export `get_encounter_world_positions` from `journal-encounters.js`, which
    `scripts/headless-encounters.js` calls. Apply this one with `git apply`
    rather than `git am`; it is a plain diff, not a commit.
+6. Keep texture-coordinate layers aligned when a building's groups have different
+   numbers of them. Without it the Blender addon fails on such a building, or
+   textures it wrongly. Also a plain diff for `git apply`.
 
 ### 4. `4-pr594-blender-channel-packed/` - upstream PR [#594](https://github.com/Kruithne/wow.export/pull/594), open
 
@@ -65,6 +68,7 @@ P=/path/to/AwowLab/tools/external/wow.export/patches
 git am --keep-cr $P/1-*/*.patch $P/2-*/*.patch
 git am --keep-cr $P/3-unsubmitted/000[1-4]*.patch
 git apply $P/3-unsubmitted/0005-*.patch
+git apply $P/3-unsubmitted/0006-*.patch
 git am --keep-cr $P/4-*/*.patch
 ```
 
@@ -97,7 +101,8 @@ export WOWEXPORT_MMAP_NODE="C:/path/to/wow.export/mmap.node"
 | Script | Does | Usage |
 |--------|------|-------|
 | `headless-extract.js` | Exports a list of `.m2` models as OBJ. Used for the season enemy models, see `tools/model-extractor/SEASON_MODELS_README.md` | `node headless-extract.js <wow-install> <product> <fdid-list.txt> <out-dir>` |
-| `headless-encounters.js` | Writes journal encounter world positions for a map as JSON, for framing encounter-map renders. Needs patch 3.5 | `node headless-encounters.js <wow-install> <product> <map-id> <out.json>` |
+| `headless-map.js` | Exports the terrain, buildings and models around a map's bosses as OBJ, for the arena maps | `node headless-map.js <wow-install> <product> <encounters.json> <out-dir>` |
+| `headless-encounters.js` | Writes journal encounter world positions for a map as JSON, from wow.export's own tables. `tools/arena-maps/boss_positions.py` does this from our exports. Needs patch 3.5 | `node headless-encounters.js <wow-install> <product> <map-id> <out.json>` |
 | `build-bundle-only.js` | Builds only the `app.js` bundle, as above (uses bun's bundler, so this one needs bun) | `bun build-bundle-only.js` |
 
-`<product>` is `wow` for retail or `wowt` for the PTR.
+`<product>` is `wow` for retail, `wowt` for the PTR or `wowxptr` for the second PTR.

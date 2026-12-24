@@ -64,14 +64,14 @@ public:
     bool hasRealIcon(uint32_t spellId) const;
 
     // Check for Ctrl+click on last ImGui item and open Wowhead spell page
-    // Call immediately after ImGui::Image() for the spell icon
+    // Call right after drawing the spell icon as an item
     static void checkWowheadLookup(uint32_t spellId);
 
     // Check for Ctrl+click within a specific rect (for ImDrawList::AddImage cases)
     static void checkWowheadLookupRect(uint32_t spellId, ImVec2 min, ImVec2 max);
 
     // Check for right-click on last ImGui item to show spell context menu
-    // Call immediately after ImGui::Image() for the spell icon
+    // Call right after drawing the spell icon as an item
     // Returns true if context menu was opened
     // Optional: groupedTimestamps - if non-empty, "all instances" will use these instead of querying database
     // Optional: actorGuid - if provided, used for spec lookup when opening spell settings
@@ -107,6 +107,11 @@ public:
     // This ensures textures aren't destroyed while still in use by GPU
     void processTextureCleanup();
 
+#if AWOWLAB_UI_CAPTURE
+    // Icons asked for but not on screen yet; the UI capture mode waits for none
+    bool hasIconsInFlight() const { return !iconsInFlight_.empty(); }
+#endif
+
 private:
     // Texture manager for Vulkan operations
     std::unique_ptr<VulkanTextureManager> textureManager_;
@@ -114,9 +119,16 @@ private:
     // Spell ID -> PNG filename mapping
     std::unordered_map<uint32_t, std::string> spellToFilename_;
 
-    // LRU cache of loaded textures (spell ID -> texture handle)
-    // Automatically evicts least recently used textures when full
-    std::unique_ptr<LRUCache<uint32_t, TextureHandle>> textureCache_;
+    struct CachedIcon {
+        TextureHandle texture;
+        uint32_t lastAsked = 0;  // frame_ when it was last drawn
+    };
+
+    // LRU cache of loaded textures. Trimmed once a frame, and never of an icon
+    // still being drawn: a list longer than the cache would otherwise evict and
+    // reload its own icons every frame until the texture slots ran out.
+    std::unique_ptr<LRUCache<uint32_t, CachedIcon>> textureCache_;
+    uint32_t frame_ = 0;
 
     // Default icon for unknown spells
     TextureHandle defaultTexture_;
@@ -179,6 +191,7 @@ private:
     std::unordered_set<uint32_t> iconsInFlight_;  // Queued, not yet uploaded
     std::unordered_set<uint32_t> failedIcons_;    // Don't retry every frame
 
-    // Max cached textures (to avoid memory explosion)
+    // Textures kept once nothing draws them, and the most ever loaded at once
     static constexpr size_t MAX_CACHED_TEXTURES = 200;
+    static constexpr size_t MAX_LOADED_TEXTURES = 600;
 };

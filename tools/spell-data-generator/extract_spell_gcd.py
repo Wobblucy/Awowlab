@@ -198,6 +198,7 @@ def parse_spellmisc(filepath: Path) -> dict[int, int]:
 SKILLLINEABILITY_COLUMNS = {
     "c070825e": {"skillline": 4, "spell": 5},  # 12.0
     "f98aa48e": {"skillline": 3, "spell": 4},  # 12.1
+    "224f7ea0": {"skillline": 3, "spell": 4},  # 12.2: an array added near the end
 }
 
 

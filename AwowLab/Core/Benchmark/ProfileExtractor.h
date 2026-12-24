@@ -14,6 +14,10 @@
 #include "Core/PhaseSettings.h"
 #include "Database/EventTypes.h"
 
+namespace awow {
+class ClassSpellTable;
+}
+
 namespace benchmark {
 
 // Reduces one player in one pull to a MentorProfile.
@@ -162,5 +166,9 @@ uint32_t resolveNpcIdForGuid(std::string_view guid,
 // When the player died, or -1 if they survived the pull. This is the cutoff
 // the comparison truncates the reference at.
 int32_t findDeathTime(const ExtractedData& data, const std::string& actorGuid);
+
+// Which spells each class and spec puts on its bars, from the shipped
+// class_spells file, loaded once; null when the file isn't there
+const awow::ClassSpellTable* shippedClassSpells();
 
 } // namespace benchmark

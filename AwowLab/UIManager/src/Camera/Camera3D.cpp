@@ -142,6 +142,11 @@ void Camera3D::setOrthographicMode(bool enabled) {
 }
 
 void Camera3D::zoom(float delta) {
+    // Behind an actor the wheel moves the eye nearer or further, as in game
+    if (chaseMode) {
+        chaseDistance = std::clamp(chaseDistance + delta * 0.5f, 6.0f, 60.0f);
+        return;   // chaseFollow places the eye on the next frame
+    }
     distance = std::clamp(distance + delta, kMinDistance, kMaxDistance);
     updateViewMatrix();
 }

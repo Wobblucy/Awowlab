@@ -1,29 +1,36 @@
 #pragma once
+#include <climits>
 #include <cstdint>
 #include <string>
 #include <memory>
+#include <optional>
 #include "UnifiedSettings.h"
+
+#include <functional>
 
 struct ExtractedData;
 class UIManager;
 class LogSession;
+class FightIndex;
 
 namespace awow {
     class SingleInstance;
 }
+namespace awow::analysis {
+    struct FightData;
+    enum class PackageSource;
+}
 
 namespace warcraftlogs {
     class WarcraftLogsSession;
-    struct RankingSample;
+    class ResponseCache;
 }
 
-namespace baseline_ui {
-    struct SpecSelection;
-    // Declared rather than included: this header is reached from most of the
-    // application and the selector's is a UI header. The underlying type is
-    // fixed there so this stays legal.
-    enum class BaselineContent : uint8_t;
+#if AWOWLAB_UI_CAPTURE
+namespace ui_capture {
+    struct Options;
 }
+#endif
 
 class Application {
 public:
@@ -40,36 +47,56 @@ public:
     // Set initial snapshot to open (skips landing page)
     void setInitialSnapshot(const std::string& filepath);
 
+#if AWOWLAB_UI_CAPTURE
+    // Opens the window at the capture size and saves screenshots of the
+    // requested screens instead of running the app. Returns the exit code.
+    int runUiCapture(const ui_capture::Options& options);
+#endif
+
 private:
-    bool loadCombatLog(const std::string& filepath);
+    // Opens a combat log: from the fight index when it knows this log (no
+    // scan), else by scanning it. `pullChosen` says a pull was picked
+    // already, so a log that has grown since it was indexed needn't be
+    // scanned for a list nobody will look at.
+    bool loadCombatLog(const std::string& filepath, bool pullChosen = false);
     bool runEncounterLoop();
-    bool runLocalPlayAgain();  // Play Again mode for local files
+
+    // The index of the pull picked on the home page in the open log, once;
+    // empty when none was picked or it isn't in the log any more
+    std::optional<size_t> takePendingPull();
+
+    // The fight index (every fight seen, for the home page and the cache
+    // browser): load it, apply `change`, save it
+    void updateFightIndex(const std::function<void(FightIndex&)>& change);
+
+    // A cached report's pulls into the fight index. `opened` marks it as just
+    // opened by the user; otherwise it is listed by when it was cached.
+    void indexCachedReport(const warcraftlogs::ResponseCache& cache, const std::string& code, bool opened);
+
+    // Who was in the pull just parsed, into the fight index
+    void indexParsedPlayers(bool fromReport, const std::string& source, int32_t pull,
+                            const ExtractedData& data);
 
     // Pick a combat log, pick an encounter in it, pick whose pull it is, then
     // write that fight out as a zip for an AI to read. Reuses the file dialog
     // and encounter selector the replay flow uses, so the only new decision is
     // which player the package is about.
-    bool runPackageForAnalysis();
+    // Packages one pull of a log for AI: the pull starting at pullStartMs,
+    // for a player picked from it
+    bool runPackageForAnalysis(const std::string& filepath, int32_t pullStartMs);
+    // Writes one fight's package and shows the result on the home page
+    bool writeAnalysisPackage(awow::analysis::FightData& fight, awow::analysis::PackageSource source,
+                              const std::string& playerName);
 
-    // Pull the top-ranked players for a boss and save the reply. Baseline
-    // packages are built from rankings, and no cached report contains one, so
-    // this exists to capture the shape before anything parses it.
-    bool runFetchRankings(baseline_ui::BaselineContent content,
-                          bool rebuildOnly);
-
-    // Turn a ranking sample into a baseline package. The rankings only chose
-    // which fights to take; the package itself is the ordinary thirteen tables
-    // per fight, so a baseline reads exactly like any other export and can be
-    // analysed the same way.
-    bool buildBaselineFromSample(const warcraftlogs::RankingSample& sample,
-                                 const baseline_ui::SpecSelection& picked,
-                                 const std::string& zoneName);
     // Import the snapshot another instance handed over, if it sent one.
     // True when a snapshot was opened and viewed.
     bool importPendingSnapshot();
 
     bool runWarcraftLogsFlow(const std::string& urlOrCode, const std::string& cachedAccessToken = "");
     bool runWarcraftLogsFlowWithFight(const std::string& reportCode, int32_t fightId);
+    // Open one fight of the report in wclSession_. pickAnother is set when the
+    // replay closed asking for the report's fight list again.
+    bool playWarcraftLogsFight(int32_t fightId, bool& pickAnother);
 
     // Build a reference from one picked player in already-parsed events, walk
     // the user through classification, then re-cut the profile so the fresh
@@ -99,9 +126,9 @@ private:
     // Show the report card, then act on any rebuild it asked for. The card
     // can only request; re-opening a log or report is this layer's job.
     void showBenchmarkReport();
-    bool runPlayAlongMode(const std::string& reportCode, int32_t fightId);
     bool runSnapshotImport(const std::string& filepath);
-    void runOverlayMode();  // Launch real-time combat overlay
+    // Starts AwowLabOverlay.exe, or says on the home page why it couldn't
+    void launchOverlay();
 
     // Watch the live combat log and keep the report card on the newest pull
     // of the reference's encounter.
@@ -119,6 +146,12 @@ private:
 
     std::unique_ptr<UIManager> uiManager_;
     std::unique_ptr<LogSession> logSession_;  // Manages log parsing state
+    // Start (ms into the log) of the pull a recent-log row asked for
+    int32_t pendingPullStartMs_ = INT32_MIN;
+    // The report pull being opened is packaged for AI rather than replayed
+    bool packageNext_ = false;
+    // The combat log open now, for indexing the pulls parsed from it
+    std::string loadedLogPath_;
     std::unique_ptr<warcraftlogs::WarcraftLogsSession> wclSession_;  // WarcraftLogs API session
     std::unique_ptr<awow::SingleInstance> singleInstance_;  // Single-instance enforcement
 

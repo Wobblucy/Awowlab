@@ -381,6 +381,8 @@ optional_packs/
 icon-pack/
 AwowLab/PNG/Spell Icons/
 AwowLab/PNG/EncounterMaps/
+# Game art, made on each machine by tools/ability-preview
+AwowLab/PNG/BossPreviews/
 # The full world map set, unpacked from the assets release by the updater or
 # tools/fetch-assets.py. The maps committed beside it are the seasonal ones.
 AwowLab/PNG/Worldmaps/defaults/
@@ -404,6 +406,15 @@ tools/*
 # file in that folder is ever committed.
 !tools/translate/
 tools/translate/*.json
+
+# Keep the ability-preview tracer. Its downloads are cached outside the repo.
+!tools/ability-preview/
+tools/ability-preview/*
+!tools/ability-preview/*.py
+!tools/ability-preview/prototype/
+tools/ability-preview/prototype/*
+!tools/ability-preview/prototype/*.py
+!tools/ability-preview/prototype/*.js
 
 # Release packaging, manifest signing and the static asset checksums.
 !tools/release/
@@ -435,6 +446,8 @@ tools/arena-maps/__pycache__/
 # The Python packages the tools import, and the check that reports what is missing
 !tools/requirements.txt
 !tools/check_setup.py
+# Asset builders for the UI (home page backdrop)
+!tools/ui/
 # Exports the DB2 tables from a game install. See tools/db2-export/README.md.
 !tools/db2-export/
 # Exports the spell icon images from a game install. See tools/icon-export/README.md.

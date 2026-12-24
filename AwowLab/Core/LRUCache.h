@@ -86,6 +86,15 @@ public:
         lookup_[key] = items_.begin();
     }
 
+    // Evicts the least recently used items down to `target`, stopping at the
+    // first one that inUse(value) says is still needed
+    template<typename InUse>
+    void trim(size_t target, InUse&& inUse) {
+        while (items_.size() > target && !inUse(items_.back().second)) {
+            evictOne();
+        }
+    }
+
     // Remove a specific key from the cache
     bool remove(const Key& key) {
         auto it = lookup_.find(key);

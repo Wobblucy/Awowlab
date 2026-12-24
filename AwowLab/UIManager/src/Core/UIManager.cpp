@@ -1,4 +1,5 @@
 #include "Core/UIManager.h"
+#include "AbilityPreview/BossPreviewScreen.h"
 #include "Core/ErrorLogger.h"
 #include "../../Database/EventDatabase.h"
 #include "../../Database/SpellCastDatabase.h"
@@ -9,26 +10,32 @@
 #include "UI/Panels/Navigation/UILandingPage.h"
 #include "UI/Panels/WarcraftLogs/UIWarcraftLogsPanel.h"
 #include "UI/SpellIconLoader.h"
-#include "UI/ClassIconCache.h"
 #include "UI/UISettings.h"
 #include "Core/Utils/ExecutablePath.h"
 #include "Core/WarcraftLogsSession.h"
 #include "Core/UnifiedSettings.h"
-#include "PlayAlong/PlayAlongVisualizer.h"
-#include "PlayAlong/UIKeybindConfigModal.h"
+#include "Core/MapVisualizer.h"
 #include "Core/CurrentEncounter.h"
 #include "Core/Benchmark/BenchmarkSession.h"
 #include "Core/StringInterner.h"
 #include "Core/LocalizationManager.h"
+#include "Core/SettingsSync.h"
+#include "Core/SpellNameDatabase.h"
 #include "Parser/SpecializationColors.h"
-#include "UI/AwlUI/Theme.h"
-#include "UI/AwlUI/Widgets.h"
+#include "AwlUI/Components.h"
+#include "AwlUI/Images.h"
+#include "AwlUI/Layout.h"
+#include "AwlUI/Theme.h"
+#include "AwlUI/Widgets.h"
 #include "UI/Benchmark/UIClassificationReview.h"
 #include "UI/Benchmark/UIMentorPreview.h"
 #include "UI/Benchmark/UIPrepareWizard.h"
 #include "UI/Benchmark/UIBenchmarkReportCard.h"
 #include "UI/Benchmark/ReportContextBuilder.h"
 #include "PlayAlong/UIPlayerSelector.h"
+#include "UI/Panels/WarcraftLogs/UISpendConfirm.h"
+#include "Core/Settings/WclSettings.h"
+#include <ctime>
 #include <algorithm>
 #include <optional>
 #include <string_view>
@@ -43,6 +50,17 @@ UIManager::UIManager(int width, int height, const std::string& title)
 }
 
 UIManager::~UIManager() {
+    // Before the renderer and its device go
+    awlui::ClearImages();
+    if (imageTextures_ && vulkanRenderer && vulkanRenderer->getDevice() != VK_NULL_HANDLE) {
+        vkDeviceWaitIdle(vulkanRenderer->getDevice());
+        for (TextureHandle& texture : images_) {
+            imageTextures_->destroyTexture(texture);
+        }
+        imageTextures_->flushDeletionQueue(true);
+    }
+    images_.clear();
+    imageTextures_.reset();
 }
 
 bool UIManager::initialize() {
@@ -54,6 +72,23 @@ bool UIManager::initialize() {
     if (!vulkanRenderer->initialize(windowManager->getWindow())) {
         AWOW_LOG_ERROR("UI", "Failed to initialize Vulkan renderer - check GPU drivers and Vulkan support");
         return false;
+    }
+
+    // Images the UI asks awlui for by path are loaded here, as textures
+    imageTextures_ = std::make_unique<VulkanTextureManager>();
+    if (imageTextures_->initialize(vulkanRenderer->getDevice(), vulkanRenderer->getPhysicalDevice(),
+                                   vulkanRenderer->getGraphicsQueue(),
+                                   vulkanRenderer->getCommandPool(), VK_NULL_HANDLE)) {
+        awlui::SetImageLoader([this](const char* path) {
+            const std::string fullPath = awow::getExecutableDirectory() + path;
+            auto texture = imageTextures_->loadTextureFromFile(fullPath, path);
+            if (!texture) {
+                AWOW_LOG_WARNING("UI", std::string("Image not found: ") + fullPath);
+                return ImTextureID{};
+            }
+            images_.push_back(*texture);
+            return reinterpret_cast<ImTextureID>(texture->descriptorSet);
+        });
     }
 
     AWOW_LOG_INFO("UI", "UI Manager initialized successfully");
@@ -197,7 +232,7 @@ bool UIManager::showEncounterSelectorWithRefresh(
     std::function<bool()> refreshCallback
 ) {
     UIEncounterSelector selector;
-    selector.setEncounters(encounters);
+    selector.setEncounters(encounters, encounterLogPath_);
     selector.setFileInfo(totalLines, parsedBytes, totalBytes);
 
     AWOW_LOG_INFO("UI", "Showing encounter selector UI...");
@@ -205,7 +240,7 @@ bool UIManager::showEncounterSelectorWithRefresh(
     std::vector<EncounterSegment> currentEncounters = encounters;
 
     while (!windowManager->shouldClose()) {
-        windowManager->pollEvents();
+        windowManager->waitForNextFrame();
 
         if (windowManager->wasResized()) {
             vulkanRenderer->handleResize();
@@ -271,23 +306,9 @@ void* UIManager::getGlfwWindow() const {
 void UIManager::run() {
     AWOW_LOG_INFO("UI", "Starting render loop...");
 
-    // Frame rate limiting (30 FPS target)
-    constexpr double TARGET_FRAME_TIME = 1.0 / 30.0;
-    double lastFrameTime = glfwGetTime();
-
     while (!windowManager->shouldClose()) {
-        double currentTime = glfwGetTime();
-        double elapsed = currentTime - lastFrameTime;
-        if (elapsed < TARGET_FRAME_TIME) {
-            double sleepTime = TARGET_FRAME_TIME - elapsed;
-            if (sleepTime > 0.001) {
-                glfwWaitEventsTimeout(sleepTime);
-            }
-            continue;
-        }
-        lastFrameTime = currentTime;
-
-        windowManager->pollEvents();
+        const MapVisualizer* replay = vulkanRenderer->getMapVisualizer();
+        windowManager->waitForNextFrame(replay && replay->isPlaybackActive());
 
         if (windowManager->wasResized()) {
             vulkanRenderer->handleResize();
@@ -296,8 +317,16 @@ void UIManager::run() {
 
         vulkanRenderer->drawFrame();
 
-        // Check for auto-save of settings (every 10s if dirty)
+        // Check for auto-save of settings (every 10s if dirty), and take in
+        // what the overlay saved
         SettingsCache::instance().tick();
+        for (const std::string& name : awow::takeSettingsFromOtherProgram()) {
+            if (name != "locale") continue;
+            if (auto locale = LocalizationManager::parseLocale(SettingsCache::instance().get().locale)) {
+                LocalizationManager::instance().setLocale(*locale);
+                SpellNameDatabase::instance().setSpellNameLocale(*locale);
+            }
+        }
 
         if (pendingFileChecker_ && pendingFileChecker_()) {
             AWOW_LOG_INFO("UI", "Pending file received from another instance, exiting render loop");
@@ -368,49 +397,57 @@ void UIManager::unloadDatabases() {
     }
 }
 
+void UIManager::showSnapshotNotes(const std::vector<Annotation>& notes) {
+    MapVisualizer* visualizer = vulkanRenderer ? vulkanRenderer->getMapVisualizer() : nullptr;
+    if (visualizer) visualizer->showSnapshotNotes(notes);
+}
+
 AutoAnnotationTriggerManager* UIManager::getAutoAnnotationTriggerManager() {
     return vulkanRenderer ? vulkanRenderer->getAutoAnnotationTriggerManager() : nullptr;
 }
 
-LandingPageResult UIManager::showLandingPage(warcraftlogs::ResponseCache* responseCache,
-                                               bool autoOpenWclDialog) {
+LandingPageResult UIManager::showLandingPage(warcraftlogs::ResponseCache* responseCache) {
     UILandingPage landingPage;
-
-    ClassIconCache classIconCache;
-    std::string iconPath = awow::getExecutableDirectory() + "PNG\\Spell Icons";
-    if (classIconCache.initialize(
-            vulkanRenderer->getDevice(),
-            vulkanRenderer->getPhysicalDevice(),
-            vulkanRenderer->getGraphicsQueue(),
-            vulkanRenderer->getCommandPool(),
-            iconPath)) {
-        landingPage.setClassIconCache(&classIconCache);
-    }
 
     // Carry over whatever the last action reported, then clear it so the
     // message shows once rather than on every return to the menu.
-    landingPage.setPackageStatus(landingStatus_, landingStatusIsError_);
-    landingStatus_.clear();
-    landingStatusIsError_ = false;
+    if (landingToolResult_.open) {
+        landingPage.setToolResult(landingToolResult_);
+        landingToolResult_ = ToolResult{};
+    }
+    if (!landingNotice_.empty()) {
+        landingPage.setNotice(awlui::Status::Error, landingNotice_);
+        landingNotice_.clear();
+    }
 
     if (responseCache) {
         landingPage.setResponseCache(responseCache);
-    }
-
-    if (autoOpenWclDialog) {
-        landingPage.setAutoOpenWclDialog(true);
     }
 
     AWOW_LOG_INFO("UI", "Showing landing page...");
 
     LandingPageResult result{LandingPageChoice::Exit, ""};
 
+    // Once nothing moves and no input has come for a few frames (hover and
+    // popups take a frame or two to settle), the page waits for input
+    // instead of drawing the same frame again. The timeout keeps the pending
+    // file check running.
+    constexpr int kSettleFrames = 3;
+    constexpr double kIdleWaitSeconds = 0.25;
+    int quietFrames = 0;
+
     while (!windowManager->shouldClose()) {
-        windowManager->pollEvents();
+        if (quietFrames >= kSettleFrames && !awlui::Animating()) {
+            windowManager->waitEvents(kIdleWaitSeconds);
+        } else {
+            windowManager->waitForNextFrame();
+        }
+        quietFrames = awlui::InputPending() ? 0 : quietFrames + 1;
 
         if (windowManager->wasResized()) {
             vulkanRenderer->handleResize();
             windowManager->resetResizedFlag();
+            quietFrames = 0;
         }
 
         if (pendingFileChecker_ && pendingFileChecker_()) {
@@ -419,7 +456,26 @@ LandingPageResult UIManager::showLandingPage(warcraftlogs::ResponseCache* respon
             break;
         }
 
+        if (const auto names = landingPage.takeNewNames(); !names.empty()) {
+            vulkanRenderer->getImGuiManager()->loadCjkFontsForStrings(names);
+        }
         bool selectionMade = vulkanRenderer->drawFrameWithLandingPage(&landingPage);
+
+        // Once its art and fonts are up, for the debug memory log
+        static bool homeMemoryLogged = false;
+        static bool firstFrameLogged = false;
+        if (!firstFrameLogged) {
+            vulkanRenderer->logGpuMemory("first frame");
+            firstFrameLogged = true;
+        }
+        if (!homeMemoryLogged && awlui::FrameNumber() > 30) {
+            char label[96];
+            const ImVec2 atlas = awlui::FontAtlasSize();
+            std::snprintf(label, sizeof(label), "home page shown (font atlas %dx%d)", static_cast<int>(atlas.x),
+                          static_cast<int>(atlas.y));
+            vulkanRenderer->logGpuMemory(label);
+            homeMemoryLogged = true;
+        }
 
         if (selectionMade) {
             result = landingPage.getResult();
@@ -427,8 +483,6 @@ LandingPageResult UIManager::showLandingPage(warcraftlogs::ResponseCache* respon
             break;
         }
     }
-
-    classIconCache.cleanup();
 
     return result;
 }
@@ -440,7 +494,7 @@ int32_t UIManager::showFightSelector(warcraftlogs::WarcraftLogsSession* session)
     AWOW_LOG_INFO("UI", "Showing WarcraftLogs fight selector...");
 
     while (!windowManager->shouldClose()) {
-        windowManager->pollEvents();
+        windowManager->waitForNextFrame();
 
         if (windowManager->wasResized()) {
             vulkanRenderer->handleResize();
@@ -474,7 +528,7 @@ bool UIManager::showLoadingOverlay(
     const std::string& title,
     std::function<bool(std::function<void(const std::string&, float)>)> task
 ) {
-    std::string currentMessage = "Initializing...";
+    std::string currentMessage = L("loading.starting");
     float currentProgress = -1.0f;  // Indeterminate
     bool taskSuccess = false;
 
@@ -511,45 +565,73 @@ void UIManager::renderProgressFrame(const std::string& message, float progress) 
         windowManager->resetResizedFlag();
     }
 
-    vulkanRenderer->drawFrameWithProgress("Loading", message, progress);
+    vulkanRenderer->drawFrameWithProgress(L("common.loading"), message, progress);
 }
 
-baseline_ui::SpecSelection UIManager::pickBaselineSpec() {
-    // Same modal-loop shape as the player picker: the landing page is not
-    // running at this point, so this drives its own frames.
-    baseline_ui::UISpecSelector selector;
-    selector.open();
+bool UIManager::confirmPointsSpend(const std::string& fightName, int points) {
+    auto& settings = SettingsCache::instance();
+    if (!settings.get().wclAskBeforeSpending) return true;
 
+    const int64_t now = static_cast<int64_t>(std::time(nullptr));
+    awow::UISpendConfirm confirm(fightName, points, awow::wclPointUsage(now).used);
     while (!windowManager->shouldClose()) {
-        windowManager->pollEvents();
-
+        windowManager->waitForNextFrame();
         if (windowManager->wasResized()) {
             vulkanRenderer->handleResize();
             windowManager->resetResizedFlag();
         }
-
-        bool finished = false;
-        vulkanRenderer->drawFrameWithImGuiCallback([&]() {
-            finished = selector.render();
-        });
-
-        if (finished) return selector.getSelection();
+        awow::UISpendConfirm::Result result = awow::UISpendConfirm::Result::Waiting;
+        vulkanRenderer->drawFrameWithImGuiCallback([&]() { result = confirm.render(); });
+        if (result == awow::UISpendConfirm::Result::Back) return false;
+        if (result == awow::UISpendConfirm::Result::Download) {
+            if (confirm.dontAskAgain()) {
+                settings.get().wclAskBeforeSpending = false;
+                settings.markDirty();
+            }
+            return true;
+        }
     }
+    return false;   // Window closed
+}
 
-    return {};   // Window closed
+void UIManager::runBossPreview() {
+    // The page can replace the art files
+    if (MapVisualizer* map = vulkanRenderer->getMapVisualizer()) map->letGoOfEffectArt();
+    ability_preview::BossPreviewScreen screen;
+    screen.open(vulkanRenderer->getPhysicalDevice(), vulkanRenderer->getDevice(), vulkanRenderer->getGraphicsQueue(),
+                vulkanRenderer->getCommandPool(), vulkanRenderer->hasSrgbSurface());
+    bool done = false;
+    while (!done && !windowManager->shouldClose()) {
+        windowManager->waitForNextFrame();
+        if (windowManager->wasResized()) {
+            vulkanRenderer->handleResize();
+            windowManager->resetResizedFlag();
+        }
+        vulkanRenderer->drawFrameWithImGuiCallback(
+            [&]() { done = screen.render(); },
+            [&](VkCommandBuffer cmd, uint32_t slot) { screen.record(cmd, slot); });
+    }
 }
 
 PlayAlong::PlayerSelection UIManager::pickBenchmarkPlayer(
-    const std::vector<PlayAlong::PlayerInfo>& players) {
+    const std::vector<PlayAlong::PlayerInfo>& players, const PlayAlong::PickContext& context) {
 
     // Same selector Play Along uses. Picking a player out of a report is the
     // same job in both cases, and a second list would drift away from this one.
+    // Their names may need Chinese or Korean glyphs, which come with the fight
+    // otherwise
+    std::vector<std::string> names;
+    names.reserve(players.size());
+    for (const auto& player : players) names.push_back(player.name);
+    vulkanRenderer->getImGuiManager()->loadCjkFontsForStrings(names);
+
     PlayAlong::UIPlayerSelector selector;
     selector.setPlayers(players);
+    selector.setContext(context);
     selector.open();
 
     while (!windowManager->shouldClose()) {
-        windowManager->pollEvents();
+        windowManager->waitForNextFrame();
 
         if (windowManager->wasResized()) {
             vulkanRenderer->handleResize();
@@ -576,11 +658,12 @@ void UIManager::runClassificationReview(
     context.specId = specId;
     // The referenced map is the session's, which outlives this modal loop.
     context.spellNames = &spellNames;
+    context.iconLoader = vulkanRenderer ? vulkanRenderer->getSpellIconLoader() : nullptr;
 
     review.setVisible(true);
 
     while (!windowManager->shouldClose() && review.isVisible()) {
-        windowManager->pollEvents();
+        windowManager->waitForNextFrame();
 
         if (windowManager->wasResized()) {
             vulkanRenderer->handleResize();
@@ -605,96 +688,17 @@ bool UIManager::runPrepareWizard(
 
     benchmark_ui::UIPrepareWizard wizard;
     benchmark_ui::PrepareWizardContext context;
-    context.specId = specId;
-    context.playerName = playerName;
-    context.spellNames = spellNames;
-    context.encounterName = CurrentEncounter::instance().getName();
-    context.encounterId = CurrentEncounter::instance().getId();
-    context.phaseData.encounterId = context.encounterId;
-    context.phaseData.spellNames = &context.spellNames;
+    benchmark_ui::fillPrepareContext(context, specId, playerName, spellNames);
+    benchmark_ui::setPrepareIcons(context, vulkanRenderer ? vulkanRenderer->getSpellIconLoader() : nullptr);
 
-    // What this pull offers as phase triggers.
-    //
-    // The editor only shows a section when its list has something in it, so
-    // leaving these empty left the step offering fixed-time splits and
-    // nothing else - which is not much use for a boundary that has to
-    // resolve the same way in two different logs.
-    if (const ExtractedData* data = benchmark::BenchmarkSession::instance()
-                                        .liveExtractedData()) {
-        context.events = data;
-
-        int32_t pullEnd = 0;
-        for (const auto& cast : data->spellCastEvents) {
-            pullEnd = std::max(pullEnd, cast.end_timestamp_ms);
-        }
-        context.phaseData.ruleInputs.pullStart_ms = 0;
-        context.phaseData.ruleInputs.pullEnd_ms = pullEnd;
-
-        for (const auto& emote : data->emoteEvents) {
-            if (emote.text.empty()) continue;
-            context.phaseData.emotes.push_back(
-                {emote.timestamp_ms, emote.source_name, emote.text});
-        }
-
-        // Who counts as the enemy, taken from the unit flags the log already
-        // carries rather than guessed from the GUID prefix. Keyed by npc id
-        // because an import's cast events carry a different GUID for a mob
-        // than its position events do.
-        const std::unordered_set<uint32_t> hostileNpcIds = data->hostileNpcIds();
-
-        // First cast of each hostile ability, which is what a phase rule can
-        // actually key on. Later casts of the same spell are irrelevant: the
-        // rule fires on the first one.
-        std::unordered_set<uint32_t> seen;
-        for (const auto& cast : data->spellCastEvents) {
-            const uint32_t casterNpcId = data->npcIdOf(cast.actor_guid);
-            if (casterNpcId == 0) continue;
-            if (!hostileNpcIds.count(casterNpcId)) continue;
-            if (cast.end_timestamp_ms < 0) continue;
-            if (!seen.insert(cast.spell_id).second) continue;
-
-            std::string name;
-            if (auto it = context.spellNames.find(cast.spell_id);
-                it != context.spellNames.end()) {
-                name = it->second;
-            }
-            context.phaseData.casts.push_back(
-                {cast.spell_id, cast.end_timestamp_ms, std::move(name)});
-        }
-
-        std::sort(context.phaseData.casts.begin(), context.phaseData.casts.end(),
-                  [](const auto& a, const auto& b) {
-                      return a.time_ms < b.time_ms;
-                  });
-
-        // Resolve saved rules against this pull so each one shows the time it
-        // lands on. Both lists already hold one row per trigger, so a linear
-        // scan finds the first occurrence directly.
-        //
-        // These capture `context` by reference, and are read during the render
-        // loop below while it is still in scope.
-        context.phaseData.ruleInputs.firstCastTime =
-            [&context](uint32_t spellId) -> std::optional<int32_t> {
-                for (const auto& row : context.phaseData.casts) {
-                    if (row.spellId == spellId) return row.time_ms;
-                }
-                return std::nullopt;
-            };
-        context.phaseData.ruleInputs.firstEmoteTime =
-            [&context](std::string_view text) -> std::optional<int32_t> {
-                for (const auto& row : context.phaseData.emotes) {
-                    if (row.text == text) return row.time_ms;
-                }
-                return std::nullopt;
-            };
-    }
-
-    wizard.open();
+    // Back from Check through a step tab or a check's fix link opens there
+    wizard.open(prepareStartStep_);
+    prepareStartStep_ = 0;
     bool confirmed = false;
     bool reviewRequested = false;
 
     while (!windowManager->shouldClose() && wizard.isOpen()) {
-        windowManager->pollEvents();
+        windowManager->waitForNextFrame();
 
         if (windowManager->wasResized()) {
             vulkanRenderer->handleResize();
@@ -735,7 +739,7 @@ bool UIManager::runMentorPreview(
     bool reviewRequested = false;
 
     while (!windowManager->shouldClose() && preview.isVisible()) {
-        windowManager->pollEvents();
+        windowManager->waitForNextFrame();
 
         if (windowManager->wasResized()) {
             vulkanRenderer->handleResize();
@@ -752,6 +756,7 @@ bool UIManager::runMentorPreview(
             if (action == benchmark_ui::PreviewAction::ReopenPrepare) {
                 // Deferred out of the frame, as in runLiveCompareReport
                 reviewRequested = true;
+                prepareStartStep_ = preview.reopenStep();
                 preview.setVisible(false);
             }
         });
@@ -764,7 +769,7 @@ void UIManager::runBenchmarkReport() {
     runLiveCompareReport(nullptr);
 }
 
-void UIManager::runLiveCompareReport(const std::function<std::string()>& onPoll) {
+void UIManager::runLiveCompareReport(const std::function<LiveWatchState()>& onPoll) {
     auto& session = benchmark::BenchmarkSession::instance();
 
     benchmark_ui::UIBenchmarkReportCard card;
@@ -789,7 +794,7 @@ void UIManager::runLiveCompareReport(const std::function<std::string()>& onPoll)
     bool reviewRequested = false;
 
     while (!windowManager->shouldClose() && card.isVisible()) {
-        windowManager->pollEvents();
+        windowManager->waitForNextFrame();
 
         if (windowManager->wasResized()) {
             vulkanRenderer->handleResize();
@@ -807,11 +812,15 @@ void UIManager::runLiveCompareReport(const std::function<std::string()>& onPoll)
         // rather than the next one, and outside the frame callback below
         // because this can open a picker with a render loop of its own.
         std::string liveStatus;
+        bool liveReading = false;
         if (onPoll) {
-            liveStatus = onPoll();
+            LiveWatchState state = onPoll();
+            liveStatus = std::move(state.status);
+            liveReading = state.reading;
         }
 
         refreshContext();
+        context.liveReading = liveReading;
         context.liveStatus = std::move(liveStatus);
 
         vulkanRenderer->drawFrameWithImGuiCallback([&]() {
@@ -834,6 +843,10 @@ void UIManager::runLiveCompareReport(const std::function<std::string()>& onPoll)
                     card.setVisible(false);
                     break;
 
+                case benchmark_ui::ReportAction::ShowLivePull:
+                    session.showLivePull(card.getRequestedLivePull());
+                    break;
+
                 default:
                     // OpenReplay and JumpToTime need the replay loaded, which
                     // this flow deliberately never did. Left for when the card
@@ -844,131 +857,3 @@ void UIManager::runLiveCompareReport(const std::function<std::string()>& onPoll)
     }
 }
 
-void UIManager::runPlayAlong(const EventDatabase* eventDb,
-                              const SpellCastDatabase* spellCastDb,
-                              const CombatDatabase* combatDb,
-                              const AuraDatabase* auraDb,
-                              const std::vector<CombatantInfoEvent>& combatantInfo,
-                              const std::vector<MapChangeEvent>& mapChanges,
-                              const std::vector<DeathEvent>& deathEvents,
-                              const std::vector<ResurrectEvent>& resurrectEvents,
-                              const std::unordered_map<uint32_t, std::string>* spellNameMap,
-                              const std::string& fightName) {
-    using namespace PlayAlong;
-
-    PlayAlongVisualizer visualizer;
-
-    bool initialized = visualizer.initialize(
-        vulkanRenderer->getDevice(),
-        vulkanRenderer->getPhysicalDevice(),
-        vulkanRenderer->getRenderPass(),
-        nullptr,  // descriptor pool not needed
-        vulkanRenderer->getGraphicsQueue(),
-        vulkanRenderer->getCommandPool()
-    );
-
-    if (!initialized) {
-        AWOW_LOG_ERROR("UI", "Failed to initialize PlayAlong 3D rendering - Vulkan pipeline creation failed");
-        return;
-    }
-
-    visualizer.setSpellIconLoader(vulkanRenderer->getSpellIconLoader());
-
-    visualizer.loadEventDatabase(eventDb);
-    visualizer.loadSpellCastDatabase(spellCastDb);
-
-    visualizer.setEncounterInfo(CurrentEncounter::instance().getId(), fightName);
-
-    visualizer.loadAnnotationDatabases(combatDb, auraDb, spellNameMap);
-
-    AWOW_LOG_INFO("PLAYALONG", "Loading " + std::to_string(mapChanges.size()) + " map change events");
-    visualizer.loadMapChangeEvents(mapChanges);
-
-    visualizer.loadDeathEvents(deathEvents, resurrectEvents, eventDb);
-
-    visualizer.setCombatantInfo(combatantInfo, eventDb);
-
-    visualizer.getPlayerSelector().open();
-
-    windowManager->setWindowTitle("AwowLab - Play Along: " + fightName);
-
-    while (!windowManager->shouldClose()) {
-        windowManager->pollEvents();
-
-        if (windowManager->wasResized()) {
-            vulkanRenderer->handleResize();
-            windowManager->resetResizedFlag();
-        }
-
-        bool selectionComplete = false;
-
-        vulkanRenderer->drawFrameWithImGuiCallback([&]() {
-            selectionComplete = visualizer.getPlayerSelector().render();
-        });
-
-        if (selectionComplete) {
-            if (visualizer.getPlayerSelector().wasCancelled()) {
-                AWOW_LOG_INFO("PLAYALONG", "Player selection cancelled");
-                return;
-            }
-
-            const auto& selection = visualizer.getPlayerSelector().getSelection();
-            if (selection.selected) {
-                AWOW_LOG_INFO("PLAYALONG", "Selected player: " + selection.playerName + " (GUID: " + selection.playerGuid + ")");
-
-                visualizer.setTargetPlayer(selection.playerGuid, selection.playerName);
-
-                UIKeybindConfigModal keybindModal;
-                keybindModal.open(selection.specId, selection.playerGuid, spellCastDb);
-
-                while (!windowManager->shouldClose() && keybindModal.isOpen()) {
-                    windowManager->pollEvents();
-
-                    if (windowManager->wasResized()) {
-                        vulkanRenderer->handleResize();
-                        windowManager->resetResizedFlag();
-                    }
-
-                    vulkanRenderer->drawFrameWithImGuiCallback([&]() {
-                        keybindModal.render(vulkanRenderer->getSpellIconLoader());
-                    });
-                }
-
-                if (keybindModal.wasCancelled()) {
-                    AWOW_LOG_INFO("PLAYALONG", "Keybind configuration cancelled");
-                    return;
-                }
-
-                visualizer.setKeybindSettings(keybindModal.getKeybindSettings());
-
-                break;
-            }
-        }
-    }
-
-    visualizer.resetNavigationFlags();
-
-    while (!windowManager->shouldClose() && !visualizer.shouldReturnToLandingPage()) {
-        windowManager->pollEvents();
-
-        if (windowManager->wasResized()) {
-            vulkanRenderer->handleResize();
-            windowManager->resetResizedFlag();
-        }
-
-        if (pendingFileChecker_ && pendingFileChecker_()) {
-            AWOW_LOG_INFO("PLAYALONG", "Pending file received while in Play Along mode");
-            pendingFileFlag_ = true;
-            break;
-        }
-
-        vulkanRenderer->drawFrameWith3DAndImGui(
-            [&](VkCommandBuffer cmd, VkExtent2D extent) {
-                visualizer.render3D(cmd, extent.width, extent.height);
-            },
-            [&]() {
-                visualizer.render();
-            }
-        );
-    }
-}

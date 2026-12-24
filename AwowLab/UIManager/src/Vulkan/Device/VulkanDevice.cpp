@@ -20,7 +20,31 @@ VulkanDevice::~VulkanDevice() {
     cleanup();
 }
 
+uint64_t VulkanDevice::gpuMemoryInUse() const {
+    if (!memoryBudget_) return 0;
+    auto getProperties2 = reinterpret_cast<PFN_vkGetPhysicalDeviceMemoryProperties2KHR>(
+        vkGetInstanceProcAddr(instance_, "vkGetPhysicalDeviceMemoryProperties2KHR"));
+    if (!getProperties2) return 0;
+
+    VkPhysicalDeviceMemoryBudgetPropertiesEXT budget{};
+    budget.sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_MEMORY_BUDGET_PROPERTIES_EXT;
+    VkPhysicalDeviceMemoryProperties2 properties{};
+    properties.sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_MEMORY_PROPERTIES_2;
+    properties.pNext = &budget;
+    getProperties2(physicalDevice, &properties);
+
+    // The video memory heaps only, as Task Manager's dedicated figure counts
+    uint64_t used = 0;
+    for (uint32_t i = 0; i < properties.memoryProperties.memoryHeapCount; ++i) {
+        if (properties.memoryProperties.memoryHeaps[i].flags & VK_MEMORY_HEAP_DEVICE_LOCAL_BIT) {
+            used += budget.heapUsage[i];
+        }
+    }
+    return used;
+}
+
 bool VulkanDevice::initialize(VkInstance instance, VkSurfaceKHR surface) {
+    instance_ = instance;
     if (!pickPhysicalDevice(instance, surface)) {
         return false;
     }
@@ -127,15 +151,35 @@ bool VulkanDevice::createLogicalDevice() {
         queueCreateInfos.push_back(queueCreateInfo);
     }
 
+    VkPhysicalDeviceFeatures supported{};
+    vkGetPhysicalDeviceFeatures(physicalDevice, &supported);
     VkPhysicalDeviceFeatures deviceFeatures{};
+    // The boss preview's textures stay compressed; every desktop card has it
+    deviceFeatures.textureCompressionBC = supported.textureCompressionBC;
 
     VkDeviceCreateInfo createInfo{};
     createInfo.sType = VK_STRUCTURE_TYPE_DEVICE_CREATE_INFO;
     createInfo.queueCreateInfoCount = static_cast<uint32_t>(queueCreateInfos.size());
     createInfo.pQueueCreateInfos = queueCreateInfos.data();
     createInfo.pEnabledFeatures = &deviceFeatures;
-    createInfo.enabledExtensionCount = static_cast<uint32_t>(deviceExtensions.size());
-    createInfo.ppEnabledExtensionNames = deviceExtensions.data();
+    std::vector<const char*> extensions = deviceExtensions;
+    // GPU memory use, for the frame profiler and debug logs; only where the
+    // driver offers it
+    {
+        uint32_t count = 0;
+        vkEnumerateDeviceExtensionProperties(physicalDevice, nullptr, &count, nullptr);
+        std::vector<VkExtensionProperties> available(count);
+        vkEnumerateDeviceExtensionProperties(physicalDevice, nullptr, &count, available.data());
+        for (const auto& extension : available) {
+            if (std::string(extension.extensionName) == VK_EXT_MEMORY_BUDGET_EXTENSION_NAME &&
+                vkGetInstanceProcAddr(instance_, "vkGetPhysicalDeviceMemoryProperties2KHR")) {
+                extensions.push_back(VK_EXT_MEMORY_BUDGET_EXTENSION_NAME);
+                memoryBudget_ = true;
+            }
+        }
+    }
+    createInfo.enabledExtensionCount = static_cast<uint32_t>(extensions.size());
+    createInfo.ppEnabledExtensionNames = extensions.data();
     createInfo.enabledLayerCount = 0;
 
     if (vkCreateDevice(physicalDevice, &createInfo, nullptr, &device) != VK_SUCCESS) {

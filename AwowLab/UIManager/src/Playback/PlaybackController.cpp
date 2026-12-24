@@ -21,6 +21,10 @@ void PlaybackController::loadTimeRange(int32_t minTime, int32_t maxTime) {
     } else {
         currentTime_ = minTime;
     }
+    // A new fight opens paused, as the first one does, even if the last one
+    // was left playing. The speed is the user's choice and stays.
+    isPlaying_ = false;
+    accumulatedTimeMs_ = 0.0;
 }
 
 void PlaybackController::update(double deltaTime) {
@@ -41,7 +45,14 @@ void PlaybackController::update(double deltaTime) {
         accumulatedTimeMs_ -= static_cast<double>(timeAdvance);
     }
 
-    // At the end, loop back to the encounter start (or minTimestamp if 0 is out of range)
+    // At the end: stop there, or loop back to the encounter start (or
+    // minTimestamp if 0 is out of range)
+    if (currentTime_ >= maxTimestamp_ && !loop_) {
+        currentTime_ = maxTimestamp_;
+        accumulatedTimeMs_ = 0.0;
+        isPlaying_ = false;
+        return;
+    }
     if (currentTime_ >= maxTimestamp_) {
         if (minTimestamp_ <= 0 && maxTimestamp_ >= 0) {
             currentTime_ = 0;

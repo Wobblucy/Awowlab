@@ -44,6 +44,11 @@ WclReportMetadata WclToAwowAdapter::parseReportMetadata(const rapidjson::Documen
             fight.difficulty = getInt(f, "difficulty");
             fight.size = getInt(f, "size", 20);
             fight.keystoneLevel = getInt(f, "keystoneLevel");
+            if (f.HasMember("friendlyPlayers") && f["friendlyPlayers"].IsArray()) {
+                for (const auto& id : f["friendlyPlayers"].GetArray()) {
+                    if (id.IsInt()) fight.friendlyPlayers.push_back(id.GetInt());
+                }
+            }
             fight.kill = getBool(f, "kill", fight.kill);
             metadata.fights.push_back(std::move(fight));
         }
@@ -146,11 +151,11 @@ ExtractedData WclToAwowAdapter::convertEvents(
         throw std::runtime_error("Events JSON must be an array");
     }
 
-    m_pendingCasts.clear();
     m_petToOwnerMap.clear();
     m_currentMapId = 0;
     // m_actorResourceModifiers is kept: combatant info is on the first page,
-    // but the casts it applies to span every page.
+    // but the casts it applies to span every page. So is m_pendingCasts: a
+    // cast that begins on one page can finish on the next.
 
     // The actor metadata is the authoritative pet-to-owner source, and also
     // covers pets summoned before the fight or without a summon event.
@@ -185,24 +190,15 @@ ExtractedData WclToAwowAdapter::convertEvents(
                 processEvent(doc[i], metadata, fightStartTime, output);
             }
         }
+        if (event.HasMember("timestamp")) {
+            m_lastEventMs = std::max(m_lastEventMs,
+                convertTimestamp(getUint64(event, "timestamp"), fightStartTime));
+        }
 
         if (progressCallback && (++current % 1000 == 0)) {
             progressCallback(current, total, "Processing events...");
         }
     }
-
-    // A begincast with no matching cast was cancelled.
-    for (const auto& [key, startTime] : m_pendingCasts) {
-        SpellCastEvent cancelledCast;
-        cancelledCast.actor_guid = getActorGuid(key.first, metadata);
-        cancelledCast.spell_id = key.second;
-        cancelledCast.start_timestamp_ms = startTime;
-        cancelledCast.end_timestamp_ms = 0;
-        cancelledCast.cancelled = true;
-        cancelledCast.haste_permille = 0;
-        output.spellCastEvents.push_back(std::move(cancelledCast));
-    }
-    m_pendingCasts.clear();
 
     if (progressCallback) {
         progressCallback(total, total, "Conversion complete");
@@ -222,6 +218,16 @@ ExtractedData WclToAwowAdapter::convertEvents(
     // Carry the real creature ids: the synthetic GUIDs above encode WCL actor
     // ids, so anything keyed on npc id needs this side map.
     output.actorIdToNpcId = metadata.actorIdToNpcId;
+
+    // WarcraftLogs names the bosses: type "NPC" with subType "Boss" (read into
+    // className). Their synthetic guids carry the actor id where a real guid
+    // has the npc id, so that is the id kept.
+    for (const auto& actor : metadata.actors) {
+        const bool boss = actor.actorType == WclActorType::Boss || actor.className == "Boss";
+        if (boss && actor.id > 0) {
+            output.bossNpcIds.insert(static_cast<uint32_t>(actor.id));
+        }
+    }
 
     // Spec back-fill happens in mergePages, not here: this runs once per page,
     // and a row per player per page would multiply the roster by the page
@@ -247,6 +253,27 @@ ExtractedData WclToAwowAdapter::convertEvents(
     }
 
     return convertEvents(doc, metadata, fightStartTime, progressCallback);
+}
+
+void WclToAwowAdapter::finishFight(const WclReportMetadata& metadata, ExtractedData& merged) {
+    for (const auto& [unit, pending] : m_pendingCasts) {
+        const int32_t endMs = m_lastEventMs > pending.startMs ? m_lastEventMs : pending.startMs + 1;
+        merged.spellCastEvents.push_back(cancelledCast(unit, pending, endMs, metadata));
+    }
+    m_pendingCasts.clear();
+}
+
+SpellCastEvent WclToAwowAdapter::cancelledCast(const std::pair<int32_t, int32_t>& unit,
+                                               const PendingCast& pending, int32_t endMs,
+                                               const WclReportMetadata& metadata) const {
+    SpellCastEvent cast;
+    cast.actor_guid = getActorGuidWithInstance(unit.first, unit.second, metadata);
+    cast.spell_id = pending.spellId;
+    cast.start_timestamp_ms = pending.startMs;
+    cast.end_timestamp_ms = endMs;
+    cast.cancelled = true;
+    cast.haste_permille = 0;
+    return cast;
 }
 
 ExtractedData WclToAwowAdapter::mergePages(const std::vector<ExtractedData>& pages) {
@@ -335,6 +362,7 @@ ExtractedData WclToAwowAdapter::mergePages(const std::vector<ExtractedData>& pag
             merged.spellNameMap[spellId] = spellName;
         }
 
+        merged.bossNpcIds.insert(page.bossNpcIds.begin(), page.bossNpcIds.end());
         for (const auto& [actorId, npcId] : page.actorIdToNpcId) {
             merged.actorIdToNpcId[actorId] = npcId;
         }

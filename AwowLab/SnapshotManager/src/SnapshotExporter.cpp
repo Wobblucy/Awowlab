@@ -1,8 +1,10 @@
 #include "SnapshotExporter.h"
 #include "Core/StringInterner.h"
 #include "AnnotationManager/include/AutoAnnotationTriggerManager.h"
+#include "AnnotationManager/src/AnnotationSerializer.h"
 #include <fstream>
 #include <algorithm>
+#include <iterator>
 #include <cstring>
 #include <unordered_map>
 #include <unordered_set>
@@ -11,6 +13,8 @@
 namespace snapshot {
 
 namespace {
+
+constexpr const char* kTooBig = "This part of the fight is too big for a snapshot. Pick a shorter one.";
 
 void appendBytes(std::vector<uint8_t>& out, const void* data, size_t size) {
     if (size == 0) return;
@@ -85,6 +89,10 @@ ExportResult SnapshotExporter::exportSnapshot(
         payload.insert(payload.end(), metadataData.begin(), metadataData.end());
 
         result.uncompressedSize = payload.size();
+        if (payload.size() > MAX_UNCOMPRESSED_SIZE) {
+            result.errorMessage = kTooBig;
+            return result;
+        }
 
         if (progressCallback) progressCallback("Compressing", 0.6f);
 
@@ -224,6 +232,7 @@ std::vector<uint8_t> SnapshotExporter::serializeEvents(
     std::vector<CompactCombatEvent> combat;
     std::vector<CompactSpellCast> casts;
     std::vector<CompactAuraEvent> auras;
+    auraSources_.clear();
     std::vector<CompactResourceEvent> resources;
     std::vector<CompactDeathEvent> deaths;
     std::vector<CompactResurrectEvent> resurrects;
@@ -295,21 +304,36 @@ std::vector<uint8_t> SnapshotExporter::serializeEvents(
             ce.stacks = e.stacks;
             ce.aura_type = static_cast<uint8_t>(e.aura_type);
             auras.push_back(ce);
+            auraSources_.push_back(strings_.intern(e.source_guid));
         }
     }
 
+    // Health and power as they were when the clip starts, then every change
+    std::unordered_map<std::string_view, const ResourceEvent*> atStart;
     for (const auto& e : data.resourceEvents) {
-        if (e.timestamp_ms >= windowStartMs && e.timestamp_ms < windowEndMs) {
-            CompactResourceEvent ce{};
-            ce.actor_guid_id = strings_.intern(e.actor_guid);
-            ce.timestamp_ms = e.timestamp_ms - windowStartMs;
-            ce.current_health = static_cast<uint32_t>(std::min(e.current_health, (uint64_t)UINT32_MAX));
-            ce.max_health = static_cast<uint32_t>(std::min(e.max_health, (uint64_t)UINT32_MAX));
-            ce.current_power = e.current_power;
-            ce.max_power = static_cast<uint16_t>(std::min(e.max_power, 65535u));
-            ce.power_type = e.power_type;
-            resources.push_back(ce);
+        if (e.timestamp_ms < windowStartMs && e.timestamp_ms >= windowStartMs - UNIT_LOOKBACK_MS) {
+            const ResourceEvent*& last = atStart[e.actor_guid];
+            if (!last || e.timestamp_ms >= last->timestamp_ms) last = &e;
         }
+    }
+    std::vector<const ResourceEvent*> kept;
+    kept.reserve(atStart.size());
+    for (const auto& [guid, event] : atStart) kept.push_back(event);
+    for (const auto& e : data.resourceEvents) {
+        if (e.timestamp_ms >= windowStartMs && e.timestamp_ms < windowEndMs) kept.push_back(&e);
+    }
+    for (const ResourceEvent* e : kept) {
+        CompactResourceEvent ce{};
+        ce.actor_guid_id = strings_.intern(e->actor_guid);
+        ce.timestamp_ms = std::max(e->timestamp_ms - windowStartMs, 0);
+        // Health past 32 bits is scaled down, which keeps the bar right
+        const uint64_t scale = std::max(e->current_health, e->max_health) / UINT32_MAX + 1;
+        ce.current_health = static_cast<uint32_t>(e->current_health / scale);
+        ce.max_health = static_cast<uint32_t>(e->max_health / scale);
+        ce.current_power = e->current_power;
+        ce.max_power = static_cast<uint16_t>(std::min(e->max_power, 65535u));
+        ce.power_type = e->power_type;
+        resources.push_back(ce);
     }
 
     for (const auto& e : data.deathEvents) {
@@ -338,6 +362,12 @@ std::vector<uint8_t> SnapshotExporter::serializeEvents(
     header.spell_cast_count = static_cast<uint32_t>(casts.size());
     header.aura_count = static_cast<uint32_t>(auras.size());
     header.resource_count = static_cast<uint32_t>(resources.size());
+    // What the importer refuses isn't written in the first place
+    if (positions.size() > MAX_POSITION_EVENTS || combat.size() > MAX_COMBAT_EVENTS ||
+        casts.size() > MAX_SPELL_CAST_EVENTS || auras.size() > MAX_AURA_EVENTS ||
+        resources.size() > MAX_RESOURCE_EVENTS) {
+        throw std::runtime_error(kTooBig);
+    }
     header.death_count = static_cast<uint32_t>(deaths.size());
     header.resurrect_count = static_cast<uint32_t>(resurrects.size());
 
@@ -470,6 +500,16 @@ std::vector<uint8_t> SnapshotExporter::serializeContext(const SnapshotContext& c
     appendBytes(result, triggersJson.data(), triggersJson.size());
     appendRecords(result, context.lastPositions);
 
+    std::vector<Annotation> placed;
+    std::copy_if(context.annotations.begin(), context.annotations.end(), std::back_inserter(placed),
+                 [](const Annotation& note) { return !note.isAutoGenerated && !note.deleted; });
+    if (!placed.empty()) {
+        const std::string notes = AnnotationSerializer::toJson(placed, {});
+        const uint32_t size = static_cast<uint32_t>(notes.size());
+        appendBytes(result, &size, sizeof(size));
+        appendBytes(result, notes.data(), notes.size());
+    }
+
     return result;
 }
 
@@ -592,6 +632,26 @@ std::vector<uint8_t> SnapshotExporter::serializeMetadata(
     }
 
     appendRecords(result, mapChanges);
+
+    std::vector<uint32_t> bossNpcIds(data.bossNpcIds.begin(), data.bossNpcIds.end());
+    std::sort(bossNpcIds.begin(), bossNpcIds.end());
+    const uint32_t bossCount = static_cast<uint32_t>(bossNpcIds.size());
+    appendBytes(result, &bossCount, sizeof(bossCount));
+    appendRecords(result, bossNpcIds);
+
+    std::vector<ReportNpcId> reportNpcIds;
+    reportNpcIds.reserve(data.actorIdToNpcId.size());
+    for (const auto& [actorId, npcId] : data.actorIdToNpcId) reportNpcIds.push_back({actorId, npcId});
+    std::sort(reportNpcIds.begin(), reportNpcIds.end(),
+              [](const ReportNpcId& a, const ReportNpcId& b) { return a.actor_id < b.actor_id; });
+    if (reportNpcIds.size() > MAX_REPORT_NPC_IDS) reportNpcIds.resize(MAX_REPORT_NPC_IDS);
+    const uint32_t reportCount = static_cast<uint32_t>(reportNpcIds.size());
+    appendBytes(result, &reportCount, sizeof(reportCount));
+    appendRecords(result, reportNpcIds);
+
+    const uint32_t auraSourceCount = static_cast<uint32_t>(auraSources_.size());
+    appendBytes(result, &auraSourceCount, sizeof(auraSourceCount));
+    appendRecords(result, auraSources_);
 
     return result;
 }

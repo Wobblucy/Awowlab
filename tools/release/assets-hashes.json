@@ -1,28 +1,20 @@
 {
-  "assets_tag": "assets-v5",
-  "generated_at": "2026-08-14T05:35:45.752616+00:00",
+  "assets_tag": "assets-v6",
+  "generated_at": "2026-12-24T18:49:40.412893+00:00",
   "archives": {
     "Worldmaps.zip": {
-      "sha256": "518ef3df7de05e23b84e7f5003886ade39e91e8a9e5440f5cbea418f876456a7",
-      "size": 17583696
+      "sha256": "2691e6ca875e9889acecced133d64892ff9834c465c25cea42ca39d0c435b815",
+      "size": 18855126
     },
     "EncounterMaps.zip": {
-      "sha256": "edecef061d8271c4fe6350c0e3d7fbd960aac2bf77646239418f861c87e186f1",
-      "size": 21594588
-    },
-    "Triggers.zip": {
-      "sha256": "e77cac077f374655e8f475655d8bb49c88fbec27d63ab4b7923a1e8d2337849a",
-      "size": 11552
-    },
-    "DemoReplays.zip": {
-      "sha256": "c3d1eb42104ceeff93222741c80e85448f5c8852cadc521944c71d1b18b2e708",
-      "size": 4574993
+      "sha256": "e06f276b40d0fe75b69fd282b50e7871afcdfa316adfb5ef3679cd7537e8899a",
+      "size": 13802918
     }
   },
   "optional_packs": {
     "langpack_ko_KR": {
-      "sha256": "07b6b75c273efa70cae7f91364ead79dde53ba799c325c903de7e0f1188afc0a",
-      "size": 17580267,
+      "sha256": "db5f8234c9abee83bbd9ab4da1c52a6d7e6ff48bcb01dae4265d659ba44fe425",
+      "size": 3490968,
       "path": "langpack_ko_KR.zip",
       "display_name": "Korean Language Pack (\ud55c\uad6d\uc5b4)",
       "is_archive": true,
@@ -37,30 +29,30 @@
         {
           "filename": "SpellIcons-001.zip",
           "part": 1,
-          "sha256": "3e1931e7606dad77faf9506a5f088c7d443bccb5d340cf20f5be803a381ce5b6",
-          "size": 5643699,
-          "file_count": 2124
+          "sha256": "4aec2b5aa4f6362c99a4b06e8a58d7b82e76daedcc1cc97fe4d3e2b47e72308a",
+          "size": 5635072,
+          "file_count": 2631
         },
         {
           "filename": "SpellIcons-002.zip",
           "part": 2,
-          "sha256": "32aaa3dec7d25ae40fcdb4970e29a580c601e84918d02139d24e0fa677a6c9d1",
-          "size": 5631522,
-          "file_count": 2204
+          "sha256": "c6f7f411f8af6b2f1f20e86e4dd0347ae335ec13d4b5acc87859c0aeafb4cec5",
+          "size": 5627237,
+          "file_count": 2707
         },
         {
           "filename": "SpellIcons-003.zip",
           "part": 3,
-          "sha256": "3a58e8d8e5f3a6b95848875a049014c367bac73cc246d293b06f10ac896eba9b",
-          "size": 5621453,
-          "file_count": 2321
+          "sha256": "6e2847448901d24111a553ba46477113f4e0cbd83d87e0dcb595cc317e7030da",
+          "size": 5620752,
+          "file_count": 2826
         },
         {
           "filename": "SpellIcons-004.zip",
           "part": 4,
-          "sha256": "da1d8feced9884558f5e19694ddbfca66a7b6391a31b947539920c66708af815",
-          "size": 1285968,
-          "file_count": 1368
+          "sha256": "ff957d6275d1ae0787c64c8afee8cfbc13e4a3a14516513dc5ee4edbc9286fa6",
+          "size": 2730605,
+          "file_count": 1269
         }
       ]
     }

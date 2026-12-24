@@ -196,11 +196,9 @@ std::vector<PetCombatStats> CombatDatabase::aggregatePetBreakdown(
     if (petIt == ownerToPetsMap_.end()) return result;
 
     // Merge same-type pets so a Death Knight's army shows one "Lesser
-    // Ghoul" row instead of a hundred. WoW gives every spawn of a summon
-    // the same NPC id (the 6th dash field of the guid), so we group by
-    // that. A real named pet (a hunter's pet, keyed as Pet- with npc id 0)
-    // keeps its own row. The first guid seen for a group is kept as the
-    // representative so the renderer's name lookup still resolves.
+    // Ghoul" row instead of a hundred, and every call of a hunter's pet
+    // shows as that one pet (see petGroupKey). The first guid seen for a
+    // group is kept as the representative so the name lookup still resolves.
     std::unordered_map<uint64_t, size_t> groupIndex;  // key -> result slot
 
     // Iterate only over this owner's pets
@@ -215,11 +213,7 @@ std::vector<PetCombatStats> CombatDatabase::aggregatePetBreakdown(
         auto stats = aggregateStats(pet_id, *combat_table, start_time_ms, end_time_ms);
         if (stats.total_amount <= 0) continue;
 
-        // Group key: NPC id when the guid has one (summons), else the pet's
-        // own interned id so distinct real pets aren't collapsed together.
-        uint32_t npcId = MobWeightSettings::npcIdFromGuid(guidInterner().lookup(pet_id));
-        uint64_t key = npcId != 0 ? (uint64_t{1} << 32 | npcId)
-                                  : (uint64_t{2} << 32 | pet_id);
+        const uint64_t key = petGroupKey(pet_id);
 
         auto [it, inserted] = groupIndex.try_emplace(key, result.size());
         if (inserted) {

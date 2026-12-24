@@ -1,17 +1,16 @@
 #pragma once
-#include <map>
 #include <vector>
 #include <algorithm>
 #include "OutputWriter.h"
 #include "Core/StringInterner.h"
 
-// EventDatabase uses a std::multimap (red-black tree) for efficient
-// timestamp-based storage and range queries.
-// Stores ActorEventCompact internally for memory efficiency (~28 bytes vs ~100 bytes per event)
-// Expands to full ActorEvent during iteration.
+// EventDatabase keeps position events sorted by timestamp in one vector and
+// answers range queries with a binary search. Events are stored as
+// ActorEventCompact (28 bytes) and expanded to ActorEvent during iteration.
+// Events with the same timestamp keep the order they were loaded in.
 class EventDatabase {
 private:
-    std::multimap<int32_t, ActorEventCompact> events_;  // Key: timestamp_ms (negative = before encounter)
+    std::vector<ActorEventCompact> events_;  // Sorted by timestamp_ms (negative = before encounter)
     int32_t min_timestamp_ = 0;
     int32_t max_timestamp_ = 0;
 
@@ -63,13 +62,19 @@ public:
             return;
         }
 
-        // Insert all events as compact form into the multimap
+        // One vector rather than a tree: a tree node costs three pointers
+        // and a heap block per event, several times the event itself
+        events_.reserve(events.size());
         for (const auto& event : events) {
-            events_.insert({event.timestamp_ms, toCompact(event)});
+            events_.push_back(toCompact(event));
         }
+        std::stable_sort(events_.begin(), events_.end(),
+            [](const ActorEventCompact& a, const ActorEventCompact& b) {
+                return a.timestamp_ms < b.timestamp_ms;
+            });
 
-        min_timestamp_ = events_.begin()->first;
-        max_timestamp_ = events_.rbegin()->first;
+        min_timestamp_ = events_.front().timestamp_ms;
+        max_timestamp_ = events_.back().timestamp_ms;
     }
 
     // Iteration over events in a time window (expands to full ActorEvent)
@@ -84,13 +89,15 @@ public:
         int32_t start_time = center_time_ms - window_ms;
         int32_t end_time = center_time_ms + window_ms;
 
-        // Find range using lower_bound and upper_bound (O(log n))
-        auto start_it = events_.lower_bound(start_time);
-        auto end_it = events_.upper_bound(end_time);
+        // Binary search for [start_time, end_time]
+        auto start_it = std::lower_bound(events_.begin(), events_.end(), start_time,
+            [](const ActorEventCompact& e, int32_t t) { return e.timestamp_ms < t; });
+        auto end_it = std::upper_bound(start_it, events_.end(), end_time,
+            [](int32_t t, const ActorEventCompact& e) { return t < e.timestamp_ms; });
 
         // Expand compact events to full ActorEvent for callback
         for (auto it = start_it; it != end_it; ++it) {
-            callback(fromCompact(it->second));
+            callback(fromCompact(*it));
         }
     }
 
@@ -98,8 +105,8 @@ public:
     // Callback signature: void(const ActorEvent&)
     template<typename Func>
     void forEachEvent(Func&& callback) const {
-        for (const auto& pair : events_) {
-            callback(fromCompact(pair.second));
+        for (const auto& event : events_) {
+            callback(fromCompact(event));
         }
     }
 
@@ -111,7 +118,7 @@ public:
 
     // Get mapId from the first event with valid map_id (useful when MAP_CHANGE events don't fire)
     uint16_t getFirstMapId() const {
-        for (const auto& [key, event] : events_) {
+        for (const auto& event : events_) {
             if (event.map_id != 0) {
                 return event.map_id;
             }
@@ -122,11 +129,11 @@ public:
     // Get position from the first event (useful for fallback grid centering)
     float getFirstX() const {
         if (events_.empty()) return 0.0f;
-        return events_.begin()->second.x_loc;
+        return events_.front().x_loc;
     }
 
     float getFirstY() const {
         if (events_.empty()) return 0.0f;
-        return events_.begin()->second.y_loc;
+        return events_.front().y_loc;
     }
 };

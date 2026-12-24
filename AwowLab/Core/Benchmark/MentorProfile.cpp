@@ -1,4 +1,5 @@
 #include "Core/Benchmark/MentorProfile.h"
+#include "Core/Utils/OldCodePage.h"
 
 #include <rapidjson/document.h>
 #include <rapidjson/stringbuffer.h>
@@ -181,6 +182,8 @@ std::string MentorProfile::toJson() const {
     doc.AddMember("difficulty", difficulty, alloc);
     doc.AddMember("durationMs", pullDurationMs, alloc);
     doc.AddMember("kill", kill, alloc);
+    doc.AddMember("savedAt", savedAtMs, alloc);
+    doc.AddMember("lastUsed", lastUsedMs, alloc);
     doc.AddMember("bucketMs", bucketMs, alloc);
 
     // The rules the profile was cut with. Comparing against a player whose
@@ -439,6 +442,8 @@ std::optional<MentorProfile> MentorProfile::fromJson(const std::string& json) {
     profile.difficulty     = readUint(doc, "difficulty");
     profile.pullDurationMs = readInt(doc, "durationMs");
     profile.kill           = doc.HasMember("kill") && doc["kill"].IsBool() && doc["kill"].GetBool();
+    profile.savedAtMs      = readInt64(doc, "savedAt");
+    profile.lastUsedMs     = readInt64(doc, "lastUsed");
     profile.bucketMs       = readInt(doc, "bucketMs", 5000);
     if (profile.bucketMs <= 0) profile.bucketMs = 5000;
 
@@ -533,7 +538,7 @@ std::optional<MentorProfile> MentorProfile::fromJson(const std::string& json) {
     if (doc.HasMember("origin") && doc["origin"].IsObject()) {
         const auto& o = doc["origin"];
         profile.origin.reportCode = readString(o, "report");
-        profile.origin.logPath    = readString(o, "log");
+        profile.origin.logPath    = awow::oldcodepage::toUtf8(readString(o, "log"));
         profile.origin.fightId    = readInt(o, "fight");
         profile.origin.actorGuid  = readString(o, "actor");
     }

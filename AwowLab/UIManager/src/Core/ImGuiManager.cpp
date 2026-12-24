@@ -1,17 +1,28 @@
 #include "Core/ImGuiManager.h"
-#include <implot.h>
 #include "Core/MapVisualizer.h"
 #include "Core/UnifiedSettings.h"
 #include "Core/ErrorLogger.h"
-#include "UI/AwlUI/Theme.h"
+#include "Core/LocalizationManager.h"
+#include "Core/FrameProfiler.h"
+#include "Core/FrameProfilerPanel.h"
+#include "Vulkan/Textures/VulkanTextureManager.h"
+#include "AwlUI/Colour.h"
+#include "AwlUI/Theme.h"
+#include "AwlUI/Layout.h"
 #include "../../Database/EventDatabase.h"
 #include "../../Database/OutputWriter.h"
 #include "AnnotationManager/include/TriggerEvaluators/TriggerEvaluatorCommon.h"
 #include <imgui.h>
+#include <imgui_internal.h>
 #include <imgui_impl_glfw.h>
 #include <imgui_impl_vulkan.h>
 #include <GLFW/glfw3.h>
+#include <algorithm>
 #include <cstdio>
+#include <set>
+#include <cstring>
+#include <string>
+#include <vector>
 
 namespace {
 
@@ -61,29 +72,68 @@ void mergeFirstAvailableFont(ImGuiIO& io, const char* const (&paths)[N], float f
     }
 }
 
-// awlui font handles - Medium for section headers / labels that want more
-// visual weight than Regular, and Mono for numeric spans in the meter
-// drill-down. Both are optional: if the TTF isn't present in data/fonts/,
-// the load is skipped and widgets fall through to the current font.
+// The CJK characters in the languages' own names ("한국어", "简体中文",
+// "繁體中文"), so the language menu can show them whatever the atlas holds
+// otherwise. A dozen glyphs; the ranges live as long as the atlas does.
+std::vector<ImWchar> gLocaleNameRanges;
+
+const ImWchar* localeNameRanges() {
+    std::set<uint32_t> codepoints;
+    for (int i = 0; i < static_cast<int>(Locale::COUNT); ++i) {
+        const char* name = LocalizationManager::getLocaleDisplayName(static_cast<Locale>(i));
+        const char* end = name + std::strlen(name);
+        while (name < end) {
+            unsigned int cp = 0;
+            const int length = ImTextCharFromUtf8(&cp, name, end);
+            if (length <= 0) break;
+            name += length;
+            if (cp >= 0x2E80) codepoints.insert(cp);
+        }
+    }
+    gLocaleNameRanges.clear();
+    for (uint32_t cp : codepoints) {
+        gLocaleNameRanges.push_back(static_cast<ImWchar>(cp));
+        gLocaleNameRanges.push_back(static_cast<ImWchar>(cp));
+    }
+    gLocaleNameRanges.push_back(0);
+    return gLocaleNameRanges.data();
+}
+
+// The fonts awlui's text roles draw with: Medium for labels, subheadings
+// and headings, SemiBold for screen titles, Mono for numbers in columns.
+// Each falls back if its file is missing: headings to Regular, titles to
+// `display` (the 36px Regular added before), the rest to the body font.
 //
 // Called from both the initial load and the CJK atlas rebuild: Clear()
 // destroys every ImFont, so the handles awlui holds must be re-added and
-// re-captured each time the atlas is rebuilt.
-void addAwluiFonts(ImGuiIO& io, float baseFontSize, const ImWchar* ranges) {
-    ImFont* mediumFont = nullptr;
-    if (fileExists("data/fonts/NotoSans-Medium.ttf")) {
-        mediumFont = io.Fonts->AddFontFromFileTTF(
-            "data/fonts/NotoSans-Medium.ttf", baseFontSize, nullptr, ranges);
+// re-registered each time the atlas is rebuilt.
+void addAwluiFonts(ImGuiIO& io, float baseFontSize, const ImWchar* ranges, ImFont* display) {
+    constexpr const char* kMediumPath = "data/fonts/NotoSans-Medium.ttf";
+    constexpr const char* kSemiBoldPath = "data/fonts/NotoSans-SemiBold.ttf";
+    constexpr const char* kMonoPath = "data/fonts/NotoSansMono-Regular.ttf";
+    const bool haveMedium = fileExists(kMediumPath);
+
+    awlui::theme::FontSet set;
+    set.body = io.Fonts->Fonts.Size > 0 ? io.Fonts->Fonts[0] : nullptr;
+    set.display = fileExists(kSemiBoldPath)
+        ? io.Fonts->AddFontFromFileTTF(kSemiBoldPath, awlui::theme::FontSizeDisplay, nullptr, ranges)
+        : display;
+    if (haveMedium) {
+        set.medium = io.Fonts->AddFontFromFileTTF(kMediumPath, baseFontSize, nullptr, ranges);
     }
-    ImFont* monoFont = nullptr;
-    if (fileExists("data/fonts/NotoSansMono-Regular.ttf")) {
-        monoFont = io.Fonts->AddFontFromFileTTF(
-            "data/fonts/NotoSansMono-Regular.ttf", baseFontSize - 1.0f, nullptr, ranges);
+    set.heading = io.Fonts->AddFontFromFileTTF(haveMedium ? kMediumPath : kRegularFontPath,
+                                               awlui::theme::FontSizeHeading, nullptr, ranges);
+    if (fileExists(kMonoPath)) {
+        set.mono = io.Fonts->AddFontFromFileTTF(kMonoPath, baseFontSize - 1.0f, nullptr, ranges);
+        set.monoSmall = io.Fonts->AddFontFromFileTTF(kMonoPath, awlui::theme::FontSizeCaption, nullptr, ranges);
     }
-    awlui::theme::CaptureFonts(mediumFont, monoFont);
+    if (haveMedium) {
+        set.caption = io.Fonts->AddFontFromFileTTF(kMediumPath, awlui::theme::FontSizeCaption, nullptr, ranges);
+    }
+    awlui::theme::setFonts(set);
 }
 
-// Neutral surfaces with a reserved amber accent. See AwowLab/UIManager/include/UI/AwlUI/Theme.h for the
+// Neutral surfaces with a reserved amber accent. See AwowLab/AwlUI/include/AwlUI/Theme.h for the
 // "accent is reserved" rules; the color tokens below come from
 // awlui::theme so the base theme and custom widgets share a
 // palette (unmigrated Combos read the same as migrated Buttons).
@@ -119,14 +169,13 @@ void applyAppTheme() {
 
     ImVec4* colors = style.Colors;
 
-    // Translucent window/child backgrounds let game content show through
-    // when the overlay is stacked over WoW
     auto withAlpha = [](ImVec4 c, float a) {
         return ImVec4(c.x, c.y, c.z, a);
     };
 
-    // Popups and menus stay opaque so a picker is readable mid-fight
-    colors[ImGuiCol_WindowBg]  = withAlpha(T::Surface0, 0.80f);
+    // Windows are opaque: a see-through one let the text of the panel behind
+    // it read through its own. (The overlay sets its own style.)
+    colors[ImGuiCol_WindowBg]  = T::Surface0;
     colors[ImGuiCol_ChildBg]   = withAlpha(T::Surface0, 0.55f);
     colors[ImGuiCol_PopupBg]   = T::Surface1;
     colors[ImGuiCol_MenuBarBg] = T::Surface1;
@@ -229,7 +278,7 @@ bool ImGuiManager::initialize(GLFWwindow* window, VkInstance instance,
 
     VkDescriptorPoolSize pool_sizes[] = {
         { VK_DESCRIPTOR_TYPE_SAMPLER, 1000 },
-        { VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER, 1000 },
+        { VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER, kImGuiTextureSlots },
         { VK_DESCRIPTOR_TYPE_SAMPLED_IMAGE, 1000 },
         { VK_DESCRIPTOR_TYPE_STORAGE_IMAGE, 1000 },
         { VK_DESCRIPTOR_TYPE_UNIFORM_TEXEL_BUFFER, 1000 },
@@ -244,7 +293,7 @@ bool ImGuiManager::initialize(GLFWwindow* window, VkInstance instance,
     VkDescriptorPoolCreateInfo pool_info = {};
     pool_info.sType = VK_STRUCTURE_TYPE_DESCRIPTOR_POOL_CREATE_INFO;
     pool_info.flags = VK_DESCRIPTOR_POOL_CREATE_FREE_DESCRIPTOR_SET_BIT;
-    pool_info.maxSets = 1000;
+    pool_info.maxSets = kImGuiTextureSlots;
     pool_info.poolSizeCount = std::size(pool_sizes);
     pool_info.pPoolSizes = pool_sizes;
 
@@ -256,43 +305,32 @@ bool ImGuiManager::initialize(GLFWwindow* window, VkInstance instance,
     IMGUI_CHECKVERSION();
     ImGui::CreateContext();
 
-    // ImPlot keeps its own context and every one of its calls asserts on it,
-    // so it has to be created alongside ImGui's rather than lazily by whoever
-    // draws the first chart.
-    ImPlot::CreateContext();
-
     ImGuiIO& io = ImGui::GetIO();
     io.ConfigFlags |= ImGuiConfigFlags_NavEnableKeyboard;
 
-    // Fonts[0]: base font
-    ImFont* font = io.Fonts->AddFontFromFileTTF(kRegularFontPath, kBaseFontSize, nullptr, kLatinCyrillicRanges);
-    if (!font) {
-        AWOW_LOG_WARNING("ImGui", "Could not load NotoSans-Regular.ttf, falling back to default font");
-        io.Fonts->AddFontDefault();
+    // On first run the text size starts at the monitor's Windows scale:
+    // GLFW makes the app DPI aware, so at 150% it would otherwise draw at
+    // 100% in real pixels
+    auto& settings = SettingsCache::instance();
+    if (!settings.get().fontScaleSaved) {
+        float scaleX = 1.0f;
+        float scaleY = 1.0f;
+        glfwGetWindowContentScale(window, &scaleX, &scaleY);
+        settings.get().fontScale = awlui::NearestUiScale(scaleX);
+        settings.get().fontScaleSaved = true;
+        settings.markDirty();
     }
+    savedFontScale_ = settings.get().fontScale;
+    fontDensity_ = std::max(1.0f, savedFontScale_);
 
     // A CJK locale gets the CJK fonts up front. Other locales load just the
-    // glyphs they need later, when player names call for them. Both Chinese
-    // variants use the ChineseSimplifiedCommon range (~2,500 characters
-    // instead of 20k+ for the full set) to keep memory down.
-    const std::string& locale = SettingsCache::instance().get().locale;
-    if (isCjkLocale(locale)) {
-        const ImWchar* chineseRanges = io.Fonts->GetGlyphRangesChineseSimplifiedCommon();
-        mergeFirstAvailableFont(io, kChineseSimplifiedFontPaths, kBaseFontSize, chineseRanges);
-        mergeFirstAvailableFont(io, kChineseTraditionalFontPaths, kBaseFontSize, chineseRanges);
-        mergeFirstAvailableFont(io, kKoreanFontPaths, kBaseFontSize, io.Fonts->GetGlyphRangesKorean());
-        fullCjkLoaded_ = true;
-    }
-
-    // Fonts[1]: header font. CJK is only merged at the base size to save
-    // memory, so CJK header text falls back to the scaled base font.
-    io.Fonts->AddFontFromFileTTF(kRegularFontPath, kHeaderFontSize, nullptr, kLatinCyrillicRanges);
-
-    addAwluiFonts(io, kBaseFontSize, kLatinCyrillicRanges);
+    // glyphs they need later, when player names call for them.
+    takeLanguageGlyphs();
+    addFonts();
 
     applyAppTheme();
 
-    io.FontGlobalScale = SettingsCache::instance().get().fontScale;
+    io.FontGlobalScale = savedFontScale_;
 
     ImGui_ImplGlfw_InitForVulkan(window, true);
 
@@ -320,10 +358,43 @@ bool ImGuiManager::initialize(GLFWwindow* window, VkInstance instance,
     return true;
 }
 
+#if AWOWLAB_UI_CAPTURE
+void ImGuiManager::useScriptedInput(GLFWwindow* window, float secondsPerFrame) {
+    ImGui_ImplGlfw_RestoreCallbacks(window);
+    scriptedWindow_ = window;
+    scriptedFrameSeconds_ = secondsPerFrame;
+}
+#endif
+
 void ImGuiManager::newFrame(bool renderMapVisualizer) {
+    followTextSize();
     ImGui_ImplVulkan_NewFrame();
+    // The font atlas is on the GPU by now. Its pixels on the CPU side are
+    // only needed to upload it again, and a rebuild makes them afresh, so
+    // they don't need to sit in memory meanwhile
+    ImFontAtlas* atlas = ImGui::GetIO().Fonts;
+    if (atlas->TexPixelsAlpha8 || atlas->TexPixelsRGBA32) {
+        atlas->ClearTexData();
+    }
+#if AWOWLAB_UI_CAPTURE
+    if (scriptedWindow_) {
+        // What ImGui_ImplGlfw_NewFrame does, minus reading the real mouse
+        int width = 0;
+        int height = 0;
+        glfwGetFramebufferSize(scriptedWindow_, &width, &height);
+        ImGuiIO& io = ImGui::GetIO();
+        io.DisplaySize = ImVec2(static_cast<float>(width), static_cast<float>(height));
+        io.DisplayFramebufferScale = ImVec2(1.0f, 1.0f);
+        io.DeltaTime = scriptedFrameSeconds_;
+    } else {
+        ImGui_ImplGlfw_NewFrame();
+    }
+#else
     ImGui_ImplGlfw_NewFrame();
+#endif
     ImGui::NewFrame();
+    // Shortcuts are only read inside a frame
+    textSizeKeys();
 
     // Skipped while the landing page or encounter selector is up
     if (renderMapVisualizer && mapVisualizer) {
@@ -332,14 +403,22 @@ void ImGuiManager::newFrame(bool renderMapVisualizer) {
 }
 
 void ImGuiManager::render(VkCommandBuffer commandBuffer) {
+    // Every screen draws through here, so the profiler panel works on all of them
+    perf::handleToggleKey();
+    perf::renderPanel();
+
+    FRAME_PROFILE_SCOPE("UI draw");
     ImGui::Render();
+    if (srgbTarget_) {
+        awlui::ConvertDrawDataToLinear(ImGui::GetDrawData());
+    }
     ImGui_ImplVulkan_RenderDrawData(ImGui::GetDrawData(), commandBuffer);
 }
 
 bool ImGuiManager::initialize3DRendering(VkDevice device, VkPhysicalDevice physicalDevice, VkRenderPass renderPass,
-                                          VkQueue graphicsQueue, VkCommandPool commandPool) {
+                                          VkQueue graphicsQueue, VkCommandPool commandPool, bool srgbTarget) {
     if (mapVisualizer) {
-        return mapVisualizer->initialize3D(device, physicalDevice, renderPass, graphicsQueue, commandPool);
+        return mapVisualizer->initialize3D(device, physicalDevice, renderPass, graphicsQueue, commandPool, srgbTarget);
     }
     return false;
 }
@@ -366,8 +445,6 @@ void ImGuiManager::cleanup(VkDevice device) {
 
     ImGui_ImplVulkan_Shutdown();
     ImGui_ImplGlfw_Shutdown();
-    // Destroyed before ImGui's, mirroring the creation order.
-    ImPlot::DestroyContext();
     ImGui::DestroyContext();
 
     if (descriptorPool != VK_NULL_HANDLE) {
@@ -462,7 +539,7 @@ void ImGuiManager::loadSpellNameMap(const std::unordered_map<uint32_t, std::stri
 
 void ImGuiManager::loadGuidToNameMap(const std::unordered_map<std::string, std::string>& guidToNameMap) {
     // Player names may need CJK glyphs the atlas doesn't have yet
-    if (!fullCjkLoaded_ && !guidToNameMap.empty()) {
+    if (!guidToNameMap.empty()) {
         std::vector<std::string> names;
         names.reserve(guidToNameMap.size());
         for (const auto& [guid, name] : guidToNameMap) {
@@ -495,7 +572,7 @@ void ImGuiManager::setExtractedData(const ExtractedData* data) {
     }
 }
 
-void ImGuiManager::setExportCallback(std::function<void(
+void ImGuiManager::setExportCallback(std::function<SnapshotSaveResult(
     const ExtractedData*,
     const std::vector<Annotation>&,
     const std::vector<AutoAnnotationTrigger>&,
@@ -616,37 +693,88 @@ std::set<uint32_t> ImGuiManager::scanForCjkCharacters(const std::vector<std::str
 }
 
 bool ImGuiManager::loadCjkFontsForStrings(const std::vector<std::string>& strings) {
-    // A CJK locale already loaded the full ranges at startup
-    if (fullCjkLoaded_) {
-        return false;
+    ImFontAtlas& atlas = *ImGui::GetIO().Fonts;
+    ImFont* body = atlas.Fonts.empty() ? nullptr : atlas.Fonts[0];
+    bool missing = false;
+    for (uint32_t cp : scanForCjkCharacters(strings)) {
+        // Kept even when the language's ranges have it: they may go again
+        const bool added = loadedCjkCodepoints_.insert(cp).second;
+        missing |= added && !(body && body->FindGlyphNoFallback(static_cast<ImWchar>(cp)));
     }
+    if (!missing) return false;
 
-    auto neededChars = scanForCjkCharacters(strings);
-    if (neededChars.empty()) {
-        return false;
-    }
-
-    bool allLoaded = true;
-    for (uint32_t cp : neededChars) {
-        if (loadedCjkCodepoints_.find(cp) == loadedCjkCodepoints_.end()) {
-            allLoaded = false;
-            break;
-        }
-    }
-
-    if (allLoaded) {
-        return false;
-    }
-
-    for (uint32_t cp : neededChars) {
-        loadedCjkCodepoints_.insert(cp);
-    }
-
-    rebuildFontAtlas(loadedCjkCodepoints_);
+    rebuildFontAtlas();
     return true;
 }
 
-void ImGuiManager::rebuildFontAtlas(const std::set<uint32_t>& cjkCodepoints) {
+bool ImGuiManager::takeLanguageGlyphs() {
+    const auto& strings = LocalizationManager::instance();
+    if (strings.getLocale() == glyphLocale_) return false;
+    glyphLocale_ = strings.getLocale();
+    const bool wasFull = fullCjkLoaded_;
+    fullCjkLoaded_ = isCjkLocale(LocalizationManager::getLocaleCode(glyphLocale_));
+    // The common range is Simplified Chinese: a third of the Traditional
+    // interface isn't in it, so the texts' own characters come too
+    languageCodepoints_ = fullCjkLoaded_ ? scanForCjkCharacters(strings.localeTexts()) : std::set<uint32_t>();
+    return fullCjkLoaded_ || wasFull;
+}
+
+void ImGuiManager::addFonts() {
+    ImGuiIO& io = ImGui::GetIO();
+
+    // Fonts[0]: base font
+    if (!io.Fonts->AddFontFromFileTTF(kRegularFontPath, kBaseFontSize, nullptr, kLatinCyrillicRanges)) {
+        AWOW_LOG_WARNING("ImGui", "Could not load NotoSans-Regular.ttf, falling back to default font");
+        io.Fonts->AddFontDefault();
+    }
+
+    // A language's own script only: both together make a texture four times
+    // the size. Names in the other come one by one, as they do in English.
+    if (fullCjkLoaded_ && glyphLocale_ == Locale::ko_KR) {
+        mergeFirstAvailableFont(io, kKoreanFontPaths, kBaseFontSize, io.Fonts->GetGlyphRangesKorean());
+    } else if (fullCjkLoaded_) {
+        // Both Chinese variants use the ChineseSimplifiedCommon range
+        // (~2,500 characters instead of 20k+ for the full set) to keep
+        // memory down
+        const ImWchar* chineseRanges = io.Fonts->GetGlyphRangesChineseSimplifiedCommon();
+        mergeFirstAvailableFont(io, kChineseSimplifiedFontPaths, kBaseFontSize, chineseRanges);
+        mergeFirstAvailableFont(io, kChineseTraditionalFontPaths, kBaseFontSize, chineseRanges);
+    }
+
+    // The glyphs player names and the language's texts have needed so far,
+    // and the languages' names for the language menu. ImGui ranges are
+    // [start, end] pairs ending in 0; each codepoint gets its own pair.
+    // Merging skips a glyph the font already has.
+    std::set<uint32_t> wanted = loadedCjkCodepoints_;
+    wanted.insert(languageCodepoints_.begin(), languageCodepoints_.end());
+    for (const ImWchar* name = localeNameRanges(); *name; name += 2) wanted.insert(*name);
+    cjkRange_.clear();
+    for (uint32_t cp : wanted) {
+        cjkRange_.push_back(static_cast<ImWchar>(cp));
+        cjkRange_.push_back(static_cast<ImWchar>(cp));
+    }
+    cjkRange_.push_back(0);
+    // The Chinese font covers most CJK; the Korean one adds Hangul
+    mergeFirstAvailableFont(io, kChineseSimplifiedFontPaths, kBaseFontSize, cjkRange_.data());
+    mergeFirstAvailableFont(io, kChineseTraditionalFontPaths, kBaseFontSize, cjkRange_.data());
+    mergeFirstAvailableFont(io, kKoreanFontPaths, kBaseFontSize, cjkRange_.data());
+
+    // Fonts[1]: header font. CJK is only merged at the base size to save
+    // memory; ShareCjkGlyphs() below gives it to the other fonts.
+    ImFont* display = io.Fonts->AddFontFromFileTTF(kRegularFontPath, kHeaderFontSize, nullptr, kLatinCyrillicRanges);
+
+    // Clear() before a rebuild freed the fonts awlui points at
+    addAwluiFonts(io, kBaseFontSize, kLatinCyrillicRanges, display);
+
+    // Glyphs drawn at the text size, so 150% is crisp rather than a
+    // stretched 100%; sizes and spacing stay as they are
+    for (ImFontConfig& config : io.Fonts->ConfigData) config.RasterizerDensity = fontDensity_;
+
+    io.Fonts->Build();
+    awlui::theme::ShareCjkGlyphs(*io.Fonts);
+}
+
+void ImGuiManager::rebuildFontAtlas() {
     if (device_ == VK_NULL_HANDLE) {
         AWOW_LOG_WARNING("ImGui", "Cannot rebuild font atlas - no Vulkan device");
         return;
@@ -656,38 +784,45 @@ void ImGuiManager::rebuildFontAtlas(const std::set<uint32_t>& cjkCodepoints) {
     vkDeviceWaitIdle(device_);
 
     ImGuiIO& io = ImGui::GetIO();
-
     io.Fonts->Clear();
-
-    std::vector<ImWchar> customCjkRange;
-    if (!cjkCodepoints.empty()) {
-        // ImGui ranges are [start, end] pairs terminated by 0; sparse
-        // codepoints each get their own [cp, cp] pair
-        for (uint32_t cp : cjkCodepoints) {
-            customCjkRange.push_back(static_cast<ImWchar>(cp));
-            customCjkRange.push_back(static_cast<ImWchar>(cp));
-        }
-        customCjkRange.push_back(0);
-    }
-
-    if (!io.Fonts->AddFontFromFileTTF(kRegularFontPath, kBaseFontSize, nullptr, kLatinCyrillicRanges)) {
-        AWOW_LOG_WARNING("ImGui", "Could not load NotoSans-Regular.ttf, falling back to default font");
-        io.Fonts->AddFontDefault();
-    }
-
-    if (!customCjkRange.empty()) {
-        // The Chinese font covers most CJK; the Korean one adds Hangul
-        mergeFirstAvailableFont(io, kChineseSimplifiedFontPaths, kBaseFontSize, customCjkRange.data());
-        mergeFirstAvailableFont(io, kKoreanFontPaths, kBaseFontSize, customCjkRange.data());
-    }
-
-    io.Fonts->AddFontFromFileTTF(kRegularFontPath, kHeaderFontSize, nullptr, kLatinCyrillicRanges);
-
-    // Clear() above freed the Medium and Mono fonts awlui points at
-    addAwluiFonts(io, kBaseFontSize, kLatinCyrillicRanges);
-
-    io.Fonts->Build();
+    addFonts();
 
     ImGui_ImplVulkan_DestroyFontsTexture();
     ImGui_ImplVulkan_CreateFontsTexture();
+}
+
+void ImGuiManager::textSizeKeys() {
+    ImGuiIO& io = ImGui::GetIO();
+    // Ctrl+= and Ctrl+- step the text size anywhere, Ctrl+0 puts it back
+    const int step = awlui::UiScaleStepIndex(io.FontGlobalScale);
+    const int at = step >= 0 ? step : awlui::UiScaleStepIndex(awlui::NearestUiScale(io.FontGlobalScale));
+    if ((awlui::GlobalShortcut(ImGuiMod_Ctrl | ImGuiKey_Equal) ||
+         awlui::GlobalShortcut(ImGuiMod_Ctrl | ImGuiKey_KeypadAdd)) && at + 1 < awlui::kUiScaleStepCount) {
+        awlui::RequestUiScale(awlui::kUiScaleSteps[at + 1]);
+    } else if ((awlui::GlobalShortcut(ImGuiMod_Ctrl | ImGuiKey_Minus) ||
+                awlui::GlobalShortcut(ImGuiMod_Ctrl | ImGuiKey_KeypadSubtract)) && at > 0) {
+        awlui::RequestUiScale(awlui::kUiScaleSteps[at - 1]);
+    } else if (awlui::GlobalShortcut(ImGuiMod_Ctrl | ImGuiKey_0) ||
+               awlui::GlobalShortcut(ImGuiMod_Ctrl | ImGuiKey_Keypad0)) {
+        awlui::RequestUiScale(1.0f);
+    }
+}
+
+void ImGuiManager::followTextSize() {
+    ImGuiIO& io = ImGui::GetIO();
+    // Whoever changed it, the size is saved here
+    const double now = ImGui::GetTime();
+    if (io.FontGlobalScale != savedFontScale_) {
+        savedFontScale_ = io.FontGlobalScale;
+        fontScaleChangedAt_ = now;
+        auto& cache = SettingsCache::instance();
+        cache.get().fontScale = savedFontScale_;
+        cache.markDirty();
+    }
+    // and the fonts drawn again at it once it has held for a moment, or at
+    // once for a language they lack the characters of
+    const float density = std::max(1.0f, savedFontScale_);
+    const bool resized = density != fontDensity_ && now - fontScaleChangedAt_ >= 0.15;
+    if (resized) fontDensity_ = density;
+    if (takeLanguageGlyphs() || resized) rebuildFontAtlas();
 }

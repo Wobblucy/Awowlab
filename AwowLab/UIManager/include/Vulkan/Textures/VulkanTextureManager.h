@@ -20,6 +20,9 @@ struct TextureHandle {
     bool isValid() const { return image != VK_NULL_HANDLE; }
 };
 
+// Sets in ImGui's descriptor pool. Every texture drawn through ImGui takes one.
+inline constexpr uint32_t kImGuiTextureSlots = 2000;
+
 // Manages Vulkan texture creation and destruction
 class VulkanTextureManager {
 public:

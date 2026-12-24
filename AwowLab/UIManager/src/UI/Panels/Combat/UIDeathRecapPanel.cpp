@@ -1,19 +1,29 @@
 #include "UI/Panels/Combat/UIDeathRecapPanel.h"
+#include "UI/Panels/Combat/DeathView.h"
+#include "Core/ReplayLayout.h"
 #include "UI/ISpellIconRenderer.h"
-#include "UI/AwlUI/Widgets.h"
+#include "UI/SpellLinkOpener.h"
+#include "AwlUI/Colour.h"
+#include "AwlUI/Components.h"
+#include "AwlUI/Format.h"
+#include "AwlUI/Layout.h"
+#include "AwlUI/Ledger.h"
+#include "AwlUI/Text.h"
+#include "AwlUI/Widgets.h"
 #include "Color/ActorColorGenerator.h"
-#include "Core/NumberFormatter.h"
 #include "Core/LocalizationManager.h"
 #include "Core/SpellNameDatabase.h"
-#include "imgui.h"
+#include "Database/SpellCastDatabase.h"
 #include <sstream>
 #include <iomanip>
 #include <algorithm>
 
+namespace T = awlui::theme;
+
 namespace {
 
 // Same fallback pattern the meter panels use for spell names.
-const char* resolveSpellName(
+const char* recapSpellName(
     uint32_t spellId,
     const std::unordered_map<uint32_t, std::string>* fallback) {
     if (fallback) {
@@ -24,6 +34,9 @@ const char* resolveSpellName(
     }
     return SPELL_NAME(spellId);
 }
+
+// Where the hide-hits slider goes back to
+constexpr float kDefaultHideUnder = 7.0f;
 
 }  // namespace
 
@@ -39,7 +52,7 @@ void UIDeathRecapPanel::open(const std::string& actorGuid,
               });
     // Auto-select the most recent death so the right pane has content
     // on first open. If the actor has no deaths at all we still show
-    // the modal with a "no deaths recorded" message.
+    // the window with a "no deaths recorded" message.
     selectedDeathIndex_ = deaths_.empty() ? SIZE_MAX : deaths_.size() - 1;
     cachedEvents_.clear();
     cachedHealthHistory_.clear();
@@ -68,7 +81,8 @@ void UIDeathRecapPanel::render(
     const std::unordered_map<std::string, std::string>* combatGuidToName,
     const std::unordered_map<uint32_t, std::string>* spellNameFallback,
     const AuraDatabase* auraDb,
-    const std::vector<uint32_t>* trackedDefensiveIds
+    const std::vector<uint32_t>* trackedDefensiveIds,
+    const DefensiveSources* defensiveSources
 ) {
     (void)colorGen;
     (void)guidToName;
@@ -76,67 +90,67 @@ void UIDeathRecapPanel::render(
 
     if (!isOpen_) return;
 
-    // Regular window rather than a modal so the timeline stays usable
-    // while reviewing a death. Stay pinned to the viewport center
-    // while the overlay auto-grows to fit us, then release for
-    // free dragging.
+    // A window rather than a modal, so the timeline stays usable while a
+    // death is reviewed. It comes to the front when it opens; the layout
+    // puts it in the middle.
+    auto& layout = replay::ReplayLayout::instance();
     if (shouldOpenPopup_) {
-        ImGui::SetNextWindowFocus();
         shouldOpenPopup_ = false;
-        recenterFrames_ = 30;  // ~half a second at 60fps covers the auto-grow
+        layout.focusNextPanel();
         // Load the auto-selected death (most recent) so the right pane
         // has content the moment the window opens.
-        loadSelectedDeath(combatDb, resourceDb, auraDb, trackedDefensiveIds);
-    }
-    if (recenterFrames_ > 0) {
-        --recenterFrames_;
-        ImVec2 center = ImGui::GetMainViewport()->GetCenter();
-        ImGui::SetNextWindowPos(center, ImGuiCond_Always, ImVec2(0.5f, 0.5f));
+        loadSelectedDeath(combatDb, resourceDb, auraDb, trackedDefensiveIds, defensiveSources);
     }
 
-    ImGui::SetNextWindowSize(ImVec2(1200, 750), ImGuiCond_FirstUseEver);
+    const awlui::ToolWindowFrame frame = layout.beginPanel("deathrecap", L("common.death_analysis"), &isOpen_);
+    if (frame.shown) {
+        const float s = awlui::Scale();
+        const float width = frame.max.x - frame.min.x;
+        const float lineH = awlui::LineHeight(awlui::TextRole::Label);
 
-    if (ImGui::Begin(L("death_recap.title"), &isOpen_, ImGuiWindowFlags_NoCollapse)) {
-        // Header: actor name + total death count.
-        ImGui::PushStyleColor(ImGuiCol_Text, ImVec4(1.0f, 0.85f, 0.4f, 1.0f));
-        ImGui::Text("%s", actorName_.empty() ? actorGuid_.c_str() : actorName_.c_str());
-        ImGui::PopStyleColor();
-        ImGui::SameLine();
-        ImGui::TextDisabled(L("death_recap.count_fmt"), deaths_.size());
-        ImGui::Separator();
+        // Header: who, and how many times they died
+        const std::string& who = actorName_.empty() ? actorGuid_ : actorName_;
+        const float headerH = 26.0f * s;
+        const float textY = frame.min.y + (headerH - lineH) * 0.5f;
+        awlui::TextAt(ImVec2(frame.min.x, textY), awlui::TextRole::Label, who.c_str(), width * 0.6f);
+        char count[32];
+        std::snprintf(count, sizeof(count), L("death_recap.count_fmt"), deaths_.size());
+        const float nameW =
+            who.empty() ? 0.0f : std::min(awlui::TextWidth(awlui::TextRole::Label, who.c_str()), width * 0.6f) + 10.0f * s;
+        awlui::TextAt(ImVec2(frame.min.x + nameW, textY), awlui::TextRole::Body, count, 0.0f,
+                      T::TextMuted);
 
-        // Body: left = death list, right = selected-death analysis.
-        float bodyHeight = ImGui::GetContentRegionAvail().y - 40.0f;
-        if (bodyHeight < 200.0f) bodyHeight = 200.0f;
-        constexpr float kListWidth = 260.0f;
+        // Body: the deaths on the left, the chosen one on the right
+        const float footerH = T::ControlHeight * s + 8.0f * s;
+        const float bodyTop = frame.min.y + headerH + 6.0f * s;
+        const float bodyH = std::max(frame.max.y - footerH - bodyTop, 120.0f * s);
 
-        // Save the index the user was on before we render the list so
-        // we can detect a change and reload cached data.
-        size_t prevIndex = selectedDeathIndex_;
+        // The index the user was on before the list, so a change reloads
+        const size_t prevIndex = selectedDeathIndex_;
 
-        ImGui::BeginChild("##deathlist", ImVec2(kListWidth, bodyHeight), true);
+        awlui::MoveTo(ImVec2(frame.min.x, bodyTop));
+        awlui::BeginArea("##recap_body", ImVec2(width, bodyH));
+        awlui::BeginSplitPane("##recap_split", 240.0f * s, true);
         renderDeathList();
-        ImGui::EndChild();
-
-        ImGui::SameLine();
-
-        ImGui::BeginChild("##selected", ImVec2(0, bodyHeight), true);
+        awlui::SplitPaneRight();
         renderSelectedDeathPanel(iconLoader, spellNameFallback);
-        ImGui::EndChild();
+        awlui::EndSplitPane();
+        awlui::EndArea();
 
         if (selectedDeathIndex_ != prevIndex) {
-            loadSelectedDeath(combatDb, resourceDb, auraDb, trackedDefensiveIds);
+            loadSelectedDeath(combatDb, resourceDb, auraDb, trackedDefensiveIds, defensiveSources);
         }
 
-        ImGui::Separator();
-        if (awlui::Button(L("btn.close"), awlui::ButtonVariant::Primary,
-                          awlui::ButtonSize::Md, ImVec2(120, 0))) {
+        awlui::MoveTo(ImVec2(frame.min.x, frame.max.y - T::ControlHeight * s));
+        awlui::StripButton closeButton;
+        closeButton.label = L("btn.close");
+        if (awlui::ButtonRow("##recap_footer", &closeButton, 1, width) == 0) {
             isOpen_ = false;
         }
-        lastMeasuredSize_ = ImGui::GetWindowSize();
+        lastMeasuredSize_ = awlui::ToolWindowSize();
     }
     // Begin/End pairing: End runs even when the window is collapsed
-    ImGui::End();
+    layout.endPanel();
 
     if (!isOpen_) {
         close();
@@ -146,7 +160,8 @@ void UIDeathRecapPanel::render(
 void UIDeathRecapPanel::loadSelectedDeath(const CombatDatabase* combatDb,
                                           const ResourceDatabase* resourceDb,
                                           const AuraDatabase* auraDb,
-                                          const std::vector<uint32_t>* trackedDefensiveIds) {
+                                          const std::vector<uint32_t>* trackedDefensiveIds,
+                                          const DefensiveSources* defensiveSources) {
     cachedEvents_.clear();
     cachedHealthHistory_.clear();
     cachedDefensives_.clear();
@@ -156,46 +171,47 @@ void UIDeathRecapPanel::loadSelectedDeath(const CombatDatabase* combatDb,
     const DeathEvent& death = deaths_[selectedDeathIndex_];
     int32_t startTime = recapWindowStart(death.timestamp_ms);
 
-    // Defensive summary: for each tracked spell id, was it pressed in the
-    // last 10s, still active at death, or absent? Driven off the aura
-    // instances the AuraDatabase built for this player.
-    if (auraDb && trackedDefensiveIds && !trackedDefensiveIds->empty()) {
-        int32_t deathT = death.timestamp_ms;
-        int32_t windowStart = deathT - kDefensiveWindowMs;
-        auto instances = auraDb->getAllAurasOnTarget(death.actor_guid);
+    // The dead player's own defensives: the ones they cast this pull, and
+    // the ones their spec and talents give them, each used in the last 10s,
+    // ready, or on cooldown when they died
+    const int32_t deathT = death.timestamp_ms;
+    if (defensiveSources && defensiveSources->casts) {
+        const SpellCastDatabase& casts = *defensiveSources->casts;
+        const std::string& guid = death.actor_guid;
+        death_defensives::Inputs in;
+        const auto& byActor = casts.getAllActorCasts();
+        const auto mine = byActor.find(guid);
+        if (mine != byActor.end()) in.casts = &mine->second;
+        if (defensiveSources->isDefensive) {
+            in.isDefensive = [&](uint32_t spellId) { return defensiveSources->isDefensive(guid, spellId); };
+        }
+        if (defensiveSources->baseline) in.alsoHas = defensiveSources->baseline(guid);
+        in.onCooldown = [&](uint32_t spellId, int32_t atMs) { return casts.isSpellOnCooldown(guid, spellId, atMs); };
+        in.deathMs = deathT;
+        in.windowMs = kDefensiveWindowMs;
+        cachedDefensives_ = death_defensives::linesAt(in);
+    } else if (auraDb && trackedDefensiveIds && !trackedDefensiveIds->empty()) {
+        // No casts to go on: the tracked list, read off the auras, and only
+        // the ones this player had at some point
+        const int32_t windowStart = deathT - kDefensiveWindowMs;
+        const auto instances = auraDb->getAllAurasOnTarget(death.actor_guid);
         for (uint32_t spellId : *trackedDefensiveIds) {
-            // Find the best-matching instance for this spell id: prefer one
-            // active at death, else the most recent applied within the window.
-            const AuraInstance* activeAtDeath = nullptr;
-            const AuraInstance* pressedInWindow = nullptr;
-            std::string name;
+            bool had = false;
+            const AuraInstance* latest = nullptr;
             for (const auto* inst : instances) {
                 if (inst->spell_id != spellId) continue;
-                if (name.empty()) name = inst->spell_name;
-                if (inst->isActiveAt(deathT)) {
-                    activeAtDeath = inst;
-                }
-                if (inst->applied_at_ms >= windowStart && inst->applied_at_ms <= deathT) {
-                    if (!pressedInWindow || inst->applied_at_ms > pressedInWindow->applied_at_ms) {
-                        pressedInWindow = inst;
-                    }
+                had = true;
+                const bool inWindow = inst->applied_at_ms >= windowStart && inst->applied_at_ms <= deathT;
+                if ((inWindow || inst->isActiveAt(deathT)) && (!latest || inst->applied_at_ms > latest->applied_at_ms)) {
+                    latest = inst;
                 }
             }
-
-            DefensiveStatus status;
-            status.spell_id = spellId;
-            status.name = name;  // empty if we never saw this id for this player
-            if (pressedInWindow) {
-                // Pressed within the window (whether or not still up at death).
-                status.state = DefensiveStatus::State::Pressed;
-                status.seconds_before = (deathT - pressedInWindow->applied_at_ms) / 1000;
-            } else if (activeAtDeath) {
-                // Applied earlier but still covering them when they died.
-                status.state = DefensiveStatus::State::ActiveAtDeath;
-            } else {
-                status.state = DefensiveStatus::State::Absent;
-            }
-            cachedDefensives_.push_back(std::move(status));
+            if (!had) continue;
+            death_defensives::Line line;
+            line.spellId = spellId;
+            line.state = latest ? death_defensives::Line::State::Used : death_defensives::Line::State::NotUsed;
+            line.usedAtMs = latest ? latest->applied_at_ms : 0;
+            cachedDefensives_.push_back(line);
         }
     }
 
@@ -219,29 +235,31 @@ void UIDeathRecapPanel::loadSelectedDeath(const CombatDatabase* combatDb,
 }
 
 void UIDeathRecapPanel::renderDeathList() {
-    ImGui::TextColored(ImVec4(0.8f, 0.9f, 1.0f, 1.0f), "%s", L("death_recap.deaths"));
-    ImGui::Separator();
+    const float s = awlui::Scale();
+    const float width = awlui::Available().x;
+    awlui::SectionCaption(L("common.deaths"), nullptr, T::TextMuted, width);
 
     if (deaths_.empty()) {
-        ImGui::TextDisabled("%s", L("death_recap.no_deaths"));
+        awlui::Muted(L("death_recap.no_deaths"));
         return;
     }
 
+    awlui::PushSpacing(ImVec2(0.0f, 0.0f));
     for (size_t i = 0; i < deaths_.size(); ++i) {
         const auto& d = deaths_[i];
-        std::string label = "#" + std::to_string(i + 1) + "  " + formatTimestamp(d.timestamp_ms);
-        bool isSelected = (i == selectedDeathIndex_);
-        ImGui::PushID(static_cast<int>(i));
-        if (ImGui::Selectable(label.c_str(), isSelected, ImGuiSelectableFlags_SpanAllColumns)) {
+        const std::string label = "#" + std::to_string(i + 1) + "  " + formatTimestamp(d.timestamp_ms - pullStartMs_);
+        awlui::LedgerLineSpec line;
+        line.text = label.c_str();
+        // What killed them, after the time when there is room
+        if (d.killing_spell_id != 0 && !d.killing_spell_name.empty()) line.detail = d.killing_spell_name.c_str();
+        line.cursor = i == selectedDeathIndex_;
+        awlui::PushId(static_cast<int>(i));
+        if (awlui::LedgerLine("##death", line, nullptr, 0, width, 26.0f * s).clicked) {
             selectedDeathIndex_ = i;
         }
-        if (d.killing_spell_id != 0 && !d.killing_spell_name.empty()) {
-            ImGui::PushStyleColor(ImGuiCol_Text, ImVec4(1.0f, 0.55f, 0.55f, 1.0f));
-            ImGui::Text("   %s", d.killing_spell_name.c_str());
-            ImGui::PopStyleColor();
-        }
-        ImGui::PopID();
+        awlui::PopId();
     }
+    awlui::PopSpacing();
 }
 
 void UIDeathRecapPanel::renderSelectedDeathPanel(
@@ -249,272 +267,220 @@ void UIDeathRecapPanel::renderSelectedDeathPanel(
     const std::unordered_map<uint32_t, std::string>* spellNameFallback) {
 
     if (selectedDeathIndex_ >= deaths_.size()) {
-        ImGui::TextDisabled("%s", L("death_recap.select_death"));
+        awlui::Muted(L("death_recap.select_death"));
         return;
     }
     const DeathEvent& death = deaths_[selectedDeathIndex_];
+    const float s = awlui::Scale();
+    const float width = awlui::Available().x;
 
-    // Header: death timestamp + killing ability.
-    ImGui::Text(L("death_recap.died_at_fmt"), formatTimestamp(death.timestamp_ms).c_str());
-    if (death.killing_spell_id != 0) {
-        ImGui::SameLine();
-        ImGui::TextDisabled("   |   %s", L("death_recap.killing_blow"));
-        ImGui::SameLine();
-        if (iconLoader && death.killing_spell_id > 0) {
-            iconLoader->renderSpellIcon(death.killing_spell_id, ImVec2(16, 16));
-            ImGui::SameLine();
+    // When they died, and the killing blow
+    {
+        const ImVec2 at = awlui::Cursor();
+        const float rowH = 24.0f * s;
+        const float textY = at.y + (rowH - awlui::LineHeight(awlui::TextRole::Label)) * 0.5f;
+        char died[64];
+        std::snprintf(died, sizeof(died), L("death_recap.died_at_fmt"), formatTimestamp(death.timestamp_ms - pullStartMs_).c_str());
+        awlui::TextAt(ImVec2(at.x, textY), awlui::TextRole::Label, died);
+        float x = at.x + awlui::TextWidth(awlui::TextRole::Label, died) + 16.0f * s;
+        if (death.killing_spell_id != 0) {
+            const char* caption = L("death_recap.killing_blow");
+            awlui::TextAt(ImVec2(x, textY), awlui::TextRole::Body, caption, 0.0f, T::TextMuted);
+            x += awlui::TextWidth(awlui::TextRole::Body, caption) + 8.0f * s;
+            if (iconLoader) {
+                awlui::SpellIconSpec icon;
+                icon.texture = iconLoader->getSpellIcon(death.killing_spell_id);
+                icon.size = 18.0f;
+                if (icon.texture) {
+                    awlui::SpellIconAt("##killing_blow", ImVec2(x, at.y + (rowH - 18.0f * s) * 0.5f), icon);
+                    x += 18.0f * s + 6.0f * s;
+                }
+            }
+            const char* name = !death.killing_spell_name.empty()
+                ? death.killing_spell_name.c_str()
+                : recapSpellName(death.killing_spell_id, spellNameFallback);
+            awlui::TextAt(ImVec2(x, textY), awlui::TextRole::Body, name, std::max(at.x + width - x, 1.0f),
+                          T::DeltaWorse);
         }
-        const char* name = !death.killing_spell_name.empty()
-            ? death.killing_spell_name.c_str()
-            : resolveSpellName(death.killing_spell_id, spellNameFallback);
-        ImGui::TextColored(ImVec4(1.0f, 0.4f, 0.4f, 1.0f), "%s", name);
+        awlui::Reserve(ImVec2(width, rowH));
     }
 
-    // Defensives summary - "did they press / have a defensive before dying".
-    renderDefensivesSummary();
+    // Defensives: did they press or have one before dying
+    renderDefensivesSummary(iconLoader, spellNameFallback);
 
-    // Filter slider.
-    ImGui::Spacing();
-    ImGui::SetNextItemWidth(180.0f);
-    awlui::SliderFloat(L("death_recap.hide_hits_under"), &eventFilterThreshold_,
-                       0.0f, 20.0f, L("death_recap.max_hp_fmt"));
-    if (ImGui::IsItemHovered() && ImGui::BeginTooltip()) {
-        ImGui::PushTextWrapPos(ImGui::GetFontSize() * 24.0f);
-        ImGui::TextUnformatted(L("death_recap.hide_hits_tooltip"));
-        ImGui::PopTextWrapPos();
-        ImGui::EndTooltip();
+    // Hide small hits
+    awlui::Gap(4.0f * s);
+    {
+        awlui::FormRowSpec row;
+        row.label = L("death_recap.hide_hits_under");
+        const awlui::FormRowFrame frame = awlui::FormRow(row, width);
+        awlui::BeginRowValue(frame);
+        awlui::SliderSpec slider;
+        slider.lo = 0.0f;
+        slider.hi = 20.0f;
+        slider.step = 1.0f;
+        slider.fmt = L("death_recap.max_hp_fmt");
+        slider.width = std::min(frame.valueWidth, 300.0f * s);
+        slider.resetTo = &kDefaultHideUnder;
+        slider.tooltip = L("death_recap.hide_hits_tooltip");
+        awlui::SliderFloat("##hide_hits", &eventFilterThreshold_, slider);
+        awlui::EndRowValue();
     }
 
-    ImGui::Separator();
+    // Health over the window
+    awlui::Gap(8.0f * s);
+    awlui::SectionCaption(L("death_recap.hp_timeline"), nullptr, T::TextMuted, width);
+    renderHealthChart(width, 120.0f * s);
 
-    // HP chart (fixed height so the event list gets the rest).
-    ImGui::TextUnformatted(L("death_recap.hp_timeline"));
-    renderHealthChart(ImGui::GetContentRegionAvail().x, 140.0f);
-
-    ImGui::Spacing();
-    ImGui::Separator();
-
+    awlui::Gap(8.0f * s);
     renderEventList(iconLoader, spellNameFallback);
 }
 
-void UIDeathRecapPanel::renderDefensivesSummary() {
-    // Nothing to say if the user tracks no defensives (list empty ->
-    // cachedDefensives_ empty). Keeps the panel unchanged for anyone who
-    // hasn't configured the feature.
+void UIDeathRecapPanel::renderDefensivesSummary(
+    awow::ISpellIconRenderer* iconLoader,
+    const std::unordered_map<uint32_t, std::string>* spellNameFallback) {
+    // Nothing known about the player's defensives: no section
     if (cachedDefensives_.empty()) return;
 
-    ImGui::Spacing();
-    ImGui::TextColored(ImVec4(0.8f, 0.9f, 1.0f, 1.0f), "%s", L("defensives.title"));
+    const float s = awlui::Scale();
+    const float width = awlui::Available().x;
+    awlui::Gap(4.0f * s);
+    awlui::SectionCaption(L("defensives.title"), nullptr, T::TextMuted, width);
 
-    for (const auto& d : cachedDefensives_) {
-        // Name: from the log if we ever saw the aura, else the raw id so
-        // an absent tracked defensive still reads clearly.
-        char nameBuf[64];
-        const char* name = d.name.c_str();
-        if (d.name.empty()) {
-            snprintf(nameBuf, sizeof(nameBuf), "#%u", d.spell_id);
-            name = nameBuf;
-        }
+    // The state on the right, as wide as the longest one needs
+    awlui::FigureColumn column[1] = {{nullptr, 96.0f * s}};
+    const std::string sample = LF("defensives.used_at_fmt", "88:88");
+    const char* samples[1] = {sample.c_str()};
+    awlui::FitFigureColumns(column, 1, samples);
 
+    awlui::PushSpacing(ImVec2(0.0f, 0.0f));
+    for (size_t i = 0; i < cachedDefensives_.size(); ++i) {
+        const death_defensives::Line& d = cachedDefensives_[i];
+        std::string state;
+        ImVec4 colour = T::TextMuted;
         switch (d.state) {
-            case DefensiveStatus::State::Pressed: {
-                ImGui::TextColored(ImVec4(0.4f, 0.85f, 0.4f, 1.0f), "+ %s", name);
-                ImGui::SameLine();
-                ImGui::TextDisabled(L("defensives.pressed_fmt"), d.seconds_before);
+            case death_defensives::Line::State::Used:
+                state = LF("defensives.used_at_fmt", awlui::format::formatClock(d.usedAtMs).c_str());
+                colour = T::Success;
                 break;
-            }
-            case DefensiveStatus::State::ActiveAtDeath: {
-                ImGui::TextColored(ImVec4(0.4f, 0.85f, 0.4f, 1.0f), "+ %s", name);
-                ImGui::SameLine();
-                ImGui::TextDisabled("%s", L("defensives.active_at_death"));
+            case death_defensives::Line::State::Ready:
+                state = L("defensives.ready");
+                colour = T::Warn;
                 break;
-            }
-            case DefensiveStatus::State::Absent: {
-                ImGui::TextDisabled("- %s   %s", name, L("defensives.none"));
+            case death_defensives::Line::State::OnCooldown:
+                state = L("defensives.on_cooldown");
                 break;
-            }
+            case death_defensives::Line::State::NotUsed:
+            default:
+                state = L("defensives.none");
+                break;
         }
+        const char* figures[1] = {state.c_str()};
+        const ImVec4 colours[1] = {colour};
+        awlui::LedgerLineSpec line;
+        line.iconSize = 16.0f;
+        if (iconLoader) line.icon = iconLoader->getSpellIcon(d.spellId);
+        line.text = recapSpellName(d.spellId, spellNameFallback);
+        line.figures = figures;
+        line.figureColours = colours;
+        awlui::PushId(static_cast<int>(i));
+        awlui::LedgerLine("##defensive", line, column, 1, width, 22.0f * s);
+        awlui::PopId();
     }
-
-    ImGui::Spacing();
-    ImGui::Separator();
+    awlui::PopSpacing();
 }
 
 void UIDeathRecapPanel::renderHealthChart(float width, float height) {
     if (selectedDeathIndex_ >= deaths_.size()) {
-        ImGui::Dummy(ImVec2(width, height));
+        awlui::Reserve(ImVec2(width, height));
         return;
     }
     if (cachedHealthHistory_.empty()) {
-        ImGui::TextDisabled("%s", L("death_recap.no_hp_data"));
-        ImGui::Dummy(ImVec2(width, height));
+        awlui::Muted(L("death_recap.no_hp_data"));
         return;
     }
-
     const DeathEvent& death = deaths_[selectedDeathIndex_];
-    ImDrawList* draw = ImGui::GetWindowDrawList();
-    ImVec2 pos = ImGui::GetCursorScreenPos();
-
-    // Background + border.
-    draw->AddRectFilled(pos, ImVec2(pos.x + width, pos.y + height),
-                        IM_COL32(30, 30, 40, 255));
-    draw->AddRect(pos, ImVec2(pos.x + width, pos.y + height),
-                  IM_COL32(60, 60, 80, 255));
-
-    // Horizontal grid lines every quarter.
-    for (int i = 1; i < 4; ++i) {
-        float y = pos.y + (height * i / 4.0f);
-        draw->AddLine(ImVec2(pos.x, y),
-                      ImVec2(pos.x + width, y),
-                      IM_COL32(50, 50, 70, 128));
-    }
-
-    int32_t deathTime = death.timestamp_ms;
-    int32_t startTime = recapWindowStart(deathTime);
-    float timeRange = static_cast<float>(deathTime - startTime);
-    if (timeRange < 1.0f) timeRange = 1.0f;
-
-    ImVec2 prev;
-    bool first = true;
-    for (const auto& e : cachedHealthHistory_) {
-        if (e.timestamp_ms < startTime || e.timestamp_ms > deathTime) continue;
-        float hpPct = (e.max_health > 0)
-            ? static_cast<float>(e.current_health) / static_cast<float>(e.max_health)
-            : 0.0f;
-        hpPct = std::clamp(hpPct, 0.0f, 1.0f);
-        float x = pos.x + ((e.timestamp_ms - startTime) / timeRange) * width;
-        float y = pos.y + height - (hpPct * height);
-        ImVec2 point(x, y);
-        if (!first) {
-            uint8_t r = static_cast<uint8_t>((1.0f - hpPct) * 255);
-            uint8_t g = static_cast<uint8_t>(hpPct * 200);
-            draw->AddLine(prev, point, IM_COL32(r, g, 80, 255), 2.0f);
-        }
-        prev = point;
-        first = false;
-    }
-
-    // Final drop to 0% at the right edge.
-    if (!first) {
-        ImVec2 deathPt(pos.x + width, pos.y + height);
-        draw->AddLine(prev, deathPt, IM_COL32(255, 0, 80, 255), 2.0f);
-    }
-
-    ImGui::Dummy(ImVec2(width, height));
-    const char* deathLabel = L("death_recap.axis_death");
-    const float axisStartX = ImGui::GetCursorPosX();
-    ImGui::TextDisabled("-30s");
-    ImGui::SameLine(axisStartX + std::max(0.0f, width - ImGui::CalcTextSize(deathLabel).x));
-    ImGui::TextDisabled("%s", deathLabel);
+    death_view::HealthTrack(cachedHealthHistory_, recapWindowStart(death.timestamp_ms), death.timestamp_ms, width,
+                            height);
 }
 
 void UIDeathRecapPanel::renderEventList(
     awow::ISpellIconRenderer* iconLoader,
     const std::unordered_map<uint32_t, std::string>* spellNameFallback) {
 
+    const float s = awlui::Scale();
+    const float width = awlui::Available().x;
     bool filterActive = cachedMaxHealth_ > 0 && eventFilterThreshold_ > 0.0f;
     auto isFilteredOut = [&](const auto& e) {
         if (!filterActive) return false;
         float pct = (static_cast<float>(e.amount) / static_cast<float>(cachedMaxHealth_)) * 100.0f;
         return pct < eventFilterThreshold_;
     };
-    size_t visibleCount = cachedEvents_.size();
+    char caption[96];
     if (filterActive) {
-        visibleCount = static_cast<size_t>(std::count_if(cachedEvents_.begin(), cachedEvents_.end(),
+        const size_t visibleCount = static_cast<size_t>(std::count_if(cachedEvents_.begin(), cachedEvents_.end(),
             [&](const auto& e) { return !isFilteredOut(e); }));
-        ImGui::Text(L("death_recap.events_filtered_fmt"), visibleCount, cachedEvents_.size());
+        std::snprintf(caption, sizeof(caption), L("death_recap.events_filtered_fmt"), visibleCount,
+                      cachedEvents_.size());
     } else {
-        ImGui::Text(L("death_recap.events_fmt"), cachedEvents_.size());
+        std::snprintf(caption, sizeof(caption), L("death_recap.events_fmt"), cachedEvents_.size());
     }
+    awlui::SectionCaption(caption, nullptr, T::TextMuted, width);
 
     if (cachedEvents_.empty()) {
-        ImGui::TextDisabled("%s", L("death_recap.no_events"));
+        awlui::Muted(L("death_recap.no_events"));
         return;
     }
 
-    // Table fills whatever height is left in the right pane.
-    float availHeight = ImGui::GetContentRegionAvail().y;
-    if (ImGui::BeginTable("EventsTable", 3,
-        ImGuiTableFlags_RowBg | ImGuiTableFlags_ScrollY | ImGuiTableFlags_Resizable,
-        ImVec2(0, availHeight))) {
+    // Time before the death, the amount, and the health it left them on
+    awlui::FigureColumn columns[3] = {{L("common.time"), 64.0f * s},
+                                      {L("common.amount"), 72.0f * s},
+                                      {L("death_recap.col_hp"), 40.0f * s}};
+    const char* samples[3] = {"-29.99s", "-999.9K", "100%"};
+    awlui::FitFigureColumns(columns, 3, samples);
+    awlui::LedgerLineSpec probe;
+    probe.iconSize = 16.0f;
+    probe.icon = iconLoader ? ImTextureID{1} : ImTextureID{};
+    awlui::FigureLabels(L("common.ability"), awlui::LedgerTextX(probe), columns, 3, width, 20.0f * s);
 
-        ImGui::TableSetupColumn(L("death_recap.col_time"), ImGuiTableColumnFlags_WidthFixed, 70.0f);
-        ImGui::TableSetupColumn(L("death_recap.col_ability"), ImGuiTableColumnFlags_WidthStretch);
-        // Wide enough for "-999.9K  (100% HP)" without clipping.
-        ImGui::TableSetupColumn(L("death_recap.col_amount"), ImGuiTableColumnFlags_WidthFixed, 160.0f);
-        ImGui::TableHeadersRow();
+    const DeathEvent& death = deaths_[selectedDeathIndex_];
+    const ImU32 damageBar = awlui::MeterBarColour(T::DeltaWorse);
+    const ImU32 healBar = awlui::MeterBarColour(T::Success);
+    const auto& openSpellPage = ui::spellLinkOpener();
+    awlui::PushSpacing(ImVec2(0.0f, 0.0f));
+    for (size_t rowIdx = 0; rowIdx < cachedEvents_.size(); ++rowIdx) {
+        const auto& e = cachedEvents_[rowIdx];
+        if (isFilteredOut(e)) continue;
 
-        const DeathEvent& death = deaths_[selectedDeathIndex_];
+        // Health at this event (the last reading at or before it)
+        const float hpPct = death_view::healthAt(cachedHealthHistory_, e.timestamp_ms);
 
-        for (size_t rowIdx = 0; rowIdx < cachedEvents_.size(); ++rowIdx) {
-            const auto& e = cachedEvents_[rowIdx];
-            if (isFilteredOut(e)) continue;
+        const std::string time = formatRelativeTime(e.timestamp_ms - death.timestamp_ms);
+        const std::string amount = (e.is_damage ? "-" : "+") + awlui::format::formatAmount(e.amount);
+        char hp[16];
+        std::snprintf(hp, sizeof(hp), "%.0f%%", hpPct * 100.0f);
+        const char* figures[3] = {time.c_str(), amount.c_str(), hp};
+        const ImVec4 colours[3] = {T::TextSecondary, e.is_damage ? T::DeltaWorse : T::Success, T::TextSecondary};
+        const bool small[3] = {true, false, true};
 
-            // Find HP % at this event's timestamp (step-wise interpolation).
-            float hpPct = 1.0f;
-            for (auto it = cachedHealthHistory_.rbegin();
-                 it != cachedHealthHistory_.rend(); ++it) {
-                if (it->timestamp_ms <= e.timestamp_ms && it->max_health > 0) {
-                    hpPct = static_cast<float>(it->current_health) / static_cast<float>(it->max_health);
-                    hpPct = std::clamp(hpPct, 0.0f, 1.0f);
-                    break;
-                }
-            }
-
-            ImGui::TableNextRow();
-            ImGui::TableSetColumnIndex(0);
-            ImVec2 rowStartPos = ImGui::GetCursorScreenPos();
-
-            // HP bar behind the row, drawn before the text so the text sits
-            // on top. It spans the table width, filled to the HP percentage.
-            float rowHeight = ImGui::GetTextLineHeightWithSpacing();
-            ImVec2 windowPos = ImGui::GetWindowPos();
-            float windowWidth = ImGui::GetWindowContentRegionMax().x;
-            float rowWidth = windowWidth - (rowStartPos.x - windowPos.x) + 8.0f;
-            ImDrawList* draw = ImGui::GetWindowDrawList();
-            ImU32 barColor = e.is_damage
-                ? IM_COL32(160, 50, 50, 180)
-                : IM_COL32(50, 140, 60, 170);
-            draw->AddRectFilled(
-                rowStartPos,
-                ImVec2(rowStartPos.x + rowWidth * hpPct, rowStartPos.y + rowHeight),
-                barColor);
-
-            // Time relative to death (negative = seconds before).
-            int32_t offset = e.timestamp_ms - death.timestamp_ms;
-            ImGui::TextUnformatted(formatRelativeTime(offset).c_str());
-
-            // Ability with icon + real name.
-            ImGui::TableSetColumnIndex(1);
-            if (iconLoader && e.spell_id > 1) {
-                if (iconLoader->renderSpellIcon(e.spell_id, ImVec2(16, 16))) {
-                    ImGui::SameLine();
-                }
-            }
-            if (e.spell_id == 0 || e.spell_id == 1) {
-                ImGui::TextUnformatted(L("meter.melee"));
-            } else {
-                ImGui::TextUnformatted(resolveSpellName(e.spell_id, spellNameFallback));
-            }
-            if (e.is_crit) {
-                ImGui::SameLine();
-                ImGui::TextColored(ImVec4(1.0f, 0.8f, 0.0f, 1.0f), "*");
-            }
-
-            // Amount + HP% at the time of the hit.
-            ImGui::TableSetColumnIndex(2);
-            std::string amountStr = ui::format::formatAmount(e.amount);
-            if (e.is_damage) {
-                ImGui::TextColored(ImVec4(1.0f, 0.55f, 0.55f, 1.0f),
-                                   "-%s  (%.0f%% HP)", amountStr.c_str(), hpPct * 100.0f);
-            } else {
-                ImGui::TextColored(ImVec4(0.55f, 1.0f, 0.55f, 1.0f),
-                                   "+%s  (%.0f%% HP)", amountStr.c_str(), hpPct * 100.0f);
-            }
-        }
-
-        ImGui::EndTable();
+        const bool melee = e.spell_id == 0 || e.spell_id == 1;
+        awlui::LedgerLineSpec line;
+        line.iconSize = 16.0f;
+        if (iconLoader && !melee) line.icon = iconLoader->getSpellIcon(e.spell_id);
+        line.text = melee ? L("common.melee") : recapSpellName(e.spell_id, spellNameFallback);
+        line.tag = e.is_crit ? "*" : nullptr;
+        line.figures = figures;
+        line.figureColours = colours;
+        line.smallFigures = small;
+        // The health it left them on, as a bar behind the line
+        line.barFraction = hpPct;
+        line.barColour = e.is_damage ? damageBar : healBar;
+        awlui::PushId(static_cast<int>(rowIdx));
+        const awlui::LedgerLineResult row = awlui::LedgerLine("##event", line, columns, 3, width, 24.0f * s);
+        awlui::PopId();
+        if (row.clicked && !melee && awlui::CtrlHeld() && openSpellPage) openSpellPage(e.spell_id);
     }
+    awlui::PopSpacing();
 }
 
 std::string UIDeathRecapPanel::formatTimestamp(int32_t timestamp_ms) {

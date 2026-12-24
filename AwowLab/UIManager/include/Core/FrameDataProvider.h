@@ -55,12 +55,22 @@ public:
     // Load GUID to name map (for resolving pet/guardian names from combat events)
     void loadGuidToNameMap(const std::unordered_map<std::string, std::string>* guidToNameMap);
 
+    // A player of the pull that no event places, such as one who was dead for
+    // the whole of a snapshot: still on the raid frames. Known ones are left
+    // as they are. Call after loadEventDatabase().
+    void addPlayer(const std::string& guid, const std::string& name);
+
     // Generate fallback colors for actors without COMBATANT_INFO (NPCs, pets, etc.)
     // Call after loadCombatantInfo() so player class colors are already set
     void generateFallbackColors();
 
     // Per-frame update (call once per frame before accessing data)
     void updateFrame();
+
+    // Changes the positions each time they're worked out, such as Play Along
+    // adding the user's clone. Empty for none.
+    using PositionAdjuster = std::function<void(std::unordered_map<std::string_view, InterpolatedPosition>&)>;
+    void setPositionAdjuster(PositionAdjuster adjuster) { positionAdjuster_ = std::move(adjuster); }
 
     // Data accessors (valid after updateFrame())
     const FrameCache& getFrameCache() const { return frameCache_; }
@@ -127,6 +137,7 @@ private:
     UIActorSelector* actorSelector_;
 
     FrameCache frameCache_;
+    PositionAdjuster positionAdjuster_;
 
     // Reusable containers to avoid per-frame allocations
     std::vector<ActorEvent> windowEventsBuffer_;

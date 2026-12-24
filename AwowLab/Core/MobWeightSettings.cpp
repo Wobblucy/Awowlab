@@ -79,6 +79,14 @@ uint32_t MobWeightSettings::npcIdFromGuid(
     return 0;
 }
 
+std::string MobWeightSettings::nameWithoutSpawn(const std::string& name) {
+    const size_t open = name.rfind(" (");
+    if (open == std::string::npos || open == 0 || name.back() != ')') return name;
+    const std::string_view number = std::string_view(name).substr(open + 2, name.size() - open - 3);
+    const bool digits = !number.empty() && number.find_first_not_of("0123456789") == std::string_view::npos;
+    return digits ? name.substr(0, open) : name;
+}
+
 uint64_t MobWeightSettings::fingerprint() const {
     // Order independent, because the weights live in an unordered map and a
     // hash that depended on iteration order would report a change on every

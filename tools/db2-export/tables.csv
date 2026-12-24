@@ -28,3 +28,16 @@
 841631;dbfilesclient/creature.db2
 1108759;dbfilesclient/creaturedisplayinfo.db2
 1365368;dbfilesclient/creaturemodeldata.db2
+1134584;dbfilesclient/spellradius.db2
+1137828;dbfilesclient/spellduration.db2
+1139993;dbfilesclient/spelltargetrestrictions.db2
+1121900;dbfilesclient/journalsectionxdifficulty.db2
+1240335;dbfilesclient/specializationspells.db2
+6405756;dbfilesclient/cooldownset.db2
+6405757;dbfilesclient/cooldownsetspell.db2
+7412806;dbfilesclient/spellvisualkitdecalattach.db2
+1685317;dbfilesclient/spellvisualevent.db2
+1101657;dbfilesclient/spellxspellvisual.db2
+4521365;dbfilesclient/mythicplusseasontrackedmap.db2
+801709;dbfilesclient/mapchallengemode.db2
+1285009;dbfilesclient/journaltierxinstance.db2

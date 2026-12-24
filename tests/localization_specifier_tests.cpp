@@ -63,21 +63,7 @@ std::map<std::string, std::string> readRawCsv(const std::string& path) {
 // Translations in the shipped files whose specifiers do not match en_US. The
 // loader shows English for these. Fix a translation and remove it here; a new
 // mismatch fails the test by name.
-//
-// The English "200% crit" reads to printf as "% c" (space flag on %c), so
-// every translation of raw_tooltip_crit2 differs. That key is only ever shown
-// through "%s", so the cost is just the English line in place of the
-// translated one.
-const std::set<std::string> kKnownMismatches = {
-    "de_DE:breakdown.raw_tooltip_crit2",
-    "es_MX:breakdown.raw_tooltip_crit2",
-    "fr_FR:breakdown.raw_tooltip_crit2",
-    "ko_KR:breakdown.raw_tooltip_crit2",
-    "pt_BR:breakdown.raw_tooltip_crit2",
-    "ru_RU:breakdown.raw_tooltip_crit2",
-    "zh_CN:breakdown.raw_tooltip_crit2",
-    "zh_TW:breakdown.raw_tooltip_crit2",
-};
+const std::set<std::string> kKnownMismatches = {};
 
 } // namespace
 

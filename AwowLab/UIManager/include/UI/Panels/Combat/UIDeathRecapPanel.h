@@ -2,6 +2,7 @@
 #include <memory>
 #include <string>
 #include <string_view>
+#include <functional>
 #include <optional>
 #include <unordered_map>
 #include <cstdint>
@@ -11,18 +12,21 @@
 #include "Database/DeathDatabase.h"
 #include "Database/ResourceDatabase.h"
 #include "Database/AuraDatabase.h"
+#include "UI/Panels/Combat/DeathDefensives.h"
+
+class SpellCastDatabase;
 
 class ActorColorGenerator;
 namespace awow { class ISpellIconRenderer; }
 
-// Modal popup for post-mortem analysis.
+// A window for post-mortem analysis.
 //
 // Left pane lists every death recorded for the selected actor with its
 // timestamp and killing ability. Clicking one loads the right pane
 // with:
-//   - HP timeline chart (30 seconds before death)
+//   - HP over the 30 seconds before death
 //   - Filter slider that hides small hits
-//   - Event table with spell names, amounts, and a per-row HP bar
+//   - Event ledger with spell names, amounts, and a per-row HP bar
 //
 // Snapshot-based: on open() we cache the DeathEvent list plus any
 // data we need out of the databases so the modal keeps rendering even
@@ -41,7 +45,20 @@ public:
     void close();
     bool isOpen() const { return isOpen_; }
 
+    // Where the pull starts, in the deaths' own time: shown times count from it
+    void setPullStart(int32_t ms) { pullStartMs_ = ms; }
+
     ImVec2 getLastMeasuredSize() const { return lastMeasuredSize_; }
+
+    // Where the dead player's own defensives come from: what they cast this
+    // pull, which of those are a defensive of their spec, and the ones their
+    // spec has without a talent. Without casts (the overlay) the tracked
+    // list is read off the auras instead.
+    struct DefensiveSources {
+        const SpellCastDatabase* casts = nullptr;
+        std::function<bool(const std::string& guid, uint32_t spellId)> isDefensive;
+        std::function<std::vector<uint32_t>(const std::string& guid)> baseline;
+    };
 
     // Called every frame; no-ops when closed. combatDb + resourceDb
     // are queried once when the user picks a death on the left pane
@@ -57,21 +74,20 @@ public:
         // Optional: aura data + the user's tracked-defensive spell ids drive
         // the "Defensives (last 10s)" summary. Null/empty -> section hidden.
         const AuraDatabase* auraDb = nullptr,
-        const std::vector<uint32_t>* trackedDefensiveIds = nullptr
+        const std::vector<uint32_t>* trackedDefensiveIds = nullptr,
+        const DefensiveSources* defensiveSources = nullptr
     );
 
 private:
     bool isOpen_ = false;
     bool shouldOpenPopup_ = false;
-    // Keep centered while the overlay auto-grows after open (see
-    // UIActorBreakdownPanel::recenterFrames_ for the full story)
-    int recenterFrames_ = 0;
     ImVec2 lastMeasuredSize_ = ImVec2(0, 0);
 
     // Actor context (constant for the lifetime of the modal).
     std::string actorGuid_;
     std::string actorName_;
     std::vector<DeathEvent> deaths_;
+    int32_t pullStartMs_ = 0;
 
     // Currently selected death index in deaths_ (SIZE_MAX = none).
     size_t selectedDeathIndex_ = SIZE_MAX;
@@ -81,16 +97,9 @@ private:
     std::vector<ResourceEvent> cachedHealthHistory_;
     uint64_t cachedMaxHealth_ = 0;
 
-    // One tracked defensive's status at the selected death.
-    struct DefensiveStatus {
-        uint32_t spell_id = 0;
-        std::string name;            // from the log, empty if the aura never fired
-        enum class State { Pressed, ActiveAtDeath, Absent } state;
-        int32_t seconds_before = 0;  // for Pressed: how long before death
-    };
-    // Filled by loadSelectedDeath from the AuraDatabase; empty when the
-    // tracked list is empty (section then hidden).
-    std::vector<DefensiveStatus> cachedDefensives_;
+    // The dead player's defensives at the selected death; empty hides the
+    // section
+    std::vector<death_defensives::Line> cachedDefensives_;
 
     // How far back "pressed a defensive" looks. Auras still active at death
     // are shown regardless of when they were applied.
@@ -111,10 +120,12 @@ private:
     void loadSelectedDeath(const CombatDatabase* combatDb,
                            const ResourceDatabase* resourceDb,
                            const AuraDatabase* auraDb = nullptr,
-                           const std::vector<uint32_t>* trackedDefensiveIds = nullptr);
+                           const std::vector<uint32_t>* trackedDefensiveIds = nullptr,
+                           const DefensiveSources* defensiveSources = nullptr);
 
     // Render the "Defensives (last 10s)" summary for the selected death.
-    void renderDefensivesSummary();
+    void renderDefensivesSummary(awow::ISpellIconRenderer* iconLoader,
+                                 const std::unordered_map<uint32_t, std::string>* spellNameFallback);
 
     // Render helpers - each takes the fallback map so spell names in
     // the tables resolve from the combat log rather than the (unloaded)

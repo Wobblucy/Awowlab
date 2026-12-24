@@ -9,4 +9,7 @@ namespace BrowserHelper {
 
     // Open Wowhead spell page in the default browser
     void openWowheadSpell(uint32_t spellId);
+
+    // Open the folder holding a file, with the file selected. `path` is UTF-8.
+    void showInFolder(const std::string& path);
 }

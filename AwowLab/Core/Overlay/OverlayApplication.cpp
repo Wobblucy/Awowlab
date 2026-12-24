@@ -5,7 +5,12 @@
 #include "Core/PhaseSettings.h"
 #include "Core/PhaseResolver.h"
 #include "Core/LocalizationManager.h"
-#include "UI/AwlUI/Widgets.h"
+#include "Core/SettingsSync.h"
+#include "AwlUI/Components.h"
+#include "AwlUI/Format.h"
+#include "AwlUI/Layout.h"
+#include "AwlUI/Text.h"
+#include "AwlUI/Widgets.h"
 #include "UI/SpellContextMenu.h"
 #include <imgui.h>
 #include <GLFW/glfw3.h>
@@ -100,6 +105,21 @@ CombatMetricType breakdownMetricFor(MeterViewType view) {
 
 } // anonymous namespace
 
+// Clamp a saved locale to what the overlay's built-in font can render.
+// The language picker only ever offers Latin/Cyrillic locales, but the app
+// (or a settings file left over from an older build) can carry a CJK
+// choice, which would render as empty boxes - fall those back to English.
+Locale overlayDisplayableLocale(Locale locale) {
+    switch (locale) {
+        case Locale::ko_KR:
+        case Locale::zh_CN:
+        case Locale::zh_TW:
+            return Locale::en_US;
+        default:
+            return locale;
+    }
+}
+
 OverlayApplication::OverlayApplication() {
     window_ = std::make_unique<OverlayWindow>();
     vulkan_ = std::make_unique<OverlayVulkanContext>();
@@ -182,8 +202,9 @@ int OverlayApplication::run() {
 }
 
 bool OverlayApplication::initWindow() {
-    int width = 450;
-    int height = 600;
+    const auto& saved = SettingsCache::instance().get();
+    const int width = saved.overlayWidth > 0 ? saved.overlayWidth : 450;
+    const int height = saved.overlayHeight > 0 ? saved.overlayHeight : 600;
 
     if (!window_->create(width, height, "AwowLab Overlay")) {
         return false;
@@ -191,6 +212,7 @@ bool OverlayApplication::initWindow() {
 
     window_->setAlwaysOnTop(true);
     window_->setOpacity(0.85f);
+    restoreWindowPlace();
 
     // Hand the bundled font (if any) to the Vulkan context before it
     // builds the ImGui atlas
@@ -327,11 +349,17 @@ void OverlayApplication::selectNewestSegment() {
         return;
     }
 
-    // If the session is actively streaming (WoW is writing right now),
-    // "Current" already shows live data - leave it there and stop trying.
     if (logManager_) {
         if (auto* session = logManager_->getSession()) {
-            if (session->isInCombat()) {
+            // Updates also arrive while the scan is still finding pulls. The
+            // newest is only known at its end, so stay armed until then.
+            if (session->isScanningSegments()) {
+                return;
+            }
+            // If the session is actively streaming (WoW is writing right
+            // now), "Current" already shows live data - leave it there and
+            // stop trying.
+            if (session->isInCombat() || session->resumesOpenPull()) {
                 autoSelectNewestPending_ = false;
                 return;
             }
@@ -409,6 +437,9 @@ void OverlayApplication::changeLogFolder(const std::filesystem::path& newFolder)
 
 void OverlayApplication::processFrame() {
     window_->pollEvents();
+    rememberWindowPlace();
+    SettingsCache::instance().tick();
+    takeSettingsFromApp();
 
     // System-wide lock toggle. Runs outside any ImGui frame because it
     // just consumes a flag set by the keyboard hook. The Ctrl+arrow /
@@ -484,16 +515,13 @@ void OverlayApplication::pumpGlobalHotkeyMessages() {
 }
 
 void OverlayApplication::pollLocalHotkeys() {
-    // Called from renderUI while an ImGui frame is active so we can use
-    // IsKeyPressed which handles debouncing for us. Works whenever the
-    // overlay has keyboard focus.
-    ImGuiIO& io = ImGui::GetIO();
+    // Called from renderUI while a frame is being drawn, so a key fires once
+    // per press. Works whenever the overlay has keyboard focus.
 
-    // Escape closes whichever drill-down modal is currently open. ImGui
-    // doesn't wire this up for popup-modals, so we do it manually.
+    // Escape closes whichever drill-down window is currently open.
     // Priority order: actor breakdown, avoidance, death - only closes
-    // one per press so back-to-back modals don't all disappear at once.
-    if (ImGui::IsKeyPressed(ImGuiKey_Escape, /*repeat*/ false)) {
+    // one per press so back-to-back windows don't all disappear at once.
+    if (awlui::KeyPressed(ImGuiKey_Escape, /*repeat*/ false)) {
         if (breakdownPanel_ && breakdownPanel_->isOpen()) {
             breakdownPanel_->close();
         } else if (avoidanceBreakdownPanel_ && avoidanceBreakdownPanel_->isOpen()) {
@@ -504,16 +532,16 @@ void OverlayApplication::pollLocalHotkeys() {
     }
 
     // Ctrl+Left/Right cycles the current meter's view.
-    if (!io.KeyCtrl) return;
-    if (ImGui::IsKeyPressed(ImGuiKey_LeftArrow, /*repeat*/ false)) {
+    if (!awlui::CtrlHeld()) return;
+    if (awlui::KeyPressed(ImGuiKey_LeftArrow, /*repeat*/ false)) {
         cycleMeterView(-1);
     }
-    if (ImGui::IsKeyPressed(ImGuiKey_RightArrow, /*repeat*/ false)) {
+    if (awlui::KeyPressed(ImGuiKey_RightArrow, /*repeat*/ false)) {
         cycleMeterView(+1);
     }
-    // The same chord handled through ImGui, for when another app has
+    // The same chord handled in the window, for when another app has
     // claimed it globally. Needs the overlay to have focus.
-    if (io.KeyShift && ImGui::IsKeyPressed(ImGuiKey_L, false)) {
+    if (awlui::ShiftHeld() && awlui::KeyPressed(ImGuiKey_L, false)) {
         if (window_) window_->setClickThrough(!window_->isClickThrough());
     }
 }
@@ -652,32 +680,19 @@ void OverlayApplication::updateModalAutoGrow() {
 
 void OverlayApplication::renderPullEndBanner() {
 // A pull was analysed on a worker thread. Picked up here rather than
-// there, so nothing touches ImGui off the render thread.
+// there, so nothing touches the UI off the render thread.
     const auto banner = overlay::consumePullEndBanner();
     if (banner.ready) {
         pullBanner_ = banner;
-        pullBannerUntil_ = ImGui::GetTime() + 30.0;
+        pullBannerUntil_ = awlui::Now() + 30.0;
     }
 
-    if (pullBannerUntil_ > ImGui::GetTime() && !pullBanner_.headline.empty()) {
-        ImGui::PushStyleColor(ImGuiCol_ChildBg, awlui::theme::Surface2);
-        ImGui::BeginChild("##PullEndBanner", ImVec2(0, 46.0f), true,
-                          ImGuiWindowFlags_NoScrollbar);
-
-        ImGui::PushStyleColor(ImGuiCol_Text,
-                              pullBanner_.favourable ? awlui::theme::Success
-                                                     : awlui::theme::Danger);
-        ImGui::TextUnformatted(pullBanner_.headline.c_str());
-        ImGui::PopStyleColor();
-
+    if (pullBannerUntil_ > awlui::Now() && !pullBanner_.headline.empty()) {
+        awlui::Banner(pullBanner_.favourable ? awlui::Status::Success : awlui::Status::Error,
+                      pullBanner_.headline.c_str());
         if (!pullBanner_.detail.empty()) {
-            ImGui::PushStyleColor(ImGuiCol_Text, awlui::theme::TextMuted);
-            ImGui::TextUnformatted(pullBanner_.detail.c_str());
-            ImGui::PopStyleColor();
+            awlui::Muted(pullBanner_.detail.c_str());
         }
-
-        ImGui::EndChild();
-        ImGui::PopStyleColor();
     }
 }
 
@@ -694,90 +709,79 @@ void OverlayApplication::renderSegmentSelector(const std::vector<PullSegment>& p
 
     if (scanningLog) {
         awlui::Spinner("");
-        ImGui::SameLine(0, 4.0f);
+        awlui::SameLineGap(4.0f);
     }
 
-    float scopeWidth = 140.0f;
-    ImGui::SetNextItemWidth(scopeWidth);
-
-    char previewLabel[64] = "Current";
+    std::string previewLabel = L("overlay.segment_current");
     if (scanningLog && selectedSegment_ == SEGMENT_CURRENT) {
         if (pullHistory.empty()) {
-            snprintf(previewLabel, sizeof(previewLabel), "Scanning log...");
+            previewLabel = L("overlay.scanning");
         } else {
-            snprintf(previewLabel, sizeof(previewLabel), "Scanning... (%zu found)",
-                pullHistory.size());
+            previewLabel = LF("overlay.scanning_found_fmt", pullHistory.size());
         }
-    } else if (selectedSegment_ == SEGMENT_CURRENT) {
-        // The live view slides over whatever segment is active, so the
-        // specific boss/trash label isn't meaningful here - just call
-        // it Current.
-        snprintf(previewLabel, sizeof(previewLabel), "> Current");
     } else if (selectedSegment_ < pullHistory.size()) {
-        size_t displayNum = pullHistory.size() - selectedSegment_;
-        snprintf(previewLabel, sizeof(previewLabel), "#%zu %s",
-            displayNum, pullHistory[selectedSegment_].label.c_str());
+        // Oldest first, numbered as in the list below
+        previewLabel = "#" + std::to_string(selectedSegment_ + 1) + " " + pullHistory[selectedSegment_].label;
     }
 
-    if (ImGui::BeginCombo("##Segment", previewLabel)) {
-        bool isCurrent = (selectedSegment_ == SEGMENT_CURRENT);
-        if (ImGui::Selectable("> Current (Live)", isCurrent)) {
+    const float s = awlui::Scale();
+    awlui::MenuButton("##Segment", previewLabel.c_str(), awlui::TextRole::Label, 220.0f * s);
+    if (awlui::BeginMenuPopup("##Segment")) {
+        awlui::MenuItemSpec live;
+        live.label = L("overlay.segment_live");
+        live.checked = selectedSegment_ == SEGMENT_CURRENT;
+        if (awlui::MenuItem(live)) {
             selectedSegment_ = SEGMENT_CURRENT;
             viewMode_ = StatsViewMode::CurrentPull;
             stats_->clearHistoricalPullSelection();
         }
 
         if (!pullHistory.empty()) {
-            ImGui::Separator();
+            awlui::MenuSeparator();
 
-            // Draw one flat, selectable segment row. Shared by both the
-            // grouped M+ children and the standalone raid boss pulls.
+            // One segment's row. Shared by the M+ runs' segments and the
+            // standalone raid boss pulls.
             auto drawSegmentRow = [&](size_t idx, size_t displayNum) {
                 const auto& pull = pullHistory[idx];
 
-                // An abandoned key has no combat to show - render it
-                // dimmed and non-clickable so it's clearly just a marker
-                // that the run happened, not a segment you can open.
+                // An abandoned key has no combat to show - a greyed row that
+                // can't be picked, a marker that the run happened
+                awlui::MenuItemSpec row;
                 if (pull.segmentType == PullSegmentType::EmptyRun) {
-                    ImGui::PushStyleColor(ImGuiCol_Text, ImVec4(0.5f, 0.5f, 0.5f, 1.0f));
-                    ImGui::TextDisabled("  (no log writes)");
-                    ImGui::PopStyleColor();
+                    row.label = L("overlay.no_log_writes");
+                    row.enabled = false;
+                    awlui::PushId(static_cast<int>(idx));
+                    awlui::MenuItem(row);
+                    awlui::PopId();
                     return;
                 }
 
-                ImVec4 color;
-                if (pull.segmentType == PullSegmentType::DungeonOverall) {
-                    color = ImVec4(0.4f, 0.8f, 1.0f, 1.0f);
-                } else if (pull.segmentType == PullSegmentType::BossPull) {
-                    color = ImVec4(1.0f, 0.84f, 0.0f, 1.0f);
-                } else {
-                    color = ImVec4(0.7f, 0.7f, 0.7f, 1.0f);
-                }
-
-                ImGui::PushStyleColor(ImGuiCol_Text, color);
-
-                char label[128];
-                snprintf(label, sizeof(label), "#%zu %s (%s)%s",
-                    displayNum,
-                    pull.label.c_str(),
-                    pull.getDurationString().c_str(),
-                    (pull.isEncounter && pull.success) ? " *" : "");
-
-                bool isSelected = (selectedSegment_ == idx);
-                if (ImGui::Selectable(label, isSelected)) {
+                // Boss pulls in full colour, a dungeon's whole run in blue,
+                // trash plainer
+                const ImVec4 colour = pull.segmentType == PullSegmentType::DungeonOverall ? awlui::theme::Info
+                                      : pull.segmentType == PullSegmentType::BossPull     ? awlui::theme::TextPrimary
+                                                                                          : awlui::theme::TextSecondary;
+                const std::string label = "#" + std::to_string(displayNum) + " " + pull.label +
+                                          ((pull.isEncounter && pull.success) ? " *" : "");
+                const std::string duration = pull.getDurationString();
+                row.label = label.c_str();
+                row.figure = duration.c_str();
+                row.colour = &colour;
+                row.checked = selectedSegment_ == idx;
+                awlui::PushId(static_cast<int>(idx));
+                if (awlui::MenuItem(row)) {
                     selectedSegment_ = idx;
                     viewMode_ = StatsViewMode::HistoricalPull;
                     stats_->selectHistoricalPull(idx);
                 }
-
-                ImGui::PopStyleColor();
+                awlui::PopId();
             };
 
-            // Walk newest-first. M+ segments (dungeonName set) collapse
-            // under one header per dungeonRunId; standalone raid boss
-            // pulls render flat, no wrapper. Children keep newest-at-top
-            // order within their run. Parsing stays lazy - a child only
-            // parses when its row is clicked (selectHistoricalPull).
+            // Walk newest-first. M+ segments (dungeonName set) group under
+            // one run per dungeonRunId; standalone raid boss pulls are rows
+            // of their own. Segments keep newest-at-top order within their
+            // run. Parsing stays lazy - a segment only parses when its row
+            // is clicked (selectHistoricalPull).
             size_t displayNum = pullHistory.size();
             for (size_t i = 0; i < pullHistory.size(); ) {
                 size_t idx = pullHistory.size() - 1 - i;
@@ -814,63 +818,44 @@ void OverlayApplication::renderSegmentSelector(const std::vector<PullSegment>& p
                     }
                 }
 
-                // Group header: "Algeth'ar Academy +12 (12:37)". The run
-                // duration comes from dungeonEndTime_ms (0 while live -> "...").
-                // An empty run reads "x <dungeon> +N - no log writes" and
-                // is greyed so it's clearly distinct from a run with combat.
-                char header[192];
-                int32_t runDur = (head.dungeonEndTime_ms > head.dungeonStartTime_ms)
+                // The run: "Algeth'ar Academy +12", its length at the right
+                // (from dungeonEndTime_ms, nothing while live). An empty run
+                // says there were no log writes and can't be opened.
+                std::string header = head.dungeonName;
+                if (head.keystoneLevel > 0) header += " +" + std::to_string(head.keystoneLevel);
+                const int32_t runDur = (head.dungeonEndTime_ms > head.dungeonStartTime_ms)
                     ? head.dungeonEndTime_ms - head.dungeonStartTime_ms : 0;
-                if (runIsEmpty) {
-                    if (head.keystoneLevel > 0) {
-                        snprintf(header, sizeof(header), "x %s +%u - no log writes###run%u",
-                            head.dungeonName.c_str(), head.keystoneLevel, runId);
-                    } else {
-                        snprintf(header, sizeof(header), "x %s - no log writes###run%u",
-                            head.dungeonName.c_str(), runId);
-                    }
-                } else if (runDur > 0) {
-                    int mins = runDur / 60000, secs = (runDur / 1000) % 60;
-                    if (head.keystoneLevel > 0) {
-                        snprintf(header, sizeof(header), "%s +%u (%d:%02d)###run%u",
-                            head.dungeonName.c_str(), head.keystoneLevel, mins, secs, runId);
-                    } else {
-                        snprintf(header, sizeof(header), "%s (%d:%02d)###run%u",
-                            head.dungeonName.c_str(), mins, secs, runId);
-                    }
-                } else if (head.keystoneLevel > 0) {
-                    snprintf(header, sizeof(header), "%s +%u###run%u",
-                        head.dungeonName.c_str(), head.keystoneLevel, runId);
-                } else {
-                    snprintf(header, sizeof(header), "%s###run%u",
-                        head.dungeonName.c_str(), runId);
-                }
+                const std::string runFigure = runIsEmpty ? std::string(L("overlay.no_log_writes"))
+                                              : runDur > 0 ? awlui::format::formatDuration(runDur)
+                                                           : std::string();
 
-                // Newest run defaults open so the last pull is one click
-                // away - but never auto-open an empty run, there's nothing
-                // inside worth showing.
-                ImGui::SetNextItemOpen(i == 0 && !runIsEmpty, ImGuiCond_Once);
-                ImVec4 headerColor = runIsEmpty
-                    ? ImVec4(0.5f, 0.5f, 0.5f, 1.0f)   // grey: abandoned key
-                    : ImVec4(0.4f, 0.8f, 1.0f, 1.0f);  // blue: real run
-                ImGui::PushStyleColor(ImGuiCol_Text, headerColor);
-                bool open = ImGui::TreeNode(header);
-                ImGui::PopStyleColor();
-                if (open) {
+                awlui::PushId(static_cast<int>(runId));
+                if (i == 0 && !runIsEmpty) {
+                    // The newest run is laid out in the menu, so the last
+                    // pull is one click away
+                    awlui::MenuCaption(header.c_str(), &awlui::theme::Info,
+                                       runFigure.empty() ? nullptr : runFigure.c_str());
                     for (size_t k = 0; k < runCount; ++k) {
                         size_t childIdx = pullHistory.size() - 1 - (i + k);
                         drawSegmentRow(childIdx, displayNum - k);
                     }
-                    ImGui::TreePop();
+                } else if (awlui::BeginSubMenu(header.c_str(), !runIsEmpty,
+                                               runFigure.empty() ? nullptr : runFigure.c_str())) {
+                    for (size_t k = 0; k < runCount; ++k) {
+                        size_t childIdx = pullHistory.size() - 1 - (i + k);
+                        drawSegmentRow(childIdx, displayNum - k);
+                    }
+                    awlui::EndSubMenu();
                 }
+                awlui::PopId();
                 displayNum -= runCount;
                 i += runCount;
             }
         }
 
-        ImGui::EndCombo();
+        awlui::EndMenuPopup();
     }
-    ImGui::SameLine();  // put the panel's view combo on the same row
+    awlui::SameLine();  // put the panel's view combo on the same row
 }
 
 void OverlayApplication::renderUI() {
@@ -880,27 +865,22 @@ void OverlayApplication::renderUI() {
     // DisplaySize the same frame.
     updateModalAutoGrow();
 
-    // Create fullscreen overlay window. NoBringToFrontOnFocus keeps this
-    // background window from jumping over the modal panels (mob weights,
-    // breakdowns, phase editor) when the user clicks the meter - those
-    // panels are separate windows and must always stay on top once open.
-    ImGui::SetNextWindowPos(ImVec2(0, 0));
-    ImGui::SetNextWindowSize(ImGui::GetIO().DisplaySize);
-    ImGui::Begin("##Overlay", nullptr,
-        ImGuiWindowFlags_NoTitleBar | ImGuiWindowFlags_NoResize |
-        ImGuiWindowFlags_NoMove | ImGuiWindowFlags_NoScrollbar |
-        ImGuiWindowFlags_NoBringToFrontOnFocus);
+    // The overlay fills its OS window as a page. A page stays behind the
+    // panels (mob weights, breakdowns, phase editor) when the user clicks
+    // the meter - those are windows of their own and stay on top once open.
+    // Its body is an area with the usual window padding.
+    awlui::BeginPage("##Overlay", awlui::theme::scrim(0.94f));
+    awlui::MoveTo(awlui::PageOrigin());
+    awlui::BeginArea("##OverlayBody", awlui::PageSize(), ImVec2(8.0f, 8.0f));
 
     // Overlay-focus hotkeys (Ctrl+Left/Right cycles views,
-    // Ctrl+Shift+L fallback lock toggle). Runs here because
-    // ImGui::IsKeyPressed needs an active frame context.
+    // Ctrl+Shift+L fallback lock toggle). Runs here, inside a frame.
     pollLocalHotkeys();
 
     renderPullEndBanner();
 
-    // Drag handle at top - invisible button that allows window dragging
-    ImVec2 dragSize(ImGui::GetWindowWidth(), 16.0f);
-    ImGui::InvisibleButton("##DragHandle", dragSize);
+    // Drag handle at top - a hit area that moves the OS window
+    awlui::HitArea("##DragHandle", ImVec2(awlui::Available().x, 16.0f));
 
     // Drag against the absolute desktop cursor (see screenCursor). Both the
     // window position and the cursor anchor are captured once at click; each
@@ -910,8 +890,8 @@ void OverlayApplication::renderUI() {
     static int dragStartWinX = 0, dragStartWinY = 0;
     static double dragStartCurX = 0.0, dragStartCurY = 0.0;
 
-    if (ImGui::IsItemActive()) {
-        if (ImGui::IsMouseClicked(ImGuiMouseButton_Left)) {
+    if (awlui::LastItemActive()) {
+        if (awlui::MouseClicked()) {
             window_->getPosition(dragStartWinX, dragStartWinY);
             screenCursor(dragStartCurX, dragStartCurY);
         }
@@ -924,32 +904,22 @@ void OverlayApplication::renderUI() {
     }
 
     // Show drag cursor hint
-    if (ImGui::IsItemHovered()) {
-        ImGui::SetMouseCursor(ImGuiMouseCursor_ResizeAll);
+    if (awlui::LastItemHovered()) {
+        awlui::SetMouseShape(awlui::MouseShape::Move);
     }
 
-    // Unified header row styling
-    ImGui::PushStyleVar(ImGuiStyleVar_FrameRounding, 3.0f);
-    ImGui::PushStyleVar(ImGuiStyleVar_FramePadding, ImVec2(6.0f, 3.0f));
-    ImGui::PushStyleColor(ImGuiCol_FrameBg, ImVec4(0.15f, 0.15f, 0.18f, 1.0f));
-    ImGui::PushStyleColor(ImGuiCol_FrameBgHovered, ImVec4(0.22f, 0.22f, 0.26f, 1.0f));
-
-    // Close button - Danger variant handles the destructive-color styling.
-    if (awlui::Button("X", awlui::ButtonVariant::Danger,
-                      awlui::ButtonSize::Sm, ImVec2(22, 22))) {
+    // Close the overlay
+    if (awlui::IconButton("overlay_close", awlui::icons::Close, L("overlay.close"), false)) {
         glfwSetWindowShouldClose(window_->getWindow(), GLFW_TRUE);
     }
-    if (ImGui::IsItemHovered()) {
-        ImGui::SetTooltip("Close Overlay");
-    }
 
-    ImGui::SameLine();
+    awlui::SameLine();
 
     // Staleness indicator (compact)
     auto secondsSinceWrite = logManager_ ? logManager_->getSecondsSinceLastWrite() : std::chrono::seconds(0);
     staleness_->renderCompact(secondsSinceWrite);
 
-    ImGui::SameLine();
+    awlui::SameLine();
 
     // Lock toggle. The top row holds only close, the staleness dot and this
     // toggle; the segment and view selectors are on the second row so the
@@ -974,12 +944,10 @@ void OverlayApplication::renderUI() {
 
     // Mob weighting editor toggle - live runs can tune weights without
     // switching back to the main app
-    ImGui::SameLine();
-    if (awlui::IconButton("mobweights", "%")) {
+    awlui::SameLine();
+    const bool weightsOpen = mobWeightPanel_ && mobWeightPanel_->isVisible();
+    if (awlui::IconButton("mobweights", awlui::icons::Weights, L("common.mob_weights"), weightsOpen)) {
         if (mobWeightPanel_) mobWeightPanel_->toggleVisible();
-    }
-    if (ImGui::IsItemHovered()) {
-        ImGui::SetTooltip("%s", L("mobweight.title"));
     }
 
     // Phase editor button + selector, sitting next to the mob-weight
@@ -987,12 +955,10 @@ void OverlayApplication::renderUI() {
     // (setPhaseControlsExternal) so these are the only ones shown. Only
     // appears for boss segments, which is when the panel has phases.
     if (meterPanel_ && meterPanel_->getShowPhaseControls()) {
-        ImGui::SameLine();
-        if (awlui::IconButton("overlay_phase_editor", "+")) {
+        awlui::SameLine();
+        const bool editorOpen = phaseEditorPanel_ && phaseEditorPanel_->isVisible();
+        if (awlui::IconButton("overlay_phase_editor", awlui::icons::Phases, L("phases.title"), editorOpen)) {
             meterPanel_->requestPhaseEditor();
-        }
-        if (ImGui::IsItemHovered()) {
-            ImGui::SetTooltip("%s", L("phases.title"));
         }
 
         if (meterPanel_->hasPhases()) {
@@ -1003,8 +969,8 @@ void OverlayApplication::renderUI() {
                 phaseNames.push_back(meterPanel_->phaseLabel(i));
             }
             int current = meterPanel_->getSelectedPhase() + 1;  // slot 0 = all
-            ImGui::SameLine();
-            ImGui::SetNextItemWidth(96.0f);
+            awlui::SameLine();
+            awlui::NextItemWidth(96.0f * awlui::Scale());
             if (awlui::Combo("##OverlayPhaseFilter", &current,
                              phaseNames.data(),
                              static_cast<int>(phaseNames.size()))) {
@@ -1013,21 +979,14 @@ void OverlayApplication::renderUI() {
         }
     }
 
-    // Settings button - opens the popup with the log-folder and language
-    // controls. The embedded Noto Sans subset has no gear glyph (U+2699),
-    // so we use a plain ASCII label the font is guaranteed to render.
-    ImGui::SameLine();
-    if (awlui::IconButton("overlay_settings", "[=]")) {
+    // Settings button - opens the window with the log-folder and language
+    // controls. The gear is drawn, so the font needs no glyph for it.
+    awlui::SameLine();
+    if (awlui::IconButton("overlay_settings", awlui::icons::Gear, L("common.settings"), settingsOpen_)) {
         settingsOpen_ = !settingsOpen_;
     }
-    if (ImGui::IsItemHovered()) {
-        ImGui::SetTooltip("%s", L("settings.title"));
-    }
 
-    ImGui::PopStyleColor(2);  // FrameBg colors
-    ImGui::PopStyleVar(2);    // Rounding, padding
-
-    ImGui::Spacing();
+    awlui::Gap();
 
     // Second row: segment selector, drawn just before the meter content.
     // The panel's own view-type selector renders on the same line right
@@ -1055,12 +1014,12 @@ void OverlayApplication::renderUI() {
             // The ActorMap is being modified on another thread, so show a
             // spinner and skip the meter this frame.
             if (session->isParsingInProgress()) {
-                awlui::Spinner("Parsing...");
+                awlui::Spinner(L("overlay.parsing"));
             } else {
                 auto actorMapLock = session->tryLockActorMap();
                 if (!actorMapLock.owns_lock()) {
                     // A parse started between the flag check and the lock
-                    awlui::Spinner("Parsing...");
+                    awlui::Spinner(L("overlay.parsing"));
                 } else {
                     // After the startup scan there are segments but no data;
                     // a segment is only parsed once it is selected
@@ -1069,8 +1028,8 @@ void OverlayApplication::renderUI() {
                     bool hasCombatData = combatDb && !combatDb->empty();
 
                     if (hasSegments && !hasCombatData && selectedSegment_ == SEGMENT_CURRENT) {
-                        ImGui::TextColored(ImVec4(0.7f, 0.7f, 0.7f, 1.0f), "Select a segment to view data");
-                        ImGui::TextColored(ImVec4(0.5f, 0.5f, 0.5f, 1.0f), "or wait for new combat events");
+                        awlui::TextIn(awlui::TextRole::Body, awlui::theme::TextSecondary, L("overlay.select_segment"));
+                        awlui::Muted(L("overlay.wait_for_events"));
                     } else {
                         // Get time range for current view mode
                         auto [startTime, endTime] = stats_->getTimeRange(viewMode_);
@@ -1095,6 +1054,11 @@ void OverlayApplication::renderUI() {
                         for (const auto& [guid, name] : guidToNameCopy) {
                             guidToNameView.emplace(std::string_view(guid), std::string_view(name));
                         }
+
+                        // The live data can still hold what came before this
+                        // pull, so times are counted from the pull's own start
+                        meterPanel_->setPullStart(startTime > 0 ? startTime : -1);
+                        if (deathRecapPanel_) deathRecapPanel_->setPullStart(std::max(startTime, 0));
 
                         // Render meter content directly (skip tab bar and time mode in overlay)
                         meterPanel_->renderEmbeddedContent(
@@ -1173,6 +1137,10 @@ void OverlayApplication::renderUI() {
                             meterPanel_->clearClickedActor();
                         }
 
+                        if (meterPanel_->consumeMobWeightsRequest() && mobWeightPanel_) {
+                            mobWeightPanel_->setVisible(true);
+                        }
+
                         // Handle actor row click to open the full breakdown
                         // panel - same chart + spell table + drag-to-select
                         // time filter as the main app. Metric picked from
@@ -1202,20 +1170,30 @@ void OverlayApplication::renderUI() {
                             );
                         }
 
-                        // Render actor breakdown modal (if open). Same
-                        // chart/table renderers the main app uses; the
-                        // drag-to-select on the graph provides the time
-                        // filter internally.
-                        if (breakdownPanel_) {
-                            breakdownPanel_->render(
-                                combatDb,
-                                colorGen_,
-                                guidToNameView,
-                                nullptr,  // iconLoader (not available in overlay)
-                                currentTime_ms,
-                                /*useFullEncounter=*/true,
-                                &spellIdToNameCopy
-                            );
+                        // The breakdown the replay draws, over the meter's
+                        // window: the segment, or the phase picked in it
+                        if (breakdownPanel_ && breakdownPanel_->isOpen()) {
+                            BreakdownTime time;
+                            time.fromMs = meterPanel_->shownFromMs();
+                            time.toMs = meterPanel_->shownToMs();
+                            const int32_t dbMin = combatDb->getMinTimestamp();
+                            const int32_t dbMax = combatDb->getMaxTimestamp();
+                            time.pullStartMs = std::max(startTime > 0 ? startTime : dbMin, 0);
+                            time.pullEndMs = (endTime > 0 && endTime != INT32_MAX) ? endTime : dbMax;
+                            time.nowMs = static_cast<int32_t>(currentTime_ms);
+                            time.label = meterPanel_->timeLabel();
+                            time.viewName = L(UIMeterPanel::viewNameKey(meterPanel_->getConfig().view_type));
+                            time.leaveOutSpells = meterPanel_->leavesOutSpells();
+                            BreakdownSources sources;
+                            sources.combat = combatDb;
+                            sources.avoidance = stats_->getAvoidanceDatabase();
+                            sources.colorGen = colorGen_;
+                            sources.guidToName = &guidToNameView;
+                            sources.combatGuidToName = &guidToNameCopy;
+                            sources.spellNames = &spellIdToNameCopy;
+                            breakdownPanel_->render(sources, time, BreakdownPlace{});
+                            breakdownPanel_->consumeSeek();   // no playhead to move here
+                            breakdownPanel_->consumeWholePull();
                         }
 
                         // Render avoidance drill-down modal (if open).
@@ -1233,7 +1211,7 @@ void OverlayApplication::renderUI() {
                 }
             }
         } else {
-            ImGui::TextColored(ImVec4(0.5f, 0.5f, 0.5f, 1.0f), "Waiting for combat log...");
+            awlui::Muted(L("overlay.waiting_for_log"));
         }
     }
 
@@ -1314,14 +1292,12 @@ void OverlayApplication::renderUI() {
         static double bodyDragCurX = 0.0, bodyDragCurY = 0.0;
 
         if (!draggingFromBody) {
-            if (ImGui::IsMouseClicked(ImGuiMouseButton_Left) &&
-                ImGui::IsWindowHovered(ImGuiHoveredFlags_ChildWindows) &&
-                !ImGui::IsAnyItemHovered() && !ImGui::IsAnyItemActive()) {
+            if (awlui::BackgroundClicked()) {
                 draggingFromBody = true;
                 window_->getPosition(bodyDragWinX, bodyDragWinY);
                 screenCursor(bodyDragCurX, bodyDragCurY);
             }
-        } else if (ImGui::IsMouseDown(ImGuiMouseButton_Left)) {
+        } else if (awlui::MouseDown()) {
             // Move by how far the desktop cursor travelled since the click,
             // in absolute desktop space, so moving the window can't feed
             // back into the delta (see the drag-handle note above).
@@ -1335,7 +1311,8 @@ void OverlayApplication::renderUI() {
         }
     }
 
-    ImGui::End();
+    awlui::EndArea();
+    awlui::EndPage();
 }
 
 void OverlayApplication::renderSettingsWindow() {
@@ -1361,20 +1338,24 @@ void OverlayApplication::renderSettingsWindow() {
     };
     constexpr int kLanguageCount = static_cast<int>(sizeof(kLanguages) / sizeof(kLanguages[0]));
 
-    ImGui::SetNextWindowSize(ImVec2(360, 0), ImGuiCond_FirstUseEver);
+    const float s = awlui::Scale();
+    ImVec2 min;
+    ImVec2 max;
+    if (awlui::BeginToolWindow(L("common.settings"), &settingsOpen_, ImVec2(420.0f * s, 380.0f * s), false, &min, &max,
+                               "overlaysettings")) {
+        const float width = max.x - min.x;
+        const float labelWidth = 120.0f * s;
+        awlui::MoveTo(min);
 
-    if (ImGui::Begin(L("settings.title"), &settingsOpen_,
-                     ImGuiWindowFlags_NoCollapse)) {
         // --- Log folder ---
-        ImGui::TextDisabled("%s", L("settings.log_folder"));
-        std::string folderText = logsFolder_.empty()
-            ? std::string("-")
-            : logsFolder_.string();
-        ImGui::TextWrapped("%s", folderText.c_str());
-
-        if (awlui::Button(L("settings.change_log_folder"),
-                          awlui::ButtonVariant::Secondary,
-                          awlui::ButtonSize::Sm)) {
+        const std::string folderText = logsFolder_.string();
+        awlui::PathRowSpec folder;
+        folder.label = L("settings.log_folder");
+        folder.path = folderText.c_str();
+        folder.emptyText = "-";
+        folder.buttonLabel = L("settings.change_log_folder");
+        folder.labelWidth = labelWidth;
+        if (awlui::PathRow("##log_folder", folder, width)) {
 #ifdef _WIN32
             std::filesystem::path picked =
                 showFolderPickerDialog(L"Select WoW Combat Log Folder");
@@ -1383,13 +1364,7 @@ void OverlayApplication::renderSettingsWindow() {
 #endif
         }
 
-        ImGui::Spacing();
-        ImGui::Separator();
-        ImGui::Spacing();
-
         // --- Language ---
-        ImGui::TextDisabled("%s", L("settings.language"));
-
         int current = 0;
         Locale active = LocalizationManager::instance().getLocale();
         for (int i = 0; i < kLanguageCount; ++i) {
@@ -1404,7 +1379,12 @@ void OverlayApplication::renderSettingsWindow() {
             items[i] = kLanguages[i].nativeName;
         }
 
-        ImGui::SetNextItemWidth(200.0f);
+        awlui::FormRowSpec language;
+        language.label = L("settings.language");
+        language.labelWidth = labelWidth;
+        const awlui::FormRowFrame languageRow = awlui::FormRow(language, width);
+        awlui::BeginRowValue(languageRow);
+        awlui::NextItemWidth(std::min(languageRow.valueWidth, 200.0f * s));
         if (awlui::Combo("##OverlayLanguage", &current, items, kLanguageCount)) {
             Locale chosen = kLanguages[current].locale;
             LocalizationManager::instance().setLocale(chosen);
@@ -1414,49 +1394,45 @@ void OverlayApplication::renderSettingsWindow() {
             SettingsCache::instance().markDirty();
             SettingsCache::instance().flush();
         }
-
-        ImGui::Spacing();
-        ImGui::Separator();
-        ImGui::Spacing();
+        awlui::EndRowValue();
 
         // --- Tracked defensives ---
-        ImGui::TextDisabled("%s", L("settings.tracked_defensives"));
-        ImGui::TextDisabled("%s", L("settings.tracked_defensives_hint"));
+        awlui::Gap(12.0f * s);
+        awlui::SectionCaption(L("settings.tracked_defensives"), nullptr, awlui::theme::TextMuted, width);
+        awlui::Hint(L("settings.tracked_defensives_hint"));
+        awlui::Gap(4.0f * s);
 
         auto& tracked = SettingsCache::instance().get().trackedDefensiveSpellIds;
         bool trackedChanged = false;
 
-        // Existing ids, each with a remove button. Show the log-learned name
+        // Each id as a chip with a remove cross. Show the log-learned name
         // when we have one so the list is readable.
-        for (size_t i = 0; i < tracked.size(); ++i) {
-            ImGui::PushID(static_cast<int>(i));
-            std::string label = "#" + std::to_string(tracked[i]);
+        std::vector<std::string> labels;
+        labels.reserve(tracked.size());
+        for (uint32_t id : tracked) {
+            std::string label = "#" + std::to_string(id);
             if (auto* session = logManager_ ? logManager_->getSession() : nullptr) {
                 const auto& names = session->getSpellNameMap();
-                auto it = names.find(tracked[i]);
+                auto it = names.find(id);
                 if (it != names.end() && !it->second.empty()) {
-                    label = it->second + "  (#" + std::to_string(tracked[i]) + ")";
+                    label = it->second + "  (#" + std::to_string(id) + ")";
                 }
             }
-            ImGui::TextUnformatted(label.c_str());
-            ImGui::SameLine();
-            if (awlui::Button(L("settings.remove"), awlui::ButtonVariant::Ghost,
-                              awlui::ButtonSize::Sm)) {
-                tracked.erase(tracked.begin() + static_cast<long>(i));
-                trackedChanged = true;
-                ImGui::PopID();
-                break;
-            }
-            ImGui::PopID();
+            labels.push_back(std::move(label));
         }
+        std::vector<const char*> labelPtrs;
+        labelPtrs.reserve(labels.size());
+        for (const auto& label : labels) labelPtrs.push_back(label.c_str());
 
-        // Add-by-id row.
-        ImGui::SetNextItemWidth(120.0f);
-        ImGui::InputText("##adddef", trackedDefInput_, sizeof(trackedDefInput_),
-                         ImGuiInputTextFlags_CharsDecimal);
-        ImGui::SameLine();
-        if (awlui::Button(L("settings.add"), awlui::ButtonVariant::Secondary,
-                          awlui::ButtonSize::Sm)) {
+        const awlui::TagListResult edit =
+            awlui::TagList("##tracked_defensives", labelPtrs.data(), static_cast<int>(labelPtrs.size()),
+                           trackedDefInput_, sizeof(trackedDefInput_), L("settings.add_spell_id"), L("common.add"),
+                           width);
+        if (edit.removed >= 0 && edit.removed < static_cast<int>(tracked.size())) {
+            tracked.erase(tracked.begin() + edit.removed);
+            trackedChanged = true;
+        }
+        if (edit.added) {
             uint32_t id = static_cast<uint32_t>(strtoul(trackedDefInput_, nullptr, 10));
             if (id > 0 && std::find(tracked.begin(), tracked.end(), id) == tracked.end()) {
                 tracked.push_back(id);
@@ -1471,21 +1447,20 @@ void OverlayApplication::renderSettingsWindow() {
             applyTrackedDefensives();  // start capturing the new set right away
         }
 
-        ImGui::Spacing();
-        ImGui::Separator();
-        ImGui::Spacing();
-
-        if (awlui::Button(L("btn.close"), awlui::ButtonVariant::Ghost,
-                          awlui::ButtonSize::Sm)) {
+        awlui::MoveTo(ImVec2(min.x, max.y - awlui::theme::ControlHeight * s));
+        awlui::StripButton closeButton;
+        closeButton.label = L("btn.close");
+        closeButton.variant = awlui::ButtonVariant::Ghost;
+        if (awlui::ButtonRow("##overlay_settings_footer", &closeButton, 1, width) == 0) {
             settingsOpen_ = false;
         }
 
         // Laid-out size for the overlay's window auto-grow.
-        ImVec2 sz = ImGui::GetWindowSize();
+        const ImVec2 sz = awlui::ToolWindowSize();
         settingsMeasuredW_ = sz.x;
         settingsMeasuredH_ = sz.y;
     }
-    ImGui::End();
+    awlui::EndToolWindow();
 }
 
 bool OverlayApplication::screenCursor(double& x, double& y) const {
@@ -1667,7 +1642,69 @@ void OverlayApplication::loadSettings() {
 }
 
 void OverlayApplication::saveSettings() {
-    // Save overlay-specific settings
+    rememberWindowPlace();
+    SettingsCache::instance().flush();
+}
+
+void OverlayApplication::takeSettingsFromApp() {
+    for (const std::string& name : awow::takeSettingsFromOtherProgram()) {
+        if (name == "locale") {
+            if (auto locale = LocalizationManager::parseLocale(SettingsCache::instance().get().locale)) {
+                LocalizationManager::instance().setLocale(overlayDisplayableLocale(*locale));
+            }
+        } else if (name == "trackedDefensiveSpellIds") {
+            applyTrackedDefensives();
+        } else if (name == "mobWeightSettingsJson") {
+            if (const auto* db = stats_ ? stats_->getCombatDatabase() : nullptr) db->refreshTargetWeights();
+            if (meterPanel_) meterPanel_->invalidateStatsCache();
+        }
+    }
+}
+
+void OverlayApplication::restoreWindowPlace() {
+    const auto& saved = SettingsCache::instance().get();
+    if (saved.overlayWidth <= 0) return;
+    // Only where the strip the window is dragged by still lands on a screen
+    // with room to grab it; a monitor unplugged since leaves it where the
+    // system puts it
+    constexpr int kGrab = 40;
+    int count = 0;
+    GLFWmonitor** monitors = glfwGetMonitors(&count);
+    for (int i = 0; i < count; ++i) {
+        int x = 0;
+        int y = 0;
+        int w = 0;
+        int h = 0;
+        glfwGetMonitorWorkarea(monitors[i], &x, &y, &w, &h);
+        const int left = std::max(saved.overlayX, x);
+        const int right = std::min(saved.overlayX + saved.overlayWidth, x + w);
+        const bool topOnScreen = saved.overlayY >= y && saved.overlayY + kGrab <= y + h;
+        if (topOnScreen && right - left >= kGrab) {
+            window_->setPosition(saved.overlayX, saved.overlayY);
+            return;
+        }
+    }
+}
+
+void OverlayApplication::rememberWindowPlace() {
+    if (!window_ || !window_->isValid()) return;
+    int x = 0;
+    int y = 0;
+    int width = 0;
+    int height = 0;
+    window_->getPosition(x, y);
+    window_->getSize(width, height);
+    if (width <= 0 || height <= 0) return;  // minimised
+    auto& settings = SettingsCache::instance().get();
+    if (settings.overlayX == x && settings.overlayY == y && settings.overlayWidth == width &&
+        settings.overlayHeight == height) {
+        return;
+    }
+    settings.overlayX = x;
+    settings.overlayY = y;
+    settings.overlayWidth = width;
+    settings.overlayHeight = height;
+    SettingsCache::instance().markDirty();
 }
 
 // Helper functions for command-line parsing

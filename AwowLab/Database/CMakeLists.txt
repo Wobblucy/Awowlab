@@ -32,12 +32,15 @@ add_library(Database STATIC
     ${CMAKE_SOURCE_DIR}/AwowLab/Updater/miniz.c
     ${CMAKE_CURRENT_SOURCE_DIR}/TalentDatabase.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/SpellDataTable.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/ClassSpellTable.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/CooldownCalculator.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/CooldownModifiers/CooldownModifierRegistry.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/HasteBuffData.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/CooldownReductionTable.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/SpellCastDatabase.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/ChargeManager.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/Encounter/BossAbilityRoles.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/Encounter/BossSpellList.cpp
 )
 
 target_include_directories(Database

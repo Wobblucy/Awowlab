@@ -50,6 +50,8 @@ add_library(imgui STATIC
     ${imgui_SOURCE_DIR}/imgui_widgets.cpp
     ${imgui_SOURCE_DIR}/backends/imgui_impl_glfw.cpp
     ${imgui_SOURCE_DIR}/backends/imgui_impl_vulkan.cpp
+    # Item hooks for the debug UI capture mode; empty in other builds
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/Core/ImGuiItemLog.cpp
 )
 
 target_include_directories(imgui PUBLIC
@@ -59,48 +61,26 @@ target_include_directories(imgui PUBLIC
 
 target_link_libraries(imgui PUBLIC glfw Vulkan::Vulkan)
 
-# ImPlot - plotting widgets for the benchmark report card. Vendored in-tree
-# (see third_party/implot/VENDORED.md) rather than fetched, so the build stays
-# offline-capable and any local patch is visible in this repo's history.
-add_library(implot STATIC
-    ${CMAKE_CURRENT_SOURCE_DIR}/third_party/implot/implot.cpp
-    ${CMAKE_CURRENT_SOURCE_DIR}/third_party/implot/implot_items.cpp
-)
-
-target_include_directories(implot PUBLIC
-    ${CMAKE_CURRENT_SOURCE_DIR}/third_party/implot
-)
-
-target_link_libraries(implot PUBLIC imgui)
-
-# Third-party source: its warnings are not ours to fix, and the project builds
-# with warnings-as-errors.
-if(MSVC)
-    target_compile_options(implot PRIVATE /W0)
-endif()
-
 # Meter/overlay UI core - the subset of UIManager the live overlay needs.
 # Kept as its own static library so the standalone overlay executable can
 # link just these files; this source list is the overlay's boundary for
 # UIManager code.
 add_library(UIMeterCore STATIC
     ${CMAKE_CURRENT_SOURCE_DIR}/src/Color/ActorColorGenerator.cpp
-    ${CMAKE_CURRENT_SOURCE_DIR}/src/Core/MeterBarRenderer.cpp
-    ${CMAKE_CURRENT_SOURCE_DIR}/src/UI/AwlUI/Theme.cpp
-    ${CMAKE_CURRENT_SOURCE_DIR}/src/UI/AwlUI/Widgets.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/Core/PanelColumn.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/Core/ReplayLayout.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/UI/Overlay/OverlayWindow.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/UI/Overlay/UIOverlayControls.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/UI/Overlay/UIStalenessIndicator.cpp
-    ${CMAKE_CURRENT_SOURCE_DIR}/src/UI/Panels/Combat/BreakdownGraphRenderer.cpp
-    ${CMAKE_CURRENT_SOURCE_DIR}/src/UI/Panels/Combat/BreakdownSpellTableRenderer.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/UI/Panels/Combat/UIActorBreakdownPanel.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/UI/Panels/Combat/UIAvoidanceBreakdownPanel.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/UI/Panels/Combat/UIDeathRecapPanel.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/UI/Panels/Combat/UIMeterPanel.cpp
-    ${CMAKE_CURRENT_SOURCE_DIR}/src/UI/Panels/Combat/UIMeterPanel_Breakdowns.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/UI/Panels/Combat/UIMeterPanel_Ledger.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/UI/Panels/Combat/UIMeterPanel_Views.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/UI/Panels/Settings/UIMobWeightPanel.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/UI/Panels/Settings/UIPhaseEditorPanel.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/UI/ContextMenus.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/UI/SpellContextMenu.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/UI/SpellGroupSettings.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/UI/SpellLinkOpener.cpp
@@ -117,6 +97,7 @@ target_link_libraries(UIMeterCore
         glfw
         Vulkan::Vulkan
         imgui
+        awlui
         Parser
         Database
 )
@@ -139,11 +120,13 @@ add_library(UIManager STATIC
     ${CMAKE_CURRENT_SOURCE_DIR}/src/Core/ImGuiManager.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/Core/MapVisualizer.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/Core/FrameDataProvider.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/Core/FrameProfilerPanel.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/Core/RenderingCoordinator.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/Core/UIWindowManager.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/Core/SpellStateComputer.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/Core/MapChangeController.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/Core/HostileSpellCollector.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/UI/Replay/SubjectMenu.cpp
 
     # Vulkan Core - Instance and Surface
     ${CMAKE_CURRENT_SOURCE_DIR}/src/Vulkan/Core/VulkanInstance.cpp
@@ -172,6 +155,7 @@ add_library(UIManager STATIC
     ${CMAKE_CURRENT_SOURCE_DIR}/src/Vulkan/Rendering/VulkanRenderer.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/Vulkan/Rendering/VulkanRenderer/DatabaseLoading.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/Vulkan/Rendering/VulkanRenderer/FrameRendering.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/Vulkan/Rendering/VulkanRenderer/FrameCapture.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/Vulkan/Rendering/VulkanRenderer/SwapchainManagement.cpp
 
     # Vulkan Textures - Texture Management (main app only; the overlay
@@ -181,13 +165,15 @@ add_library(UIManager STATIC
     ${CMAKE_CURRENT_SOURCE_DIR}/src/UI/SpellIconLoader.cpp
 
     # Benchmark report card (main app only - the overlay has no encounter to
-    # compare against, and this is the only code that pulls in ImPlot)
-    ${CMAKE_CURRENT_SOURCE_DIR}/src/UI/Benchmark/BenchmarkCharts.cpp
+    # compare against)
     ${CMAKE_CURRENT_SOURCE_DIR}/src/UI/Benchmark/UIBenchmarkReportCard.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/UI/Benchmark/UIClassificationReview.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/UI/Benchmark/ReportCardTabs.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/UI/Benchmark/SpellRoleNames.cpp
+    # The breakdown's roles, from the classification store
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/UI/Panels/Combat/StoredBreakdownRoles.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/UI/Benchmark/UIMentorPreview.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/UI/Benchmark/UIPrepareWizard.cpp
-    ${CMAKE_CURRENT_SOURCE_DIR}/src/UI/Benchmark/UIMentorPicker.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/UI/Benchmark/ReportContextBuilder.cpp
 
     # Camera System
@@ -212,38 +198,42 @@ add_library(UIManager STATIC
     ${CMAKE_CURRENT_SOURCE_DIR}/src/Rendering/Rendering3D/ActorRenderer.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/Rendering/Rendering3D/SelectionRingRenderer.cpp
 
+    # Boss preview
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/AbilityPreview/AbilityPreviewRenderer.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/AbilityPreview/ArtSetupPage.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/AbilityPreview/BossPreviewScreen.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/AbilityPreview/NoteEffects.cpp
+
     # UI Panels
-    ${CMAKE_CURRENT_SOURCE_DIR}/src/UI/Panels/Navigation/UIPlaybackPanel.cpp
-    ${CMAKE_CURRENT_SOURCE_DIR}/src/UI/UICreaturesPanel.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/UI/Panels/Navigation/PlaybackBand.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/UI/UIActorSelector.cpp
-    ${CMAKE_CURRENT_SOURCE_DIR}/src/UI/Panels/Cooldowns/UISpellHistory.cpp
-    ${CMAKE_CURRENT_SOURCE_DIR}/src/UI/RaidNoteIconMenu.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/UI/Panels/Cooldowns/UIPlayerPanel.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/UI/Panels/Cooldowns/CooldownIcons.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/UI/PullRoster.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/UI/SpecIconLoader.cpp
-    ${CMAKE_CURRENT_SOURCE_DIR}/src/UI/ClassIconCache.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/UI/Panels/Navigation/UIEncounterSelector.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/UI/Panels/Frames/UIRaidFramePanel.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/UI/Panels/Frames/UIEnemyGridPanel.cpp
-    ${CMAKE_CURRENT_SOURCE_DIR}/src/UI/UIActorAppearancePanel.cpp
-    ${CMAKE_CURRENT_SOURCE_DIR}/src/UI/UIActorAppearancePanel_Individual.cpp
-    ${CMAKE_CURRENT_SOURCE_DIR}/src/UI/UIActorAppearancePanel_Enemies.cpp
-    ${CMAKE_CURRENT_SOURCE_DIR}/src/UI/UIActorAppearancePanel_CustomModels.cpp
-    ${CMAKE_CURRENT_SOURCE_DIR}/src/UI/UIActorAppearancePanel_Widgets.cpp
-    ${CMAKE_CURRENT_SOURCE_DIR}/src/UI/UINameplateSettingsPanel.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/UI/UnitLookSheet.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/UI/Panels/MapNotes/MapNotesPanel.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/UI/Panels/MapNotes/MapNotesAutomatic.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/UI/Panels/MapNotes/MapNotesPlaced.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/UI/ActorAppearanceSettings.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/UI/WorldMapTextureManager.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/UI/EncounterTextureManager.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/UI/Panels/Navigation/UILandingPage.cpp
-    ${CMAKE_CURRENT_SOURCE_DIR}/src/UI/LandingPage/ThemeSetup.cpp
-    ${CMAKE_CURRENT_SOURCE_DIR}/src/UI/LandingPage/CardRenderer.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/UI/LandingPage/RecentFights.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/UI/LandingPage/PullList.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/UI/GroupRoster.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/UI/Panels/Debug/UIDeathsPanel.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/UI/Panels/Debug/UIAuraDebugPanel.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/UI/Panels/WarcraftLogs/UIWarcraftLogsPanel.cpp
-    ${CMAKE_CURRENT_SOURCE_DIR}/src/UI/Panels/WarcraftLogs/UIWarcraftLogsUrlDialog.cpp
-    ${CMAKE_CURRENT_SOURCE_DIR}/src/UI/Panels/Navigation/UICachedFightsPanel.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/UI/Panels/WarcraftLogs/ReportStrip.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/UI/SpellGCDDatabase.cpp
-    ${CMAKE_CURRENT_SOURCE_DIR}/src/UI/SpellAssignmentSettings.cpp
-    ${CMAKE_CURRENT_SOURCE_DIR}/src/UI/UISpellAssignmentPanel.cpp
-    ${CMAKE_CURRENT_SOURCE_DIR}/src/UI/Panels/Cooldowns/UICooldownPanel.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/UI/SpellPlaces.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/UI/SpellPlacesModel.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/UI/BossCastFilter.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/UI/UISpellsSheet.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/UI/Panels/Cooldowns/UIRaidCooldownPanel.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/UI/Panels/Frames/UIPlayerBuffPanel.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/UI/Panels/Frames/UIPlayerDebuffPanel.cpp
@@ -252,31 +242,28 @@ add_library(UIManager STATIC
     ${CMAKE_CURRENT_SOURCE_DIR}/src/UI/RaidFrameConfig.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/UI/BossTimerSettings.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/UI/Panels/Navigation/BossTimerStrip.cpp
-    ${CMAKE_CURRENT_SOURCE_DIR}/src/UI/Panels/Navigation/UIUpcomingBossCasts.cpp
-    ${CMAKE_CURRENT_SOURCE_DIR}/src/UI/Panels/Settings/UIEnemyCastFilterPanel.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/UI/Panels/Settings/UISettingsHub.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/UI/Panels/Settings/SettingsRows.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/UI/Panels/Navigation/UIHelpPanel.cpp
-    ${CMAKE_CURRENT_SOURCE_DIR}/src/UI/Panels/UISettingsExportPanel.cpp
-    ${CMAKE_CURRENT_SOURCE_DIR}/src/UI/Panels/RaidNotes/UIRaidNotesPanel.cpp
+
+    # Boss preview
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/AbilityPreview/PreviewPack.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/AbilityPreview/EffectScene.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/AbilityPreview/NotePlays.cpp
 
     # PlayAlong Module
     ${CMAKE_CURRENT_SOURCE_DIR}/src/PlayAlong/UserCloneActor.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/PlayAlong/PlayAlongInputHandler.cpp
-    ${CMAKE_CURRENT_SOURCE_DIR}/src/UI/Panels/Baseline/UISpecSelector.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/PlayAlong/UIPlayerSelector.cpp
-    ${CMAKE_CURRENT_SOURCE_DIR}/src/PlayAlong/PlayAlongVisualizer.cpp
-    ${CMAKE_CURRENT_SOURCE_DIR}/src/PlayAlong/PlayAlongVisualizer_Database.cpp
-    ${CMAKE_CURRENT_SOURCE_DIR}/src/PlayAlong/PlayAlongVisualizer_Input.cpp
-    ${CMAKE_CURRENT_SOURCE_DIR}/src/PlayAlong/PlayAlongVisualizer_UI.cpp
-    ${CMAKE_CURRENT_SOURCE_DIR}/src/PlayAlong/PlayAlongVisualizer_3D.cpp
-    ${CMAKE_CURRENT_SOURCE_DIR}/src/PlayAlong/UIPlayAlongCombinedGCD.cpp
-    ${CMAKE_CURRENT_SOURCE_DIR}/src/PlayAlong/UIPlayAlongStatsPanel.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/PlayAlong/PlayAlongLayer.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/PlayAlong/PlayAlongSetup.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/UI/Panels/WarcraftLogs/UISpendConfirm.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/PlayAlong/PlayAlongKeybindSettings.cpp
-    ${CMAKE_CURRENT_SOURCE_DIR}/src/PlayAlong/UIKeybindConfigModal.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/PlayAlong/PlayAlongFeedbackSystem.cpp
 
     # Custom Model Loading (TinyObjLoader)
     ${CMAKE_CURRENT_SOURCE_DIR}/src/Geometry/BakedModelPack.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/Geometry/PackFile.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/Geometry/CustomModelLoader.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/Geometry/CustomShapeRegistry.cpp
 )
@@ -286,25 +273,28 @@ target_include_directories(UIManager
         ${CMAKE_CURRENT_SOURCE_DIR}/include
         ${CMAKE_CURRENT_SOURCE_DIR}/..
         ${tinyobjloader_SOURCE_DIR}
+    PRIVATE
+        # The home page asks where the tools save their files
+        ${portable-file-dialogs_SOURCE_DIR}
 )
 
 # Link against the meter core plus GLFW, Vulkan, ImGui, Parser, Database,
-# warcraftlogs_manager, AnnotationManager, RaidNotes, and AssetManager
+# warcraftlogs_manager, AnnotationManager and AssetManager
 target_link_libraries(UIManager
     PUBLIC
         UIMeterCore
         glfw
         Vulkan::Vulkan
         imgui
-        implot
         Parser
         Database
         warcraftlogs_manager
         AnnotationManager
-        RaidNotes
         AssetManager
+        GameFiles
     PRIVATE
         awowlab_build_options  # Whether this build has the updater
+        dwmapi                 # The title bar's colour
 )
 
 # Precompiled header for faster compilation (STL, Vulkan, ImGui compiled once)
@@ -323,5 +313,13 @@ set_target_properties(UIManager PROPERTIES
 # define can't leak into other files that include stb_image.h.
 set_source_files_properties(
     ${CMAKE_CURRENT_SOURCE_DIR}/src/Vulkan/Textures/VulkanTextureManager.cpp
+    PROPERTIES SKIP_UNITY_BUILD_INCLUSION ON
+)
+
+# These include windows.h: the frame profiler for process CPU and memory, the
+# packs to map their files
+set_source_files_properties(
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/Core/FrameProfilerPanel.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/Geometry/PackFile.cpp
     PROPERTIES SKIP_UNITY_BUILD_INCLUSION ON
 )

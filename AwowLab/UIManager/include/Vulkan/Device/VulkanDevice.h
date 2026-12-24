@@ -30,7 +30,13 @@ public:
     VkQueue getPresentQueue() const { return presentQueue; }
     const QueueFamilyIndices& getQueueFamilies() const { return queueFamilyIndices; }
 
+    // GPU memory this process is using, in bytes, as the driver reports it
+    // (VK_EXT_memory_budget), where the driver has the extension; 0 otherwise.
+    uint64_t gpuMemoryInUse() const;
+
 private:
+    VkInstance instance_ = VK_NULL_HANDLE;
+    bool memoryBudget_ = false;
     VkPhysicalDevice physicalDevice;
     VkDevice device;
     VkQueue graphicsQueue;

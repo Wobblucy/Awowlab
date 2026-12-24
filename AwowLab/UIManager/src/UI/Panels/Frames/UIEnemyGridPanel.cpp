@@ -1,33 +1,56 @@
 #include "UI/Panels/Frames/UIEnemyGridPanel.h"
+#include "UI/Replay/SubjectMenu.h"
+#include "AwlUI/Components.h"
+#include "AwlUI/Layout.h"
+#include "AwlUI/Text.h"
+#include "AwlUI/Widgets.h"
 #include "Color/ActorColorGenerator.h"
+#include "Core/PowerTypeColors.h"
 #include "Animation/ActorPositionInterpolator.h"
-#include "UI/Panels/Frames/UnitFrameBars.h"
 #include "Core/LocalizationManager.h"
-#include "Core/UIUtils.h"
 #include "../../Database/OutputWriter.h"  // For ActorType enum
-#include <imgui.h>
 #include <algorithm>
+#include <string>
 
 void UIEnemyGridPanel::render(
     const std::shared_ptr<ActorColorGenerator>& colorGen,
     const std::unordered_map<std::string_view, InterpolatedPosition>& actorPositions,
     const std::unordered_map<std::string_view, InterpolatedResource>& actorResources,
-    const std::unordered_map<std::string_view, std::string_view>& guidToName)
+    const std::unordered_map<std::string_view, std::string_view>& guidToName,
+    bool includePets)
 {
     // Clear any previous click state at the start of each frame
     clickedEnemy_ = std::nullopt;
     clearSelectionRequested_ = false;
 
-    auto enemies = collectEnemies(colorGen, actorPositions, actorResources, guidToName);
+    const std::vector<EnemyGridEntry>& hostile = collectEnemies(colorGen, actorPositions, actorResources, guidToName);
+    const std::vector<EnemyGridEntry>& others =
+        collectOthers(colorGen, actorPositions, actorResources, guidToName, includePets);
 
+    // Enemies | Others, each with how many it lists
+    const float s = awlui::Scale();
+    const float left = awlui::Cursor().x;
+    const char* labels[2] = {L("enemygrid.tab_enemies"), L("enemygrid.tab_others")};
+    const std::string countText[2] = {std::to_string(hostile.size()), std::to_string(others.size())};
+    const char* countPtrs[2] = {countText[0].c_str(), countText[1].c_str()};
+    awlui::CountTabs("##enemygrid_tabs", labels, countPtrs, 2, &view_, nullptr, awlui::Available().x);
+    if (awlui::WindowFocused() && awlui::KeysFree() &&
+        (awlui::KeyPressed(ImGuiKey_LeftArrow) || awlui::KeyPressed(ImGuiKey_RightArrow))) {
+        view_ = 1 - view_;
+    }
+    awlui::MoveTo(ImVec2(left, awlui::Cursor().y + 4.0f * s));
+
+    const std::vector<EnemyGridEntry>& enemies = view_ == 0 ? hostile : others;
+    chromeAndTabs_ = (std::max(0.0f, awlui::ToolWindowSize().y - awlui::Available().y) + awlui::ToolWindowTitleHeight()) / s;
+    rowsShown_ = std::clamp(static_cast<int>(enemies.size()), 1, 5);
     if (enemies.empty()) {
-        ImGui::TextDisabled("%s", L("status.no_enemies"));
+        awlui::Muted(L(view_ == 0 ? "status.no_enemies" : "status.no_creatures"));
         return;
     }
 
-    // Get available content region size and starting position
-    ImVec2 availableSize = ImGui::GetContentRegionAvail();
-    ImVec2 contentStart = ImGui::GetCursorPos();  // This is where content region starts
+    // The room in the panel's body and where it starts
+    const ImVec2 availableSize = awlui::Available();
+    const ImVec2 contentStart = awlui::Cursor();
 
     // Small padding around the grid edges
     const float edgePadding = 4.0f;
@@ -55,30 +78,53 @@ void UIEnemyGridPanel::render(
     float cellHeight = (availableSize.y - 2 * edgePadding - (rows - 1) * config_.cellPadding) / rows;
     cellHeight = std::max(cellHeight, minCellHeight);
 
-    // Dynamically adjust bar heights based on cell height
-    // Use 3.2:1 ratio for health:power bars
-    float totalBarSpace = cellHeight - 8.0f;
-    float healthBarHeight = std::max(12.0f, totalBarSpace * (3.2f / 4.2f));
-    float powerBarHeight = std::max(4.0f, totalBarSpace * (1.0f / 4.2f));
-
-    // Render grid manually with positioning (top-to-bottom in 5-row columns, then left-to-right)
+    // Top to bottom in 5-row columns, then left to right
     for (int i = 0; i < numEnemies; ++i) {
         int col = i / rowsPerColumn;  // Which column (group of 5)
         int row = i % rowsPerColumn;  // Position within the column (0-4)
 
-        // Position from content region start with edge padding, then add cell+padding offsets
         float xPos = contentStart.x + edgePadding + col * (cellWidth + config_.cellPadding);
         float yPos = contentStart.y + edgePadding + row * (cellHeight + config_.cellPadding);
 
-        ImGui::SetCursorPos(ImVec2(xPos, yPos));
+        awlui::MoveTo(ImVec2(xPos, yPos));
 
-        if (renderEnemyCell(enemies[i], cellWidth, cellHeight, healthBarHeight, powerBarHeight)) {
+        if (renderEnemyCell(enemies[i], cellWidth, cellHeight)) {
             clickedEnemy_ = enemies[i].guid;
         }
     }
 }
 
-std::vector<EnemyGridEntry> UIEnemyGridPanel::collectEnemies(
+namespace {
+
+// Health and power from the unit's resources; full health and no power bar
+// when the log has none for it
+void fillGridResources(EnemyGridEntry& entry,
+                       const std::unordered_map<std::string_view, InterpolatedResource>& actorResources) {
+    auto resIt = actorResources.find(entry.guid);
+    if (resIt != actorResources.end() && resIt->second.hasResource) {
+        entry.healthPercent = resIt->second.healthPercent;
+        entry.currentHealth = resIt->second.currentHealth;
+        entry.maxHealth = resIt->second.maxHealth;
+        entry.powerPercent = resIt->second.powerPercent;
+        entry.currentPower = resIt->second.currentPower;
+        entry.maxPower = resIt->second.maxPower;
+        entry.powerType = resIt->second.powerType;
+        entry.isDead = (resIt->second.currentHealth == 0 && resIt->second.maxHealth > 0);
+    } else {
+        entry.healthPercent = 1.0f;
+        entry.currentHealth = 0;
+        entry.maxHealth = 0;
+        entry.powerPercent = 0.0f;
+        entry.currentPower = 0;
+        entry.maxPower = 0;
+        entry.powerType = -1;
+        entry.isDead = false;
+    }
+}
+
+}  // namespace
+
+const std::vector<EnemyGridEntry>& UIEnemyGridPanel::collectEnemies(
     const std::shared_ptr<ActorColorGenerator>& colorGen,
     const std::unordered_map<std::string_view, InterpolatedPosition>& actorPositions,
     const std::unordered_map<std::string_view, InterpolatedResource>& actorResources,
@@ -156,110 +202,96 @@ std::vector<EnemyGridEntry> UIEnemyGridPanel::collectEnemies(
         enemy.g = color.g;
         enemy.b = color.b;
 
-        auto resIt = actorResources.find(guid);
-        if (resIt != actorResources.end() && resIt->second.hasResource) {
-            enemy.healthPercent = resIt->second.healthPercent;
-            enemy.currentHealth = resIt->second.currentHealth;
-            enemy.maxHealth = resIt->second.maxHealth;
-            enemy.powerPercent = resIt->second.powerPercent;
-            enemy.currentPower = resIt->second.currentPower;
-            enemy.maxPower = resIt->second.maxPower;
-            enemy.powerType = resIt->second.powerType;
-            enemy.isDead = (resIt->second.currentHealth == 0 && resIt->second.maxHealth > 0);
-        } else {
-            enemy.healthPercent = 1.0f;
-            enemy.currentHealth = 0;
-            enemy.maxHealth = 0;
-            enemy.powerPercent = 0.0f;
-            enemy.currentPower = 0;
-            enemy.maxPower = 0;
-            enemy.powerType = -1;
-            enemy.isDead = false;
-        }
-
+        fillGridResources(enemy, actorResources);
         enemiesBuffer_.push_back(enemy);
     }
 
     return enemiesBuffer_;
 }
 
-bool UIEnemyGridPanel::renderEnemyCell(const EnemyGridEntry& enemy,
-                                        float cellWidth, float cellHeight,
-                                        float healthBarHeight, float powerBarHeight)
+float UIEnemyGridPanel::preferredHeight() const {
+    // The cells' smallest height and the grid's edges, as render() lays them out
+    constexpr float kCellHeight = 36.0f;
+    constexpr float kEdges = 8.0f;
+    const float rows = static_cast<float>(rowsShown_);
+    return std::max(240.0f, chromeAndTabs_ + kEdges + kCellHeight * rows + config_.cellPadding * (rows - 1.0f));
+}
+
+const std::vector<EnemyGridEntry>& UIEnemyGridPanel::collectOthers(
+    const std::shared_ptr<ActorColorGenerator>& colorGen,
+    const std::unordered_map<std::string_view, InterpolatedPosition>& actorPositions,
+    const std::unordered_map<std::string_view, InterpolatedResource>& actorResources,
+    const std::unordered_map<std::string_view, std::string_view>& guidToName,
+    bool includePets)
 {
-    bool clicked = false;
+    othersBuffer_.clear();
+    for (const auto& [guid, position] : actorPositions) {
+        if (!position.hasPosition) continue;
+        const ActorType* type = colorGen->getActorType(guid);
+        if (!type || *type == ActorType::Player) continue;
+        if (*type == ActorType::Pet && !includePets) continue;
 
-    ImGui::PushID(enemy.guid.c_str());
-
-    // Create a child region for the cell - use ChildBg style for background
-    // Use more top padding (4.0f) to ensure content isn't clipped by border
-    ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(4.0f, 4.0f));
-    ImGui::BeginChild("Cell", ImVec2(cellWidth, cellHeight), true,
-                      ImGuiWindowFlags_NoScrollbar);
-
-    // Fade inactive enemies
-    float alpha = enemy.isActive ? 1.0f : 0.4f;
-
-    float barWidth = ImGui::GetContentRegionAvail().x;
-
-    // Remember position before health bar for text overlay
-    ImVec2 healthBarPos = ImGui::GetCursorPos();
-
-    // Health bar with enemy color
-    unit_frame::drawHealthBar(enemy.healthPercent, enemy.r, enemy.g, enemy.b,
-                              barWidth, healthBarHeight, enemy.isDead);
-
-    // Enemy name: first 5 characters, centered on the health bar (UTF-8 safe)
-    std::string displayName = ui::utf8Truncate(enemy.name, 5);
-
-    ImVec2 textSize = ImGui::CalcTextSize(displayName.c_str());
-    float textX = (barWidth - textSize.x) * 0.5f;
-    if (textX < 0) textX = 0;
-
-    float textY = (healthBarHeight - textSize.y) * 0.5f;
-    if (textY < 0) textY = 0;
-
-    // Draw drop shadow (offset down-right)
-    ImGui::SetCursorPos(ImVec2(healthBarPos.x + textX + 1.0f, healthBarPos.y + textY + 1.0f));
-    ImGui::TextColored(ImVec4(0.0f, 0.0f, 0.0f, 0.7f * alpha), "%s", displayName.c_str());
-
-    ImGui::SetCursorPos(ImVec2(healthBarPos.x + textX, healthBarPos.y + textY));
-    ImGui::TextColored(ImVec4(1.0f, 1.0f, 1.0f, alpha), "%s", displayName.c_str());
-
-    // Only render power bar if we actually have power data
-    bool hasPowerData = (enemy.maxPower > 0 && enemy.powerType >= 0);
-    if (hasPowerData) {
-        // Move cursor to after health bar for power bar
-        ImGui::SetCursorPos(ImVec2(healthBarPos.x, healthBarPos.y + healthBarHeight));
-        unit_frame::drawPowerBar(enemy.powerPercent, enemy.powerType, barWidth, powerBarHeight);
-    }
-
-    ImGui::EndChild();
-    ImGui::PopStyleVar();
-
-    // Check if the cell was clicked (left click to select)
-    if (ImGui::IsItemClicked(ImGuiMouseButton_Left)) {
-        clicked = true;
-    }
-
-    // Right-click context menu for clearing selection
-    if (ImGui::BeginPopupContextItem("EnemyCellContext")) {
-        if (ImGui::MenuItem(L("btn.clear_selection"))) {
-            clearSelectionRequested_ = true;
+        // Enemies already lists the named hostile and neutral creatures and vehicles
+        const auto nameIt = guidToName.find(guid);
+        const bool named = nameIt != guidToName.end();
+        if (named && (*type == ActorType::Creature || *type == ActorType::Vehicle)) {
+            const UnitFlags* flags = colorGen->getActorFlags(guid);
+            if (!flags || !flags->isFriendly()) continue;
         }
-        ImGui::EndPopup();
+
+        EnemyGridEntry entry;
+        entry.guid = std::string(guid);
+        entry.name = named && !nameIt->second.empty() ? std::string(nameIt->second)
+                                                      : std::string(L("enemygrid.unnamed"));
+        entry.isActive = true;
+        const ActorColor colour = colorGen->getCachedColor(guid);
+        entry.r = colour.r;
+        entry.g = colour.g;
+        entry.b = colour.b;
+        fillGridResources(entry, actorResources);
+        othersBuffer_.push_back(std::move(entry));
     }
 
-    // Tooltip with detailed info on hover
-    if (ImGui::IsItemHovered()) {
-        ImGui::BeginTooltip();
-        ImGui::TextColored(ImVec4(enemy.r, enemy.g, enemy.b, 1.0f), "%s", enemy.name.c_str());
+    // By name, so the order holds still as the replay plays
+    std::sort(othersBuffer_.begin(), othersBuffer_.end(), [](const EnemyGridEntry& a, const EnemyGridEntry& b) {
+        return a.name != b.name ? a.name < b.name : a.guid < b.guid;
+    });
+    return othersBuffer_;
+}
 
+bool UIEnemyGridPanel::renderEnemyCell(const EnemyGridEntry& enemy, float cellWidth, float cellHeight)
+{
+    awlui::UnitCellSpec unit;
+    unit.name = enemy.name.c_str();
+    unit.colour = ImVec4(enemy.r, enemy.g, enemy.b, 1.0f);
+    unit.health = enemy.healthPercent;
+    unit.dead = enemy.isDead;
+    unit.faded = !enemy.isActive;
+    unit.held = replay::unitHeld(enemy.guid);
+    // A power bar only when there is power data
+    if (enemy.maxPower > 0 && enemy.powerType >= 0) {
+        unit.power = enemy.powerPercent;
+        unit.powerColour = ui::getPowerTypeColor(enemy.powerType);
+    }
+
+    awlui::PushId(enemy.guid.c_str());
+    const awlui::UnitCellResult cell = awlui::UnitCell("##cell", ImVec2(cellWidth, cellHeight), unit);
+    awlui::PopId();
+
+    // Right-click: the enemy's menu, the same as on the scene
+    if (awlui::ContextMenuOnRect(cell.min, cell.max)) replay::openUnitMenu(enemy.guid, awlui::MousePos());
+
+    // Details on hover
+    if (cell.hovered && awlui::BeginRichTooltipNow()) {
+        awlui::TextIn(awlui::TextRole::Label, unit.colour, enemy.name.c_str());
+
+        char line[160];
         if (enemy.maxHealth > 0) {
-            ImGui::Text(L("format.health_full"),
-                        static_cast<unsigned long long>(enemy.currentHealth),
-                        static_cast<unsigned long long>(enemy.maxHealth),
-                        enemy.healthPercent * 100.0f);
+            std::snprintf(line, sizeof(line), L("format.health_full"),
+                          static_cast<unsigned long long>(enemy.currentHealth),
+                          static_cast<unsigned long long>(enemy.maxHealth),
+                          enemy.healthPercent * 100.0f);
+            awlui::TextIn(awlui::TextRole::Body, awlui::theme::TextPrimary, line);
         }
 
         if (enemy.maxPower > 0) {
@@ -272,19 +304,18 @@ bool UIEnemyGridPanel::renderEnemyCell(const EnemyGridEntry& enemy,
                 case 6: powerName = L("power.runic_power"); break;
                 case 12: powerName = L("power.chi"); break;
             }
-            ImGui::Text(L("format.power_full"),
-                        powerName, enemy.currentPower, enemy.maxPower,
-                        enemy.powerPercent * 100.0f);
+            std::snprintf(line, sizeof(line), L("format.power_full"),
+                          powerName, enemy.currentPower, enemy.maxPower,
+                          enemy.powerPercent * 100.0f);
+            awlui::TextIn(awlui::TextRole::Body, awlui::theme::TextPrimary, line);
         }
 
         if (enemy.isDead) {
-            ImGui::TextColored(ImVec4(1.0f, 0.3f, 0.3f, 1.0f), "%s", L("status.dead"));
+            awlui::TextIn(awlui::TextRole::Body, awlui::theme::Danger, L("status.dead"));
         }
 
-        ImGui::EndTooltip();
+        awlui::EndRichTooltip();
     }
 
-    ImGui::PopID();
-
-    return clicked;
+    return cell.clicked;
 }

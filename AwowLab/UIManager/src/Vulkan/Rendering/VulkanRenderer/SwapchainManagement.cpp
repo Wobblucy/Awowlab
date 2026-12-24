@@ -14,9 +14,12 @@ void VulkanRenderer::waitForDeviceIdle() {
 bool VulkanRenderer::recreateSwapchain() {
     int width = 0, height = 0;
     glfwGetFramebufferSize(window, &width, &height);
-    while (width == 0 || height == 0) {
-        glfwGetFramebufferSize(window, &width, &height);
-        glfwWaitEvents();
+    if (width == 0 || height == 0) {
+        // Minimised: a swapchain cannot be 0x0. Waiting here for the window to
+        // come back would stop the caller's loop (autosave, live polling), so
+        // leave it for the first frame after that.
+        framebufferResized = true;
+        return false;
     }
 
     vkDeviceWaitIdle(vulkanDevice->getLogicalDevice());
@@ -29,19 +32,27 @@ bool VulkanRenderer::recreateSwapchain() {
                                       window)) {
         return false;
     }
+    const VkFormat swapchainFormat = vulkanSwapchain->getImageFormat();
+    imguiManager->setSrgbTarget((swapchainFormat == VK_FORMAT_B8G8R8A8_SRGB || swapchainFormat == VK_FORMAT_R8G8B8A8_SRGB));
 
     vulkanSync->initializeImageTracking(vulkanSwapchain->getImageCount());
 
-    auto extent = vulkanSwapchain->getExtent();
-    if (!vulkanDepthBuffer->initialize(vulkanDevice->getPhysicalDevice(),
-                                        vulkanDevice->getLogicalDevice(),
-                                        extent.width,
-                                        extent.height)) {
+    if (!createFramebuffers()) {
         return false;
     }
 
-    if (!createFramebuffers()) {
-        return false;
+    // The depth buffer follows the window, once a replay has made it
+    if (depthReady_) {
+        auto extent = vulkanSwapchain->getExtent();
+        if (!vulkanDepthBuffer->initialize(vulkanDevice->getPhysicalDevice(),
+                                            vulkanDevice->getLogicalDevice(),
+                                            extent.width,
+                                            extent.height)) {
+            return false;
+        }
+        if (!createSceneFramebuffers()) {
+            return false;
+        }
     }
 
     return true;
@@ -52,8 +63,14 @@ void VulkanRenderer::cleanupSwapchain() {
         vkDestroyFramebuffer(vulkanDevice->getLogicalDevice(), framebuffer, nullptr);
     }
     swapchainFramebuffers.clear();
+    for (auto framebuffer : sceneFramebuffers_) {
+        if (framebuffer != VK_NULL_HANDLE) {
+            vkDestroyFramebuffer(vulkanDevice->getLogicalDevice(), framebuffer, nullptr);
+        }
+    }
+    sceneFramebuffers_.clear();
 
-    if (vulkanDepthBuffer) {
+    if (vulkanDepthBuffer && depthReady_) {
         vulkanDepthBuffer->cleanup(vulkanDevice->getLogicalDevice());
     }
 
@@ -70,11 +87,25 @@ void VulkanRenderer::cleanup() {
             imguiManager->cleanup(vulkanDevice->getLogicalDevice());
         }
 
+#if AWOWLAB_UI_CAPTURE
+        destroyCaptureBuffer();
+#endif
+        if (gpuTimestamps_ != VK_NULL_HANDLE) {
+            vkDestroyQueryPool(vulkanDevice->getLogicalDevice(), gpuTimestamps_, nullptr);
+            gpuTimestamps_ = VK_NULL_HANDLE;
+        }
+
         cleanupSwapchain();
 
         if (renderPass != VK_NULL_HANDLE) {
             vkDestroyRenderPass(vulkanDevice->getLogicalDevice(), renderPass, nullptr);
             renderPass = VK_NULL_HANDLE;
+        }
+        for (VkRenderPass* pass : {&scenePass_, &overlayPass_}) {
+            if (*pass != VK_NULL_HANDLE) {
+                vkDestroyRenderPass(vulkanDevice->getLogicalDevice(), *pass, nullptr);
+                *pass = VK_NULL_HANDLE;
+            }
         }
 
         if (vulkanSync) {

@@ -277,7 +277,8 @@ def load_icon_mapping():
                     icon_filename = row[3].strip()
 
                     if icon_filename and 'NOT_FOUND' not in icon_filename.upper():
-                        icon_filename = icon_filename.replace('.blp', '.png').lower()
+                        # Lowercase first: the manifest spells some extensions '.BLP'
+                        icon_filename = icon_filename.lower().replace('.blp', '.png')
                         mapping[spell_id] = icon_filename
                 except (ValueError, IndexError):
                     continue
@@ -317,8 +318,9 @@ def cull_icons(spell_ids, icon_mapping):
     # Copy icons
     copied = 0
     missing = 0
+    missing_names = []
 
-    for icon_name in required_icons:
+    for icon_name in sorted(required_icons):
         src = SOURCE_ICONS_DIR / icon_name
         if src.exists():
             dst = CULLED_DIR / icon_name
@@ -326,6 +328,13 @@ def cull_icons(spell_ids, icon_mapping):
             copied += 1
         else:
             missing += 1
+            missing_names.append(icon_name)
+
+    # A count alone hid 188 absent icons for months; name them.
+    missing_file = OUTPUT_DIR / 'missing_icons.txt'
+    missing_file.write_text("".join(name + "\n" for name in missing_names), encoding='utf-8')
+    if missing_names:
+        print(f"  {missing} icons not found in {SOURCE_ICONS_DIR}; names in {missing_file}")
 
     # Copy spell_icon_table.csv
     if ICON_TABLE_CSV.exists():

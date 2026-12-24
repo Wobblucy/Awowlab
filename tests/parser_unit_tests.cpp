@@ -1590,3 +1590,21 @@ TEST_CASE("PowerType names match the ids the log writes", "[parser][resource]") 
     EnergizeEventData data{};
     CHECK(static_cast<int>(data.power_type) == 0);
 }
+
+TEST_CASE("each pull is placed by its own time in the log", "[scanner]") {
+    // The fight index and the home page tell pulls apart by their start, so
+    // two pulls of one boss must not both start at 0
+    const std::string log =
+        "5/1/2025 20:00:00.000-6  COMBAT_LOG_VERSION,22,ADVANCED_LOG_ENABLED,1,BUILD_VERSION,12.0.1,PROJECT_ID,1\n"
+        "5/1/2025 20:10:00.000-6  ENCOUNTER_START,3009,\"Raid Boss\",15,20,2810\n"
+        "5/1/2025 20:12:00.000-6  ENCOUNTER_END,3009,\"Raid Boss\",15,20,0,120000\n"
+        "5/1/2025 20:30:00.000-6  ENCOUNTER_START,3009,\"Raid Boss\",15,20,2810\n"
+        "5/1/2025 20:35:00.000-6  ENCOUNTER_END,3009,\"Raid Boss\",15,20,1,300000\n";
+
+    auto segments = EncounterScanner::scanForEncountersLightweight(log.data(), log.size());
+    REQUIRE(segments.size() == 2);
+    CHECK(segments[0].startTimestamp_ms == 10 * 60 * 1000);
+    CHECK(segments[0].endTimestamp_ms - segments[0].startTimestamp_ms == 2 * 60 * 1000);
+    CHECK(segments[1].startTimestamp_ms == 30 * 60 * 1000);
+    CHECK(segments[1].endTimestamp_ms - segments[1].startTimestamp_ms == 5 * 60 * 1000);
+}

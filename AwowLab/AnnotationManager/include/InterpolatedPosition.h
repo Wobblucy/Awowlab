@@ -9,8 +9,8 @@ struct InterpolatedPosition {
     bool hasPosition;
     bool hasFacing;              // True if facing data is valid
     int32_t lastEventTimestamp;  // Negative = before encounter start
-    float scaleOverride = 1.0f;  // Per-actor scale multiplier (PlayAlong uses 1.3 for clone/ghost)
-    float opacity = 1.0f;        // Per-actor opacity (0.0-1.0, PlayAlong uses 0.5 for other players)
-    bool orientedShape = false;  // If true, built-in shape rotates to the actor's facing
-                                 // instead of billboarding to the camera (PlayAlong clone/ghost)
+    float scaleOverride = 1.0f;  // Per-actor scale multiplier (Play Along's clone and player: 1.3)
+    float opacity = 1.0f;        // Per-actor opacity, 0 to 1
+    bool orientedShape = false;  // Drawn as a cone turned to the actor's facing, whatever its
+                                 // appearance (Play Along's clone and player)
 };

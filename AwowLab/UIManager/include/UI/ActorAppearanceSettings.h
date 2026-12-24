@@ -49,6 +49,7 @@ struct AppearanceOverride {
     std::optional<float> r, g, b;     // Color override (0-1 range)
     std::optional<float> scale;        // Size multiplier (default 1.0)
     std::optional<float> rotationX, rotationY, rotationZ;  // Rotation in degrees (for custom models)
+    std::string unitName;              // who a change by GUID is for, as Settings lists it; not a change itself
 
     bool hasAnyOverride() const {
         return shape.has_value() || customShapeName.has_value() || r.has_value() || scale.has_value() ||
@@ -65,6 +66,7 @@ struct AppearanceOverride {
         rotationX.reset();
         rotationY.reset();
         rotationZ.reset();
+        unitName.clear();
     }
 };
 
@@ -85,24 +87,37 @@ struct ColorPreset {
     bool isSet = false;  // True if user has saved a color here
 };
 
+// How players show in the scene: their spec's icon on a coin, or their role
+// as a shape (in their class colour)
+enum class PlayerLook : uint8_t { RoleShapes, SpecIcons };
+
 // Role-based default shapes (editable by user)
 struct RoleDefaults {
-    ActorShape tankShape = ActorShape::ClassIcon;
-    ActorShape healerShape = ActorShape::ClassIcon;
-    ActorShape meleeDPSShape = ActorShape::ClassIcon;
-    ActorShape rangedDPSShape = ActorShape::ClassIcon;
-    ActorShape unknownPlayerShape = ActorShape::Sphere;
+    PlayerLook playerLook = PlayerLook::SpecIcons;
+    ActorShape tankShape = ActorShape::Shield;
+    ActorShape healerShape = ActorShape::MedicCross;
+    ActorShape meleeDPSShape = ActorShape::Sword;
+    ActorShape rangedDPSShape = ActorShape::Bow;
+    ActorShape unknownPlayerShape = ActorShape::Sphere;   // no longer edited
     ActorShape creatureShape = ActorShape::Sphere;
     ActorShape vehicleShape = ActorShape::Cube;
     ActorShape petShape = ActorShape::Sphere;
 
     float defaultScale = 1.0f;
-    bool autoAssignRoleShapes = true;  // Enable/disable automatic role detection
 
     // Custom saved color presets (up to 8 slots)
     static constexpr size_t MAX_CUSTOM_COLORS = 8;
     std::array<ColorPreset, MAX_CUSTOM_COLORS> customColors;
 };
+
+// Sizes the settings offer, for the whole scene and for one unit. Saved
+// values outside them are pulled in on load.
+inline constexpr float kUnitSizeMin = 0.5f;
+inline constexpr float kUnitSizeMax = 2.0f;
+
+// How many of the rows Settings shows differ from a fresh install: the look,
+// the four role shapes, the size, and (Free) the enemy, pet and vehicle shapes
+int roleDefaultsDifferences(const RoleDefaults& roles);
 
 class ActorAppearanceSettings {
 public:
@@ -117,6 +132,16 @@ public:
         uint16_t specId,              // 0 if unknown
         float defaultR, float defaultG, float defaultB  // Existing color from system
     ) const;
+
+    // The same without the unit's own change (by GUID) and, with
+    // `skipName`, without the change for every unit of its name: what the
+    // unit would look like if those were put back
+    ResolvedAppearance resolveInherited(const std::string& guid, const std::string& actorName, ActorType actorType,
+                                        UnitReaction reaction, uint16_t specId, float defaultR, float defaultG,
+                                        float defaultB, bool skipName) const;
+
+    // The shape a player of this spec gets before any change of their own
+    ActorShape playerDefaultShape(uint16_t specId) const;
 
     // Health-based scaling for hostile/neutral Creatures
     void setAveragePlayerHealth(uint64_t avgHealth);
@@ -184,13 +209,30 @@ public:
     RoleDefaults& getRoleDefaults() { return roleDefaults_; }
     const RoleDefaults& getRoleDefaults() const { return roleDefaults_; }
 
-    // Favorites management
-    void addFavorite(const std::string& guid);
-    void removeFavorite(const std::string& guid);
-    void toggleFavorite(const std::string& guid);
-    bool isFavorite(const std::string& guid) const;
-    const std::unordered_set<std::string>& getAllFavorites() const { return favorites_; }
-    void clearFavorites();
+    // A class's colour as the user set it ("DeathKnight", as
+    // getClassFromSpecId names classes); false when it is the game's
+    bool classColour(const std::string& className, float& r, float& g, float& b) const;
+    void setClassColour(const std::string& className, float r, float g, float b);
+    void clearClassColour(const std::string& className);
+    // Classes with a colour of the user's
+    int classColourCount() const;
+    void clearClassColours();
+
+    // Every change by unit, name, spec, class or role gone (the UI capture
+    // runs start each screen from none)
+    void clearOverrides() {
+        guidOverrides_.clear();
+        nameGroupOverrides_.clear();
+        specOverrides_.clear();
+        classOverrides_.clear();
+        roleOverrides_.clear();
+    }
+
+    // Changes made by role, class (shape or size) or spec in the old
+    // appearance window. They keep applying; Settings only counts them and
+    // offers to clear them.
+    int olderChangeCount() const;
+    void clearOlderChanges();
 
     // Persistence (uses encrypted unified settings)
     bool saveToFile(const std::string& filename = "") const;
@@ -234,10 +276,11 @@ private:
     uint64_t avgPlayerMaxHealth_ = 0;
     std::unordered_map<std::string, uint64_t> actorMaxHealth_;  // GUID -> max_health
 
-    // Favorites (starred actors for quick access)
-    std::unordered_set<std::string> favorites_;
 
     // Internal resolution helpers
+    ResolvedAppearance resolve(const std::string& guid, const std::string& actorName, ActorType actorType,
+                               UnitReaction reaction, uint16_t specId, float defaultR, float defaultG, float defaultB,
+                               bool skipGuid, bool skipName) const;
     ActorShape resolveDefaultShape(ActorType actorType, ActorRole role) const;
     void applyOverride(ResolvedAppearance& result, const AppearanceOverride& override) const;
 };

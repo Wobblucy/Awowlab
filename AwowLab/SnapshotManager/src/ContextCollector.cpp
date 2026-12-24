@@ -24,7 +24,7 @@ SnapshotContext ContextCollector::collect(
 
     context.cachedEvents = cachedEvents;
 
-    context.lastPositions = findLastPositions(data.actorEvents, windowStartMs, strings);
+    context.lastPositions = findLastPositions(data, windowStartMs, strings);
 
     return context;
 }
@@ -140,20 +140,35 @@ std::vector<Annotation> ContextCollector::filterAnnotations(
 }
 
 std::vector<PositionSnapshot> ContextCollector::findLastPositions(
-    const std::vector<ActorEvent>& actorEvents,
+    const ExtractedData& data,
     int32_t windowStartMs,
     StringTableBuilder& strings
 ) {
     std::unordered_map<std::string, PositionSnapshot> lastPositions;
 
-    auto cutoff = std::lower_bound(
-        actorEvents.begin(), actorEvents.end(), windowStartMs,
-        [](const ActorEvent& e, int32_t ts) { return e.timestamp_ms < ts; }
-    );
+    // Who is dead when the clip starts, and since when. The clip doesn't have
+    // those deaths, so their positions would bring them back.
+    std::unordered_map<std::string, int32_t> deadSince;
+    for (const auto& death : data.deathEvents) {
+        if (death.timestamp_ms >= windowStartMs) continue;
+        auto [it, added] = deadSince.try_emplace(death.actor_guid, death.timestamp_ms);
+        if (!added) it->second = std::max(it->second, death.timestamp_ms);
+    }
+    for (const auto& raised : data.resurrectEvents) {
+        if (raised.timestamp_ms >= windowStartMs) continue;
+        const auto it = deadSince.find(raised.actor_guid);
+        if (it != deadSince.end() && raised.timestamp_ms >= it->second) deadSince.erase(it);
+    }
 
-    for (auto it = actorEvents.begin(); it != cutoff; ++it) {
+    const auto before = [](const ActorEvent& e, int32_t ts) { return e.timestamp_ms < ts; };
+    const auto from = std::lower_bound(data.actorEvents.begin(), data.actorEvents.end(),
+                                       windowStartMs - UNIT_LOOKBACK_MS, before);
+    const auto cutoff = std::lower_bound(from, data.actorEvents.end(), windowStartMs, before);
+
+    for (auto it = from; it != cutoff; ++it) {
         const auto& event = *it;
         std::string guid(event.source_guid);
+        if (deadSince.contains(guid)) continue;
         PositionSnapshot& snapshot = lastPositions[guid];
         snapshot.guid_id = strings.intern(guid);
         snapshot.name_id = strings.intern(event.source_actor);

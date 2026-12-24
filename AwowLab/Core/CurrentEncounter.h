@@ -3,6 +3,8 @@
 #include <cstdint>
 #include <algorithm>
 #include <cctype>
+#include <unordered_map>
+#include <unordered_set>
 
 // Simple singleton to store current encounter info for global access
 // Avoids passing encounter data through multiple layers
@@ -16,6 +18,9 @@ public:
     void set(const std::string& name, uint32_t encounterId = 0,
              uint16_t difficulty = 0, uint16_t mapId = 0,
              int32_t durationMs = 0) {
+        // A new encounter, so nothing of the last one carries over: a raid
+        // boss loaded after a keystone is not a keystone
+        clear();
         encounterName_ = name;
         encounterId_ = encounterId;
         difficulty_ = difficulty;
@@ -37,6 +42,28 @@ public:
         isMythicPlus_ = true;
     }
 
+    // The bosses of the loaded segment, by the npc id in their guid. Set once
+    // the events are read: the encounter's name alone misses a keystone's
+    // bosses and every encounter named after something other than its boss.
+    void setBossNpcIds(std::unordered_set<uint32_t> npcIds) {
+        bossNpcIds_ = std::move(npcIds);
+    }
+    bool isBossNpc(uint32_t npcId) const {
+        return npcId != 0 && bossNpcIds_.contains(npcId);
+    }
+
+    // An imported report's guids hold the report's own numbers. This is its
+    // list of the creature ids behind them; empty for a local log.
+    void setReportNpcIds(std::unordered_map<int32_t, uint32_t> ids) {
+        reportNpcIds_ = std::move(ids);
+    }
+    // The creature id for the number in a guid, or that number when the
+    // report doesn't say
+    uint32_t creatureId(uint32_t guidNpcId) const {
+        const auto it = reportNpcIds_.find(static_cast<int32_t>(guidNpcId));
+        return it != reportNpcIds_.end() && it->second != 0 ? it->second : guidNpcId;
+    }
+
     // Update map ID (called when map is loaded/determined by UI)
     void setMapId(uint16_t mapId) {
         mapId_ = mapId;
@@ -52,6 +79,8 @@ public:
         isMythicPlus_ = false;
         kill_ = false;
         killKnown_ = false;
+        bossNpcIds_.clear();
+        reportNpcIds_.clear();
     }
 
     const std::string& getName() const { return encounterName_; }
@@ -108,4 +137,6 @@ private:
     bool isMythicPlus_ = false;
     bool kill_ = false;
     bool killKnown_ = false;
+    std::unordered_set<uint32_t> bossNpcIds_;
+    std::unordered_map<int32_t, uint32_t> reportNpcIds_;
 };

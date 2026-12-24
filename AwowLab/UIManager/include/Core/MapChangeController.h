@@ -40,6 +40,13 @@ public:
     // Clear all map data (called when switching encounters)
     void clear();
 
+    // Whether an actor on this map still stands on the encounter's own floor
+    // picture: the map the picture was put up for, or the first one known when
+    // the pull's first event had none
+    static bool isEncounterFloor(bool hasPicture, uint16_t pictureMapId, uint16_t mapId) {
+        return hasPicture && (pictureMapId == 0 || pictureMapId == mapId);
+    }
+
     // Get current map ID
     uint16_t getCurrentMapId() const { return currentMapId_; }
 
@@ -47,6 +54,12 @@ public:
     const MapChangeEvent* getMapData(uint16_t mapId) const;
 
 private:
+    // Puts up the encounter's own floor picture. False if it has none.
+    bool showEncounterFloor();
+    // Follows the raid to another map: the encounter's picture if this is its
+    // map, the world map otherwise
+    void switchMap(uint16_t mapId, const std::string& name, float x1, float y1, float x2, float y2);
+
     // Anti-flicker: duration to ignore map changes after a switch
     static constexpr double MAP_STICKY_DURATION_S = 3.0;
 
@@ -59,6 +72,8 @@ private:
     std::unordered_map<uint16_t, MapChangeEvent> mapIdToData_;
     uint16_t currentMapId_ = 0;
     uint32_t currentEncounterId_ = 0;
+    bool hasEncounterFloor_ = false;
+    uint16_t encounterFloorMapId_ = 0;  // 0 until an event names the map
     double lastMapChangeTime_ = 0.0;
     double lastCheckTime_ = 0.0;
 };

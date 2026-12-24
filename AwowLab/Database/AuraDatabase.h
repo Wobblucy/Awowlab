@@ -22,12 +22,12 @@ enum class AuraEventType : uint8_t {
 struct AuraEvent {
     std::string target_guid;      // Who has the aura
     std::string source_guid;      // Who applied it
-    uint32_t spell_id;
+    uint32_t spell_id = 0;
     std::string spell_name;
-    AuraType aura_type;           // BUFF or DEBUFF
-    int32_t timestamp_ms;         // Relative to encounter start (negative = before encounter)
-    AuraEventType event_type;
-    uint8_t stacks;               // Stack count (for dose events, default 1)
+    AuraType aura_type{};         // BUFF or DEBUFF
+    int32_t timestamp_ms = 0;     // Relative to encounter start (negative = before encounter)
+    AuraEventType event_type{};
+    uint8_t stacks = 0;           // Stack count (for dose events, default 1)
     // For BrokenSpell events: the spell that broke the aura
     uint32_t breaking_spell_id = 0;
     std::string breaking_spell_name;
@@ -37,11 +37,11 @@ struct AuraEvent {
 struct CCBreakEvent {
     std::string breaker_guid;     // Who broke the CC (source of the breaking spell)
     std::string target_guid;      // Who had the CC
-    uint32_t cc_spell_id;         // The CC spell that was broken
+    uint32_t cc_spell_id = 0;     // The CC spell that was broken
     std::string cc_spell_name;
-    uint32_t breaking_spell_id;   // The spell that broke it (0 if not BROKEN_SPELL)
+    uint32_t breaking_spell_id = 0;  // The spell that broke it (0 if not BROKEN_SPELL)
     std::string breaking_spell_name;
-    int32_t timestamp_ms;
+    int32_t timestamp_ms = 0;
 };
 
 // Per-actor CC break statistics for meter display

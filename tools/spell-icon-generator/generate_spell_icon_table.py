@@ -47,8 +47,24 @@ def find_file(db2_dir: Path, base_name: str) -> Path:
     return None
 
 
+def take_listfile_arg():
+    """Remove '--listfile <path>' from the command line and return the path."""
+    if '--listfile' not in sys.argv:
+        return None
+    i = sys.argv.index('--listfile')
+    if i + 1 >= len(sys.argv):
+        sys.exit("--listfile needs a file: the community listfile "
+                 "(https://github.com/wowdev/wow-listfile)")
+    path = Path(sys.argv[i + 1])
+    del sys.argv[i:i + 2]
+    if not path.is_file():
+        sys.exit(f"--listfile: {path} not found")
+    return path
+
+
 def main():
     script_dir = Path(__file__).parent
+    listfile = take_listfile_arg()
     output_dir = script_dir / "output"
     interactive_mode = len(sys.argv) <= 1 and not os.environ.get(DB2_DIR_ENV)
 
@@ -129,6 +145,21 @@ def main():
 
     print(f"Loaded {len(manifest_lookup)} manifest entries")
 
+    # The manifest lags the game: none of 12.2's new icons are in it. The
+    # community listfile names them, so it fills in whatever the manifest lacks.
+    if listfile:
+        added = 0
+        with open(listfile, 'r', encoding='utf-8', errors='replace') as f:
+            for line in f:
+                match = re.match(r'(\d+);interface/icons/([^/]+\.blp)\s*$', line, re.IGNORECASE)
+                if match and match.group(1) not in manifest_lookup:
+                    manifest_lookup[match.group(1)] = {
+                        'path': 'Interface\\ICONS\\',
+                        'filename': match.group(2)
+                    }
+                    added += 1
+        print(f"Added {added} icons from {listfile.name} that the manifest does not name")
+
     print(f"Reading {file_paths['spellmisc'].name}...")
 
     # Now parse spellmisc.txt
@@ -186,6 +217,16 @@ def main():
             })
 
     print(f"Processed {len(results)} spell entries")
+
+    unnamed = {r['icon_manifest_id'] for r in results
+               if r['icon_filename'] == 'NOT_FOUND' and r['icon_manifest_id'] != '0'}
+    if unnamed:
+        spells = sum(1 for r in results if r['icon_manifest_id'] in unnamed)
+        print(f"WARNING: {len(unnamed)} icons used by {spells} spells have no name, so those "
+              f"spells will show no icon.")
+        if not listfile:
+            print("  Pass --listfile <community-listfile.csv> to name the ones newer than the "
+                  "manifest (docs/CASC-EXTRACTION.md).")
 
     # Write to CSV
     print(f"Writing results to {output_file}...")

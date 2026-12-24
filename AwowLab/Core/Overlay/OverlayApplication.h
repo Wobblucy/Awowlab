@@ -15,11 +15,16 @@
 #include "UI/Overlay/UIStalenessIndicator.h"
 #include "Color/ActorColorGenerator.h"
 #include "Core/Overlay/PullEndHook.h"
+#include "Core/LocalizationManager.h"
 #include <filesystem>
 #include <memory>
 #include <string>
 #include <mutex>
 #include <vector>
+
+// The language as the overlay can show it: its font has no CJK glyphs, so
+// those fall back to English
+Locale overlayDisplayableLocale(Locale locale);
 
 // Standalone overlay application for live combat log monitoring.
 // This is a lightweight alternative to the full AwowLab application,
@@ -214,6 +219,13 @@ private:
 
     // Settings
     void loadSettings();
+    // What the app saved while the overlay runs: the language, weights,
+    // phase rules and tracked defensives
+    void takeSettingsFromApp();
+    // Opens the window where the user left it, if that is still on a screen
+    void restoreWindowPlace();
+    // Remembers where the window is, when it moved or was resized
+    void rememberWindowPlace();
     void saveSettings();
 };
 

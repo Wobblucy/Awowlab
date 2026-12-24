@@ -40,6 +40,14 @@ public:
     size_t getAnnotationCount() const { return annotations_.size(); }
     bool hasAnnotations() const { return !annotations_.empty(); }
     bool isDirty() const { return dirty_; }
+    void setSavingEnabled(bool enabled) { savingEnabled_ = enabled; }
+
+    // Shows the hand-placed notes that came with a snapshot in place of the
+    // player's own for this boss. They can be changed, but nothing is saved
+    // over the player's notes until another encounter loads. Without any, the
+    // player's own stay.
+    void showSnapshotNotes(const std::vector<Annotation>& notes);
+    bool fromSnapshot() const { return fromSnapshot_; }
 
     // Preview annotation (for UI configuration, not persisted)
     void setPreviewAnnotation(const Annotation& preview);
@@ -80,6 +88,8 @@ private:
     uint64_t nextId_ = 1;
     uint64_t selectedId_ = 0;
     bool dirty_ = false;
+    bool savingEnabled_ = true;
+    bool fromSnapshot_ = false;
     ChangeCallback onChangeCallback_;
 
     Annotation previewAnnotation_;

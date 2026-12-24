@@ -361,6 +361,19 @@ bool CustomShapeRegistry::hasShape(const std::string& name) const {
            bakedPack_.find(name) != nullptr;
 }
 
+std::vector<std::string> CustomShapeRegistry::folderModelNames() const {
+    std::vector<std::string> names;
+    names.reserve(availableModels_.size());
+    for (const auto& [name, _] : availableModels_) names.push_back(name);
+    std::sort(names.begin(), names.end());
+    return names;
+}
+
+bool CustomShapeRegistry::isBuiltIn(const std::string& name) const {
+    return availableModels_.find(name) == availableModels_.end() &&
+           bakedPack_.models().find(name) != bakedPack_.models().end();
+}
+
 std::vector<std::string> CustomShapeRegistry::getShapeNames() const {
     std::vector<std::string> names;
     names.reserve(availableModels_.size() + bakedPack_.modelCount());

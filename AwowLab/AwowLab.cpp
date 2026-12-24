@@ -2,8 +2,12 @@
 #include "Core/Application.h"
 #include "Core/SingleInstance.h"
 #include "Core/ErrorLogger.h"
+#include "Core/UnifiedSettings.h"
 #include "Core/Utils/ExecutablePath.h"
 #include "Core/Utils/FileNameUtils.h"
+#if AWOWLAB_UI_CAPTURE
+#include "Core/UiCapture.h"
+#endif
 
 #include <string>
 #include <filesystem>
@@ -162,14 +166,22 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdLine
     }
 
     try {
-        // 0x0 lets Application use the saved size, or 80% of the screen
-        Application app(0, 0, "AwowLab - Combat Log Visualizer");
+        int result = 0;
+        {
+            // 0x0 lets Application use the saved size, or 80% of the screen
+            Application app(0, 0, "AwowLab - Combat Log Visualizer");
 
-        if (!snapshotPath.empty()) {
-            app.setInitialSnapshot(snapshotPath);
+            if (!snapshotPath.empty()) {
+                app.setInitialSnapshot(snapshotPath);
+            }
+
+            result = app.run();
         }
-
-        return app.run();
+        // The app's parts save settings as they are torn down, after its own
+        // flush. Write those now: once main returns, OpenSSL's exit cleanup can
+        // run before the settings cache's, and the last save would fail.
+        SettingsCache::instance().flush();
+        return result;
     }
     catch (const std::exception& e) {
         ErrorLogger::instance().logCrashUnsafe(std::string("Unhandled C++ exception: ") + e.what());
@@ -184,6 +196,12 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdLine
 #else
 
 int main(int argc, char* argv[]) {
+#if AWOWLAB_UI_CAPTURE
+    // Parsed before the working directory moves, so relative paths mean
+    // what they meant to whoever typed them
+    const ui_capture::Request capture = ui_capture::parseArguments(argc, argv);
+#endif
+
     setWorkingDirectoryToExe();
 
 #ifdef _WIN32
@@ -191,6 +209,27 @@ int main(int argc, char* argv[]) {
 #endif
 
     ErrorLogger::instance().initialize(std::filesystem::current_path());
+
+#if AWOWLAB_UI_CAPTURE
+    if (capture.present) {
+        if (!capture.valid) {
+            return 2;
+        }
+        if (capture.options.listOnly) {
+            ui_capture::listScreens();
+            return 0;
+        }
+        ui_capture::useDefaultSettings();
+        try {
+            Application app(capture.options.width, capture.options.height, "AwowLab - UI capture");
+            return app.runUiCapture(capture.options);
+        }
+        catch (const std::exception& e) {
+            std::cerr << "UI capture failed: " << e.what() << std::endl;
+            return 1;
+        }
+    }
+#endif
 
     std::string snapshotPath = parseSnapshotPath(argc, argv);
 
@@ -202,14 +241,22 @@ int main(int argc, char* argv[]) {
 #endif
 
     try {
-        // 0x0 lets Application use the saved size, or 80% of the screen
-        Application app(0, 0, "AwowLab - Combat Log Visualizer");
+        int result = 0;
+        {
+            // 0x0 lets Application use the saved size, or 80% of the screen
+            Application app(0, 0, "AwowLab - Combat Log Visualizer");
 
-        if (!snapshotPath.empty()) {
-            app.setInitialSnapshot(snapshotPath);
+            if (!snapshotPath.empty()) {
+                app.setInitialSnapshot(snapshotPath);
+            }
+
+            result = app.run();
         }
-
-        return app.run();
+        // The app's parts save settings as they are torn down, after its own
+        // flush. Write those now: once main returns, OpenSSL's exit cleanup can
+        // run before the settings cache's, and the last save would fail.
+        SettingsCache::instance().flush();
+        return result;
     }
     catch (const std::exception& e) {
         std::cerr << "Unhandled exception: " << e.what() << std::endl;

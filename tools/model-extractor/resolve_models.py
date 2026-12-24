@@ -87,55 +87,46 @@ class ModelResolver:
         row = self.cdi.get(display_id)
         if row is None:
             return None, None
-        for tok in split_fields(row):
-            tok = tok.strip()
-            if not tok.isdigit():
-                continue
-            model_id = int(tok)
-            model_row = self.cmd.get(model_id)
-            if model_row is None:
-                continue
-            # creaturemodeldata layout: [geobox x6], Flags, FileDataID, ...
-            # The .m2 fileDataID is the field right after the geobox array and
-            # Flags - i.e. index 2. Do NOT just take the first int > 100000:
-            # Flags can itself be a large value that is actually a BLP texture
-            # fileDataID space collision, which yields a texture, not the model.
-            fields = split_fields(model_row)
-            if len(fields) > 2:
-                fdid = fields[2].strip()
-                if fdid.isdigit() and int(fdid) > 0:
-                    return model_id, int(fdid)
-        return None, None
+        # creaturedisplayinfo: ID, ModelID, ... The row starts with its own id,
+        # which can equal some other model's, so read the column by place.
+        model_id = int(split_fields(row)[1])
+        model_row = self.cmd.get(model_id)
+        if model_row is None:
+            return None, None
+        # creaturemodeldata: [geobox x6], Flags, FileDataID, ...
+        fdid = split_fields(model_row)[2].strip()
+        return (model_id, int(fdid)) if fdid.isdigit() and int(fdid) > 0 else (None, None)
+
+
+def journal_creatures(db2_dir, version, instances=None):
+    """(name, encounter id, display id) of the Adventure Guide's bosses and adds"""
+    # journalencounter maps encounter -> instance; we filter creatures by it.
+    enc_instance = {}
+    for eid, row in load_rows(db2_dir, "journalencounter", version).items():
+        # [map x, map y],ID,JournalInstanceID,...
+        spot = re.search(rf"\],{eid},(\d+),", row)
+        if spot:
+            enc_instance[eid] = int(spot[1])
+
+    for row_id, row in load_rows(db2_dir, "journalencountercreature", version).items():
+        # Name, Description, ID, JournalEncounterID, CreatureDisplayInfoID, file,
+        # order, ... The text can hold commas; the row's own id marks its end.
+        fields = re.search(rf",{row_id},(\d+),(\d+),\d+,\d+,", row)
+        if not fields:
+            continue
+        encounter = int(fields[1])
+        if instances is None or enc_instance.get(encounter) in instances:
+            # A comma before a space belongs to the name ("Echo of X, the Y")
+            yield re.split(r",(?! )", row)[0], encounter, int(fields[2])
 
 
 def resolve_bosses(db2_dir, version, instances, resolver):
     """journalencountercreature rows whose encounter is in the target instances."""
-    # journalencounter maps encounter -> instance; we filter creatures by it.
-    je = load_rows(db2_dir, "journalencounter", version)
-    enc_instance = {}
-    for eid, row in je.items():
-        b1, b2 = row.find("["), row.find("]", row.find("["))
-        if b1 == -1 or b2 == -1:
-            continue
-        rest = row[b2 + 1:].strip().lstrip(",").split(",")
-        if len(rest) >= 2 and rest[1].strip().isdigit():
-            enc_instance[eid] = int(rest[1].strip())
-
-    jec = load_rows(db2_dir, "journalencountercreature", version)
     out = []
-    for _, row in jec.items():
-        f = split_fields(row)
-        name = f[0]
-        # find the encounter id and the display id among the numeric fields
-        enc = next((int(x) for x in f[1:] if x.strip().isdigit() and int(x) in enc_instance), None)
-        if enc is None or enc_instance[enc] not in instances:
-            continue
-        disp = next((int(x) for x in f[1:] if x.strip().isdigit() and int(x) in resolver.cdi), None)
-        if disp is None:
-            continue
-        model_id, fdid = resolver.display_to_m2(disp)
+    for name, encounter, display in journal_creatures(db2_dir, version, instances):
+        model_id, fdid = resolver.display_to_m2(display)
         if fdid:
-            out.append(("boss", name, enc, disp, model_id, fdid))
+            out.append(("boss", name, encounter, display, model_id, fdid))
     return out
 
 

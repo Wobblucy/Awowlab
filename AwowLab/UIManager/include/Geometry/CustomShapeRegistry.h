@@ -130,6 +130,11 @@ public:
     // Get list of all available custom shape names (sorted)
     std::vector<std::string> getShapeNames() const;
 
+    // The models in the custom models folder only (no built-in ones), sorted
+    std::vector<std::string> folderModelNames() const;
+    // Whether a model comes from the built-in pack and no file overrides it
+    bool isBuiltIn(const std::string& name) const;
+
     size_t getShapeCount() const { return shapes_.size(); }
 
     // Get load errors from last refresh

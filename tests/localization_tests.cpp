@@ -5,6 +5,7 @@
 
 #include "Core/LocalizationManager.h"
 
+#include <algorithm>
 #include <filesystem>
 #include <fstream>
 #include <map>
@@ -109,6 +110,35 @@ TEST_CASE("memory loading requires the en_US fallback", "[localization]") {
     };
     CHECK(mgr.loadTranslationsFromMemory(withUnknown));
     CHECK(std::string(mgr.get("menu.file")) == "File");
+}
+
+TEST_CASE("English text is there whatever the locale", "[localization]") {
+    // The offer to download a language's font has to be readable without it
+    auto& mgr = LocalizationManager::instance();
+    std::vector<LocalizationManager::LocaleData> locales = {
+        {"en_US", kEnUsCsv},
+        {"de_DE", kDeDeCsv},
+    };
+    REQUIRE(mgr.loadTranslationsFromMemory(locales));
+    mgr.setLocale(Locale::de_DE);
+    CHECK(std::string(mgr.get("menu.file")) != "File");
+    CHECK(std::string(mgr.getEnglish("menu.file")) == "File");
+    CHECK(std::string(mgr.getEnglish("no.such.key")) == "no.such.key");
+    mgr.setLocale(Locale::en_US);
+}
+
+TEST_CASE("A locale's own texts are listed, not the English behind them", "[localization]") {
+    auto& mgr = LocalizationManager::instance();
+    std::vector<LocalizationManager::LocaleData> locales = {
+        {"en_US", kEnUsCsv},
+        {"de_DE", kDeDeCsv},
+    };
+    REQUIRE(mgr.loadTranslationsFromMemory(locales));
+    mgr.setLocale(Locale::de_DE);
+    auto texts = mgr.localeTexts();
+    std::sort(texts.begin(), texts.end());
+    CHECK(texts == std::vector<std::string>{"Datei", "Hallo, Welt"});
+    mgr.setLocale(Locale::en_US);
 }
 
 TEST_CASE("missing keys keep independent backing storage", "[localization]") {

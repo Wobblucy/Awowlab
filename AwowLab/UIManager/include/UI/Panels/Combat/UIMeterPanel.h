@@ -6,12 +6,13 @@
 #include <optional>
 #include <unordered_map>
 #include <unordered_set>
+#include <algorithm>
 #include "CombatDatabase.h"
 #include "DispelDatabase.h"
 #include "AuraDatabase.h"
 #include "AvoidanceDatabase.h"
 #include "AbsorbDatabase.h"
-#include "Core/MeterBarRenderer.h"
+#include "Core/MeterTypes.h"
 #include "Core/MobWeightSettings.h"
 #include "UI/SpellGroupSettings.h"
 
@@ -44,14 +45,40 @@ enum class MeterViewType {
 
 // Time range mode
 enum class MeterTimeMode {
-    Cumulative,       // From encounter start to current playback time
-    FullEncounter     // Full encounter totals
+    Cumulative,       // From encounter start to current playback time ("Up to now")
+    FullEncounter     // Full encounter totals ("Whole pull")
+};
+
+// One row of the meter, built when the figures refresh (once a second) so
+// drawing a frame formats nothing
+struct MeterLine {
+    std::string guid;          // the actor; for an enemy type, one of its spawns
+    uint32_t spellId = 0;      // rows that are spells (Damage taken by spell)
+    std::string name;          // without the realm
+    std::string fullName;      // "Name-Realm", for the tooltip
+    std::string realm;
+    std::string spec;          // "Retribution Paladin", players only
+    std::string specName;      // "Retribution", for the row's menu
+    ImVec4 colour = ImVec4(1, 1, 1, 1);   // class colour, for the tooltip and the menu
+    ImU32 barColour = 0;
+    double value = 0.0;
+    char figures[3][16] = {};
+    std::string list;          // utility views: what was dispelled, kicked or broken, one per line
+    bool isPlayer = false;
+    bool isEnemy = false;
+};
+
+// What a row's menu asked for; the window manager carries it out
+struct MeterRowRequest {
+    enum class Kind { Select, Follow, PlayAlong, WatchDeath, ShapeColour };
+    Kind kind = Kind::Select;
+    std::string guid;
 };
 
 // One phase window of the current pull. UIWindowManager builds these
 // from the encounter's phase rules (first cast of a marked boss spell
 // starts a new phase) and pushes the same list to every meter panel;
-// the panel exposes them as a time filter next to the time mode combo.
+// the panel offers them in its time menu.
 struct MeterPhase {
     std::string label;      // "P1", "P2" or a user-provided name
     int32_t start_ms = 0;
@@ -92,22 +119,7 @@ public:
         const AvoidanceDatabase* avoidanceDb = nullptr
     );
 
-    // Render meter content directly without creating a window (for overlay mode)
-    void renderEmbedded(
-        const CombatDatabase* combatDb,
-        const DispelDatabase* dispelDb,
-        const std::shared_ptr<ActorColorGenerator>& colorGen,
-        const std::unordered_map<std::string_view, std::string_view>& guidToName,
-        uint32_t currentTime_ms,
-        awow::ISpellIconRenderer* iconLoader = nullptr,
-        const std::unordered_map<std::string, std::string>* combatGuidToName = nullptr,
-        const DeathDatabase* deathDb = nullptr,
-        const ResourceDatabase* resourceDb = nullptr,
-        const AuraDatabase* auraDb = nullptr,
-        const AbsorbDatabase* absorbDb = nullptr
-    );
-
-    // Render only the meter content (no tab bar, no time selector - for compact overlay)
+    // The same ledger inside the overlay's own window, in the room left at the cursor
     // filterStartTime_ms: If non-zero, overrides database min timestamp for encounter filtering
     // filterEndTime_ms: If non-zero, overrides database max timestamp for segment filtering
     // spellNameFallback: overlay-mode name lookup keyed by spell ID.
@@ -157,9 +169,63 @@ public:
         breakdownRequest_ = ui::BreakdownRequest{guid, stats, duration_ms};
     }
 
+    // What the meter shows now, for the breakdown it opened: the window its
+    // figures cover (log time), the pull, and its time's name
+    int32_t shownFromMs() const { return std::max(cachedWindowStart_ms_, 0); }
+    int32_t shownToMs() const { return std::max(cachedWindowEnd_ms_, 0); }
+    int32_t pullStartMs() const { return pullStart_ms_; }
+    // For data that holds more than the pull shown (the overlay's live view):
+    // where that pull starts. -1: at the first event.
+    void setPullStart(int32_t ms) { givenPullStart_ms_ = ms; }
+    int32_t pullEndMs() const { return pullEnd_ms_; }
+    bool showsUpToNow() const { return selectedPhase_ < 0 && config_.time_mode == MeterTimeMode::Cumulative; }
+    const char* timeLabel() const;
+    // The key of a view's name ("meter.view.damage_done")
+    static const char* viewNameKey(MeterViewType view);
+    // Damage done and Healing done leave out the spells the user left out
+    bool leavesOutSpells() const {
+        return config_.view_type == MeterViewType::DamageDealt || config_.view_type == MeterViewType::HealingDone;
+    }
+    // Switches this meter to the whole pull (the empty breakdown's link)
+    void showWholePull() { chooseTime(MeterTimeMode::FullEncounter, -1); }
+
+    // Where the meter is, and the row of its open breakdown when it showed
+    // this frame, for the breakdown's pointer
+    const char* layoutKey() const { return layoutKey_.c_str(); }
+    float frameLeft() const { return frameLeft_; }
+    bool shownRowVisible() const { return shownRowVisible_; }
+    float shownRowMidY() const { return shownRowMidY_; }
+
     // Access configuration
     MeterPanelConfig& getConfig() { return config_; }
     const MeterPanelConfig& getConfig() const { return config_; }
+
+    // The view and time this instance opens with: Meter 1 Damage done,
+    // Meter 2 Healing done, Meter 3 Damage taken, all Up to now
+    static MeterViewType defaultView(int instanceId);
+    void restoreDefaults();
+
+    // The player whose breakdown this meter opened, while it is open (empty
+    // otherwise). The window manager sets it each frame; the row gets the
+    // selection edge.
+    void setBreakdownShown(const std::string& guid) { breakdownShownGuid_ = guid; }
+    // True once after the open breakdown's row was clicked again, or Esc
+    bool consumeBreakdownClose() {
+        bool requested = breakdownCloseRequested_;
+        breakdownCloseRequested_ = false;
+        return requested;
+    }
+    std::optional<MeterRowRequest> consumeRowRequest() {
+        auto request = std::move(rowRequest_);
+        rowRequest_.reset();
+        return request;
+    }
+    // True once after the mob weights link or menu item was clicked
+    bool consumeMobWeightsRequest() {
+        bool requested = mobWeightsRequested_;
+        mobWeightsRequested_ = false;
+        return requested;
+    }
 
     // Target selection for "Taken By" view. The drill-down covers every
     // spawn of the target's enemy type, so we remember the npc id alongside
@@ -170,11 +236,31 @@ public:
     void setSelectedTarget(const std::string& target_guid) {
         selectedTargetGuid_ = target_guid;
         selectedTargetNpcId_ = MobWeightSettings::npcIdFromGuid(target_guid);
+        // The cached figures are for the last target, or the picker
+        cachedCombatStats_.clear();
     }
     const std::string& getSelectedTarget() const { return selectedTargetGuid_; }
     void clearSelectedTarget() {
         selectedTargetGuid_.clear();
         selectedTargetNpcId_ = 0;
+        cachedCombatStats_.clear();
+        cachedEnemyTypes_.clear();
+    }
+
+    // Drops the target, the rows and any pending clicks
+    // and feedback, so the next fight (or UI capture screen) sees the meter
+    // as it first opens. Saved choices like the view and time mode stay.
+    void resetForNewFight() {
+        clickedActor_.reset();
+        breakdownRequest_.reset();
+        clearSelectedTarget();
+        lines_.clear();
+        cursorRow_ = -1;
+        menuGuid_.clear();
+        menuSpellId_ = 0;
+        breakdownShownGuid_.clear();
+        rowRequest_.reset();
+        tooltipGuid_.clear();
     }
 
     // Replace the phase list for the current pull. Resets the phase
@@ -192,7 +278,7 @@ public:
     // sets this to keep the meter body from drawing a second copy.
     void setPhaseControlsExternal(bool external) { phaseControlsExternal_ = external; }
 
-    // True once after the "+" button next to the phase combo was
+    // True once after Edit phases in the time menu was
     // clicked; the owner polls this to open the phase editor panel
     bool consumePhaseEditorRequest() {
         bool requested = phaseEditorRequested_;
@@ -239,23 +325,15 @@ public:
 private:
     int instanceId_;
     std::string windowTitle_;   // "Meter 1", "Meter 2", etc.
-    std::string tabBarId_;      // Unique tab bar ID per instance
+    std::string layoutKey_;     // "meter1"
+    float frameLeft_ = 0.0f;
+    bool shownRowVisible_ = false;
+    float shownRowMidY_ = 0.0f;
 
     bool visible_ = false;
     MeterPanelConfig config_;
     std::optional<std::string> clickedActor_;
     std::optional<ui::BreakdownRequest> breakdownRequest_;
-    std::string expandedActorGuid_;  // Which actor's spell breakdown is expanded
-
-    // Lazy per-actor spell breakdown for the overlay path. The list
-    // queries pass includeBreakdowns=false to keep the top-level ranking
-    // cheap; when the user actually expands a row we fetch just that
-    // actor's breakdown once and cache it here. Cleared whenever the
-    // ranking cache is invalidated (view change, time filter change,
-    // or scrub).
-    std::string cachedExpandedActorGuid_;
-    CombatMetricType cachedExpandedMetric_ = CombatMetricType::DamageDealt;
-    std::vector<SpellCombatStats> cachedExpandedBreakdown_;
     std::string selectedTargetGuid_;  // Selected target (representative guid) for "Taken By" view
     uint32_t selectedTargetNpcId_ = 0;  // Enemy-type group of the selected target (0 = single mob)
     spell_grouping::SpellGroupSettings spellGroupSettings_;  // For blacklist filtering
@@ -285,12 +363,55 @@ private:
     // owner (the overlay) draws them elsewhere (see setPhaseControlsExternal)
     bool phaseControlsExternal_ = false;
 
-    // Raised by the "+" button next to the phase combo; the window
+    // Raised by Edit phases in the time menu; the window
     // manager consumes it and opens the phase editor
     bool phaseEditorRequested_ = false;
 
-    // Shows "Copied!" on the report button for a moment after copying
-    float reportFeedbackTimer_ = 0.0f;
+    // The ledger (UIMeterPanel_Ledger.cpp), drawn by the replay and, through
+    // renderEmbeddedContent, by the overlay
+    std::vector<MeterLine> lines_;
+    bool linesDirty_ = true;
+    MeterViewType linesView_ = MeterViewType::DamageDealt;
+    // What the window and the footer cover, formatted with the lines
+    char footerTotal_[24] = {};
+    char footerRate_[40] = {};
+    char footerSpan_[32] = {};
+    char nowLabel_[16] = {};
+    int32_t pullStart_ms_ = 0;  // above 0 only in a snapshot; shown times count from it
+    int32_t givenPullStart_ms_ = -1;
+    int32_t pullEnd_ms_ = 0;
+    int cursorRow_ = -1;             // the row the keys act on
+    std::string menuGuid_;           // the row whose menu is open
+    uint32_t menuSpellId_ = 0;       // or its spell, for Damage taken by spell
+    ImVec2 cursorRowAt_;             // where the keys' row is, for its menu
+    std::string breakdownShownGuid_;
+    bool breakdownCloseRequested_ = false;
+    std::optional<MeterRowRequest> rowRequest_;
+    bool mobWeightsRequested_ = false;
+    std::string lastCopied_;
+    // The hovered row's three biggest spells, fetched once per row per refresh
+    std::string tooltipGuid_;
+    std::string tooltipMost_;
+    // Raw healing per healer, for Overhealing's share of what they cast
+    std::unordered_map<std::string, int64_t> cachedRawHealing_;
+    // Damage taken by spell, and the picker's enemy types
+    struct SpellTaken {
+        uint32_t spell_id = 0;
+        int64_t amount = 0;
+        uint32_t hits = 0;
+    };
+    std::vector<SpellTaken> cachedSpellsTaken_;
+    struct EnemyType {
+        std::string guid;        // the spawn that took the most
+        uint32_t npc_id = 0;
+        int64_t amount = 0;
+        uint32_t spawns = 0;
+    };
+    std::vector<EnemyType> cachedEnemyTypes_;
+    std::vector<int32_t> cachedDeathTimes_;   // with cachedDeathActorGuids_
+    // The frame's sources, kept for the row tooltip's lazy query
+    const CombatDatabase* frameCombatDb_ = nullptr;
+    awow::ISpellIconRenderer* frameIcons_ = nullptr;
 
     // Cached data per view type
     std::vector<ActorCombatStats> cachedCombatStats_;
@@ -309,52 +430,57 @@ private:
     int64_t cachedAbsorbTotal_ = 0;
     uint32_t cachedDeathTotal_ = 0;
     uint32_t cachedDuration_ms_ = 0;
-    // Window bounds the last ranking cache was computed over. Reused
-    // by the lazy-expand path so the drill-down query lines up with
-    // the numbers the user is looking at.
+    // Window bounds the last ranking cache was computed over: the row
+    // tooltip and the breakdown query the same window, so their figures
+    // line up with the rows
     int32_t cachedWindowStart_ms_ = 0;
     int32_t cachedWindowEnd_ms_ = 0;
-    // Per-frame overlay fallback map, set at the top of
-    // renderEmbeddedContent so the render*View helpers can pass it
-    // down to renderCombatBarChart without threading a param through
-    // every one of them.
+    // The overlay's spell names from the log itself, set each frame by
+    // renderEmbeddedContent; null in the replay
     const std::unordered_map<uint32_t, std::string>* currentSpellNameFallback_ = nullptr;
     MeterViewType cachedViewType_ = MeterViewType::DamageDealt;
     MeterTimeMode cachedTimeMode_ = MeterTimeMode::Cumulative;
 
-    // Render helpers
-    void renderTabBar();
-    // Phase editor "+" button plus the phase filter combo (combo only
-    // when the current pull has resolved phases). Shared between the
-    // windowed time-mode row and the embedded overlay header.
-    void renderPhaseControls();
-    // Right-click menu on empty meter space with display options
-    // (class-color toggle). Shared by the windowed and embedded paths
-    // so both apps expose the same options.
-    void renderMeterOptionsMenu();
-    // Time mode combo + phase filter + report-to-clipboard button.
-    // Takes the name maps so the report line can resolve actor names.
-    void renderTimeModeSelector(
-        const std::unordered_map<std::string_view, std::string_view>& guidToName,
-        const std::unordered_map<std::string, std::string>* combatGuidToName);
-    void renderReportButton(
-        const std::unordered_map<std::string_view, std::string_view>& guidToName,
-        const std::unordered_map<std::string, std::string>* combatGuidToName);
+    // The ledger (UIMeterPanel_Ledger.cpp)
+    struct LedgerSources {
+        const CombatDatabase* combat = nullptr;
+        const DispelDatabase* dispel = nullptr;
+        const AuraDatabase* aura = nullptr;
+        const DeathDatabase* death = nullptr;
+        const AvoidanceDatabase* avoidance = nullptr;
+        const AbsorbDatabase* absorb = nullptr;
+    };
+    void refreshLedger(const LedgerSources& sources,
+                       const std::shared_ptr<ActorColorGenerator>& colorGen,
+                       const std::unordered_map<std::string_view, std::string_view>& guidToName,
+                       const std::unordered_map<std::string, std::string>* combatGuidToName,
+                       uint32_t currentTime_ms);
+    void buildLines(const std::shared_ptr<ActorColorGenerator>& colorGen,
+                    const std::unordered_map<std::string_view, std::string_view>& guidToName,
+                    const std::unordered_map<std::string, std::string>* combatGuidToName);
+    void drawLedger(ImVec2 bodyMin, ImVec2 bodyMax, const CombatDatabase* combatDb,
+                    const std::unordered_map<std::string_view, std::string_view>& guidToName,
+                    const std::unordered_map<std::string, std::string>* combatGuidToName,
+                    uint32_t currentTime_ms);
+    float preferredHeight() const;
+    void activateRow(size_t index);
+    void drawRowMenu();
+    void drawRowTooltip(const MeterLine& line, float meterLeft, float rowTop);
+    std::string copyText() const;
+    std::string lineText(const MeterLine& line) const;
+    void chooseTime(MeterTimeMode mode, int phase);
 
-    // Body of the meter for the current view_type. A database the caller
-    // doesn't have can be nullptr; that view then shows its "no data" line.
-    void renderActiveView(
-        const CombatDatabase* combatDb,
-        const DispelDatabase* dispelDb,
-        const AuraDatabase* auraDb,
-        const DeathDatabase* deathDb,
-        const AvoidanceDatabase* avoidanceDb,
-        const AbsorbDatabase* absorbDb,
-        const std::shared_ptr<ActorColorGenerator>& colorGen,
-        const std::unordered_map<std::string_view, std::string_view>& guidToName,
-        uint32_t currentTime_ms,
-        awow::ISpellIconRenderer* iconLoader,
-        const std::unordered_map<std::string, std::string>* combatGuidToName);
+    // Re-query a view's figures when they are stale; true when they were
+    bool refreshCombatStats(MeterViewType view, const CombatDatabase* combatDb,
+                            const std::shared_ptr<ActorColorGenerator>& colorGen, uint32_t currentTime_ms);
+    bool refreshDispelStats(MeterViewType view, const DispelDatabase* dispelDb, uint32_t currentTime_ms);
+    bool refreshCCBreakStats(const AuraDatabase* auraDb, uint32_t currentTime_ms);
+    bool refreshDeathStats(const DeathDatabase* deathDb, uint32_t currentTime_ms);
+    bool refreshAvoidanceStats(const AvoidanceDatabase* avoidanceDb,
+                               const std::shared_ptr<ActorColorGenerator>& colorGen, uint32_t currentTime_ms);
+    bool refreshAbsorbStats(const AbsorbDatabase* absorbDb, uint32_t currentTime_ms);
+    bool refreshEnemyTypes(const CombatDatabase* combatDb,
+                           const std::shared_ptr<ActorColorGenerator>& colorGen, uint32_t currentTime_ms);
 
     // Stats cache bookkeeping shared by the views. A view re-queries when
     // its cache is empty, another view drew last, playback jumped, the
@@ -366,194 +492,4 @@ private:
     // queryWindow, plus remembering which filter the new cache was built with
     ui::TimeWindow beginStatsRefresh(uint32_t currentTime_ms, int32_t dbMin_ms, int32_t dbMax_ms);
     void finishStatsRefresh(MeterViewType view, const ui::TimeWindow& window, uint32_t currentTime_ms);
-
-    // Scrolling child the bar list draws into, leaving room for the
-    // summary line below it. Caller closes it with ImGui::EndChild().
-    void beginChart(const char* label);
-    // One clickable bar: fill scaled by ratio, name on the left, valueText
-    // inside the rightReserve space. Moves the cursor to the next row and
-    // leaves the row's button as the last item, so IsItemHovered() works
-    // for a tooltip afterwards. Returns true when clicked.
-    bool renderSimpleBarRow(int rowId, const char* buttonId, const std::string& name,
-                            const ImVec4& color, float ratio, float rightReserve,
-                            const char* valueText);
-    // cachedCombatStats_ as a bar chart plus the total line. Pass a
-    // database to let expanded rows fetch their spell breakdown lazily.
-    void renderCachedCombatChart(
-        const char* chartLabel,
-        const ImVec4& barColor,
-        const std::shared_ptr<ActorColorGenerator>& colorGen,
-        const std::unordered_map<std::string_view, std::string_view>& guidToName,
-        awow::ISpellIconRenderer* iconLoader,
-        const std::unordered_map<std::string, std::string>* combatGuidToName,
-        const CombatDatabase* lazyBreakdownDb = nullptr,
-        CombatMetricType lazyMetric = CombatMetricType::DamageDealt);
-
-    void renderDamageView(
-        const CombatDatabase* combatDb,
-        const std::shared_ptr<ActorColorGenerator>& colorGen,
-        const std::unordered_map<std::string_view, std::string_view>& guidToName,
-        uint32_t currentTime_ms,
-        awow::ISpellIconRenderer* iconLoader,
-        const std::unordered_map<std::string, std::string>* combatGuidToName
-    );
-    void renderHealingView(
-        const CombatDatabase* combatDb,
-        const std::shared_ptr<ActorColorGenerator>& colorGen,
-        const std::unordered_map<std::string_view, std::string_view>& guidToName,
-        uint32_t currentTime_ms,
-        awow::ISpellIconRenderer* iconLoader,
-        const std::unordered_map<std::string, std::string>* combatGuidToName
-    );
-    void renderDamageTakenView(
-        const CombatDatabase* combatDb,
-        const std::shared_ptr<ActorColorGenerator>& colorGen,
-        const std::unordered_map<std::string_view, std::string_view>& guidToName,
-        uint32_t currentTime_ms,
-        awow::ISpellIconRenderer* iconLoader,
-        const std::unordered_map<std::string, std::string>* combatGuidToName
-    );
-    void renderDamageTakenByView(
-        const CombatDatabase* combatDb,
-        const std::shared_ptr<ActorColorGenerator>& colorGen,
-        const std::unordered_map<std::string_view, std::string_view>& guidToName,
-        uint32_t currentTime_ms,
-        awow::ISpellIconRenderer* iconLoader,
-        const std::unordered_map<std::string, std::string>* combatGuidToName
-    );
-    void renderDamageTakenByTargetPicker(
-        const CombatDatabase* combatDb,
-        const std::shared_ptr<ActorColorGenerator>& colorGen,
-        const std::unordered_map<std::string_view, std::string_view>& guidToName,
-        uint32_t currentTime_ms,
-        const std::unordered_map<std::string, std::string>* combatGuidToName
-    );
-    void renderDispelView(
-        const DispelDatabase* dispelDb,
-        const std::shared_ptr<ActorColorGenerator>& colorGen,
-        const std::unordered_map<std::string_view, std::string_view>& guidToName,
-        uint32_t currentTime_ms,
-        awow::ISpellIconRenderer* iconLoader,
-        const std::unordered_map<std::string, std::string>* combatGuidToName
-    );
-    void renderInterruptView(
-        const DispelDatabase* dispelDb,
-        const std::shared_ptr<ActorColorGenerator>& colorGen,
-        const std::unordered_map<std::string_view, std::string_view>& guidToName,
-        uint32_t currentTime_ms,
-        awow::ISpellIconRenderer* iconLoader,
-        const std::unordered_map<std::string, std::string>* combatGuidToName
-    );
-    void renderOverhealingView(
-        const CombatDatabase* combatDb,
-        const std::shared_ptr<ActorColorGenerator>& colorGen,
-        const std::unordered_map<std::string_view, std::string_view>& guidToName,
-        uint32_t currentTime_ms,
-        awow::ISpellIconRenderer* iconLoader,
-        const std::unordered_map<std::string, std::string>* combatGuidToName
-    );
-    void renderHealingTakenView(
-        const CombatDatabase* combatDb,
-        const std::shared_ptr<ActorColorGenerator>& colorGen,
-        const std::unordered_map<std::string_view, std::string_view>& guidToName,
-        uint32_t currentTime_ms,
-        awow::ISpellIconRenderer* iconLoader,
-        const std::unordered_map<std::string, std::string>* combatGuidToName
-    );
-    void renderFriendlyFireView(
-        const CombatDatabase* combatDb,
-        const std::shared_ptr<ActorColorGenerator>& colorGen,
-        const std::unordered_map<std::string_view, std::string_view>& guidToName,
-        uint32_t currentTime_ms,
-        awow::ISpellIconRenderer* iconLoader,
-        const std::unordered_map<std::string, std::string>* combatGuidToName
-    );
-    void renderCCBreaksView(
-        const AuraDatabase* auraDb,
-        const std::shared_ptr<ActorColorGenerator>& colorGen,
-        const std::unordered_map<std::string_view, std::string_view>& guidToName,
-        uint32_t currentTime_ms,
-        awow::ISpellIconRenderer* iconLoader,
-        const std::unordered_map<std::string, std::string>* combatGuidToName
-    );
-    void renderDeathsView(
-        const DeathDatabase* deathDb,
-        const std::shared_ptr<ActorColorGenerator>& colorGen,
-        const std::unordered_map<std::string_view, std::string_view>& guidToName,
-        uint32_t currentTime_ms,
-        awow::ISpellIconRenderer* iconLoader,
-        const std::unordered_map<std::string, std::string>* combatGuidToName
-    );
-    void renderAvoidanceView(
-        const AvoidanceDatabase* avoidanceDb,
-        const std::shared_ptr<ActorColorGenerator>& colorGen,
-        const std::unordered_map<std::string_view, std::string_view>& guidToName,
-        uint32_t currentTime_ms,
-        awow::ISpellIconRenderer* iconLoader,
-        const std::unordered_map<std::string, std::string>* combatGuidToName
-    );
-    void renderAbsorbsView(
-        const AbsorbDatabase* absorbDb,
-        const std::shared_ptr<ActorColorGenerator>& colorGen,
-        const std::unordered_map<std::string_view, std::string_view>& guidToName,
-        uint32_t currentTime_ms,
-        awow::ISpellIconRenderer* iconLoader,
-        const std::unordered_map<std::string, std::string>* combatGuidToName
-    );
-    void renderEnemyDamageView(
-        const CombatDatabase* combatDb,
-        const std::shared_ptr<ActorColorGenerator>& colorGen,
-        const std::unordered_map<std::string_view, std::string_view>& guidToName,
-        uint32_t currentTime_ms,
-        awow::ISpellIconRenderer* iconLoader,
-        const std::unordered_map<std::string, std::string>* combatGuidToName
-    );
-    void renderEnemyHealingView(
-        const CombatDatabase* combatDb,
-        const std::shared_ptr<ActorColorGenerator>& colorGen,
-        const std::unordered_map<std::string_view, std::string_view>& guidToName,
-        uint32_t currentTime_ms,
-        awow::ISpellIconRenderer* iconLoader,
-        const std::unordered_map<std::string, std::string>* combatGuidToName
-    );
-    void renderEnemyView(
-        MeterViewType viewType,
-        const CombatDatabase* combatDb,
-        const std::shared_ptr<ActorColorGenerator>& colorGen,
-        const std::unordered_map<std::string_view, std::string_view>& guidToName,
-        uint32_t currentTime_ms,
-        const std::unordered_map<std::string, std::string>* combatGuidToName,
-        const char* emptyLabel,
-        const char* chartLabel,
-        const ImVec4& defaultBarColor
-    );
-    void renderCombatBarChart(
-        const std::vector<ActorCombatStats>& stats,
-        const std::shared_ptr<ActorColorGenerator>& colorGen,
-        const std::unordered_map<std::string_view, std::string_view>& guidToName,
-        int64_t grandTotal,
-        uint32_t duration_ms,
-        awow::ISpellIconRenderer* iconLoader,
-        const std::unordered_map<std::string, std::string>* combatGuidToName,
-        const ImVec4& barColor,
-        // For lazy expand: passed by the overlay's render*View functions
-        // so this method can query the per-actor spell breakdown only
-        // when a row is actually expanded. Pass nullptr for combatDb to
-        // fall back to actorStats.spell_breakdown (the main app path
-        // already fetches full breakdowns eagerly).
-        const CombatDatabase* combatDb = nullptr,
-        CombatMetricType lazyMetric = CombatMetricType::DamageDealt,
-        int32_t lazyWindowStart_ms = 0,
-        int32_t lazyWindowEnd_ms = 0,
-        const std::unordered_map<uint32_t, std::string>* spellNameFallback = nullptr
-    );
-    void renderDispelBarChart(
-        const std::vector<ActorDispelStats>& stats,
-        const std::shared_ptr<ActorColorGenerator>& colorGen,
-        const std::unordered_map<std::string_view, std::string_view>& guidToName,
-        uint32_t grandTotal,
-        awow::ISpellIconRenderer* iconLoader,
-        const std::unordered_map<std::string, std::string>* combatGuidToName
-    );
-    void renderTotalSummary(int64_t grandTotal, float grandAmountPerSecond);
 };

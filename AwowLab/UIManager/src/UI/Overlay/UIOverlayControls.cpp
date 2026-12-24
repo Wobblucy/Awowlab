@@ -1,12 +1,15 @@
 #include "UI/Overlay/UIOverlayControls.h"
-#include "UI/AwlUI/Widgets.h"
+#include "AwlUI/Components.h"
+#include "AwlUI/Layout.h"
+#include "AwlUI/Widgets.h"
+#include "Core/LocalizationManager.h"
 
 bool UIOverlayControls::renderLockToggle(bool isLocked, std::function<void(bool)> onToggle,
                                           int outScreenRect[4]) {
     // Locked = mouse passes through to WoW; we highlight this as the
     // "danger" state because it's how the user makes the overlay
     // unclickable. Unlocked = Ghost (subtle) since it's the default.
-    const char* label = isLocked ? "Locked" : "Unlocked";
+    const char* label = isLocked ? L("overlay.locked") : L("overlay.unlocked");
     const auto variant = isLocked
         ? awlui::ButtonVariant::Danger
         : awlui::ButtonVariant::Ghost;
@@ -15,19 +18,15 @@ bool UIOverlayControls::renderLockToggle(bool isLocked, std::function<void(bool)
     if (outScreenRect) {
         // Overlay coords - caller adds window position for
         // screen-absolute WM_NCHITTEST math.
-        ImVec2 rmin = ImGui::GetItemRectMin();
-        ImVec2 rmax = ImGui::GetItemRectMax();
+        ImVec2 rmin = awlui::LastItemMin();
+        ImVec2 rmax = awlui::LastItemMax();
         outScreenRect[0] = static_cast<int>(rmin.x);
         outScreenRect[1] = static_cast<int>(rmin.y);
         outScreenRect[2] = static_cast<int>(rmax.x);
         outScreenRect[3] = static_cast<int>(rmax.y);
     }
 
-    if (ImGui::IsItemHovered()) {
-        ImGui::SetTooltip(isLocked
-            ? "Click to unlock. When locked, clicks pass through to\nthe game everywhere except this button."
-            : "Overlay captures mouse input.\nClick to lock and let clicks pass through.\nCtrl+Left/Right cycles meter views.");
-    }
+    awlui::ItemTooltip(isLocked ? L("overlay.locked_tip") : L("overlay.unlocked_tip"));
 
     if (clicked && onToggle) {
         onToggle(!isLocked);

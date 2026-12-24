@@ -59,6 +59,10 @@ struct DatabaseBundle {
     uint64_t avgPlayerHealth = 0;
     std::unordered_map<std::string, uint64_t> firstMaxHealthPerActor;
 
+    // Every spell the pull's events name, gathered before any of the events
+    // were moved into their databases or dropped
+    std::unordered_set<uint32_t> spellIds;
+
     // Check if bundle is valid (all required databases created)
     bool isValid() const {
         return eventDb && spellCastDb && resourceDb && combatDb &&
@@ -82,14 +86,16 @@ struct DatabaseBundle {
 
 // Loads encounter data from ExtractedData into a DatabaseBundle.
 // Consolidates the repetitive database creation pattern used across
-// runEncounterLoop, runWarcraftLogsFlow, runLocalPlayAgain, and runPlayAlongMode.
+// runEncounterLoop and runWarcraftLogsFlow, for the replay and Play Along alike.
 class EncounterDataLoader {
 public:
     EncounterDataLoader();
     ~EncounterDataLoader();
 
     // Load all databases from extracted data.
-    // The ExtractedData is modified (auraEvents moved out).
+    // The ExtractedData is modified: dispels and misses move into their
+    // databases, and absorbs and resource gains, which only the analysis
+    // package reads, are dropped.
     // Returns a bundle containing all created databases.
     DatabaseBundle loadFromExtractedData(ExtractedData& data);
 

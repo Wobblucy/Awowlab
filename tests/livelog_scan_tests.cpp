@@ -17,6 +17,7 @@
 #include <string>
 #include <thread>
 #include <tuple>
+#include <unordered_map>
 #include <vector>
 
 namespace fs = std::filesystem;
@@ -167,7 +168,13 @@ TEST_CASE("Scan handles a partial trailing line", "[livelog][scan]") {
 
     REQUIRE(session.getEncounters().size() == 1);
     CHECK(session.getEncounters()[0].startByteOffset == log.encounterStartOffsets[0]);
-    CHECK(session.getLastParsedOffset() == fs::file_size(log.path));
+
+    // The unfinished line is left for poll(), which reads it once it is whole
+    std::ifstream file(log.path, std::ios::binary);
+    file.seekg(static_cast<std::streamoff>(session.getLastParsedOffset()));
+    std::string rest;
+    std::getline(file, rest);
+    CHECK(rest.starts_with("7/29/2025 23:59:59.900-6  SPELL_DAMAGE"));
 }
 
 TEST_CASE("Live capture records first casts, emotes and specs", "[livelog][capture]") {
@@ -791,6 +798,116 @@ TEST_CASE("Pull duration survives the midnight rollover", "[livelog][scan]") {
 
 // M+ RUN GROUPING - two runs of the same dungeon both survive in history,
 // carry distinct run ids, and get group-header metadata backfilled.
+
+// A COMBATANT_INFO line: guid, faction, 22 stats, spec id, talents
+std::string combatantAt(int minute, int second, const char* guid, int specId) {
+    char buf[240];
+    snprintf(buf, sizeof(buf),
+             "5/1/2025 20:%02d:%02d.100-6  COMBATANT_INFO,%s,0,"
+             "100,100,100,100,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,%d,[]",
+             minute, second, guid, specId);
+    return buf;
+}
+
+TEST_CASE("Opening a log in the middle of a fight shows the whole fight", "[livelog][scan]") {
+    // The overlay is often started during a pull. Whatever the moment, it has
+    // to end up with what it would show had it watched from the start.
+    const char* player = "Player-11-0E960000";
+    std::vector<std::string> lines;
+    SECTION("in a key") {
+        lines = {challengeStartAt(0, 0, "Algethar Academy", 10), combatantAt(0, 0, player, 268),
+                 damageAt(0, 20), damageAt(0, 25), damageAt(0, 50),
+                 encounterStartAt(1, 0, 3001, "First"), combatantAt(1, 0, player, 268),
+                 damageAt(1, 5), damageAt(1, 10), encounterEndAt(1, 30, 3001, "First", 1),
+                 damageAt(2, 0), damageAt(2, 10),
+                 encounterStartAt(3, 0, 3002, "Second"), combatantAt(3, 0, player, 268),
+                 damageAt(3, 5), damageAt(3, 6), damageAt(3, 7)};
+    }
+    SECTION("in a key, ending on trash") {
+        lines = {challengeStartAt(0, 0, "Algethar Academy", 10), combatantAt(0, 0, player, 268),
+                 encounterStartAt(1, 0, 3001, "First"), damageAt(1, 5),
+                 encounterEndAt(1, 30, 3001, "First", 0),
+                 damageAt(2, 0), damageAt(2, 10), damageAt(2, 20)};
+    }
+    SECTION("in a raid") {
+        lines = {encounterStartAt(1, 0, 3001, "First"), combatantAt(1, 0, player, 268),
+                 damageAt(1, 5), damageAt(1, 10), encounterEndAt(1, 30, 3001, "First", 0),
+                 encounterStartAt(3, 0, 3001, "First"), combatantAt(3, 0, player, 268),
+                 damageAt(3, 5), damageAt(3, 6), damageAt(3, 7)};
+    }
+    std::string content;
+    std::vector<size_t> cuts;
+    for (const auto& line : lines) {
+        cuts.push_back(content.size() + line.size() / 2);  // Mid-line
+        content += line + "\n";
+        cuts.push_back(content.size());
+    }
+
+    struct Shown {
+        std::vector<std::string> pulls;
+        std::string current;
+        int32_t start;
+        std::vector<std::tuple<int32_t, uint32_t, uint64_t, uint32_t>> damage;
+        std::unordered_map<std::string, uint16_t> specs;
+        bool operator==(const Shown&) const = default;
+    };
+    auto shown = [](LiveLogSession& session) {
+        const auto snapshot = session.getSnapshot();
+        Shown out;
+        for (const auto& pull : snapshot.pullHistory) out.pulls.push_back(pull.label);
+        out.current = snapshot.currentPull.label;
+        out.start = snapshot.currentPull.startTime_ms;
+        // A boss keeps the trash before it in the live data until the kill
+        for (const auto& hit : damageRecords(session)) {
+            if (std::get<0>(hit) >= out.start) out.damage.push_back(hit);
+        }
+        out.specs = snapshot.guidToSpecId;
+        return out;
+    };
+
+    LiveFeed whole("awowlab_join_whole.txt");
+    whole.append(content);
+    while (whole.poll()) {}
+    const Shown expected = shown(whole.session);
+    REQUIRE(expected.damage.size() == 3);
+    REQUIRE(expected.specs.at(player) == 268);
+
+    for (size_t cut : cuts) {
+        INFO("opened after " << cut << " of " << content.size() << " bytes");
+        const fs::path path = fs::temp_directory_path() / "awowlab_join_late.txt";
+        std::ofstream(path, std::ios::binary | std::ios::trunc) << content.substr(0, cut);
+        LiveLogSession late;
+        REQUIRE(late.attach(path, /*scanExisting=*/true));
+        while (late.poll()) {}
+        std::ofstream(path, std::ios::binary | std::ios::app) << content.substr(cut);
+        while (late.poll()) {}
+        const Shown got = shown(late);
+        CHECK(got.pulls == expected.pulls);
+        CHECK(got.current == expected.current);
+        CHECK(got.start == expected.start);
+        CHECK(got.damage == expected.damage);
+        CHECK(got.specs == expected.specs);
+        late.detach();
+        std::error_code ec;
+        fs::remove(path, ec);
+    }
+}
+
+TEST_CASE("A long pull is read in pieces without losing a line", "[livelog][poll]") {
+    LiveFeed feed("awowlab_poll_pieces.txt");
+    std::string content;
+    size_t count = 0;
+    while (content.size() < 20 * 1024 * 1024) {
+        content += damageAt(static_cast<int>(count / 60 % 60), static_cast<int>(count % 60)) + "\n";
+        ++count;
+    }
+    feed.append(content);
+    int polls = 0;
+    while (feed.poll()) ++polls;
+    CHECK(polls > 1);
+    CHECK(feed.session.getLastParsedOffset() == content.size());
+    CHECK(damageRecords(feed.session).size() == count);
+}
 
 TEST_CASE("Two M+ runs of the same dungeon both persist and group", "[livelog][grouping]") {
     LiveFeed feed("awowlab_mplus_grouping.txt");

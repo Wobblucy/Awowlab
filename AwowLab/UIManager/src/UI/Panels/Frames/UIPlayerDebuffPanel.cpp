@@ -1,8 +1,10 @@
 #include "UI/Panels/Frames/UIPlayerDebuffPanel.h"
+#include "Core/ReplayLayout.h"
 #include "UI/Panels/Frames/AuraIconRow.h"
-#include "UI/SpellAssignmentSettings.h"
+#include "UI/SpellPlacesModel.h"
 #include "Color/ActorColorGenerator.h"
 #include "Core/LocalizationManager.h"
+#include "AwlUI/Text.h"
 #include <imgui.h>
 
 UIPlayerDebuffPanel::UIPlayerDebuffPanel() = default;
@@ -16,30 +18,32 @@ void UIPlayerDebuffPanel::render(
 ) {
     if (!visible_) return;
 
-    ImGui::SetNextWindowSize(ImVec2(300, 80), ImGuiCond_FirstUseEver);
 
-    if (!ImGui::Begin(L("panel.player_debuffs"), &visible_)) {
-        ImGui::End();
+    if (!replay::ReplayLayout::instance().beginPanel("debuffs", L("common.player_debuffs"), &visible_).shown) {
+        replay::ReplayLayout::instance().endPanel();
         return;
     }
 
     if (targetGuid.empty() || !auraDb) {
-        ImGui::TextDisabled("%s", L("aura.no_target"));
-        ImGui::End();
+        awlui::Muted(L("aura.no_target"));
+        replay::ReplayLayout::instance().endPanel();
         return;
     }
 
     uint16_t specId = colorGen ? colorGen->getSpecId(targetGuid) : 0;
-    auto& settings = spell_assignment::SpellAssignmentSettings::instance();
 
     std::vector<const AuraInstance*> debuffs;
     for (const auto* aura : auraDb->getActiveAurasOnTarget(targetGuid, currentTimeMs)) {
         if (aura->aura_type != AuraType::DEBUFF) continue;
-        if (settings.isAuraExcludedFromPlayerDebuffs(specId, aura->spell_id)) continue;
+        // Every debuff shows here unless the user turned it off
+        if (specId != 0 && (spell_places::SpellPlaces::instance().overrideFor(specId, aura->spell_id).off &
+                            spell_places::bit(spell_places::Place::Debuffs))) {
+            continue;
+        }
         debuffs.push_back(aura);
     }
 
-    // Debuffs can be boss abilities, so raid notes treat them as hostile
+    // Debuffs can be boss abilities, so the spell menu treats them as hostile
     constexpr icon_overlay::AuraIconStyle style{
         IM_COL32(200, 50, 50, 255),   // border
         IM_COL32(255, 50, 50, 100),   // glow
@@ -48,5 +52,5 @@ void UIPlayerDebuffPanel::render(
     };
     icon_overlay::drawAuraIconRow(debuffs, currentTimeMs, iconLoader, iconSize_, iconSpacing_, style);
 
-    ImGui::End();
+    replay::ReplayLayout::instance().endPanel();
 }

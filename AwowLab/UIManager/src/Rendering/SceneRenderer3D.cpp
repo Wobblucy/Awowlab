@@ -10,6 +10,7 @@
 #include "UI/ActorVisibilitySettings.h"
 #include "UI/ActorAppearanceSettings.h"
 #include "Core/ErrorLogger.h"
+#include <cmath>
 #include <cstring>
 
 SceneRenderer3D::SceneRenderer3D()
@@ -393,7 +394,12 @@ void SceneRenderer3D::projectNameplates(const std::unordered_map<std::string_vie
             hasHealth = true;
         }
 
-        nameplates_.push_back({guid, nameplate, screenX, screenY, healthPercent, hasHealth, true});
+        // Markers are made with a radius of one unit (VulkanBufferManager3D)
+        const float markerScale =
+            (appearanceSettings_ ? appearanceSettings_->getRoleDefaults().defaultScale : 1.0f) * interpPos.scaleOverride;
+        const float markerRadius = std::abs(projMatrix[5]) * markerScale * 0.5f * extent.height / clipW;
+
+        nameplates_.push_back({guid, nameplate, screenX, screenY, markerRadius, healthPercent, hasHealth, true});
     }
 }
 

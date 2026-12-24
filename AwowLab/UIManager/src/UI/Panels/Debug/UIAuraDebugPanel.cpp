@@ -1,7 +1,8 @@
 #include "UI/Panels/Debug/UIAuraDebugPanel.h"
+#include "Core/ReplayLayout.h"
 #include "../../Database/AuraDatabase.h"
 #include "Playback/PlaybackController.h"
-#include "Core/NumberFormatter.h"
+#include "AwlUI/Format.h"
 #include "Core/LocalizationManager.h"
 #include <imgui.h>
 #include <sstream>
@@ -19,16 +20,15 @@ void UIAuraDebugPanel::render(
 ) {
     if (!visible_) return;
 
-    ImGui::SetNextWindowSize(ImVec2(500, 400), ImGuiCond_FirstUseEver);
 
-    if (!ImGui::Begin(L("panel.aura_debug"), &visible_)) {
-        ImGui::End();
+    if (!replay::ReplayLayout::instance().beginPanel("auradebug", L("common.aura_debug"), &visible_).shown) {
+        replay::ReplayLayout::instance().endPanel();
         return;
     }
 
     if (!auraDb || auraDb->empty()) {
         ImGui::TextDisabled("%s", L("aura.no_data"));
-        ImGui::End();
+        replay::ReplayLayout::instance().endPanel();
         return;
     }
 
@@ -39,9 +39,9 @@ void UIAuraDebugPanel::render(
     ImGui::InputText("##filter", filterText_, sizeof(filterText_));
 
     ImGui::SameLine();
-    ImGui::Checkbox(L("aura.buffs"), &showBuffs_);
+    ImGui::Checkbox(L("common.buffs"), &showBuffs_);
     ImGui::SameLine();
-    ImGui::Checkbox(L("aura.debuffs"), &showDebuffs_);
+    ImGui::Checkbox(L("common.debuffs"), &showDebuffs_);
     ImGui::SameLine();
     ImGui::Checkbox(L("aura.active_only"), &showActiveOnly_);
 
@@ -78,7 +78,7 @@ void UIAuraDebugPanel::render(
         [](const auto& a, const auto& b) { return a.second < b.second; });
 
     ImGui::Text(L("aura.targets_with_auras"), matchingTargets.size());
-    ImGui::Text(L("aura.current_time"), ui::format::formatTimestamp(currentTime).c_str());
+    ImGui::Text(L("aura.current_time"), awlui::format::formatTimestamp(currentTime).c_str());
     ImGui::Separator();
 
     for (const auto& [targetGuid, targetName] : matchingTargets) {
@@ -111,7 +111,7 @@ void UIAuraDebugPanel::render(
                 ImVec2(0, 150))) {
 
                 ImGui::TableSetupColumn(L("aura.col_type"), ImGuiTableColumnFlags_WidthFixed, 50.0f);
-                ImGui::TableSetupColumn(L("aura.col_spell"), ImGuiTableColumnFlags_WidthStretch);
+                ImGui::TableSetupColumn(L("common.spell"), ImGuiTableColumnFlags_WidthStretch);
                 ImGui::TableSetupColumn(L("aura.col_source"), ImGuiTableColumnFlags_WidthStretch);
                 ImGui::TableSetupColumn(L("aura.col_stacks"), ImGuiTableColumnFlags_WidthFixed, 50.0f);
                 ImGui::TableSetupColumn(L("aura.col_duration"), ImGuiTableColumnFlags_WidthFixed, 70.0f);
@@ -168,7 +168,7 @@ void UIAuraDebugPanel::render(
                     // Applied timestamp (clickable to jump)
                     ImGui::TableSetColumnIndex(5);
                     ImGui::PushID(aura);
-                    if (ImGui::Selectable(ui::format::formatTimestamp(aura->applied_at_ms).c_str(), false,
+                    if (ImGui::Selectable(awlui::format::formatTimestamp(aura->applied_at_ms).c_str(), false,
                         ImGuiSelectableFlags_SpanAllColumns)) {
                         if (playback) {
                             playback->setCurrentTime(aura->applied_at_ms);
@@ -183,7 +183,7 @@ void UIAuraDebugPanel::render(
         }
     }
 
-    ImGui::End();
+    replay::ReplayLayout::instance().endPanel();
 }
 
 std::string UIAuraDebugPanel::formatDuration(uint32_t duration_ms) {

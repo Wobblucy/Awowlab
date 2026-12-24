@@ -1,1 +1,2 @@
-IDI_ICON1 ICON "AwowLab.ico"
+// GLFW gives its windows the icon of this name; Explorer shows the first one
+GLFW_ICON ICON "AwowLab.ico"

@@ -1,3 +1,4 @@
+#include <cctype>
 #include "WclSettings.h"
 
 #include <rapidjson/document.h>
@@ -192,14 +193,23 @@ void WclSettings::writeTo(UnifiedSettings::AllSettings& settings) const {
     }
 }
 
-std::string& awow::wclAuthError() {
-    static std::string message;
-    return message;
+bool awow::isUserPointsError(const std::string& error) {
+    std::string lower = error;
+    std::transform(lower.begin(), lower.end(), lower.begin(),
+                   [](unsigned char ch) { return static_cast<char>(std::tolower(ch)); });
+    return lower.find("status 429") != std::string::npos || lower.find("user points") != std::string::npos ||
+           lower.find("onlyspenduserpoints") != std::string::npos;
 }
 
-std::string& awow::wclNotice() {
-    static std::string message;
-    return message;
+bool awow::isSignInError(const std::string& error) {
+    return error.find("401") != std::string::npos || error.find("Unauthorized") != std::string::npos ||
+           error.find("not signed in") != std::string::npos || error.find("auth") != std::string::npos ||
+           error.find("token") != std::string::npos;
+}
+
+awow::WclLoadFailure& awow::wclLoadFailure() {
+    static WclLoadFailure failure;
+    return failure;
 }
 
 int awow::estimateFightPoints(int64_t durationMs, bool mythicPlus) {

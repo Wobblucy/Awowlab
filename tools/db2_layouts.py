@@ -55,7 +55,7 @@ DB2_DIR_ENV = "AWOWLAB_DB2_DIR"
 # new patch needs: it names the generated files and selects which recorded column
 # layout the exports are checked against. Individual tools accept --version to
 # override it, which is how you regenerate data for an older version.
-DEFAULT_VERSION = "12.1"
+DEFAULT_VERSION = "12.2"
 
 _LAYOUT_RE = re.compile(r"Layout:\s*([0-9a-fA-F]+)")
 

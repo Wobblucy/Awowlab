@@ -27,6 +27,8 @@ MAGE_SKILL_LINE = 904
 # 12.0 leads with RaceMask=0; 12.1 drops it and gains a [0,0] array near the end.
 ROW_12_0 = "0,,,4991,165,9064,1,0,0,0,95,65,0,1,71,257,2532,165"
 ROW_12_1 = ",,4991,165,9064,1,0,0,0,95,65,0,1,71,257,2532,[0,0],165"
+# 12.2 adds a second array before the last field; nothing ahead of it moved.
+ROW_12_2 = ",,4991,165,9064,1,0,0,0,95,65,0,1,71,257,2532,[0,0],[0,0],165"
 
 
 def write_export(layout_hash, rows):
@@ -41,11 +43,13 @@ def test_both_versions_agree():
     """The same ability must parse to the same (skillline, spell) in either version."""
     v120 = parse_skilllineability(write_export("c070825e", [ROW_12_0]))
     v121 = parse_skilllineability(write_export("f98aa48e", [ROW_12_1]))
+    v122 = parse_skilllineability(write_export("224f7ea0", [ROW_12_2]))
 
     assert v120 == {165: {9064}}, f"12.0 parsed wrong: {dict(v120)}"
     assert v121 == {165: {9064}}, f"12.1 parsed wrong: {dict(v121)}"
-    assert v120 == v121, "same ability parsed differently across versions"
-    print("PASS: identical ability parses the same under 12.0 and 12.1")
+    assert v122 == {165: {9064}}, f"12.2 parsed wrong: {dict(v122)}"
+    assert v120 == v121 == v122, "same ability parsed differently across versions"
+    print("PASS: identical ability parses the same under 12.0, 12.1 and 12.2")
 
 
 def test_stale_indices_would_be_wrong():

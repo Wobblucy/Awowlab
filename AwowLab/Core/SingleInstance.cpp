@@ -78,7 +78,8 @@ public:
 
             wchar_t title[256];
             if (GetWindowTextW(hwnd, title, 256) > 0) {
-                if (wcsstr(title, WINDOW_TITLE_PREFIX) != nullptr) {
+                // The overlay's window is "AwowLab Overlay" and can't take a file
+                if (wcsstr(title, WINDOW_TITLE_PREFIX) != nullptr && wcscmp(title, L"AwowLab Overlay") != 0) {
                     // Check if window is visible
                     if (IsWindowVisible(hwnd)) {
                         // Make sure it's a real app window, not a console

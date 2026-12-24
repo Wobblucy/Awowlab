@@ -21,4 +21,8 @@ public:
 
     // Deserialize settings from JSON value (for import). Returns false on failure.
     virtual bool importFromJson(const rapidjson::Value& json) = 0;
+
+    // How many of the user's changes these settings hold (0: all defaults),
+    // or -1 when it can't tell
+    virtual int differencesFromDefault() const { return -1; }
 };

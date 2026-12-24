@@ -178,6 +178,7 @@ TEST_CASE("cached fight metadata round-trips the manifest fields", "[wcl][cache]
     if (root.empty() || !fs::exists(root)) { WARN("no wcl cache; skipping"); return; }
 
     int reports = 0, withDifficulty = 0, withKeystone = 0, withKill = 0;
+    int mythicPlus = 0;   // WCL difficulty 10
     std::error_code ec;
     for (const auto& report : fs::directory_iterator(root, ec)) {
         if (!report.is_directory()) continue;
@@ -197,6 +198,7 @@ TEST_CASE("cached fight metadata round-trips the manifest fields", "[wcl][cache]
         ++reports;
         for (const auto& f : doc["fights"].GetArray()) {
             if (f.HasMember("difficulty")) ++withDifficulty;
+            if (f.HasMember("difficulty") && f["difficulty"].IsInt() && f["difficulty"].GetInt() == 10) ++mythicPlus;
             if (f.HasMember("keystoneLevel")) ++withKeystone;
             if (f.HasMember("kill")) ++withKill;
         }
@@ -213,7 +215,8 @@ TEST_CASE("cached fight metadata round-trips the manifest fields", "[wcl][cache]
     // does assert is that the writer emits them now - a cache written today and
     // missing difficulty or keystoneLevel would mean the writer regressed.
     CHECK(withDifficulty > 0);
-    CHECK(withKeystone > 0);
+    // Only a key has a keystone level, and the cache may hold raids alone
+    if (mythicPlus > 0) CHECK(withKeystone > 0);
 }
 
 // No cached report predates the kill field, so this feeds the parser the shape
@@ -590,6 +593,15 @@ TEST_CASE("ranking replies parse into fetchable pulls", "[wcl][sampler]") {
         INFO("file: " << file.filename().string());
         CHECK(err.empty());
         if (err.empty()) ++parsed;
+
+        // Class and spec come off the entries, and must match what was
+        // queried, which the filename ends with
+        warcraftlogs::RankingSample alone;
+        warcraftlogs::parseRankingReply(json, encounterId, alone);
+        if (!alone.pulls.empty()) {
+            CHECK(file.stem().string() ==
+                  std::to_string(encounterId) + "_" + alone.className + "_" + alone.specName);
+        }
     }
 
     UNSCOPED_INFO("files parsed: " << parsed << " of " << files.size());
@@ -610,10 +622,6 @@ TEST_CASE("ranking replies parse into fetchable pulls", "[wcl][sampler]") {
         CHECK(pull.amount > 0.0);
         CHECK(pull.durationMs > 0);
     }
-
-    // Class and spec come off the entries, and must match what was queried
-    CHECK(sample.className == "DemonHunter");
-    CHECK(sample.specName == "Havoc");
 
     // Player names are not ASCII. One of these broke a console print while the
     // shape was being read, and these strings end up in a package.

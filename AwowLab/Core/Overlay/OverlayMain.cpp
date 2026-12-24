@@ -22,21 +22,6 @@
 
 namespace {
 
-// Clamp a saved locale to what the overlay's built-in font can render.
-// The language picker only ever offers Latin/Cyrillic locales, but a
-// settings file left over from an older build could still carry a CJK
-// choice, which would render as empty boxes - fall those back to English.
-Locale overlayDisplayableLocale(Locale locale) {
-    switch (locale) {
-        case Locale::ko_KR:
-        case Locale::zh_CN:
-        case Locale::zh_TW:
-            return Locale::en_US;
-        default:
-            return locale;
-    }
-}
-
 // Set working directory to the executable directory so the settings file
 // resolves regardless of how the overlay was launched (shortcut, task
 // scheduler, etc.)
@@ -94,6 +79,22 @@ void initializeRuntime() {
     }
 }
 
+// One overlay at a time. A second launch (the app's Launch the overlay
+// pressed again) brings the open one to the front and leaves.
+bool anotherOverlayRunning() {
+#ifdef _WIN32
+    static HANDLE running = CreateMutexW(nullptr, TRUE, L"Local\\AwowLabOverlay");
+    if (running && GetLastError() == ERROR_ALREADY_EXISTS) {
+        if (HWND open = FindWindowW(nullptr, L"AwowLab Overlay")) {
+            ShowWindow(open, SW_RESTORE);
+            SetForegroundWindow(open);
+        }
+        return true;
+    }
+#endif
+    return false;
+}
+
 // Run the overlay with an optional logs folder from the command line.
 // When no folder is given, OverlayApplication falls back to the saved
 // folder or prompts with a folder picker.
@@ -144,6 +145,7 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdLine
     (void)lpCmdLine;
     (void)nCmdShow;
 
+    if (anotherOverlayRunning()) return 0;
     setWorkingDirectoryToExe();
     initializeRuntime();
 
@@ -162,6 +164,7 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdLine
 // Windows Debug or Linux/macOS: Use standard main()
 
 int main(int argc, char* argv[]) {
+    if (anotherOverlayRunning()) return 0;
     setWorkingDirectoryToExe();
     initializeRuntime();
 

@@ -7,7 +7,7 @@ class SpellIconLoader;
 class ActorColorGenerator;
 
 // Panel displaying the focused actor's active buffs
-// Uses SpellAssignmentSettings exclusions to filter which buffs to show
+// Shows the buffs whose Buffs place is on (Spells)
 class UIPlayerBuffPanel {
 public:
     UIPlayerBuffPanel();

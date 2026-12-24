@@ -71,7 +71,7 @@ public:
         cachedWindow_ = timeWindow;
 
         {
-            FRAME_PROFILE_SCOPE("WindowEvents::CopyVec");
+            FRAME_PROFILE_SCOPE("Copy events");
             windowEvents_ = events;
         }
 
@@ -89,7 +89,7 @@ public:
         cachedWindow_ = timeWindow;
 
         {
-            FRAME_PROFILE_SCOPE("WindowEvents::MoveVec");
+            FRAME_PROFILE_SCOPE("Move events");
             windowEvents_.swap(events);
         }
 
@@ -131,7 +131,7 @@ public:
 private:
     void updateGuidMapsIfNeeded() {
         if (!guidMapsPopulated_) {
-            FRAME_PROFILE_SCOPE("WindowEvents::MapUpdate");
+            FRAME_PROFILE_SCOPE("Index events");
             std::string_view lastGuid;
 
             for (const auto& event : windowEvents_) {

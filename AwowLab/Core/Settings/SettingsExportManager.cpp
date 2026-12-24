@@ -1,6 +1,7 @@
 #include "SettingsExportManager.h"
 #include "Core/ErrorLogger.h"
 #include "Core/Utils/FileNameUtils.h"
+#include "Core/Version.h"
 #include <rapidjson/prettywriter.h>
 #include <rapidjson/stringbuffer.h>
 #include <fstream>
@@ -71,6 +72,15 @@ bool SettingsExportManager::exportToFile(const std::string& filepath, const std:
     rapidjson::Value timestamp;
     timestamp.SetString(oss.str().c_str(), static_cast<rapidjson::SizeType>(oss.str().length()), alloc);
     doc.AddMember("exportedAt", timestamp, alloc);
+
+    // The day it was saved where the user is, and by which AwowLab, for
+    // whoever loads it
+    std::ostringstream day;
+    day << std::put_time(std::localtime(&time), "%Y-%m-%d");
+    const std::string dayText = day.str();
+    doc.AddMember("savedAt", rapidjson::Value(dayText.c_str(), static_cast<rapidjson::SizeType>(dayText.size()), alloc),
+                  alloc);
+    doc.AddMember("appVersion", rapidjson::Value(awow::VERSION, alloc), alloc);
 
     rapidjson::Value categories(rapidjson::kObjectType);
 
@@ -156,7 +166,46 @@ std::set<std::string> SettingsExportManager::probeFile(const std::string& filepa
     return foundKeys;
 }
 
-size_t SettingsExportManager::importFromFile(const std::string& filepath, const std::set<std::string>& selectedKeys) {
+SettingsExportManager::FileSummary SettingsExportManager::readSummary(const std::string& filepath) const {
+    FileSummary summary;
+    summary.problem = FileSummary::Problem::NotSettings;
+    const std::filesystem::path path = awow::files::pathFromUtf8(filepath);
+    std::ifstream file(path);
+    if (!file.is_open()) return summary;
+    std::stringstream buffer;
+    buffer << file.rdbuf();
+    const std::string json = buffer.str();
+
+    rapidjson::Document doc;
+    if (doc.Parse(json.c_str()).HasParseError() || !doc.IsObject()) return summary;
+    if (!doc.HasMember("version") || !doc["version"].IsInt()) return summary;
+    if (doc.HasMember("appVersion") && doc["appVersion"].IsString()) summary.appVersion = doc["appVersion"].GetString();
+    if (doc["version"].GetInt() > FILE_VERSION) {
+        summary.problem = FileSummary::Problem::Newer;
+        return summary;
+    }
+    if (!doc.HasMember("categories") || !doc["categories"].IsObject()) return summary;
+    if (doc.HasMember("savedAt") && doc["savedAt"].IsString()) {
+        summary.savedAt = doc["savedAt"].GetString();
+    } else if (doc.HasMember("exportedAt") && doc["exportedAt"].IsString()) {
+        // Older files have only the moment in UTC: its day is near enough
+        summary.savedAt = std::string(doc["exportedAt"].GetString()).substr(0, 10);
+    }
+    const auto& categories = doc["categories"];
+    for (auto it = categories.MemberBegin(); it != categories.MemberEnd(); ++it) {
+        if (it->value.IsObject()) summary.keys.insert(it->name.GetString());
+    }
+    summary.problem = FileSummary::Problem::None;
+    return summary;
+}
+
+int SettingsExportManager::differencesFromDefault(const std::string& key) const {
+    const auto it = providers_.find(key);
+    return it == providers_.end() ? -1 : it->second->differencesFromDefault();
+}
+
+size_t SettingsExportManager::importFromFile(const std::string& filepath, const std::set<std::string>& selectedKeys,
+                                             std::vector<std::string>* failed) {
     if (selectedKeys.empty()) {
         return 0;
     }
@@ -216,12 +265,14 @@ size_t SettingsExportManager::importFromFile(const std::string& filepath, const 
         const auto& categoryData = categories[key.c_str()];
         if (!categoryData.IsObject()) {
             AWOW_LOG_ERROR("SETTINGS", "Settings category is not an object, skipping: " + key);
+            if (failed) failed->push_back(key);
             continue;
         }
         if (it->second->importFromJson(categoryData)) {
             ++importedCount;
         } else {
             AWOW_LOG_ERROR("SETTINGS", "Failed to import settings category: " + key);
+            if (failed) failed->push_back(key);
         }
     }
 

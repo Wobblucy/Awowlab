@@ -155,6 +155,15 @@ public:
         const std::unordered_map<StringInterner::Id, StringInterner::Id>* summonPetToOwner = nullptr
     );
 
+    // An imported report's guids hold the report's own numbers, which mean
+    // another mob in the next report. With the report's list of creature ids
+    // (ExtractedData::actorIdToNpcId), mob weights go by the creature. Set
+    // before loadFromActorMap.
+    void setReportNpcIds(std::unordered_map<int32_t, uint32_t> ids) { reportNpcIds_ = std::move(ids); }
+
+    // The creature behind a guid; 0 for players and unknown units
+    uint32_t creatureIdOf(std::string_view guid) const;
+
     bool empty() const { return !actorMap_ || actorMap_->empty(); }
 
     size_t actorCount() const { return actorMap_ ? actorMap_->size() : 0; }
@@ -180,6 +189,9 @@ public:
 
     // Get time bounds (can be negative for pre-encounter events)
     int32_t getMinTimestamp() const { return min_timestamp_; }
+
+    // A snapshot is a clip out of a pull, so its rates count from where it starts
+    void setClipStart(int32_t start_ms) { min_timestamp_ = start_ms; }
     int32_t getMaxTimestamp() const { return max_timestamp_; }
 
     // Get ranked results for all actors (sorted by total amount descending)
@@ -237,6 +249,15 @@ public:
 
     // Check if an actor is a pet/guardian (has an owner)
     bool isPetOrGuardian(const std::string& actor_guid) const;
+
+    // What every spawn of one player pet shares: npc id plus the spawn number
+    // without its call counter. Empty for anything but a Pet- guid.
+    static std::string petSpawnKey(std::string_view guid);
+
+    // Which pets share one row in a pet breakdown: every call of one player
+    // pet, or every spawn of one summon (a Death Knight's ghouls share an
+    // npc id). Anything else keeps a row of its own.
+    static uint64_t petGroupKey(StringInterner::Id pet_id);
 
     // Get actors ranked by damage taken (sorted descending by amount received)
     std::vector<ActorCombatStats> getRankedByDamageTaken(
@@ -467,6 +488,8 @@ private:
     void buildPetToOwnerMap(
         const std::unordered_map<StringInterner::Id, StringInterner::Id>* summonPetToOwner
     );
+    // Gives an owner-less spawn of a player's pet the owner of its other spawns
+    void adoptSiblingPetOwners();
 
     void buildDamageTakenIndex();
 
@@ -478,6 +501,8 @@ private:
     // Mutable for the same reason timeSeriesCache_ is: it caches
     // derived data and gets refreshed through const query paths.
     mutable std::unordered_map<uint32_t, float> targetWeights_;
+
+    std::unordered_map<int32_t, uint32_t> reportNpcIds_;   // empty for a local log
 
     // Weight multiplier for a target guid id (1.0 when unweighted)
     float targetWeight(uint32_t target_guid_id) const {

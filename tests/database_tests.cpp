@@ -19,7 +19,6 @@
 #include "SnapshotExporter.h"
 #include "SnapshotImporter.h"
 #include "SnapshotFormat.h"
-#include "RaidNoteDocument.h"
 
 #include <fstream>
 #include <sstream>
@@ -27,6 +26,8 @@
 #include <cstring>
 #include <filesystem>
 #include <iterator>
+#include <map>
+#include <set>
 #include <chrono>
 #include <zlib.h>
 
@@ -1950,6 +1951,42 @@ TEST_CASE("SpellCastDatabase - Cancelled casts included", "[database][spellcast]
 
 #include "../AwowLab/Core/MobWeightSettings.h"
 
+// A report numbers its units itself: 68 is one mob here and another in the next
+// report, so a weight has to go by the creature the report says 68 is.
+TEST_CASE("Mob weights in a report go by the creature", "[combat][weights]") {
+    ActorMap actorMap;
+    auto& player = actorMap[guidInterner().intern("Player-0-0-0-0-3")];
+    for (const char* target : { "Creature-0-0-0-0-68-2", "Creature-0-0-0-0-69" }) {
+        CombatRecord hit{};
+        hit.timestamp_ms = 1000;
+        hit.spell_id = 100;
+        hit.amount = 100000;
+        hit.effective_amount = 100000;
+        hit.target_guid_id = guidInterner().intern(target);
+        hit.event_type = CombatEventType::DamageDealt;
+        player.damage_dealt_table.push_back(hit);
+    }
+    auto& settings = MobWeightSettings::instance();
+    settings.enabled = true;
+    settings.weights = { { 68, 0.0f }, { 245569, 0.5f } };
+
+    CombatDatabase db;
+    db.setReportNpcIds({ { 68, 240430 }, { 69, 245569 } });
+    db.loadFromActorMap(&actorMap);
+    const auto ranked = db.getRankedByActor(CombatMetricType::DamageDealt, 0, 10000, 10);
+    settings.weights.clear();
+    REQUIRE(ranked.size() == 1);
+    CHECK(ranked[0].total_amount == 150000);
+    CHECK(db.creatureIdOf("Creature-0-0-0-0-68-2") == 240430);
+}
+
+TEST_CASE("a mob's name loses its spawn number", "[combat][weights]") {
+    CHECK(MobWeightSettings::nameWithoutSpawn("Colossal Horror (12)") == "Colossal Horror");
+    for (const char* name : { "Colossal Horror", "Echo (Left)", "Echo ()", "(3)", " (3)", "" }) {
+        CHECK(MobWeightSettings::nameWithoutSpawn(name) == name);
+    }
+}
+
 TEST_CASE("Mob weighting discounts damage done to weighted npcs", "[combat][weights]") {
     ActorMap actorMap;
     auto& player = actorMap[guidInterner().intern("Player-11-0EAAAA01")];
@@ -2297,6 +2334,82 @@ TEST_CASE("UnifiedSettings - unknown entries survive a save/load round trip", "[
     CHECK(reloaded.extraValues == loaded.extraValues);
 }
 
+TEST_CASE("UnifiedSettings - an older saved data version moves to this build's", "[settings][version]") {
+    // Every save writes the data version, so a file from the last patch's
+    // build names the last patch
+    ScopedTempWorkingDir tempDir;
+    const std::string current = UnifiedSettings::AllSettings{}.spellDataVersion;
+
+    const auto loadedFrom = [](const std::string& saved) {
+        UnifiedSettings::AllSettings settings;
+        settings.spellDataVersion = saved;
+        REQUIRE(UnifiedSettings::save(settings));
+        UnifiedSettings::AllSettings loaded;
+        REQUIRE(UnifiedSettings::load(loaded));
+        return loaded.spellDataVersion;
+    };
+
+    CHECK(loadedFrom("12.0") == current);
+    CHECK(loadedFrom("12.1") == current);
+    CHECK(loadedFrom("") == current);
+    CHECK(loadedFrom(current) == current);
+    // A newer one was put there on purpose. By number, not by text.
+    CHECK(loadedFrom("99.0") == "99.0");
+    CHECK(loadedFrom("12.10") == "12.10");
+}
+
+TEST_CASE("UnifiedSettings - the app and the overlay keep each other's changes", "[settings][merge]") {
+    // Both programs loaded the same file (base). The app then changed the
+    // language and the overlay changed the phase rules and saved first.
+    const std::string base = R"({"locale":"en_US","phaseSettingsJson":"a","overlayX":10,"windowWidth":1600})";
+    const std::string app = R"({"locale":"de_DE","phaseSettingsJson":"a","overlayX":10,"windowWidth":1600})";
+    const std::string onDisk = R"({"locale":"en_US","phaseSettingsJson":"b","overlayX":300,"windowWidth":1600,"wclToken":"t"})";
+
+    std::vector<std::string> fromDisk;
+    const std::string merged = UnifiedSettings::mergeJson(base, app, onDisk, &fromDisk);
+
+    UnifiedSettings::AllSettings result;
+    REQUIRE(UnifiedSettings::deserializeFromJson(merged, result));
+    CHECK(result.locale == "de_DE");            // the app's change wins
+    CHECK(result.phaseSettingsJson == "b");     // the overlay's change is kept
+    CHECK(result.overlayX == 300);
+    CHECK(result.windowWidth == 1600);
+    REQUIRE(result.extraValues.count("wclToken") == 1);  // an entry only the other program knows
+    CHECK(fromDisk == std::vector<std::string>{"phaseSettingsJson", "overlayX"});
+}
+
+TEST_CASE("UnifiedSettings - a change made on both sides keeps this program's", "[settings][merge]") {
+    const std::string base = R"({"locale":"en_US"})";
+    const std::string mine = R"({"locale":"fr_FR"})";
+    const std::string onDisk = R"({"locale":"de_DE"})";
+    std::vector<std::string> fromDisk;
+    const std::string merged = UnifiedSettings::mergeJson(base, mine, onDisk, &fromDisk);
+    UnifiedSettings::AllSettings result;
+    REQUIRE(UnifiedSettings::deserializeFromJson(merged, result));
+    CHECK(result.locale == "fr_FR");
+    CHECK(fromDisk.empty());
+}
+
+TEST_CASE("UnifiedSettings - the overlay's window place round trips", "[settings][roundtrip]") {
+    ScopedTempWorkingDir tempDir;
+    UnifiedSettings::AllSettings original;
+    original.overlayX = -1200;  // a monitor left of the main one
+    original.overlayY = 240;
+    original.overlayWidth = 520;
+    original.overlayHeight = 640;
+    REQUIRE(UnifiedSettings::save(original));
+    // Written through a temporary file that is gone afterwards
+    CHECK_FALSE(std::filesystem::exists(std::filesystem::path(UnifiedSettings::getFilePath()) += ".tmp"));
+
+    UnifiedSettings::AllSettings loaded;
+    REQUIRE(UnifiedSettings::load(loaded));
+    CHECK(loaded.overlayX == -1200);
+    CHECK(loaded.overlayY == 240);
+    CHECK(loaded.overlayWidth == 520);
+    CHECK(loaded.overlayHeight == 640);
+    CHECK(loaded.extraValues.empty());
+}
+
 // WclSettings: DPAPI-protected access token
 
 TEST_CASE("WclSettings - access token round trips through protected storage", "[settings][roundtrip][wcl]") {
@@ -2542,6 +2655,211 @@ TEST_CASE("snapshot talent ids survive a round trip", "[snapshot][talents]") {
     CHECK(talentIdsOf(*imported.data) == ids);
 }
 
+// What someone draws on the map has to look the same for whoever opens it
+TEST_CASE("snapshot keeps hand-placed notes as they were drawn", "[snapshot][annotation]") {
+    Annotation star;
+    star.worldX = -1362.5f;
+    star.worldMarkerType = WorldMarkerType::Star;
+    star.markerHeight = 8.0f;
+    star.visualStyle = AnnotationVisualStyle::Striped;
+    star.stripeSpacing = 3.5f;
+    star.creationTimestamp_ms = 400;
+    Annotation automatic;
+    automatic.worldX = 5.0f;
+    automatic.isAutoGenerated = true;
+
+    const auto path = std::filesystem::temp_directory_path() / "awowlab_notes.awsnap";
+    snapshot::ExportOptions options{};
+    options.windowEndMs = 1000;
+    options.encounterName = "Note Boss";
+    REQUIRE(snapshot::SnapshotExporter().exportSnapshot(combatantWithTalents({ 100 }), { star, automatic }, {}, {},
+                                                        options, path.string()).success);
+    auto imported = snapshot::SnapshotImporter().importSnapshot(path.string());
+    std::filesystem::remove(path);
+    REQUIRE(imported.success);
+    REQUIRE(imported.annotations.size() == 2);
+    CHECK(imported.annotations[0].isAutoGenerated);
+    CHECK(imported.annotations[0].worldX == 5.0f);
+    const Annotation& shown = imported.annotations[1];
+    CHECK_FALSE(shown.isAutoGenerated);
+    CHECK(shown.worldX == -1362.5f);
+    CHECK(shown.worldMarkerType == WorldMarkerType::Star);
+    CHECK(shown.markerHeight == 8.0f);
+    CHECK(shown.visualStyle == AnnotationVisualStyle::Striped);
+    CHECK(shown.stripeSpacing == 3.5f);
+    CHECK(shown.creationTimestamp_ms == 400);
+}
+
+// The boss label, boss debuffs on raid frames and the boss timeline all key
+// off the boss npc ids, so a snapshot has to carry them.
+TEST_CASE("snapshot bosses and creature ids survive a round trip", "[snapshot]") {
+    auto data = combatantWithTalents({ 100 });
+    data.bossNpcIds = { 214650, 214651 };
+    data.actorIdToNpcId = { { 68, 240430 }, { 69, 245569 } };
+    // One up before the clip starts, two inside it, one after its end
+    for (const auto& [ms, source] : std::vector<std::pair<int32_t, const char*>>{
+             { -500, "Creature-0-0-0-0-70" }, { 100, "Creature-0-0-0-0-68" }, { 200, "" }, { 5000, "Player-11-0E960000" } }) {
+        AuraEvent aura;
+        aura.target_guid = "Player-11-0E960000";
+        aura.source_guid = source;
+        aura.spell_id = 1000 + static_cast<uint32_t>(data.auraEvents.size());
+        aura.timestamp_ms = ms;
+        aura.event_type = AuraEventType::Applied;
+        aura.aura_type = AuraType::DEBUFF;
+        data.auraEvents.push_back(aura);
+    }
+    const auto path = exportTalents(data, "awowlab_bosses.awsnap");
+
+    snapshot::SnapshotImporter importer;
+    auto imported = importer.importSnapshot(path.string());
+    std::filesystem::remove(path);
+    REQUIRE(imported.success);
+    CHECK(imported.data->bossNpcIds == data.bossNpcIds);
+    CHECK(imported.data->actorIdToNpcId == data.actorIdToNpcId);
+    std::map<uint32_t, std::string> sources;
+    for (const AuraEvent& aura : imported.data->auraEvents) sources[aura.spell_id] = aura.source_guid;
+    CHECK(sources == std::map<uint32_t, std::string>{
+        { 1000, "Creature-0-0-0-0-70" }, { 1001, "Creature-0-0-0-0-68" }, { 1002, "" } });
+}
+
+// A snapshot stores no owner or absorbed part for a hit. They were left as
+// whatever was in memory, and one player got every pet's damage.
+TEST_CASE("what a snapshot doesn't store reads as nothing", "[snapshot]") {
+    auto data = combatantWithTalents({ 100 });
+    for (int i = 0; i < 3; ++i) {
+        CombatEvent hit;
+        hit.source_guid_id = guidInterner().intern("Pet-0-0-0-0-122");
+        hit.target_guid_id = guidInterner().intern("Creature-0-0-0-0-50");
+        hit.owner_guid_id = guidInterner().intern("Player-0-0-0-0-3");
+        hit.timestamp_ms = 100 * i;
+        hit.amount = hit.effective_amount = 5000;
+        hit.absorbed = hit.blocked = hit.resisted = 7;
+        hit.event_type = CombatEventType::DamageDealt;
+        data.combatEvents.push_back(hit);
+    }
+    for (const char* guid : { "Player-0-0-0-0-3", "Creature-0-0-0-0-68-1" }) {
+        DeathEvent death;
+        death.actor_guid = guid;
+        death.timestamp_ms = 400;
+        data.deathEvents.push_back(death);
+    }
+    const auto path = exportTalents(data, "awowlab_unset.awsnap");
+    snapshot::SnapshotImporter importer;
+    auto imported = importer.importSnapshot(path.string());
+    std::filesystem::remove(path);
+    REQUIRE(imported.success);
+    REQUIRE(imported.data->combatEvents.size() == 3);
+    for (const CombatEvent& hit : imported.data->combatEvents) {
+        CHECK(hit.amount == 5000);
+        CHECK(hit.owner_guid_id == 0);
+        CHECK(hit.absorbed == 0);
+        CHECK(hit.blocked == 0);
+        CHECK(hit.resisted == 0);
+    }
+    // An add's death is no player's, and only players' deaths go on the timeline
+    REQUIRE(imported.data->deathEvents.size() == 2);
+    CHECK(imported.data->deathEvents[0].actor_type == ActorType::Player);
+    CHECK(imported.data->deathEvents[1].actor_type == ActorType::Creature);
+}
+
+// The demo replays that ship with the app are from before 1.3. Their boss was
+// listed as trash, so none of its casts showed on the timeline.
+TEST_CASE("an old snapshot works out its boss", "[snapshot]") {
+    const auto unit = [](const char* guid, uint64_t maxHealth) {
+        ResourceEvent e{};
+        e.actor_guid = guid;
+        e.timestamp_ms = 100;
+        e.current_health = maxHealth;
+        e.max_health = maxHealth;
+        return e;
+    };
+    auto data = combatantWithTalents({ 100 });
+    data.resourceEvents = { unit("Player-11-0E960000", 9000000), unit("Creature-0-1-1-1-111-0000000001", 5000),
+                            unit("Creature-0-1-1-1-222-0000000002", 4000), unit("Vehicle-0-1-1-1-333-0000000003", 1000) };
+    data.guidToNameMap = { { "Creature-0-1-1-1-111-0000000001", "Horror" },
+                           { "Creature-0-1-1-1-222-0000000002", "Shade" } };
+    std::unordered_set<uint32_t> expected;
+    SECTION("the enemy the pull is named after, whatever its health") {
+        data.guidToNameMap["Vehicle-0-1-1-1-333-0000000003"] = "Talent";
+        expected = { 333 };
+    }
+    SECTION("the biggest ones when no enemy has the pull's name") { expected = { 111, 222 }; }
+
+    const auto path = exportTalents(data, "awowlab_old_bosses.awsnap");
+    {
+        std::fstream file(path, std::ios::binary | std::ios::in | std::ios::out);
+        snapshot::AwsnapHeader header;
+        file.read(reinterpret_cast<char*>(&header), sizeof(header));
+        header.version_minor = 2;
+        header.encounter_id = 53306;
+        file.seekp(0);
+        file.write(reinterpret_cast<const char*>(&header), sizeof(header));
+    }
+    snapshot::SnapshotImporter importer;
+    auto imported = importer.importSnapshot(path.string());
+    std::filesystem::remove(path);
+    REQUIRE(imported.success);
+    CHECK(imported.data->bossNpcIds == expected);
+}
+
+// A clip of a key starts minutes in. Everything met before it used to stand
+// about in the clip, dead or left behind three rooms ago.
+TEST_CASE("a snapshot has only the units there when it starts", "[snapshot]") {
+    ExtractedData data;
+    const auto seen = [&](const char* guid, int32_t at) {
+        ActorEvent e{};
+        e.source_guid = guid;
+        e.source_actor = guid;
+        e.timestamp_ms = at;
+        e.actor_type = ActorType::Creature;
+        data.actorEvents.push_back(e);
+    };
+    seen("Creature-left", 5000);
+    seen("Creature-killed", 95000);
+    seen("Player-raised", 96000);
+    seen("Creature-near", 98000);
+    seen("Creature-in-clip", 101000);
+    data.deathEvents = { { "Creature-killed", "", ActorType::Creature, 95500, 0, "" },
+                         { "Player-raised", "", ActorType::Player, 90000, 0, "" } };
+    data.resurrectEvents = { { "Player-raised", "", 94000, 0 } };
+    const auto health = [&](int32_t at, uint64_t current) {
+        ResourceEvent e{};
+        e.actor_guid = "Creature-near";
+        e.timestamp_ms = at;
+        e.current_health = current;
+        e.max_health = 10'000'000'000;
+        data.resourceEvents.push_back(e);
+    };
+    health(97000, 6'000'000'000);
+    health(98000, 5'000'000'000);
+    health(102000, 4'000'000'000);
+
+    const auto path = std::filesystem::temp_directory_path() / "awowlab_units.awsnap";
+    snapshot::ExportOptions options{};
+    options.windowStartMs = 100000;
+    options.windowEndMs = 110000;
+    options.encounterName = "Long Key";
+    REQUIRE(snapshot::SnapshotExporter().exportSnapshot(data, {}, {}, {}, options, path.string()).success);
+
+    auto imported = snapshot::SnapshotImporter().importSnapshot(path.string());
+    std::filesystem::remove(path);
+    REQUIRE(imported.success);
+    std::set<std::string> units;
+    for (const auto& e : imported.data->actorEvents) units.insert(std::string(e.source_guid));
+    CHECK(units == std::set<std::string>{ "Creature-in-clip", "Creature-near", "Player-raised" });
+
+    // A boss at half health starts the clip at half health
+    const auto& changes = imported.data->resourceEvents;
+    REQUIRE(changes.size() == 2);
+    const auto percent = [](const ResourceEvent& e) {
+        return std::lround(100.0 * static_cast<double>(e.current_health) / static_cast<double>(e.max_health));
+    };
+    CHECK(changes[0].timestamp_ms == 100000);
+    CHECK(percent(changes[0]) == 50);
+    CHECK(changes[1].timestamp_ms == 102000);
+    CHECK(percent(changes[1]) == 40);
+}
+
 // A snapshot is a file someone sent you. Its header offsets and counts must
 // be checked before they index or size anything.
 TEST_CASE("snapshot info rejects a string table offset past the payload", "[snapshot][untrusted]") {
@@ -2576,15 +2894,6 @@ TEST_CASE("string table does not trust its entry count", "[snapshot][untrusted]"
     REQUIRE_NOTHROW(ok = reader.deserialize(reinterpret_cast<const uint8_t*>(&header),
                                             sizeof(header)));
     CHECK_FALSE(ok);
-}
-
-// Raid notes are shared as JSON, so a field of the wrong type must be
-// skipped rather than read.
-TEST_CASE("raid note groups with a non-numeric type still load", "[raidnotes][untrusted]") {
-    auto doc = RaidNotes::RaidNoteDocument::fromJson(
-        R"({"groups":[{"type":"boss","displayName":"Kept"}]})");
-    REQUIRE(doc.has_value());
-    CHECK(doc->getGroups().front().display_name == "Kept");
 }
 
 TEST_CASE("snapshots written before 1.2 still read their talents", "[snapshot][talents]") {
@@ -2636,4 +2945,100 @@ TEST_CASE("snapshots written before 1.2 still read their talents", "[snapshot][t
     std::filesystem::remove(path);
     REQUIRE(imported.success);
     CHECK(talentIdsOf(*imported.data) == ids);
+}
+
+// A hunter's pet: a new guid each time it is called, no SPELL_SUMMON, and
+// damage lines that describe the target. Its owner comes from its own casts,
+// and a spawn that never cast takes the owner of the other spawns.
+TEST_CASE("Hunter pet spawns fold into their owner", "[database][combat][pets]") {
+    std::string content =
+        R"(10/19/2026 20:11:01.764-6  SPELL_DAMAGE,Player-57-0D4D35DE,"Ajtt-Illidan-US",0x512,0x80000000,Creature-0-4221-1877-71110-134616-000156CDA2,"Barbed Krolusk",0xa48,0x80000000,1286970,"Rune of Unleashed Fire",0x4,Creature-0-4221-1877-71110-134616-000156CDA2,0000000000000000,12174844,12267287,0,0,1470,0,0,0,1,0,0,0,3265.94,3124.58,1038,6.0641,90,5655,5490,-1,4,0,0,0,nil,nil,nil,AOE)"
+        "\n"
+        R"(10/19/2026 20:11:10.446-6  SPELL_DAMAGE,Pet-0-4221-1877-71110-165189-010410D263,"BarryBenson",0x1112,0x80000000,Creature-0-4221-1877-71110-134991-0000D6CDA2,"Sandfury Stonefist",0xa48,0x80000000,83381,"Kill Command",0x1,Creature-0-4221-1877-71110-134991-0000D6CDA2,0000000000000000,22238409,27601396,0,0,1470,0,0,0,1,0,0,0,3301.11,3127.81,1038,2.1088,91,101050,51859,-1,1,0,0,0,1,nil,nil,ST)"
+        "\n"
+        R"(10/19/2026 20:11:11.495-6  SPELL_CAST_SUCCESS,Pet-0-4221-1877-71110-165189-010410D263,"BarryBenson",0x1112,0x80000000,0000000000000000,nil,0x80000000,0x80000000,201754,"Stomp",0x1,Pet-0-4221-1877-71110-165189-010410D263,Player-57-0D4D35DE,662517,662517,2518,2518,3248,0,0,46181,2,100,100,0,3303.33,3128.76,1038,5.3559,328)"
+        "\n"
+        R"(10/19/2026 20:11:41.389-6  SPELL_DAMAGE,Pet-0-4221-1877-71110-165189-020410D263,"BarryBenson",0x1112,0x80000000,Creature-0-4221-1877-71110-134991-0000D6CDA2,"Sandfury Stonefist",0xa48,0x80000020,83381,"Kill Command",0x1,Creature-0-4221-1877-71110-134991-0000D6CDA2,0000000000000000,1199330,27601396,0,0,1470,0,0,0,1,0,0,0,3301.76,3126.61,1038,6.2637,91,28112,38248,-1,1,0,0,0,nil,nil,nil,ST)"
+        "\n";
+
+    tokenized_segment tokenizer;
+    auto lines = tokenizer.tokenize(content.data(), content.size());
+    REQUIRE(lines.size() == 4);
+
+    auto extracted = OutputWriter::extractAllEvents(lines);
+    CHECK(extracted.petOwnerSightings.size() == 1);
+    ActorMap actorMap = OutputWriter::buildActorMap(extracted);
+    auto summonPetToOwner = OutputWriter::buildSummonPetToOwnerMap(extracted);
+
+    CombatDatabase db;
+    db.loadFromActorMap(&actorMap, &summonPetToOwner);
+    CHECK(db.getOwnerGuid("Pet-0-4221-1877-71110-165189-010410D263") == "Player-57-0D4D35DE");
+    CHECK(db.getOwnerGuid("Pet-0-4221-1877-71110-165189-020410D263") == "Player-57-0D4D35DE");
+
+    auto ranked = db.getRankedByActorWithPets(CombatMetricType::DamageDealt, INT32_MIN, INT32_MAX, 40,
+                                              /*includeBreakdowns=*/true);
+    // One row, the hunter's, holding the player's hit and both spawns' hits
+    REQUIRE(ranked.size() == 1);
+    CHECK(ranked[0].actor_guid == "Player-57-0D4D35DE");
+    CHECK(ranked[0].hit_count == 3);
+    // Both spawns are one pet in the breakdown
+    REQUIRE(ranked[0].pet_breakdown.size() == 1);
+    CHECK(ranked[0].pet_breakdown[0].hit_count == 2);
+    REQUIRE(ranked[0].pet_spell_groups.size() == 1);
+}
+
+TEST_CASE("Pet spawn key drops the call counter", "[database][combat][pets]") {
+    CHECK(CombatDatabase::petSpawnKey("Pet-0-4221-1877-71110-165189-010410D263") ==
+          CombatDatabase::petSpawnKey("Pet-0-4210-2993-70752-165189-2B0410D263"));
+    CHECK(CombatDatabase::petSpawnKey("Pet-0-4221-1877-71110-165189-01046BB06F") !=
+          CombatDatabase::petSpawnKey("Pet-0-4221-1877-71110-165189-010410D263"));
+    CHECK(CombatDatabase::petSpawnKey("Creature-0-4221-1877-71110-165189-010410D263").empty());
+    CHECK(CombatDatabase::petSpawnKey("Player-57-0D4D35DE").empty());
+    // A report numbers its pets, and 122 has nothing to do with 132
+    CHECK(CombatDatabase::petSpawnKey("Pet-0-0-0-0-122").empty());
+    CHECK(CombatDatabase::petGroupKey(guidInterner().intern("Pet-0-0-0-0-122")) !=
+          CombatDatabase::petGroupKey(guidInterner().intern("Pet-0-0-0-0-132")));
+}
+
+namespace {
+
+// Rav'i (level 92) and a Twinfang Harrower (91) being hit
+const char* const kRaviHit =
+    R"(10/19/2026 20:29:41.856-6  SPELL_DAMAGE,Player-11-0E64A95E,"Wobblucie-Tichondrius-US",0x511,0x80000040,Creature-0-4210-2993-70752-259445-000056D06C,"Rav'i",0x10a48,0x80000000,204021,"Fiery Brand",0x4,Creature-0-4210-2993-70752-259445-000056D06C,0000000000000000,100265389,100310626,0,0,1470,0,0,0,3,55,100,0,1531.54,2084.02,2588,0.4888,92,45237,21400,-1,4,0,0,0,1,nil,nil,ST)";
+const char* const kHarrowerHit =
+    R"(10/19/2026 20:29:45.743-6  SPELL_DAMAGE,Player-11-0E57C8AF,"Ouu-Tichondrius-US",0x512,0x80000000,Creature-0-4210-2993-70752-261554-000156D06C,"Twinfang Harrower",0xa48,0x80000020,1272696,"Zenith Stomp",0x8,Creature-0-4210-2993-70752-261554-000156D06C,0000000000000000,158684,24534574,0,0,1470,0,0,0,1,0,0,0,1771.19,2148.29,2588,3.3655,91,117495,52114,-1,8,0,0,0,1,nil,nil,AOE)";
+// Rav'i casting: the line describes Rav'i, but nobody is hitting it
+const char* const kRaviCast =
+    R"(10/19/2026 20:29:41.869-6  SPELL_CAST_SUCCESS,Creature-0-4210-2993-70752-259445-000056D06C,"Rav'i",0x10a48,0x80000000,0000000000000000,nil,0x80000000,0x80000000,1307894,"Ravenous Stomp",0x8,Creature-0-4210-2993-70752-259445-000056D06C,0000000000000000,99930849,100310626,0,0,1470,0,0,0,3,48,100,0,1531.39,2084.38,2588,1.3502,92)";
+
+std::unordered_set<uint32_t> bossesOf(const std::string& content) {
+    tokenized_segment tokenizer;
+    auto lines = tokenizer.tokenize(content.data(), content.size());
+    return OutputWriter::extractAllEvents(lines).bossNpcIds;
+}
+
+}  // namespace
+
+TEST_CASE("Bosses are the encounter's top-level units", "[database][boss]") {
+    const std::string start = R"(10/19/2026 20:29:38.853-6  ENCOUNTER_START,3456,"Rav'i",8,5,2993)";
+    const std::string end = R"(10/19/2026 20:32:57.391-6  ENCOUNTER_END,3456,"Rav'i",8,5,1,198537)";
+
+    SECTION("inside a keystone's encounter markers") {
+        auto bosses = bossesOf(start + "\n" + kRaviHit + "\n" + kHarrowerHit + "\n" + end + "\n");
+        CHECK(bosses == std::unordered_set<uint32_t>{259445});
+    }
+    SECTION("a boss pull's segment, whose markers lie outside it") {
+        auto bosses = bossesOf(std::string(kRaviHit) + "\n" + kHarrowerHit + "\n");
+        CHECK(bosses == std::unordered_set<uint32_t>{259445});
+    }
+    SECTION("trash before and after the encounter is not a boss") {
+        std::string bigTrash = kHarrowerHit;
+        bigTrash.replace(bigTrash.find(",91,"), 4, ",95,");
+        auto bosses = bossesOf(bigTrash + "\n" + start + "\n" + kRaviHit + "\n" + end + "\n" + bigTrash + "\n");
+        CHECK(bosses == std::unordered_set<uint32_t>{259445});
+    }
+    SECTION("a unit only seen casting is not a boss") {
+        auto bosses = bossesOf(start + "\n" + kRaviCast + "\n" + kHarrowerHit + "\n" + end + "\n");
+        CHECK(bosses == std::unordered_set<uint32_t>{261554});
+    }
 }

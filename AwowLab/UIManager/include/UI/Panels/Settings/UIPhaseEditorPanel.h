@@ -3,10 +3,12 @@
 #include <imgui.h>
 
 #include <cstdint>
+#include <functional>
 #include <string>
 #include <unordered_map>
 #include <vector>
 
+#include "AwlUI/Timeline.h"
 #include "Core/PhaseResolver.h"
 
 // Everything the phase editor needs, as plain data. Both apps fill
@@ -35,27 +37,35 @@ struct PhaseEditorData {
     // context menu there) and the section stays hidden.
     struct CastRow {
         uint32_t spellId = 0;
-        int32_t time_ms = 0;
+        int32_t time_ms = 0;          // the first cast
         std::string spell_name;
+        std::vector<int32_t> times;   // every cast, in order; empty means just the first
     };
     std::vector<CastRow> casts;
+
+    // A spell's icon, when the owner has them; empty draws none
+    std::function<ImTextureID(uint32_t spellId)> iconFor;
 
     // Spell names for cast-rule descriptors (nullptr = show the id)
     const std::unordered_map<uint32_t, std::string>* spellNames = nullptr;
 };
 
-// Settings panel for boss phase rules
-// Lists the split rules saved for the loaded encounter with the time
-// each one resolved to this pull, lets the user add a fixed-time split,
-// and lists the pull's emotes (and, when provided, boss casts) so a
-// split can be dropped on one of them.
+// Boss phase rules: the phases the saved splits cut this pull into, a way
+// to add a split at a time, and every boss ability and emote of the pull so
+// a split can start on one. The body is drawn through awlui; the replay and
+// the overlay show it in their own window, saving a reference shows it with
+// the pull's time axis.
 class UIPhaseEditorPanel {
 public:
     UIPhaseEditorPanel();
     ~UIPhaseEditorPanel();
 
-    // Render the panel (no-op while hidden)
+    // Render the panel in its own window (no-op while hidden)
     void render(const PhaseEditorData& data);
+
+    // The editor inside [min, max]. With an axis every phase and every cast
+    // is drawn on it; without one the same ledgers are drawn alone.
+    void renderBody(const PhaseEditorData& data, ImVec2 min, ImVec2 max, const awlui::PullAxis* axis);
 
     // Visibility control
     bool isVisible() const { return visible_; }
@@ -86,13 +96,13 @@ private:
 
     // "m:ss" text for the add-time-split input
     char timeInput_[16] = {};
+    // The rule being asked about before it's removed, or -1
+    int removing_ = -1;
+    // The time under the mouse on the ability rows last frame, or -1
+    int32_t hoverMs_ = -1;
 
     // Persist the current rules to the settings cache and raise the
     // changed flag for the owner
     void saveAndFlagChanged();
 
-    void renderRuleList(const PhaseEditorData& data);
-    void renderAddTimeSplit(uint32_t encounterId);
-    void renderCastList(const PhaseEditorData& data);
-    void renderEmoteList(const PhaseEditorData& data);
 };

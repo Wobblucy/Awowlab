@@ -1,87 +1,61 @@
 #pragma once
+#include <cstdint>
+#include <optional>
+#include <utility>
 #include <string>
 #include <string_view>
-#include <vector>
-#include <cstdint>
 #include <unordered_map>
-#include <unordered_set>
 
-// Forward declarations
 class SpellCastDatabase;
 class AuraDatabase;
 class SpellIconLoader;
 class ActorColorGenerator;
-struct SpellCastEvent;
+class DeathDatabase;
 
-namespace spell_assignment {
-    class SpellAssignmentSettings;
-    enum class SpellDisplayLocation : uint16_t;
-}
-
-// Panel showing raid-wide cooldowns for all players
-// Displays spells assigned to CDGrouping1/2/3 for tracking major raid CDs
-// Each row shows: Player Name | Spell Icons with cooldown timers
+// Raid cooldowns: one line per player, grouped tanks, healers and damage,
+// with the cooldowns their roles put under Major, Minor or Utility and each
+// one's state now. One panel with a tab per group; Free can open the three
+// groups side by side as panels of their own.
 class UIRaidCooldownPanel {
 public:
-    UIRaidCooldownPanel();
+    // 0: the one panel with tabs; 1..3: Major, Minor or Utility alone
+    explicit UIRaidCooldownPanel(int fixedGroup = 0);
 
-    // Render the panel
-    // Returns true if window is open
-    bool render(uint32_t currentTimeMs);
+    struct Inputs {
+        const SpellCastDatabase* casts = nullptr;
+        const AuraDatabase* auras = nullptr;
+        const DeathDatabase* deaths = nullptr;
+        SpellIconLoader* icons = nullptr;
+        const ActorColorGenerator* colours = nullptr;
+        const std::unordered_map<std::string_view, std::string_view>* names = nullptr;
+        int32_t nowMs = 0;
+        int32_t pullStartMs = 0;
+        bool free = false;   // the Free layout: offer the three side by side
+    };
+    void render(const Inputs& in);
 
-    // Set data sources
-    void setSpellCastDatabase(const SpellCastDatabase* db) { spellCastDb_ = db; }
-    void setAuraDatabase(const AuraDatabase* db) { auraDb_ = db; }
-    void setSpellIconLoader(SpellIconLoader* loader) { iconLoader_ = loader; }
-    void setColorGenerator(const ActorColorGenerator* colorGen) { colorGenerator_ = colorGen; }
-    void setGuidToNameMap(const std::unordered_map<std::string_view, std::string_view>* map) { guidToName_ = map; }
-
-    // Window visibility
     bool isVisible() const { return visible_; }
     void setVisible(bool visible) { visible_ = visible; }
-    void toggleVisible() { visible_ = !visible_; }
     bool* getVisiblePtr() { return &visible_; }
+    int fixedGroup() const { return fixedGroup_; }
+    // Which tab is open: 0 Major, 1 Minor, 2 Utility (kept per panel)
+    void setTab(int tab) { tab_ = tab; }
 
-    // Settings
-    float getIconSize() const { return iconSize_; }
-    void setIconSize(float size) { iconSize_ = size; }
-
-    // Which CD grouping to display (1, 2, or 3)
-    int getGrouping() const { return grouping_; }
-    void setGrouping(int grouping) { grouping_ = grouping; }
+    // What the panel asked for this frame, once each
+    std::optional<int32_t> takeSeek() { return std::exchange(seek_, std::nullopt); }
+    std::optional<std::string> takeSelect() { return std::exchange(select_, std::nullopt); }
+    // Spells… for this player (empty: the selected one)
+    std::optional<std::string> takePickSpells() { return std::exchange(pickSpells_, std::nullopt); }
+    bool takeSplit() { return std::exchange(split_, false); }
+    bool takeJoin() { return std::exchange(join_, false); }
 
 private:
-    const SpellCastDatabase* spellCastDb_ = nullptr;
-    const AuraDatabase* auraDb_ = nullptr;
-    SpellIconLoader* iconLoader_ = nullptr;
-    const ActorColorGenerator* colorGenerator_ = nullptr;
-    const std::unordered_map<std::string_view, std::string_view>* guidToName_ = nullptr;
-
+    int fixedGroup_ = 0;
+    int tab_ = 0;   // 0 Major, 1 Minor, 2 Utility
     bool visible_ = false;
-    float iconSize_ = 32.0f;
-    float iconSpacing_ = 2.0f;
-    int grouping_ = 1;  // Which CDGrouping to display (1, 2, or 3)
-
-    // Cached player data for rendering
-    struct PlayerCooldownInfo {
-        std::string guid;
-        std::string name;
-        uint16_t specId;
-        std::vector<uint32_t> spellIds;  // Spells assigned to this grouping for this spec
-    };
-    std::vector<PlayerCooldownInfo> playerCooldowns_;
-
-    // Cache invalidation
-    mutable bool cacheValid_ = false;
-    uint32_t lastSeenSettingsVersion_ = 0;  // Track SpellAssignmentSettings version
-
-    // Rebuild the player cooldown cache
-    void rebuildCache();
-
-    // Render a single spell icon with cooldown state
-    void renderSpellIcon(const std::string& playerGuid, uint32_t spellId,
-                         uint32_t currentTimeMs, float size);
-
-    // Get the SpellDisplayLocation for current grouping
-    spell_assignment::SpellDisplayLocation getGroupingLocation() const;
+    std::optional<int32_t> seek_;
+    std::optional<std::string> select_;
+    std::optional<std::string> pickSpells_;
+    bool split_ = false;
+    bool join_ = false;
 };

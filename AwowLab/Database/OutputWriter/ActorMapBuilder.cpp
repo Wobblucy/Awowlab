@@ -15,6 +15,11 @@ OutputWriter::buildSummonPetToOwnerMap(const ExtractedData& data) {
                 guidInterner().intern(summon.summoner_guid);
         }
     }
+    // Then pets that named their owner on their own lines (a hunter's pet
+    // has no summon line). A summon wins where both exist.
+    for (const auto& [petGuid, ownerGuid] : data.petOwnerSightings) {
+        petToOwnerFromSummons.try_emplace(guidInterner().intern(petGuid), guidInterner().intern(ownerGuid));
+    }
     return petToOwnerFromSummons;
 }
 
@@ -109,6 +114,13 @@ ActorMap OutputWriter::buildActorMap(const ExtractedData& data) {
             [](const CombatRecord& a, const CombatRecord& b) {
                 return a.timestamp_ms < b.timestamp_ms;
             });
+
+        // Filled one push_back at a time, so each table can be up to half
+        // empty room. The tables are read-only from here on.
+        table.resource_status_table.shrink_to_fit();
+        table.spell_cast_table.shrink_to_fit();
+        table.damage_dealt_table.shrink_to_fit();
+        table.healing_done_table.shrink_to_fit();
     }
 
     return actorMap;

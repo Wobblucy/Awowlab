@@ -77,6 +77,19 @@ TEST_CASE("A damaged cached report loads without throwing", "[wcl][cache]") {
     }
 }
 
+TEST_CASE("A report fetched for a ranked pull is told apart", "[wcl][cache]") {
+    DamagedCache cache(R"({"fights": [{"id": 1, "name": "Boss"}]})");
+    warcraftlogs::ResponseCache responseCache(cache.dir);
+    CHECK_FALSE(responseCache.isSampled(cache.code));
+    REQUIRE(responseCache.markSampled(cache.code));
+    CHECK(responseCache.isSampled(cache.code));
+    CHECK(responseCache.loadReport(cache.code));
+
+    // Nothing to mark: no report, and no folder made for one
+    CHECK_FALSE(responseCache.markSampled("NotCached"));
+    CHECK(responseCache.getCachedReportCodes().size() == 1);
+}
+
 TEST_CASE("Report metadata skips actor_map entries it cannot read", "[wcl][adapter]") {
     warcraftlogs::WclToAwowAdapter adapter;
     warcraftlogs::WclReportMetadata metadata;
@@ -84,4 +97,25 @@ TEST_CASE("Report metadata skips actor_map entries it cannot read", "[wcl][adapt
         R"({"report_code": "X", "actor_map": {"5": "Five", "abc": "Bad", "6": 6}})")));
     CHECK(metadata.actorIdToName.size() == 1);
     CHECK(metadata.actorIdToName[5] == "Five");
+}
+
+TEST_CASE("A pull's players load from the cache, and older entries load without them", "[wcl][cache]") {
+    SECTION("listed") {
+        DamagedCache cache(R"({
+            "fights": [{"id": 3, "name": "Boss", "friendlyPlayers": [4, 7, 9]}],
+            "actors": [{"id": 4, "name": "Tank", "type": "Player"}]
+        })");
+        warcraftlogs::ResponseCache responseCache(cache.dir);
+        const auto report = responseCache.loadReport(cache.code);
+        REQUIRE(report);
+        REQUIRE(report->fights.size() == 1);
+        CHECK(report->fights[0].friendlyPlayers == std::vector<int32_t>{4, 7, 9});
+    }
+    SECTION("cached before the field was fetched") {
+        DamagedCache cache(R"({"fights": [{"id": 3, "name": "Boss"}], "actors": []})");
+        warcraftlogs::ResponseCache responseCache(cache.dir);
+        const auto report = responseCache.loadReport(cache.code);
+        REQUIRE(report);
+        CHECK(report->fights[0].friendlyPlayers.empty());
+    }
 }

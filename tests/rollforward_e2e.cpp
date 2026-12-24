@@ -92,7 +92,7 @@ TEST_CASE("Spell data answers for abilities the log actually uses", "[e2e][rollf
     awow::SpellDataTable table;
     const std::string binDir = envDataDir();
     bool loaded = false;
-    for (const char* ver : {"12.1", "12.0"}) {
+    for (const char* ver : {"12.2", "12.1"}) {
         if (table.loadFromBinary(binDir + "/spell_data_" + ver + ".bin")) {
             loaded = true;
             break;

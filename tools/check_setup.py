@@ -319,7 +319,7 @@ def compare_layouts(db2_dir, version, tables):
 
 def check_listfile():
     path, source = setting("AWOWLAB_LISTFILE",
-                           TOOLS_DIR / "worldmap-builder" / "season_12.1_listfile.csv")
+                           TOOLS_DIR / "worldmap-builder" / "season_12.2_listfile.csv")
     if path.is_file():
         return Item("tile listfile", OK, f"{path} ({source})")
     return Item("tile listfile", OPTIONAL,

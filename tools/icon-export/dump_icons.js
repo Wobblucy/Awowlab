@@ -87,6 +87,7 @@ const CASCLocal = require(path.join(SRC, 'js', 'casc', 'casc-source-local'));
 const BuildCache = require(path.join(SRC, 'js', 'casc', 'build-cache'));
 const BLPImage = require(path.join(SRC, 'js', 'casc', 'blp'));
 const locale = require(path.join(SRC, 'js', 'casc', 'locale-flags'));
+const tactKeys = require(path.join(SRC, 'js', 'casc', 'tact-keys'));
 
 function readIconList(file) {
 	const icons = new Map();
@@ -109,6 +110,17 @@ async function main() {
 	core.view.casc = casc;
 	casc.locale = locale.flags.enUS;
 	await casc.init();
+
+	// The wow.export window loads the community's list of decryption keys at
+	// startup; nothing here does unless we ask. Without it every encrypted
+	// block is unreadable, including the ones whose keys are long known.
+	let keysLoaded = true;
+	try {
+		await tactKeys.load();
+	} catch (e) {
+		keysLoaded = false;
+		console.error(`decryption keys not loaded: ${e.message}`);
+	}
 
 	const build = casc.builds.find(b => b.Product === product);
 	if (!build) {
@@ -164,7 +176,7 @@ async function main() {
 		}
 	}
 
-	console.log(JSON.stringify({ done: true, version: build.Version, listed: icons.size, written, absent, from_cdn: fromCdn }));
+	console.log(JSON.stringify({ done: true, keys_loaded: keysLoaded, version: build.Version, listed: icons.size, written, absent, from_cdn: fromCdn }));
 }
 
 main().catch(e => {

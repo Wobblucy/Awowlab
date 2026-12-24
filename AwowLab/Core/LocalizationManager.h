@@ -38,7 +38,7 @@ enum class Locale : uint8_t {
  *   loc.loadTranslations("data/lang");
  *   loc.setLocale(Locale::de_DE);
  *
- *   ImGui::Text("%s", L("menu.file"));
+ *   awlui::Label(L("menu.file"));
  *   auto msg = LF("format.total_dps", totalStr, dpsStr);
  */
 class LocalizationManager {
@@ -112,6 +112,18 @@ public:
      * @return Translated string (as const char* for ImGui compatibility)
      */
     const char* get(std::string_view key) const;
+
+    /**
+     * The English text for a key, whatever the locale. For what has to be
+     * read before the locale's font is there: the offer to download it.
+     */
+    const char* getEnglish(std::string_view key) const;
+
+    /**
+     * Every text the current locale has of its own, in no particular order.
+     * For the fonts, which draw only the characters they are asked for.
+     */
+    std::vector<std::string> localeTexts() const;
 
     /**
      * Get translated format string and apply printf-style formatting.
@@ -223,7 +235,7 @@ private:
 
 /**
  * Get translated string.
- * Usage: ImGui::Text("%s", L("menu.file"));
+ * Usage: awlui::Label(L("menu.file"));
  */
 #define L(key) LocalizationManager::instance().get(key)
 

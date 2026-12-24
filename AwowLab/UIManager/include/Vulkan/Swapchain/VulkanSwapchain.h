@@ -31,6 +31,10 @@ public:
     const std::vector<VkImageView>& getImageViews() const { return swapchainImageViews; }
     size_t getImageCount() const { return swapchainImages.size(); }
     uint32_t getMinImageCount() const { return minImageCount; }
+#if AWOWLAB_UI_CAPTURE
+    // Whether the images can be copied out, which the UI capture mode needs
+    bool canReadBack() const { return readBack; }
+#endif
 
     static SwapChainSupportDetails querySwapChainSupport(VkPhysicalDevice device, VkSurfaceKHR surface);
 
@@ -41,6 +45,9 @@ private:
     VkFormat swapchainImageFormat;
     VkExtent2D swapchainExtent;
     uint32_t minImageCount;
+#if AWOWLAB_UI_CAPTURE
+    bool readBack = false;
+#endif
 
     bool createSwapchain(VkPhysicalDevice physicalDevice, VkDevice device,
                         VkSurfaceKHR surface, GLFWwindow* window);

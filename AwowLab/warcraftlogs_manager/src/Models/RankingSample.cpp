@@ -110,7 +110,7 @@ std::string parseRankingReply(const std::string& json,
 
         pull.amount = getDouble(entry, "amount");
         pull.durationMs = getInt64(entry, "duration");
-        pull.itemLevel = getInt(entry, "bracketData");
+        pull.bracket = getInt(entry, "bracketData");
         pull.serverName = getNestedString(entry, "server", "name");
         pull.serverRegion = getNestedString(entry, "server", "region");
         pull.guildName = getNestedString(entry, "guild", "name");

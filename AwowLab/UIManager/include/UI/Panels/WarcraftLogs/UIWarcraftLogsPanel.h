@@ -4,6 +4,7 @@
 #include <string>
 #include <functional>
 #include <cstdint>
+#include "UI/LandingPage/PullList.h"
 
 namespace warcraftlogs {
     struct WclFight;
@@ -75,6 +76,6 @@ private:
     std::string progressMessage_;
     float progressValue_ = 0.0f;
 
-    // Helper to get difficulty name
-    static const char* getDifficultyName(int32_t difficultyId);
+    PullList list_;
+    std::string reportCode_;
 };

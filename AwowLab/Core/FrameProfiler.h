@@ -1,190 +1,142 @@
 #pragma once
-// FrameProfiler.h - Per-Frame Performance Profiling
+// Frame profiler: what each frame costs, on every screen, in every build.
 //
-// Usage:
-//   #include "Core/FrameProfiler.h"
+// Ctrl+Shift+P shows the panel. While it is off, a timed section costs one
+// flag check and nothing is recorded or allocated.
 //
-//   // At start of frame:
-//   FRAME_PROFILE_BEGIN_FRAME();
+//   { FRAME_PROFILE_SCOPE("Scene"); /* code */ }
 //
-//   // Time a section:
-//   { FRAME_PROFILE_SCOPE("RenderScene"); /* code */ }
-//
-//   // At end of frame, render overlay:
-//   FRAME_PROFILE_RENDER_OVERLAY();
-//
+// The renderer marks each frame's start and end and hands over the GPU's own
+// timings; the panel (UIManager's FrameProfilerPanel.cpp) draws the rest.
 
-#include "Core/DebugConfig.h"
 #include <chrono>
-#include <string>
+#include <cstdint>
+#include <cstring>
+#include <thread>
 #include <vector>
-#include <unordered_map>
-#include <algorithm>
-#include <imgui.h>
-
-#if AWOW_DEBUG_PERF_MONITOR
 
 namespace perf {
 
-struct FrameTiming {
-    std::string name;
-    double startMs;
-    double durationMs;
-    int depth;
+using Clock = std::chrono::steady_clock;
+
+inline double msBetween(Clock::time_point a, Clock::time_point b) {
+    return std::chrono::duration<double, std::milli>(b - a).count();
+}
+
+// One frame, as the panel's graph and percentiles read it
+struct FrameSample {
+    float intervalMs = 0.0f;  // start to start: what the user sees
+    float cpuMs = 0.0f;       // work on the render thread, not counting waits
+    float waitMs = 0.0f;      // waiting for the GPU or the display
+    float gpuMs = -1.0f;      // the GPU's own time for the frame, -1 when unknown
+    float gpuSceneMs = -1.0f;
 };
 
-struct PersistentTiming {
-    std::string name;
-    double avgMs;
-    double lastSeenTime;  // ImGui::GetTime() when last updated
-    int depth;
+struct Section {
+    const char* name = nullptr;
+    int depth = 0;
+    int parent = -1;  // the section it ran inside, -1 for none
+    double thisFrameMs = 0.0;
+    double windowMs = 0.0;   // summed over the current half second
+    double windowMaxMs = 0.0;
+    // What the panel shows: the last half second
+    double shownAvgMs = 0.0;
+    double shownMaxMs = 0.0;
+    bool shownSeen = false;
 };
 
-class FrameProfiler {
+struct State {
+    static constexpr int kMaxSections = 96;
+    static constexpr int kHistory = 600;  // 20 s at 30 frames a second
+
+    bool on = false;
+    std::thread::id renderThread;
+
+    Section sections[kMaxSections];
+    int sectionCount = 0;
+    int depth = 0;
+    int stack[32] = {};  // the open sections, innermost last
+
+    bool inFrame = false;
+    Clock::time_point frameStart{};
+    Clock::time_point lastFrameStart{};
+    double frameWaitMs = 0.0;
+
+    bool haveLastFrame = false;
+
+    std::vector<FrameSample> history;  // ring, sized only while on
+    int historyNext = 0;
+    int historyCount = 0;
+    Clock::time_point windowStart{};
+    Clock::time_point waitStart{};
+    int windowFrames = 0;
+};
+
+inline State& state() {
+    static State s;
+    return s;
+}
+
+inline bool enabled() { return state().on; }
+
+void setEnabled(bool on);
+
+// Registered once per call site, by the macro's static
+inline int section(const char* name) {
+    State& s = state();
+    for (int i = 0; i < s.sectionCount; ++i) {
+        if (std::strcmp(s.sections[i].name, name) == 0) return i;
+    }
+    if (s.sectionCount >= State::kMaxSections) return -1;
+    s.sections[s.sectionCount].name = name;
+    return s.sectionCount++;
+}
+
+class Scope {
 public:
-    static FrameProfiler& instance() {
-        static FrameProfiler inst;
-        return inst;
+    explicit Scope(int id) {
+        State& s = state();
+        if (!s.on || id < 0 || std::this_thread::get_id() != s.renderThread) return;
+        id_ = id;
+        start_ = Clock::now();
+        const int parent = s.depth > 0 ? s.stack[s.depth - 1] : -1;
+        if (parent != id) s.sections[id].parent = parent;  // recursion keeps the outer parent
+        s.sections[id].depth = s.depth;
+        if (s.depth < 32) s.stack[s.depth] = id;
+        ++s.depth;
     }
-
-    void beginFrame() {
-        timings_.clear();
-        frameStart_ = std::chrono::high_resolution_clock::now();
-        currentDepth_ = 0;
-        frameCount_++;
+    ~Scope() {
+        if (id_ < 0) return;
+        State& s = state();
+        if (s.depth > 0) --s.depth;
+        s.sections[id_].thisFrameMs += msBetween(start_, Clock::now());
     }
-
-    void beginScope(const char* name) {
-        auto now = std::chrono::high_resolution_clock::now();
-        double startMs = std::chrono::duration<double, std::milli>(now - frameStart_).count();
-        timings_.push_back({name, startMs, 0.0, currentDepth_});
-        scopeStack_.push_back(timings_.size() - 1);
-        currentDepth_++;
-    }
-
-    void endScope() {
-        if (scopeStack_.empty()) return;
-        auto now = std::chrono::high_resolution_clock::now();
-        size_t idx = scopeStack_.back();
-        scopeStack_.pop_back();
-        currentDepth_--;
-
-        double endMs = std::chrono::duration<double, std::milli>(now - frameStart_).count();
-        timings_[idx].durationMs = endMs - timings_[idx].startMs;
-
-        // Update persistent timing with rolling average
-        const auto& t = timings_[idx];
-        std::string key = std::string(t.depth, ' ') + t.name;  // Include depth in key for uniqueness
-
-        auto it = persistentTimings_.find(key);
-        if (it != persistentTimings_.end()) {
-            it->second.avgMs = it->second.avgMs * 0.9 + t.durationMs * 0.1;
-            it->second.lastSeenTime = ImGui::GetTime();
-            it->second.depth = t.depth;
-        } else {
-            persistentTimings_[key] = {t.name, t.durationMs, ImGui::GetTime(), t.depth};
-        }
-    }
-
-    void renderOverlay() {
-        auto frameEnd = std::chrono::high_resolution_clock::now();
-        double totalFrameMs = std::chrono::duration<double, std::milli>(frameEnd - frameStart_).count();
-
-        // Update rolling average for frame time
-        avgFrameMs_ = avgFrameMs_ * 0.95 + totalFrameMs * 0.05;
-
-        double currentTime = ImGui::GetTime();
-
-        // Remove entries older than 3 seconds
-        for (auto it = persistentTimings_.begin(); it != persistentTimings_.end(); ) {
-            if (currentTime - it->second.lastSeenTime > PERSIST_DURATION_SEC) {
-                it = persistentTimings_.erase(it);
-            } else {
-                ++it;
-            }
-        }
-
-        ImGui::SetNextWindowPos(ImVec2(10, 60), ImGuiCond_FirstUseEver);
-        ImGui::SetNextWindowSize(ImVec2(280, 500), ImGuiCond_FirstUseEver);
-        ImGui::SetNextWindowBgAlpha(0.8f);
-        if (ImGui::Begin("Frame Profiler", nullptr, ImGuiWindowFlags_NoFocusOnAppearing)) {
-
-            float fps = avgFrameMs_ > 0 ? 1000.0f / static_cast<float>(avgFrameMs_) : 0.0f;
-
-            // Color FPS based on performance
-            ImVec4 fpsColor = fps >= 60 ? ImVec4(0, 1, 0, 1) :
-                              fps >= 30 ? ImVec4(1, 1, 0, 1) :
-                                          ImVec4(1, 0, 0, 1);
-
-            ImGui::TextColored(fpsColor, "FPS: %.1f (%.2f ms)", fps, avgFrameMs_);
-            ImGui::Separator();
-
-            // Collect and sort entries by depth then name for consistent ordering
-            std::vector<std::pair<std::string, PersistentTiming>> sorted;
-            sorted.reserve(persistentTimings_.size());
-            for (const auto& [key, timing] : persistentTimings_) {
-                sorted.emplace_back(key, timing);
-            }
-            std::sort(sorted.begin(), sorted.end(), [](const auto& a, const auto& b) {
-                return a.first < b.first;
-            });
-
-            // Show all persistent timings
-            for (const auto& [key, timing] : sorted) {
-                // Indent based on depth
-                std::string indent(timing.depth * 2, ' ');
-
-                // Fade out entries that haven't been seen recently
-                float age = static_cast<float>(currentTime - timing.lastSeenTime);
-                float alpha = (age < 0.5f) ? 1.0f : std::max(0.3f, 1.0f - (age - 0.5f) / 2.5f);
-
-                // Color based on time (red if > 5ms, yellow if > 2ms)
-                ImVec4 color = timing.avgMs > 5.0 ? ImVec4(1, 0.3f, 0.3f, alpha) :
-                               timing.avgMs > 2.0 ? ImVec4(1, 1, 0.3f, alpha) :
-                                                    ImVec4(0.7f, 0.7f, 0.7f, alpha);
-
-                ImGui::TextColored(color, "%s%s: %.2f ms", indent.c_str(), timing.name.c_str(), timing.avgMs);
-            }
-        }
-        ImGui::End();
-    }
+    Scope(const Scope&) = delete;
+    Scope& operator=(const Scope&) = delete;
 
 private:
-    FrameProfiler() = default;
-
-    static constexpr double PERSIST_DURATION_SEC = 3.0;
-
-    std::chrono::high_resolution_clock::time_point frameStart_;
-    std::vector<FrameTiming> timings_;
-    std::vector<size_t> scopeStack_;
-    std::unordered_map<std::string, PersistentTiming> persistentTimings_;
-    int currentDepth_ = 0;
-    uint64_t frameCount_ = 0;
-    double avgFrameMs_ = 16.67;
+    int id_ = -1;
+    Clock::time_point start_{};
 };
 
-class ScopedFrameTimer {
-public:
-    ScopedFrameTimer(const char* name) {
-        FrameProfiler::instance().beginScope(name);
-    }
-    ~ScopedFrameTimer() {
-        FrameProfiler::instance().endScope();
-    }
-};
+// The renderer's hooks. Waits are timed apart so CPU work stays CPU work.
+void frameStart();
+void waitBegin();
+void waitEnd();
+void frameEnd();
+void gpuFrame(double totalMs, double sceneMs);  // a frame or two late, when its queries land
 
-} // namespace perf
+}  // namespace perf
 
-#define FRAME_PROFILE_BEGIN_FRAME() perf::FrameProfiler::instance().beginFrame()
 #define FRAME_PROFILE_CONCAT_IMPL(a, b) a##b
 #define FRAME_PROFILE_CONCAT(a, b) FRAME_PROFILE_CONCAT_IMPL(a, b)
-#define FRAME_PROFILE_SCOPE(name) perf::ScopedFrameTimer FRAME_PROFILE_CONCAT(_frameTimer, __LINE__)(name)
-#define FRAME_PROFILE_RENDER_OVERLAY() perf::FrameProfiler::instance().renderOverlay()
+#define FRAME_PROFILE_SCOPE(name)                                                              \
+    static const int FRAME_PROFILE_CONCAT(_frameSection, __LINE__) = perf::section(name);     \
+    perf::Scope FRAME_PROFILE_CONCAT(_frameTimer, __LINE__)(FRAME_PROFILE_CONCAT(_frameSection, __LINE__))
 
-#else
+namespace perf {
 
-#define FRAME_PROFILE_BEGIN_FRAME() ((void)0)
-#define FRAME_PROFILE_SCOPE(name) ((void)0)
-#define FRAME_PROFILE_RENDER_OVERLAY() ((void)0)
+// Debug builds: the floor point under the mouse, in a small box at the top left
+void renderFloorReadout(float worldX, float worldY);
 
-#endif
+}  // namespace perf

@@ -19,6 +19,7 @@ query($code: String!) @onlySpendUserPoints {
         difficulty
         keystoneLevel
         kill
+        friendlyPlayers
       }
       masterData {
         actors {
@@ -109,6 +110,13 @@ query($encounterId: Int!, $className: String, $specName: String, $difficulty: In
 )";
 
 // One page of events for a fight.
+//
+// hostilityType is Friendlies, the schema's default, written out so nobody
+// goes looking for missing enemy events here. With dataType All and no source
+// filter it still returns both sides: the cached whole fights hold enemy
+// casts on players, enemies buffing each other, and untargeted enemy casts
+// (their target is the "Environment" actor), so Enemies is not needed.
+//
 // Variables: code (String!), fightIDs ([Int!]), start (Float), end (Float)
 constexpr const char* FIGHT_EVENTS = R"(
 query($code: String!, $start: Float, $end: Float, $fightIDs: [Int!]) @onlySpendUserPoints {
@@ -119,6 +127,7 @@ query($code: String!, $start: Float, $end: Float, $fightIDs: [Int!]) @onlySpendU
         startTime: $start,
         endTime: $end,
         dataType: All,
+        hostilityType: Friendlies,
         includeResources: true,
         limit: 10000
       ) {

@@ -148,17 +148,16 @@ ActorShape ActorAppearanceSettings::resolveDefaultShape(ActorType actorType, Act
         case ActorType::Pet:
             return roleDefaults_.petShape;
         case ActorType::Player:
-            // Players use role-based shapes if auto-assign is enabled
-            if (roleDefaults_.autoAssignRoleShapes) {
-                switch (role) {
-                    case ActorRole::Tank: return roleDefaults_.tankShape;
-                    case ActorRole::Healer: return roleDefaults_.healerShape;
-                    case ActorRole::MeleeDPS: return roleDefaults_.meleeDPSShape;
-                    case ActorRole::RangedDPS: return roleDefaults_.rangedDPSShape;
-                    default: return roleDefaults_.unknownPlayerShape;
-                }
+            // Their spec's icon, or their role as a shape; a player whose
+            // role isn't known yet is a sphere
+            if (roleDefaults_.playerLook == PlayerLook::SpecIcons) return ActorShape::ClassIcon;
+            switch (role) {
+                case ActorRole::Tank: return roleDefaults_.tankShape;
+                case ActorRole::Healer: return roleDefaults_.healerShape;
+                case ActorRole::MeleeDPS: return roleDefaults_.meleeDPSShape;
+                case ActorRole::RangedDPS: return roleDefaults_.rangedDPSShape;
+                default: return roleDefaults_.unknownPlayerShape;
             }
-            return roleDefaults_.unknownPlayerShape;
         default:
             return ActorShape::Sphere;
     }
@@ -205,6 +204,24 @@ ResolvedAppearance ActorAppearanceSettings::resolveAppearance(
     uint16_t specId,
     float defaultR, float defaultG, float defaultB
 ) const {
+    return resolve(guid, actorName, actorType, reaction, specId, defaultR, defaultG, defaultB, false, false);
+}
+
+ResolvedAppearance ActorAppearanceSettings::resolveInherited(const std::string& guid, const std::string& actorName,
+                                                             ActorType actorType, UnitReaction reaction,
+                                                             uint16_t specId, float defaultR, float defaultG,
+                                                             float defaultB, bool skipName) const {
+    return resolve(guid, actorName, actorType, reaction, specId, defaultR, defaultG, defaultB, true, skipName);
+}
+
+ActorShape ActorAppearanceSettings::playerDefaultShape(uint16_t specId) const {
+    return resolveDefaultShape(ActorType::Player, specId > 0 ? getRoleFromSpecId(specId) : ActorRole::Unknown);
+}
+
+ResolvedAppearance ActorAppearanceSettings::resolve(const std::string& guid, const std::string& actorName,
+                                                    ActorType actorType, UnitReaction reaction, uint16_t specId,
+                                                    float defaultR, float defaultG, float defaultB, bool skipGuid,
+                                                    bool skipName) const {
     ActorRole role = (specId > 0) ? getRoleFromSpecId(specId) : ActorRole::Unknown;
 
     ResolvedAppearance result;
@@ -258,7 +275,7 @@ ResolvedAppearance ActorAppearanceSettings::resolveAppearance(
     // on top (per-field), so user tweaks win. Validated: a saved override
     // pointing at a model that no longer exists must not shadow the baked
     // default with a dead reference.
-    if (!actorName.empty()) {
+    if (!actorName.empty() && !skipName) {
         auto nameIt = nameGroupOverrides_.find(actorName);
         if (nameIt != nameGroupOverrides_.end()) {
             applyOverrideValidated(result, nameIt->second);
@@ -266,9 +283,11 @@ ResolvedAppearance ActorAppearanceSettings::resolveAppearance(
     }
 
     // Apply GUID override (highest priority)
-    auto guidIt = guidOverrides_.find(guid);
-    if (guidIt != guidOverrides_.end()) {
-        applyOverrideValidated(result, guidIt->second);
+    if (!skipGuid) {
+        auto guidIt = guidOverrides_.find(guid);
+        if (guidIt != guidOverrides_.end()) {
+            applyOverrideValidated(result, guidIt->second);
+        }
     }
 
     return result;
@@ -479,6 +498,9 @@ const AppearanceOverride* ActorAppearanceSettings::getRoleOverride(ActorRole rol
 // Helper to write an override section to stringstream
 static void writeOverrideSectionToStream(std::ostringstream& ss, const std::string& sectionName, const AppearanceOverride& override) {
     ss << "[" << sectionName << "]\n";
+    if (!override.unitName.empty()) {
+        ss << "name=" << override.unitName << "\n";
+    }
     if (override.shape.has_value()) {
         ss << "shape=" << ActorAppearanceSettings::getShapeName(*override.shape) << "\n";
     }
@@ -503,7 +525,7 @@ std::string ActorAppearanceSettings::serializeToString() const {
     std::ostringstream ss;
 
     ss << "[RoleDefaults]\n";
-    ss << "autoAssignRoleShapes=" << (roleDefaults_.autoAssignRoleShapes ? "1" : "0") << "\n";
+    ss << "playerLook=" << (roleDefaults_.playerLook == PlayerLook::SpecIcons ? "SpecIcons" : "RoleShapes") << "\n";
     ss << "tankShape=" << getShapeName(roleDefaults_.tankShape) << "\n";
     ss << "healerShape=" << getShapeName(roleDefaults_.healerShape) << "\n";
     ss << "meleeDPSShape=" << getShapeName(roleDefaults_.meleeDPSShape) << "\n";
@@ -536,14 +558,6 @@ std::string ActorAppearanceSettings::serializeToString() const {
         writeOverrideSectionToStream(ss, std::string("NameGroupOverride:") + name, override);
     }
 
-    if (!favorites_.empty()) {
-        ss << "[Favorites]\n";
-        for (const auto& guid : favorites_) {
-            ss << "guid=" << guid << "\n";
-        }
-        ss << "\n";
-    }
-
     return ss.str();
 }
 
@@ -563,6 +577,10 @@ bool ActorAppearanceSettings::deserializeFromString(const std::string& data) {
     std::string line;
     std::string currentSection;
     AppearanceOverride currentOverride;
+    // Saved before players had a look of their own: decided after reading
+    bool sawRoleDefaults = false;
+    bool sawPlayerLook = false;
+    bool autoAssignOff = false;
 
     auto flushOverride = [&]() {
         if (currentSection.empty()) return;
@@ -612,8 +630,12 @@ bool ActorAppearanceSettings::deserializeFromString(const std::string& data) {
         std::string value = line.substr(eqPos + 1);
 
         if (currentSection == "RoleDefaults") {
-            if (key == "autoAssignRoleShapes") {
-                roleDefaults_.autoAssignRoleShapes = (value == "1");
+            sawRoleDefaults = true;
+            if (key == "playerLook") {
+                sawPlayerLook = true;
+                roleDefaults_.playerLook = value == "SpecIcons" ? PlayerLook::SpecIcons : PlayerLook::RoleShapes;
+            } else if (key == "autoAssignRoleShapes") {
+                autoAssignOff = value == "0";
             } else if (key == "tankShape") {
                 roleDefaults_.tankShape = getShapeFromName(value);
             } else if (key == "healerShape") {
@@ -633,16 +655,16 @@ bool ActorAppearanceSettings::deserializeFromString(const std::string& data) {
             } else if (key == "defaultScale") {
                 float scale;
                 if (sscanf(value.c_str(), "%f", &scale) == 1) {
-                    roleDefaults_.defaultScale = scale;
+                    roleDefaults_.defaultScale = std::clamp(scale, kUnitSizeMin, kUnitSizeMax);
                 }
             }
         } else if (currentSection == "Favorites") {
-            if (key == "guid") {
-                addFavorite(value);
-            }
+            // Starred units from the old appearance window; nothing uses them now
         } else {
             // Override section
-            if (key == "shape") {
+            if (key == "name") {
+                currentOverride.unitName = value;
+            } else if (key == "shape") {
                 currentOverride.shape = getShapeFromName(value);
             } else if (key == "customShape") {
                 currentOverride.customShapeName = value;
@@ -656,7 +678,7 @@ bool ActorAppearanceSettings::deserializeFromString(const std::string& data) {
             } else if (key == "scale") {
                 float scale;
                 if (sscanf(value.c_str(), "%f", &scale) == 1) {
-                    currentOverride.scale = scale;
+                    currentOverride.scale = std::clamp(scale, kUnitSizeMin, kUnitSizeMax);
                 }
             } else if (key == "rotation") {
                 float rx, ry, rz;
@@ -672,6 +694,23 @@ bool ActorAppearanceSettings::deserializeFromString(const std::string& data) {
     // Flush last override
     flushOverride();
 
+    // Settings from before players had a look of their own. Every role on
+    // its spec icon was the default then too, and role shapes turned off
+    // means the same: spec icons. Anything else was chosen and stays.
+    if (sawRoleDefaults && !sawPlayerLook) {
+        RoleDefaults& r = roleDefaults_;
+        const bool allSpecIcons = r.tankShape == ActorShape::ClassIcon && r.healerShape == ActorShape::ClassIcon &&
+                                  r.meleeDPSShape == ActorShape::ClassIcon && r.rangedDPSShape == ActorShape::ClassIcon;
+        if (allSpecIcons) {
+            const RoleDefaults fresh;
+            r.tankShape = fresh.tankShape;
+            r.healerShape = fresh.healerShape;
+            r.meleeDPSShape = fresh.meleeDPSShape;
+            r.rangedDPSShape = fresh.rangedDPSShape;
+        }
+        r.playerLook = allSpecIcons || autoAssignOff ? PlayerLook::SpecIcons : PlayerLook::RoleShapes;
+    }
+
     return true;
 }
 
@@ -680,27 +719,85 @@ bool ActorAppearanceSettings::loadFromFile([[maybe_unused]] const std::string& f
     return deserializeFromString(settings.actorAppearanceJson);
 }
 
-// Favorites management
-void ActorAppearanceSettings::addFavorite(const std::string& guid) {
-    favorites_.insert(guid);
+bool ActorAppearanceSettings::classColour(const std::string& className, float& r, float& g, float& b) const {
+    const auto it = classOverrides_.find(className);
+    if (it == classOverrides_.end() || !it->second.r || !it->second.g || !it->second.b) return false;
+    r = *it->second.r;
+    g = *it->second.g;
+    b = *it->second.b;
+    return true;
 }
 
-void ActorAppearanceSettings::removeFavorite(const std::string& guid) {
-    favorites_.erase(guid);
+void ActorAppearanceSettings::setClassColour(const std::string& className, float r, float g, float b) {
+    AppearanceOverride& change = classOverrides_[className];
+    change.r = r;
+    change.g = g;
+    change.b = b;
 }
 
-void ActorAppearanceSettings::toggleFavorite(const std::string& guid) {
-    if (favorites_.count(guid) > 0) {
-        favorites_.erase(guid);
-    } else {
-        favorites_.insert(guid);
+void ActorAppearanceSettings::clearClassColour(const std::string& className) {
+    const auto it = classOverrides_.find(className);
+    if (it == classOverrides_.end()) return;
+    it->second.r.reset();
+    it->second.g.reset();
+    it->second.b.reset();
+    if (!it->second.hasAnyOverride()) classOverrides_.erase(it);
+}
+
+int ActorAppearanceSettings::classColourCount() const {
+    int count = 0;
+    for (const auto& [name, change] : classOverrides_) count += change.r.has_value() ? 1 : 0;
+    return count;
+}
+
+void ActorAppearanceSettings::clearClassColours() {
+    std::vector<std::string> names;
+    for (const auto& [name, change] : classOverrides_) names.push_back(name);
+    for (const std::string& name : names) clearClassColour(name);
+}
+
+namespace {
+
+// A class change with more than a colour in it
+bool classChangeIsOlder(const AppearanceOverride& change) {
+    return change.shape.has_value() || change.customShapeName.has_value() || change.scale.has_value() ||
+           change.rotationX.has_value() || change.rotationY.has_value() || change.rotationZ.has_value();
+}
+
+}  // namespace
+
+int ActorAppearanceSettings::olderChangeCount() const {
+    int count = static_cast<int>(roleOverrides_.size() + specOverrides_.size());
+    for (const auto& [name, change] : classOverrides_) count += classChangeIsOlder(change) ? 1 : 0;
+    return count;
+}
+
+void ActorAppearanceSettings::clearOlderChanges() {
+    roleOverrides_.clear();
+    specOverrides_.clear();
+    for (auto it = classOverrides_.begin(); it != classOverrides_.end();) {
+        AppearanceOverride& change = it->second;
+        change.shape.reset();
+        change.customShapeName.reset();
+        change.scale.reset();
+        change.rotationX.reset();
+        change.rotationY.reset();
+        change.rotationZ.reset();
+        it = change.hasAnyOverride() ? std::next(it) : classOverrides_.erase(it);
     }
 }
 
-bool ActorAppearanceSettings::isFavorite(const std::string& guid) const {
-    return favorites_.count(guid) > 0;
-}
-
-void ActorAppearanceSettings::clearFavorites() {
-    favorites_.clear();
+int roleDefaultsDifferences(const RoleDefaults& roles) {
+    const RoleDefaults fresh;
+    int count = 0;
+    count += roles.playerLook != fresh.playerLook ? 1 : 0;
+    count += roles.tankShape != fresh.tankShape ? 1 : 0;
+    count += roles.healerShape != fresh.healerShape ? 1 : 0;
+    count += roles.meleeDPSShape != fresh.meleeDPSShape ? 1 : 0;
+    count += roles.rangedDPSShape != fresh.rangedDPSShape ? 1 : 0;
+    count += std::fabs(roles.defaultScale - fresh.defaultScale) > 0.001f ? 1 : 0;
+    count += roles.creatureShape != fresh.creatureShape ? 1 : 0;
+    count += roles.petShape != fresh.petShape ? 1 : 0;
+    count += roles.vehicleShape != fresh.vehicleShape ? 1 : 0;
+    return count;
 }

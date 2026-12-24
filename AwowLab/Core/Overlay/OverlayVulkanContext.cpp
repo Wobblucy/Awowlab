@@ -1,4 +1,5 @@
 #include "OverlayVulkanContext.h"
+#include "AwlUI/Colour.h"
 #include "Core/ErrorLogger.h"
 #include <imgui.h>
 #include <imgui_impl_glfw.h>
@@ -704,6 +705,10 @@ void OverlayVulkanContext::renderImGui() {
     vkCmdBeginRenderPass(cmd, &rpInfo, VK_SUBPASS_CONTENTS_INLINE);
 
     ImGui::Render();
+    // An sRGB swapchain would otherwise lift every UI colour
+    if (swapchainFormat_ == VK_FORMAT_B8G8R8A8_SRGB || swapchainFormat_ == VK_FORMAT_R8G8B8A8_SRGB) {
+        awlui::ConvertDrawDataToLinear(ImGui::GetDrawData());
+    }
     ImGui_ImplVulkan_RenderDrawData(ImGui::GetDrawData(), cmd);
 
     vkCmdEndRenderPass(cmd);

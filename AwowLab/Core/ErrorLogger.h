@@ -7,6 +7,7 @@
 #include <iomanip>
 #include <sstream>
 #include <filesystem>
+#include <iostream>
 
 // Singleton error logger that writes to file and collects warnings for UI display
 class ErrorLogger {
@@ -64,18 +65,10 @@ public:
         }
     }
 
-    // Log info (goes to file only, NOT stored for UI - use for debugging/diagnostics)
+    // Log info (goes to the file, and the console in debug builds; NOT stored for UI)
     void logInfo(const std::string& category, const std::string& message) {
         std::lock_guard<std::mutex> lock(mutex_);
-
-        std::string timestamp = getCurrentTimestamp();
-        std::string fullMessage = "[" + timestamp + "] [INFO:" + category + "] " + message;
-
-        // Write to file only - don't add to UI warnings
-        if (logFile_.is_open()) {
-            logFile_ << fullMessage << "\n";
-            logFile_.flush();
-        }
+        write("[" + getCurrentTimestamp() + "] [INFO:" + category + "] " + message);
     }
 
     // Log a warning (goes to file + stored for UI)
@@ -83,13 +76,7 @@ public:
         std::lock_guard<std::mutex> lock(mutex_);
 
         std::string timestamp = getCurrentTimestamp();
-        std::string fullMessage = "[" + timestamp + "] [" + category + "] " + message;
-
-        // Write to file
-        if (logFile_.is_open()) {
-            logFile_ << fullMessage << "\n";
-            logFile_.flush();
-        }
+        write("[" + timestamp + "] [" + category + "] " + message);
 
         // Store for UI
         warnings_.push_back({message, timestamp, category});
@@ -101,12 +88,7 @@ public:
         std::lock_guard<std::mutex> lock(mutex_);
 
         std::string timestamp = getCurrentTimestamp();
-        std::string fullMessage = "[" + timestamp + "] [ERROR:" + category + "] " + message;
-
-        if (logFile_.is_open()) {
-            logFile_ << fullMessage << "\n";
-            logFile_.flush();
-        }
+        write("[" + timestamp + "] [ERROR:" + category + "] " + message);
 
         warnings_.push_back({message, timestamp, "ERROR:" + category});
         hasNewErrors_ = true;  // Only errors trigger popup
@@ -163,6 +145,18 @@ public:
     }
 
 private:
+    // One line to the log file, and in debug builds to the console too, so a
+    // developer watching a load sees its progress. Called with mutex_ held.
+    void write(const std::string& line) {
+        if (logFile_.is_open()) {
+            logFile_ << line << "\n";
+            logFile_.flush();
+        }
+#ifndef NDEBUG
+        std::cout << line << std::endl;
+#endif
+    }
+
     ErrorLogger() = default;
     ~ErrorLogger() {
         if (logFile_.is_open()) {

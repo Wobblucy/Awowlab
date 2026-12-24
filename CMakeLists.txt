@@ -28,6 +28,15 @@ else()
     add_compile_options(-Wall -Wextra -Wpedantic)
 endif()
 
+# Debug builds can drive their own UI and save screenshots of it (see
+# docs/UI-CAPTURE.md). Defined for every target so libraries and the
+# executables that link them agree on the class layouts it changes. The ImGui
+# item hooks it relies on cost one flag check per widget while unused.
+add_compile_definitions(
+    $<$<CONFIG:Debug>:AWOWLAB_UI_CAPTURE=1>
+    $<$<CONFIG:Debug>:IMGUI_ENABLE_TEST_ENGINE>
+)
+
 # Dependencies
 include(FetchContent)
 

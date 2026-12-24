@@ -10,6 +10,7 @@
 #include "../../Database/DeathDatabase.h"
 #include "../../Database/AuraDatabase.h"
 #include "../../Database/AvoidanceDatabase.h"
+#include "../../Core/StringInterner.h"
 #include "../../Core/Utils/ColorUtils.h"  // For awow::generateActorColor
 #include <algorithm>
 
@@ -185,8 +186,6 @@ bool FrameDataProvider::hasEvents() const {
 }
 
 void FrameDataProvider::updateFrame() {
-    FRAME_PROFILE_SCOPE("UpdateFrame");
-
     if (!eventDatabase_ || eventDatabase_->empty() || !playbackController_) {
         return;
     }
@@ -197,16 +196,16 @@ void FrameDataProvider::updateFrame() {
     bool needsEventRefresh = !frameCache_.isValid(currentTime, timeWindow);
 
     if (needsEventRefresh) {
-        FRAME_PROFILE_SCOPE("WindowEvents");
+        FRAME_PROFILE_SCOPE("Event window");
         {
-            FRAME_PROFILE_SCOPE("WindowEvents::Query");
+            FRAME_PROFILE_SCOPE("Query");
             windowEventsBuffer_.clear();
             eventDatabase_->forEachEventInWindow(currentTime, timeWindow, [&](const ActorEvent& event) {
                 windowEventsBuffer_.push_back(event);
             });
         }
         {
-            FRAME_PROFILE_SCOPE("WindowEvents::Cache");
+            FRAME_PROFILE_SCOPE("Cache");
             // Swap semantics: the cache takes this buffer and we get its old
             // one back, so neither side reallocates on the next refresh
             frameCache_.setWindowEvents(currentTime, timeWindow, std::move(windowEventsBuffer_));
@@ -215,15 +214,16 @@ void FrameDataProvider::updateFrame() {
 
     // Positions are interpolated every frame, even when the event window is reused
     if (positionInterpolator_ && !frameCache_.getWindowEvents().empty()) {
-        FRAME_PROFILE_SCOPE("Interpolate");
+        FRAME_PROFILE_SCOPE("Positions");
         positionInterpolator_->interpolatePositionsInto(
             actorPositionsBuffer_, frameCache_.getWindowEvents(), currentTime);
+        if (positionAdjuster_) positionAdjuster_(actorPositionsBuffer_);
         frameCache_.setActorPositions(actorPositionsBuffer_);
     }
 
     // Health/power only refresh with the event window; they don't need 60fps
     if (needsEventRefresh && resourceDatabase_ && !resourceDatabase_->empty() && frameCache_.hasPositions()) {
-        FRAME_PROFILE_SCOPE("Resources");
+        FRAME_PROFILE_SCOPE("Health and power");
         const auto& actorPositions = frameCache_.getActorPositions();
 
         visibleGuidsBuffer_.clear();
@@ -354,6 +354,23 @@ void FrameDataProvider::recalculateBounds(const std::vector<ActorEvent>& events)
     }
 
     boundsCached_ = !firstMatch;
+}
+
+void FrameDataProvider::addPlayer(const std::string& guid, const std::string& name) {
+    if (!colorGenerator_ || guid.empty() || name.empty() || colorGenerator_->getActorType(guid)) {
+        return;
+    }
+    ActorEvent player{};
+    player.source_guid = guidInterner().lookup(guidInterner().intern(guid));
+    player.source_actor = guidInterner().lookup(guidInterner().intern(name));
+    player.actor_type = ActorType::Player;
+    player.flags.affiliation = UnitAffiliation::Raid;
+    player.flags.reaction = UnitReaction::Friendly;
+    player.flags.controller = UnitController::Player;
+    player.flags.unitType = UnitType::Player;
+    colorGenerator_->cacheActorInfo(player.source_guid, player.actor_type, player.flags);
+    colorGenerator_->cacheActorName(player.source_guid, player.source_actor);
+    frameCache_.cacheActorInfo(player);
 }
 
 void FrameDataProvider::generateFallbackColors() {

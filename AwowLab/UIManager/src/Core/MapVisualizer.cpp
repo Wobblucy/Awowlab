@@ -29,24 +29,31 @@
 #include "../../Database/DebugDatabaseDumper.h"
 #endif
 #include "AnnotationManager/include/AnnotationManager.h"
-#include "AnnotationManager/include/UIAnnotationContextMenu.h"
-#include "AnnotationManager/include/UIAnnotationPropertiesPanel.h"
-#include "AnnotationManager/include/UIAnnotationListPanel.h"
+#include "UI/Replay/SubjectMenu.h"
+#include "AwlUI/Layout.h"
+#include "AbilityPreview/NoteEffects.h"
 #include "AnnotationManager/include/AutoAnnotationTriggerManager.h"
-#include "AnnotationManager/include/UIAutoAnnotationPanel.h"
+#include "UI/Panels/MapNotes/MapNotesPanel.h"
+#include "Core/ReplayLayout.h"
+#include "AssetResolver.h"
+#include <fstream>
+#include <iterator>
+#include "Core/SpellNameDatabase.h"
 #include "AnnotationManager/include/AutoAnnotationTypes.h"
 #include "UI/SpellGCDDatabase.h"
 #include "UI/Panels/Navigation/BossTimerStrip.h"
-#include "UI/Panels/Navigation/UIUpcomingBossCasts.h"
 #include "Core/FrameProfiler.h"
+#include "Core/DebugConfig.h"
 #include "Core/UnifiedSettings.h"
 #include "Core/Utils/ExecutablePath.h"
 #include "Core/Benchmark/BenchmarkSession.h"
 #include "Core/CurrentEncounter.h"
-#include "UI/AwlUI/Widgets.h"
-#include "UI/AwlUI/Theme.h"
+#include "AwlUI/Widgets.h"
+#include "AwlUI/Theme.h"
 #include "Core/LocalizationManager.h"
 #include "Core/ErrorLogger.h"
+#include "PlayAlong/PlayAlongLayer.h"
+#include "PlayAlong/PlayAlongSetup.h"
 #include <imgui.h>
 #include <cmath>
 #include <unordered_set>
@@ -55,6 +62,9 @@ namespace {
     // Screen-space distance threshold for actor selection (in pixels)
     constexpr float kScreenProximityThreshold = 100.0f;
     constexpr float kScreenProximityThresholdSq = kScreenProximityThreshold * kScreenProximityThreshold;
+
+    // How near a unit a right-click has to be for the unit's menu
+    constexpr float kMenuPickRadius = 20.0f;
 
     constexpr float kMouseRotateSensitivity = 0.005f;   // radians per pixel, right drag
     constexpr float kMiddleDragPanSensitivity = 0.005f;
@@ -79,11 +89,8 @@ MapVisualizer::MapVisualizer()
     , cameraController_(std::make_shared<CameraController>())
     , mouseRaycaster_(std::make_unique<MouseRaycaster>())
     , annotationManager_(std::make_unique<AnnotationManager>())
-    , annotationContextMenu_(std::make_unique<UIAnnotationContextMenu>())
-    , annotationPropertiesPanel_(std::make_unique<UIAnnotationPropertiesPanel>())
-    , annotationListPanel_(std::make_unique<UIAnnotationListPanel>())
+    , mapNotesPanel_(std::make_unique<MapNotesPanel>())
     , autoAnnotationTriggerManager_(std::make_unique<AutoAnnotationTriggerManager>())
-    , autoAnnotationPanel_(std::make_unique<UIAutoAnnotationPanel>())
     , mapChangeController_(std::make_unique<MapChangeController>())
     , rightClickStartPos_(0.0f, 0.0f)
     , lastFrameTime_(-1.0)
@@ -119,11 +126,45 @@ MapVisualizer::MapVisualizer()
         }
     });
 
-    autoAnnotationPanel_->setTriggerManager(autoAnnotationTriggerManager_.get());
-    autoAnnotationPanel_->setSpellIconLoader(renderingCoordinator_->getSpellIconLoader());
+    {
+        MapNotesPanel::Owners owners;
+        owners.notes = annotationManager_.get();
+        owners.rules = autoAnnotationTriggerManager_.get();
+        owners.icons = renderingCoordinator_->getSpellIconLoader();
+        owners.nowMs = [this]() { return getCurrentTime(); };
+        owners.pullStartMs = [this]() { return playbackController_->getMinTime(); };
+        owners.seek = [this](int32_t ms) { playbackController_->setCurrentTime(ms); };
+        owners.loadSpells = [this](const std::unordered_set<uint32_t>& spellIds) {
+            SpellNameDatabase::instance().loadSpellIds(spellIds);
+            if (auto* icons = renderingCoordinator_->getSpellIconLoader()) icons->loadMappingsForIds(spellIds);
+        };
+        owners.spellName = [this](uint32_t spellId) -> std::string {
+            if (const auto it = spellNameMap_.find(spellId); it != spellNameMap_.end() && !it->second.empty()) {
+                return it->second;
+            }
+            const char* name = SPELL_NAME(spellId);
+            return name ? std::string(name) : std::string();
+        };
+        owners.unitName = [this](const std::string& guid) { return uiWindowManager_->describeUnit(guid).name; };
+        owners.unitColour = [this](const std::string& guid) {
+            const ui::UnitMenuSubject unit = uiWindowManager_->describeUnit(guid);
+            return unit.isPlayer ? awlui::theme::ClassTextColour(unit.colour) : awlui::theme::TextSecondary;
+        };
+        owners.lookAt = [this](float x, float y) {
+            camera3D_->setTarget(x, y, 0.0f);
+            uiWindowManager_->getCameraSettings().enableFollow = false;
+        };
+        owners.canPlayEffect = [this](const AutoAnnotationTrigger& note) {
+            return renderingCoordinator_->noteEffects().canPlay(note);
+        };
+        owners.switchToFree = []() { replay::ReplayLayout::instance().setMode(replay::LayoutMode::Free); };
+        mapNotesPanel_->setOwners(owners);
+    }
+    uiWindowManager_->setMapNotesPanel(mapNotesPanel_.get());
 
-    uiWindowManager_->setAnnotationListPanel(annotationListPanel_.get());
-    uiWindowManager_->setAutoAnnotationPanel(autoAnnotationPanel_.get());
+    autoAnnotationTriggerManager_->setEffectCheck([this](const AutoAnnotationTrigger& note) {
+        return renderingCoordinator_->noteEffects().canPlay(note);
+    });
 
     // When triggers are modified (added/updated/removed), invalidate cache to force rebuild
     autoAnnotationTriggerManager_->setChangeCallback([this]() {
@@ -136,15 +177,44 @@ MapVisualizer::MapVisualizer()
     std::string spellDataVersion = SettingsCache::instance().get().spellDataVersion;
     std::string binPath = awow::getExecutableDirectory() + "data\\spell_data_" + spellDataVersion + ".bin";
     loadSpellGCDData(binPath);
+
+    setUpSubjectMenu();
+}
+
+void MapVisualizer::setUpSubjectMenu() {
+    subjectOwners_.notes = annotationManager_.get();
+    subjectOwners_.describe = [this](std::string_view guid) { return uiWindowManager_->describeUnit(guid); };
+    subjectOwners_.spotOf = [this](std::string_view guid) -> std::optional<ImVec2> {
+        if (!frameDataProvider_ || !frameDataProvider_->hasPositions()) return std::nullopt;
+        const auto& positions = frameDataProvider_->getActorPositions();
+        const auto it = positions.find(guid);
+        if (it == positions.end() || !it->second.hasPosition) return std::nullopt;
+        return ImVec2(it->second.x, it->second.y);
+    };
+    subjectOwners_.act = [this](ui::UnitAction action, const std::string& guid) {
+        uiWindowManager_->runUnitAction(action, guid);
+    };
+    subjectOwners_.openMapNotes = [this]() { mapNotesPanel_->openTab(MapNotesPanel::Tab::Placed); };
+    subjectOwners_.resetCamera = [this]() { uiWindowManager_->getCameraSettings().resetRequested = true; };
+    subjectOwners_.editNote = [this](uint64_t noteId) { mapNotesPanel_->openNote(noteId); };
+    ui::UnitMenuHooks hooks;
+    hooks.facts = [this](std::string_view guid) { return uiWindowManager_->unitFacts(guid); };
+    hooks.addToMap = [this](std::string_view guid, std::string_view name) {
+        replay::drawAddToMapRows(subjectOwners_, guid, name);
+    };
+    hooks.shapeAndColour = true;
+    ui::setUnitMenuHooks(std::move(hooks));
 }
 
 MapVisualizer::~MapVisualizer() {
+    // The menus' hooks point into this object
+    ui::setUnitMenuHooks({});
     uiWindowManager_->saveSettings();
 }
 
 bool MapVisualizer::initialize3D(VkDevice device, VkPhysicalDevice physicalDevice, VkRenderPass renderPass,
-                                  VkQueue graphicsQueue, VkCommandPool commandPool) {
-    if (!renderingCoordinator_->initialize3D(device, physicalDevice, renderPass, graphicsQueue, commandPool)) {
+                                  VkQueue graphicsQueue, VkCommandPool commandPool, bool srgbTarget) {
+    if (!renderingCoordinator_->initialize3D(device, physicalDevice, renderPass, graphicsQueue, commandPool, srgbTarget)) {
         return false;
     }
 
@@ -156,16 +226,19 @@ bool MapVisualizer::initialize3D(VkDevice device, VkPhysicalDevice physicalDevic
 
     // Baked season model pack: pre-decimated creature models in the GPU wire
     // format. getShape() resolves these instantly (memcpy -> GPU) with no OBJ
-    // parsing. One pack ships per game version; if several are present the
-    // last one loaded wins.
+    // parsing. There is one pack per season, and around a new patch both the
+    // old and the new season's ship. In name order, so the newer one counts
+    // where they differ.
     {
         std::error_code ec;
         std::filesystem::path dataDir = awow::getExecutableDirectory() + "data";
         std::filesystem::directory_iterator dit(dataDir, ec), dend;
+        std::vector<std::filesystem::path> packs;
         for (; !ec && dit != dend; dit.increment(ec)) {
-            if (dit->path().extension() == ".awmp")
-                customShapeRegistry->loadBakedPack(dit->path().string());
+            if (dit->path().extension() == ".awmp") packs.push_back(dit->path());
         }
+        std::sort(packs.begin(), packs.end());
+        for (const std::filesystem::path& pack : packs) customShapeRegistry->loadBakedPack(pack.string());
     }
 
     // A directory refresh destroys shape textures; drop the descriptor sets
@@ -204,6 +277,10 @@ bool MapVisualizer::initializeSpellIcons(VkDevice device, VkPhysicalDevice physi
 
     return renderingCoordinator_->initializeSpellIcons(device, physicalDevice, graphicsQueue,
                                                         commandPool, descriptorPool);
+}
+
+void MapVisualizer::letGoOfEffectArt() {
+    renderingCoordinator_->noteEffects().letGo();
 }
 
 void MapVisualizer::cleanup3D(VkDevice device) {
@@ -306,7 +383,19 @@ void MapVisualizer::loadAuraDatabase(const AuraDatabase* db) {
 
     if (autoAnnotationTriggerManager_) {
         autoAnnotationTriggerManager_->setSpellNameMap(&spellNameMap_);
-        autoAnnotationTriggerManager_->loadFromFile();
+        std::unordered_set<uint32_t> enemySpells;
+        for (const HostileCreatureSpells& creature : hostileCreatureSpells_) {
+            for (const auto* ids : {&creature.spell_ids, &creature.debuff_ids, &creature.damage_ids, &creature.buff_ids}) {
+                enemySpells.insert(ids->begin(), ids->end());
+            }
+        }
+        autoAnnotationTriggerManager_->loadFromFile(enemySpells);
+    }
+
+    // Placed notes are saved per boss, under the same name the rules use
+    const auto& encounter = CurrentEncounter::instance();
+    if (annotationManager_ && encounter.hasEncounter()) {
+        annotationManager_->setCurrentEncounter(encounter.getId(), encounter.getName(), "");
     }
 }
 
@@ -326,11 +415,48 @@ void MapVisualizer::loadCombatantInfo(const std::vector<CombatantInfoEvent>& com
     // Only spec IDs are cached. The generator applies class colors at lookup
     // time from the cached spec, so the class-colors setting can switch
     // between class and generated colors without a reload.
+    combatants_.clear();
     for (const auto& info : combatantInfo) {
         if (!info.player_guid.empty() && info.spec_id > 0) {
             colorGenerator_->cacheSpecId(info.player_guid, info.spec_id);
         }
+        // A local log repeats COMBATANT_INFO at every encounter start
+        const bool seen = std::any_of(combatants_.begin(), combatants_.end(),
+                                      [&info](const auto& c) { return c.first == info.player_guid; });
+        if (!info.player_guid.empty() && !seen) {
+            combatants_.emplace_back(info.player_guid, info.spec_id);
+            const auto name = guidToNameMap_.find(info.player_guid);
+            if (name != guidToNameMap_.end()) frameDataProvider_->addPlayer(info.player_guid, name->second);
+        }
     }
+}
+
+bool MapVisualizer::openPlayAlongSetup(const std::string& self, const std::string& where,
+                                       const std::string& startWith) {
+    // Offered: every player of the pull with a name, so one who took part
+    std::vector<PlayAlong::PlayerInfo> players;
+    for (const auto& [guid, specId] : combatants_) {
+        std::string name;
+        if (const auto it = guidToNameMap_.find(guid); it != guidToNameMap_.end()) name = it->second;
+        if (name.empty()) name = std::string(colorGenerator_->getActorName(guid));
+        if (name.empty()) continue;
+        PlayAlong::PlayerInfo player;
+        player.guid = guid;
+        player.name = name;
+        player.specId = specId;
+        players.push_back(std::move(player));
+    }
+    if (players.empty()) return false;
+
+    stopPlayAlong();
+    playbackController_->pause();
+    PlayAlong::PickContext context;
+    context.purpose = PlayAlong::PickFor::PlayAlong;
+    context.where = where;
+    context.self = self;
+    playAlongSetup_ = std::make_unique<PlayAlong::PlayAlongSetup>(
+        players, context, frameDataProvider_->getSpellCastDatabase(), extractedData_, startWith);
+    return true;
 }
 
 void MapVisualizer::generateFallbackColors() {
@@ -364,6 +490,7 @@ void MapVisualizer::loadHealthScalingData(uint64_t avgPlayerHealth,
 
 void MapVisualizer::setExtractedData(const ExtractedData* data) {
     extractedData_ = data;
+    if (uiWindowManager_) uiWindowManager_->setExtractedData(data);
 }
 
 void MapVisualizer::setExportCallback(ExportSnapshotCallback callback) {
@@ -380,17 +507,18 @@ void MapVisualizer::buildHostileCreatureSpells() {
         colorGenerator_.get()
     );
 
-    autoAnnotationPanel_->setHostileCreatureSpells(hostileCreatureSpells_);
-    autoAnnotationPanel_->setAnnotationManager(annotationManager_.get());
-    autoAnnotationPanel_->setDatabases(
-        frameDataProvider_->getSpellCastDatabase(),
-        frameDataProvider_->getCombatDatabase(),
-        uiWindowManager_->getAuraDatabase(),
-        frameDataProvider_->getEventDatabase()
-    );
+    {
+        MapNotesPanel::Owners& owners = mapNotesPanel_->owners();
+        owners.casts = frameDataProvider_->getSpellCastDatabase();
+        owners.combat = frameDataProvider_->getCombatDatabase();
+        owners.auras = uiWindowManager_->getAuraDatabase();
+        owners.events = frameDataProvider_->getEventDatabase();
+        owners.enemies = &hostileCreatureSpells_;
+    }
     uiWindowManager_->setHostileCreatureSpells(hostileCreatureSpells_);
 
     if (auto* bossTimer = uiWindowManager_->getBossTimerStrip()) {
+        mapNotesPanel_->owners().enemyCasts = &bossTimer->enemies();
         bossTimer->setDatabases(
             frameDataProvider_->getSpellCastDatabase(),
             uiWindowManager_->getAuraDatabase(),
@@ -399,14 +527,6 @@ void MapVisualizer::buildHostileCreatureSpells() {
         );
     }
 
-    if (auto* upcomingPanel = uiWindowManager_->getUpcomingBossCastsPanel()) {
-        upcomingPanel->setDependencies(
-            renderingCoordinator_->getSpellIconLoader(),
-            frameDataProvider_->getSpellCastDatabase(),
-            &uiWindowManager_->getBossTimerSettings(),
-            colorGenerator_.get()
-        );
-    }
 }
 
 // Playback control delegations
@@ -454,7 +574,51 @@ void MapVisualizer::resetRefreshFlag() {
     shouldRefreshEncounters_ = false;
 }
 
+void MapVisualizer::startPlayAlong(const std::string& playerGuid, const std::string& playerName,
+                                   const PlayAlong::PlayAlongKeybindSettings& keybinds) {
+    stopPlayAlong();
+    playAlong_ = std::make_unique<PlayAlong::PlayAlongLayer>(playerGuid, playerName, keybinds,
+                                                             frameDataProvider_->getSpellCastDatabase(),
+                                                             *colorGenerator_);
+    frameDataProvider_->setPositionAdjuster(
+        [layer = playAlong_.get()](auto& positions) { layer->adjustPositions(positions); });
+
+    // Paused where the replay was: Start counts down and plays on from here
+    playbackController_->setLoop(false);
+    playbackController_->pause();
+
+    // The game's camera: behind the clone, looking a little down. V swaps to
+    // the orbit view and back.
+    cameraBeforePlayAlong_ = {camera3D_->getYaw(), camera3D_->getPitch(), camera3D_->getDistance(),
+                              camera3D_->getHeightOffset(), camera3D_->isChaseMode(),
+                              camera3D_->isOrthographicMode()};
+    camera3D_->setOrthographicMode(false);
+    camera3D_->zoom(12.0f - camera3D_->getDistance());
+    camera3D_->setHeightOffset(5.0f);
+    camera3D_->rotate(0.0f, 0.3f);
+    camera3D_->setChaseMode(true);
+}
+
+void MapVisualizer::stopPlayAlong() {
+    if (!playAlong_) return;
+    frameDataProvider_->setPositionAdjuster(nullptr);
+    playAlong_.reset();
+    playbackController_->setLoop(true);
+    playbackController_->pause();
+
+    const CameraBefore& before = cameraBeforePlayAlong_;
+    camera3D_->setChaseMode(before.chase);
+    camera3D_->setHeightOffset(before.height);
+    camera3D_->zoom(before.distance - camera3D_->getDistance());
+    camera3D_->rotate(before.yaw - camera3D_->getYaw(), before.pitch - camera3D_->getPitch());
+    camera3D_->setOrthographicMode(before.orthographic);
+}
+
 void MapVisualizer::unloadDatabases() {
+    // Play Along and its setup hold the casts
+    playAlongSetup_.reset();
+    stopPlayAlong();
+
     // Clear database pointers before the databases go out of scope
     frameDataProvider_->loadEventDatabase(nullptr);
     frameDataProvider_->loadSpellCastDatabase(nullptr);
@@ -465,6 +629,23 @@ void MapVisualizer::unloadDatabases() {
     frameDataProvider_->loadDispelDatabase(nullptr);
     frameDataProvider_->loadAvoidanceDatabase(nullptr);
     frameDataProvider_->loadEmoteDatabase(nullptr);
+    uiWindowManager_->resetForNewReplay();
+
+    // With every database gone this hands the panels that took them an
+    // empty creature list and null pointers
+    buildHostileCreatureSpells();
+
+    // The events these point into belong to the caller and are about to go
+    extractedData_ = nullptr;
+    benchmark::BenchmarkSession::instance().setLiveExtractedData(nullptr);
+
+    // The fight's names and positions are not wanted on the landing page or
+    // by the next fight
+    spellNameMap_ = {};
+    guidToNameMap_ = {};
+    positionInterpolator_->reset();
+    renderingCoordinator_->clearNameplates();
+    renderingCoordinator_->clearMinimapWorldMap();
 
     uiWindowManager_->clearSpellAssignmentCache();
 
@@ -492,6 +673,10 @@ SpellIconLoader* MapVisualizer::getSpellIconLoader() {
     return renderingCoordinator_ ? renderingCoordinator_->getSpellIconLoader() : nullptr;
 }
 
+void MapVisualizer::showSnapshotNotes(const std::vector<Annotation>& notes) {
+    if (annotationManager_) annotationManager_->showSnapshotNotes(notes);
+}
+
 AutoAnnotationTriggerManager* MapVisualizer::getAutoAnnotationTriggerManager() {
     return autoAnnotationTriggerManager_.get();
 }
@@ -514,16 +699,15 @@ std::string MapVisualizer::getSelectedActorGuid() const {
 }
 
 void MapVisualizer::render3D(VkDevice device, VkCommandBuffer commandBuffer, VkExtent2D extent) {
-    FRAME_PROFILE_BEGIN_FRAME();
 
     cachedExtent_ = extent;
 
-    if (!renderingCoordinator_->isInitialized() || !frameDataProvider_->hasEvents()) {
+    if (playAlongSetup_ || !renderingCoordinator_->isInitialized() || !frameDataProvider_->hasEvents()) {
         return;
     }
 
     {
-        FRAME_PROFILE_SCOPE("FrameData::updateFrame");
+        FRAME_PROFILE_SCOPE("Frame data");
         frameDataProvider_->updateFrame();
     }
     if (!frameDataProvider_->hasPositions()) {
@@ -531,19 +715,19 @@ void MapVisualizer::render3D(VkDevice device, VkCommandBuffer commandBuffer, VkE
     }
 
     {
-        FRAME_PROFILE_SCOPE("FrameData::checkMapChange");
+        FRAME_PROFILE_SCOPE("Map change");
         frameDataProvider_->checkMapChange();
     }
     updateMinimapBounds();
 
     // Update worldmap floor texture based on actor position map_id (checked every 0.5 seconds)
     {
-        FRAME_PROFILE_SCOPE("updateMapFromActorPositions");
+        FRAME_PROFILE_SCOPE("Map from positions");
         mapChangeController_->updateMapFromActorPositions();
     }
 
     if (mouseRaycaster_ && camera3D_) {
-        FRAME_PROFILE_SCOPE("MouseRaycaster::update");
+        FRAME_PROFILE_SCOPE("Mouse over the floor");
         float viewMatrix[16], projMatrix[16];
         camera3D_->getViewMatrix(viewMatrix);
         camera3D_->getProjectionMatrix(projMatrix, static_cast<float>(extent.width) / static_cast<float>(extent.height));
@@ -551,15 +735,22 @@ void MapVisualizer::render3D(VkDevice device, VkCommandBuffer commandBuffer, VkE
         mouseRaycaster_->setViewport(static_cast<float>(extent.width), static_cast<float>(extent.height));
     }
 
-    // Use ImGui's delta time for frame-rate-independent camera smoothing
-    float deltaTime = ImGui::GetIO().DeltaTime;
+    // The frame's length, for frame-rate-independent camera smoothing
+    float deltaTime = awlui::FrameSeconds();
+
+    // Play Along steers the camera itself, in perspective
+    CameraSettings cameraSettings = uiWindowManager_->getCameraSettings();
+    if (playAlong_) {
+        cameraSettings.enableFollow = false;
+        cameraSettings.orthographicMode = false;
+    }
 
     {
-        FRAME_PROFILE_SCOPE("RenderCoord::render3D");
+        FRAME_PROFILE_SCOPE("Scene record");
         renderingCoordinator_->render3D(device, commandBuffer, extent,
                                          frameDataProvider_.get(),
                                          uiWindowManager_->getVisibilitySettings(),
-                                         uiWindowManager_->getCameraSettings(),
+                                         cameraSettings,
                                          uiWindowManager_->getNameplateSettings(),
                                          uiWindowManager_->getFacingIndicatorSettings(),
                                          getSelectedActorGuid(),
@@ -568,7 +759,7 @@ void MapVisualizer::render3D(VkDevice device, VkCommandBuffer commandBuffer, VkE
 }
 
 void MapVisualizer::render() {
-    double currentFrameTime = ImGui::GetTime();
+    double currentFrameTime = awlui::Now();
     if (lastFrameTime_ < 0.0) {
         // First frame: initialize without updating (no valid delta yet)
         lastFrameTime_ = currentFrameTime;
@@ -577,12 +768,42 @@ void MapVisualizer::render() {
         lastFrameTime_ = currentFrameTime;
     }
 
+    // Setting up Play Along: its screen in place of the replay's view
+    if (playAlongSetup_) {
+        using SetupResult = PlayAlong::PlayAlongSetup::Result;
+        const SetupResult result = playAlongSetup_->render(renderingCoordinator_->getSpellIconLoader());
+        if (result == SetupResult::Start) {
+            const PlayAlong::PlayerInfo player = playAlongSetup_->player();
+            const PlayAlong::PlayAlongKeybindSettings keybinds = playAlongSetup_->keybinds();
+            playAlongSetup_.reset();
+            startPlayAlong(player.guid, player.name, keybinds);
+        } else if (result == SetupResult::Replay) {
+            playAlongSetup_.reset();
+        }
+        return;
+    }
+
+    if (playAlong_ && playAlong_->wantsToStop()) {
+        stopPlayAlong();
+    }
+    if (playAlong_) {
+        playAlong_->update(*playbackController_, *camera3D_, awlui::FrameSeconds());
+    }
+
     if (auto* registry = renderingCoordinator_->getCustomShapeRegistry()) {
         registry->processLoadQueue();
     }
 
     int32_t currentTime = playbackController_->getCurrentTime();
-    if (autoAnnotationTriggerManager_ && autoAnnotationTriggerManager_->hasTriggers()) {
+    // Map notes' menu can hide every automatic note at once
+    const bool automaticShown = mapNotesPanel_->automaticShown();
+    if (!automaticShown && automaticDrawn_ && autoAnnotationTriggerManager_) {
+        autoAnnotationTriggerManager_->clearAutoAnnotations(annotationManager_.get());
+    }
+    automaticDrawn_ = automaticShown;
+    renderingCoordinator_->noteEffects().setNotes(automaticShown ? autoAnnotationTriggerManager_.get() : nullptr);
+    if (automaticShown && autoAnnotationTriggerManager_ && autoAnnotationTriggerManager_->hasTriggers()) {
+        FRAME_PROFILE_SCOPE("Map notes (automatic)");
         if (!autoAnnotationTriggerManager_->isCacheValid()) {
             autoAnnotationTriggerManager_->buildCache(
                 frameDataProvider_->getSpellCastDatabase(),
@@ -604,22 +825,33 @@ void MapVisualizer::render() {
     mapChangeController_->preloadUpcomingMapTextures();
 
     {
-        FRAME_PROFILE_SCOPE("FrameData::updateFrame2");
+        FRAME_PROFILE_SCOPE("Frame data (UI pass)");
         frameDataProvider_->updateFrame();
     }
 
     if (annotationManager_ && frameDataProvider_ && frameDataProvider_->hasPositions()) {
+        FRAME_PROFILE_SCOPE("Map notes (positions)");
         annotationManager_->updatePositions(frameDataProvider_->getActorPositions(),
                                             playbackController_->getCurrentTime());
     }
 
-    {
-        FRAME_PROFILE_SCOPE("UI::renderMenuBar");
+    // While practising, the bar (its trail only) and the band are the only
+    // things over the scene: the windows and the minimap come back as they
+    // were on leaving. Scene only (H) hides the bar too.
+    if (!uiWindowManager_->sceneOnly()) {
+        FRAME_PROFILE_SCOPE("Scene bar");
+        uiWindowManager_->setPlayAlongState(playAlong_ != nullptr, getSelectedActorGuid());
         MenuAction menuAction = uiWindowManager_->renderMenuBar();
         if (menuAction == MenuAction::ChangeEncounter) {
             shouldReturnToEncounterSelector_ = true;
         } else if (menuAction == MenuAction::ReturnToLandingPage) {
             shouldReturnToLandingPage_ = true;
+        } else if (menuAction == MenuAction::PlayAlong) {
+            // On the selected player's keys, when the selection is a player
+            openPlayAlongSetup(benchmark::BenchmarkSession::instance().selfPlayerName(),
+                               CurrentEncounter::instance().getName(), getSelectedActorGuid());
+        } else if (menuAction == MenuAction::StopPlayAlong) {
+            stopPlayAlong();
         }
     }
 
@@ -641,8 +873,8 @@ void MapVisualizer::render() {
                 cachedEvents = autoAnnotationTriggerManager_->getCachedEvents();
             }
 
-            exportCallback_(extractedData_, annotations, triggers, cachedEvents,
-                           exportRequest.startTimeMs, exportRequest.endTimeMs);
+            uiWindowManager_->snapshotFinished(exportCallback_(extractedData_, annotations, triggers, cachedEvents,
+                                                               exportRequest.startTimeMs, exportRequest.endTimeMs));
         } else if (exportRequest.active) {
             uiWindowManager_->clearExportRequest();
         }
@@ -653,12 +885,16 @@ void MapVisualizer::render() {
         centerCameraOnEncounter();
     }
 
-    {
-        FRAME_PROFILE_SCOPE("UI::renderPanels");
+    if (!playAlong_ && !uiWindowManager_->sceneOnly()) {
+        FRAME_PROFILE_SCOPE("Panels");
         uiWindowManager_->renderPanels(frameDataProvider_.get(),
                                         renderingCoordinator_->getSpellIconLoader(),
                                         spellGCDDatabase_.get(),
                                         playbackController_->getCurrentTime());
+    }
+
+    if (playAlong_) {
+        playAlong_->render(*playbackController_, renderingCoordinator_->getSpellIconLoader());
     }
 
 #ifndef NDEBUG
@@ -687,49 +923,40 @@ void MapVisualizer::render() {
     }
 #endif
 
-    if (uiWindowManager_->getUISettings().minimapWindow.visible) {
-        FRAME_PROFILE_SCOPE("UI::renderMinimap");
+    if (!playAlong_ && uiWindowManager_->getUISettings().minimapWindow.visible) {
+        FRAME_PROFILE_SCOPE("Minimap");
         renderMinimapWindow();
     }
 
     {
-        FRAME_PROFILE_SCOPE("handleCameraInput");
+        FRAME_PROFILE_SCOPE("Camera input");
         handleCameraInput();
     }
 
     {
-        FRAME_PROFILE_SCOPE("renderNameplateOverlay");
+        FRAME_PROFILE_SCOPE("Nameplates");
         renderingCoordinator_->renderNameplateOverlay(uiWindowManager_->getNameplateSettings(),
                                                        frameDataProvider_.get());
     }
 
     {
-        FRAME_PROFILE_SCOPE("renderFacingIndicator");
+        FRAME_PROFILE_SCOPE("Facing cones");
         renderingCoordinator_->renderFacingIndicator(uiWindowManager_->getFacingIndicatorSettings(),
                                                       frameDataProvider_.get(),
                                                       getSelectedActorGuid(),
                                                       cachedExtent_);
     }
 
-    FRAME_PROFILE_RENDER_OVERLAY();
-
 #ifndef NDEBUG
     // Floor coordinates under the mouse cursor (debug builds only)
-    ImGuiIO& io = ImGui::GetIO();
-    if (mouseRaycaster_ && !ImGui::IsWindowHovered(ImGuiHoveredFlags_AnyWindow)) {
-        auto hit = mouseRaycaster_->raycastToFloor(io.MousePos.x, io.MousePos.y, -1.0f);
-        if (hit.has_value()) {
-            ImGui::SetNextWindowPos(ImVec2(10, 30), ImGuiCond_Always);
-            ImGui::SetNextWindowBgAlpha(0.7f);
-            if (ImGui::Begin("##FloorCoords", nullptr,
-                             ImGuiWindowFlags_NoDecoration | ImGuiWindowFlags_AlwaysAutoResize |
-                             ImGuiWindowFlags_NoSavedSettings | ImGuiWindowFlags_NoFocusOnAppearing |
-                             ImGuiWindowFlags_NoNav | ImGuiWindowFlags_NoMove)) {
-                ImGui::Text("Floor X: %.2f", hit->worldX);
-                ImGui::Text("Floor Y: %.2f", hit->worldY);
-            }
-            ImGui::End();
-        }
+    bool showFloorCoords = mouseRaycaster_ && !awlui::MouseOverAnyWindow();
+#if AWOWLAB_UI_CAPTURE
+    showFloorCoords = showFloorCoords && !awow::debugOverlaysHidden();
+#endif
+    if (showFloorCoords) {
+        const ImVec2 mouse = awlui::MousePos();
+        auto hit = mouseRaycaster_->raycastToFloor(mouse.x, mouse.y, -1.0f);
+        if (hit.has_value()) perf::renderFloorReadout(hit->worldX, hit->worldY);
     }
 #endif
 }
@@ -738,154 +965,103 @@ void MapVisualizer::renderMinimapWindow() {
     auto& windowState = uiWindowManager_->getUISettings().minimapWindow;
     if (!windowState.visible) return;
 
-    const ImGuiViewport* viewport = ImGui::GetMainViewport();
-    if (windowState.firstFrame) {
-        ImVec2 absolutePos = windowState.getAbsolutePosition(viewport);
-        ImGui::SetNextWindowPos(absolutePos, ImGuiCond_FirstUseEver);
-        ImGui::SetNextWindowSize(windowState.size, ImGuiCond_FirstUseEver);
-        windowState.firstFrame = false;
-    }
+    auto& layout = replay::ReplayLayout::instance();
+    const awlui::ToolWindowFrame frame = layout.beginPanel("minimap", L("menu.minimap_2d"), &windowState.visible);
+    if (frame.shown) {
+        const ImVec2 canvasPos = frame.min;
+        const ImVec2 canvasSize(std::max(frame.max.x - frame.min.x, 50.0f), std::max(frame.max.y - frame.min.y, 50.0f));
+        awlui::MoveTo(canvasPos);
+        awlui::FillRect(canvasPos, ImVec2(canvasPos.x + canvasSize.x, canvasPos.y + canvasSize.y),
+                        awlui::ToColour(IM_COL32(20, 20, 20, 255)));
 
-    if (ImGui::Begin("2D Minimap")) {
-        ImVec2 currentPos = ImGui::GetWindowPos();
-        ImVec2 currentSize = ImGui::GetWindowSize();
-
-        windowState.size = currentSize;
-        windowState.updateFromAbsolutePosition(currentPos, viewport);
-
-        ImVec2 canvasPos = ImGui::GetCursorScreenPos();
-        ImVec2 canvasSize = ImGui::GetContentRegionAvail();
-        if (canvasSize.x < 50.0f) canvasSize.x = 50.0f;
-        if (canvasSize.y < 50.0f) canvasSize.y = 50.0f;
-
-        ImDrawList* drawList = ImGui::GetWindowDrawList();
-        drawList->AddRectFilled(canvasPos, ImVec2(canvasPos.x + canvasSize.x, canvasPos.y + canvasSize.y), IM_COL32(20, 20, 20, 255));
-
-        renderingCoordinator_->renderMinimap(drawList, canvasPos, canvasSize,
+        renderingCoordinator_->renderMinimap(awlui::DrawList(), canvasPos, canvasSize,
                                               frameDataProvider_.get(),
                                               uiWindowManager_->getVisibilitySettings(),
                                               uiWindowManager_->getNameplateSettings(),
                                               getSelectedActorGuid());
 
-        ImGui::InvisibleButton("minimap_canvas", canvasSize);
+        awlui::HitArea("##minimap_canvas", canvasSize);
         renderingCoordinator_->handleMinimapInput(canvasSize);
     }
-    ImGui::End();
+    layout.endPanel();
 }
 
 void MapVisualizer::handleCameraInput() {
     renderAnnotationPanels();
 
-    ImGuiIO& io = ImGui::GetIO();
-    if (io.WantCaptureMouse) return;
+    // Play Along has the keys and the mouse: its keybinds are often 1 to 5,
+    // and WASD walks the clone
+    if (playAlong_) return;
 
-    handleMouseInput();
+    if (!awlui::MouseOnUi()) handleMouseInput();
 
-    // Typing into a text field mustn't drive playback. WantTextInput rather
-    // than WantCaptureKeyboard: the latter stays set whenever any panel has
-    // focus, so one click on a panel would turn the view's hotkeys off.
-    if (io.WantTextInput) return;
+    // The keys work wherever the mouse is: it is on the playback bar after a
+    // click on Play. Typing into a field, an open menu and a key being bound
+    // have them first. Not WantCaptureKeyboard: that stays set whenever any
+    // panel has focus, so one click on a panel would turn the hotkeys off.
+    if (!awlui::KeysFree()) return;
 
     handleKeyboardShortcuts();
 }
 
 void MapVisualizer::renderAnnotationPanels() {
-    if (annotationContextMenu_) {
-        int32_t currentTime = getCurrentTime();
-        uint64_t createdId = annotationContextMenu_->render(annotationManager_.get(), currentTime);
-        if (createdId != 0) {
-            annotationManager_->setSelectedAnnotation(createdId);
-            if (annotationPropertiesPanel_) {
-                annotationPropertiesPanel_->setVisible(true);
-            }
-            if (annotationListPanel_) {
-                annotationListPanel_->setVisible(true);
-            }
-        }
+    subjectOwners_.nowMs = getCurrentTime();
+    subjectOwners_.pullStartMs = playbackController_->getMinTime();
+#if AWOWLAB_UI_CAPTURE
+    openPendingNoteMenuForCapture();
+#endif
+    replay::drawSubjectMenu(subjectOwners_);
+    drawHeldSubject();
 
-        auto navRequest = UIAnnotationContextMenu::consumePendingNavigation();
-        if (navRequest.target == UIAnnotationContextMenu::ActorNavigationRequest::Target::AppearancePanel) {
-            uiWindowManager_->openAppearancePanelForActor(navRequest.actorGuid);
-        } else if (navRequest.target == UIAnnotationContextMenu::ActorNavigationRequest::Target::SpellSettings) {
-            uiWindowManager_->openSpellAssignmentPanelForSpec(navRequest.specId);
-        }
-    }
-
-    if (annotationPropertiesPanel_ && annotationPropertiesPanel_->isVisible()) {
-        int32_t currentTime = getCurrentTime();
-        annotationPropertiesPanel_->render(annotationManager_.get(), currentTime);
-    }
-
-    if (annotationListPanel_ && annotationListPanel_->isVisible()) {
-        int32_t currentTime = getCurrentTime();
-        auto listAction = annotationListPanel_->render(annotationManager_.get(), currentTime);
-
-        if (listAction.snapToId != 0) {
-            const Annotation* ann = annotationManager_->getAnnotation(listAction.snapToId);
-            if (ann && ann->positionValid) {
-                camera3D_->setTarget(ann->currentX, ann->currentY, 0.0f);
-                // Disable camera follow so user can inspect the annotation
-                uiWindowManager_->getCameraSettings().enableFollow = false;
-            }
-        }
-
-        if (listAction.editId != 0) {
-            if (annotationPropertiesPanel_) {
-                annotationPropertiesPanel_->setVisible(true);
-            }
-        }
-
-        if (listAction.exportRequested) {
-            annotationManager_->exportManualAnnotations();
-        }
-    }
 }
 
 // Left drag pans, right drag rotates, middle drag pans, wheel zooms.
 // A left click selects the nearest actor; a right click opens the annotation menu.
 void MapVisualizer::handleMouseInput() {
-    ImGuiIO& io = ImGui::GetIO();
+    using awlui::MouseButton;
+    const ImVec2 mouse = awlui::MousePos();
+    const ImVec2 moved = awlui::MouseMoved();
     const auto& cameraSettings = uiWindowManager_->getCameraSettings();
 
-    if (io.MouseClicked[0]) {
-        leftClickStartPos_ = io.MousePos;
+    if (awlui::MouseClicked(MouseButton::Left)) {
+        leftClickStartPos_ = mouse;
         leftClickStarted_ = true;
     }
 
-    if (io.MouseDown[0]) {
-        camera3D_->moveRelative(-io.MouseDelta.x * cameraSettings.panSensitivity,
-                                -io.MouseDelta.y * cameraSettings.panSensitivity);
+    if (awlui::MouseDown(MouseButton::Left)) {
+        camera3D_->moveRelative(-moved.x * cameraSettings.panSensitivity,
+                                -moved.y * cameraSettings.panSensitivity);
     }
 
-    if (io.MouseReleased[0] && leftClickStarted_) {
-        if (distanceBetween(io.MousePos, leftClickStartPos_) < CLICK_VS_DRAG_THRESHOLD) {
-            selectActorAt(io.MousePos);
+    if (awlui::MouseReleased(MouseButton::Left) && leftClickStarted_) {
+        if (distanceBetween(mouse, leftClickStartPos_) < CLICK_VS_DRAG_THRESHOLD) {
+            selectActorAt(mouse);
         }
         leftClickStarted_ = false;
     }
 
-    if (io.MouseWheel != 0.0f) {
-        camera3D_->zoom(-io.MouseWheel * kWheelZoomStep);
+    if (const float wheel = awlui::MouseWheel(); wheel != 0.0f) {
+        camera3D_->zoom(-wheel * kWheelZoomStep);
     }
 
-    if (io.MouseClicked[1]) {
-        rightClickStartPos_ = io.MousePos;
+    if (awlui::MouseClicked(MouseButton::Right)) {
+        rightClickStartPos_ = mouse;
         rightClickStarted_ = true;
     }
 
-    if (io.MouseDown[1] && rightClickStarted_) {
-        camera3D_->rotate(-io.MouseDelta.x * kMouseRotateSensitivity, -io.MouseDelta.y * kMouseRotateSensitivity);
+    if (awlui::MouseDown(MouseButton::Right) && rightClickStarted_) {
+        camera3D_->rotate(-moved.x * kMouseRotateSensitivity, -moved.y * kMouseRotateSensitivity);
     }
 
-    if (io.MouseReleased[1] && rightClickStarted_) {
-        if (distanceBetween(io.MousePos, rightClickStartPos_) < CLICK_VS_DRAG_THRESHOLD) {
-            openAnnotationMenuAt(io.MousePos);
+    if (awlui::MouseReleased(MouseButton::Right) && rightClickStarted_) {
+        if (distanceBetween(mouse, rightClickStartPos_) < CLICK_VS_DRAG_THRESHOLD) {
+            openAnnotationMenuAt(mouse);
         }
         rightClickStarted_ = false;
     }
 
-    if (io.MouseDown[2]) {
-        camera3D_->moveRelative(-io.MouseDelta.x * kMiddleDragPanSensitivity, -io.MouseDelta.y * kMiddleDragPanSensitivity);
+    if (awlui::MouseDown(MouseButton::Middle)) {
+        camera3D_->moveRelative(-moved.x * kMiddleDragPanSensitivity, -moved.y * kMiddleDragPanSensitivity);
     }
 }
 
@@ -908,102 +1084,196 @@ void MapVisualizer::selectActorAt(const ImVec2& screenPos) {
 }
 
 void MapVisualizer::openAnnotationMenuAt(const ImVec2& screenPos) {
-    float worldX = 0.0f, worldY = 0.0f;
-    if (mouseRaycaster_) {
-        auto hit = mouseRaycaster_->raycastToFloor(screenPos.x, screenPos.y, 0.0f);
-        if (hit.has_value()) {
-            worldX = hit->worldX;
-            worldY = hit->worldY;
+    replay::Subject subject;
+    subject.atMs = getCurrentTime();
+    subject.hasTime = true;
+    subject.fromScene = true;
+
+    // A unit near the mouse first, then a note under it, then the ground
+    if (const auto guid = findNearestActorAtScreenPos(screenPos, true, kMenuPickRadius)) {
+        subject.kind = replay::Subject::Kind::Unit;
+        subject.guid = *guid;
+        if (const auto spot = subjectOwners_.spotOf(*guid)) {
+            subject.worldX = spot->x;
+            subject.worldY = spot->y;
+            subject.hasSpot = true;
+        }
+        replay::openSubjectMenu(subject, screenPos);
+        return;
+    }
+    if (!mouseRaycaster_) return;
+    const auto hit = mouseRaycaster_->raycastToFloor(screenPos.x, screenPos.y, 0.0f);
+    if (!hit.has_value()) return;
+    subject.worldX = hit->worldX;
+    subject.worldY = hit->worldY;
+    subject.hasSpot = true;
+    if (annotationManager_) {
+        if (const Annotation* note = annotationManager_->getAnnotationAtPosition(hit->worldX, hit->worldY, 1.0f)) {
+            for (const Annotation* shown : annotationManager_->getVisibleAnnotations(subject.atMs)) {
+                if (shown->id != note->id) continue;
+                subject.kind = replay::Subject::Kind::Note;
+                subject.noteId = note->id;
+                replay::openSubjectMenu(subject, screenPos);
+                return;
+            }
         }
     }
+    subject.kind = replay::Subject::Kind::MapSpot;
+    replay::openSubjectMenu(subject, screenPos);
+}
 
-    // Any actor near the click, hidden ones included, so the menu can offer it
-    std::string nearbyActorGuid = findNearestActorAtScreenPos(screenPos, false).value_or("");
-    std::string nearbyActorName;
-    uint16_t nearbyActorSpecId = 0;
+std::optional<ImVec2> MapVisualizer::worldToScreenPoint(float worldX, float worldY) const {
+    if (!camera3D_) return std::nullopt;
+    const ImVec2 display = awlui::DisplaySize();
+    const auto projection = camera3D_->worldToScreen(worldX, worldY, 0.0f, display.x, display.y);
+    if (!projection.visible) return std::nullopt;
+    return ImVec2(projection.x, projection.y);
+}
 
-    if (!nearbyActorGuid.empty()) {
-        const auto& guidToName = frameDataProvider_->getGuidToTruncatedName();
-        auto nameIt = guidToName.find(nearbyActorGuid);
-        nearbyActorName = (nameIt != guidToName.end()) ? std::string(nameIt->second) : nearbyActorGuid;
-
-        if (colorGenerator_) {
-            nearbyActorSpecId = colorGenerator_->getSpecId(nearbyActorGuid);
+void MapVisualizer::drawHeldSubject() {
+    const replay::Subject* held = replay::heldSubject();
+    if (!held || !held->fromScene) return;
+    switch (held->kind) {
+        case replay::Subject::Kind::Unit:
+            if (const auto spot = subjectOwners_.spotOf(held->guid)) {
+                if (const auto at = worldToScreenPoint(spot->x, spot->y)) awlui::HeldRing(*at, 17.0f);
+            }
+            break;
+        case replay::Subject::Kind::MapSpot:
+            if (const auto at = worldToScreenPoint(held->worldX, held->worldY)) awlui::SpotMark(*at);
+            break;
+        case replay::Subject::Kind::Note:
+        case replay::Subject::Kind::NoteDelete: {
+            const Annotation* note = annotationManager_ ? annotationManager_->getAnnotation(held->noteId) : nullptr;
+            if (note) {
+                if (const auto at = worldToScreenPoint(note->currentX, note->currentY)) awlui::SpotMark(*at);
+            }
+            break;
         }
-    }
-
-    if (annotationContextMenu_) {
-        annotationContextMenu_->openAt(worldX, worldY, nearbyActorGuid, nearbyActorName, nearbyActorSpecId);
+        case replay::Subject::Kind::None:
+            break;
     }
 }
 
 void MapVisualizer::handleKeyboardShortcuts() {
-    ImGuiIO& io = ImGui::GetIO();
-
-    // Space: Toggle play/pause
-    if (ImGui::IsKeyPressed(ImGuiKey_Space)) {
+    // Space: Toggle play/pause. While a control shows the keyboard focus
+    // ring, Space presses that control instead.
+    if (awlui::SceneKeyPressed(ImGuiKey_Space) && !awlui::FocusRingShown()) {
         playbackController_->togglePlayPause();
     }
 
     // Q/E: Skip back/forward
-    if (ImGui::IsKeyPressed(ImGuiKey_Q)) {
+    if (awlui::SceneKeyPressed(ImGuiKey_Q)) {
         int32_t current = playbackController_->getCurrentTime();
         int32_t minTime = playbackController_->getMinTime();
         playbackController_->setCurrentTime(std::max(current - kKeyboardSkipMs, minTime));
     }
-    if (ImGui::IsKeyPressed(ImGuiKey_E)) {
+    if (awlui::SceneKeyPressed(ImGuiKey_E)) {
         int32_t current = playbackController_->getCurrentTime();
         int32_t maxTime = playbackController_->getMaxTime();
         playbackController_->setCurrentTime(std::min(current + kKeyboardSkipMs, maxTime));
     }
 
-    // 1-5: Playback speed presets (matches existing snap targets)
-    if (ImGui::IsKeyPressed(ImGuiKey_1)) playbackController_->setSpeed(0.25f);
-    if (ImGui::IsKeyPressed(ImGuiKey_2)) playbackController_->setSpeed(0.5f);
-    if (ImGui::IsKeyPressed(ImGuiKey_3)) playbackController_->setSpeed(1.0f);
-    if (ImGui::IsKeyPressed(ImGuiKey_4)) playbackController_->setSpeed(2.0f);
-    if (ImGui::IsKeyPressed(ImGuiKey_5)) playbackController_->setSpeed(4.0f);
+    // 1-5: Playback speed steps; Ctrl+1-5 open the five most-used panels
+    const ImGuiKey numbers[] = {ImGuiKey_1, ImGuiKey_2, ImGuiKey_3, ImGuiKey_4, ImGuiKey_5};
+    const float speeds[] = {0.25f, 0.5f, 1.0f, 2.0f, 4.0f};
+    for (int i = 0; i < 5; ++i) {
+        if (!awlui::SceneKeyPressed(numbers[i])) continue;
+        if (awlui::CtrlHeld()) uiWindowManager_->toggleQuickPanel(i);
+        else playbackController_->setSpeed(speeds[i]);
+    }
+
+    // H: the scene only, without the bar, the panels or the band
+    if (awlui::SceneKeyPressed(ImGuiKey_H)) uiWindowManager_->toggleSceneOnly();
+
+    // T: look straight down at the map
+    if (awlui::SceneKeyPressed(ImGuiKey_T)) {
+        auto& camSettings = uiWindowManager_->getCameraSettings();
+        camSettings.orthographicMode = !camSettings.orthographicMode;
+    }
 
     // WASD: Camera movement (continuous while held). The speed is per
     // second so it doesn't change with frame rate. The delta is capped so a
     // stalled frame doesn't fling the camera.
     constexpr float keyboardPanUnitsPerSecond = 40.0f;
-    const float keyboardPanSpeed = keyboardPanUnitsPerSecond * std::min(io.DeltaTime, 0.1f);
-    if (ImGui::IsKeyDown(ImGuiKey_W)) camera3D_->moveRelative(0.0f, -keyboardPanSpeed);
-    if (ImGui::IsKeyDown(ImGuiKey_S)) camera3D_->moveRelative(0.0f, keyboardPanSpeed);
-    if (ImGui::IsKeyDown(ImGuiKey_A)) camera3D_->moveRelative(-keyboardPanSpeed, 0.0f);
-    if (ImGui::IsKeyDown(ImGuiKey_D)) camera3D_->moveRelative(keyboardPanSpeed, 0.0f);
+    const float keyboardPanSpeed = keyboardPanUnitsPerSecond * std::min(awlui::FrameSeconds(), 0.1f);
+    if (awlui::SceneKeyHeld(ImGuiKey_W)) camera3D_->moveRelative(0.0f, -keyboardPanSpeed);
+    if (awlui::SceneKeyHeld(ImGuiKey_S)) camera3D_->moveRelative(0.0f, keyboardPanSpeed);
+    if (awlui::SceneKeyHeld(ImGuiKey_A)) camera3D_->moveRelative(-keyboardPanSpeed, 0.0f);
+    if (awlui::SceneKeyHeld(ImGuiKey_D)) camera3D_->moveRelative(keyboardPanSpeed, 0.0f);
+
+    // M: Map notes, opened or closed
+    if (awlui::SceneKeyPressed(ImGuiKey_M, false)) {
+        if (mapNotesPanel_->isVisible()) mapNotesPanel_->setVisible(false);
+        else mapNotesPanel_->open();
+    }
 
     // R: Toggle camera auto-follow
-    if (ImGui::IsKeyPressed(ImGuiKey_R)) {
+    if (awlui::SceneKeyPressed(ImGuiKey_R)) {
         auto& camSettings = uiWindowManager_->getCameraSettings();
         camSettings.enableFollow = !camSettings.enableFollow;
     }
 
     // F1 or Shift+?: Toggle help panel
-    if (ImGui::IsKeyPressed(ImGuiKey_F1) ||
-        (ImGui::IsKeyDown(ImGuiMod_Shift) && ImGui::IsKeyPressed(ImGuiKey_Slash))) {
+    if (awlui::SceneKeyPressed(ImGuiKey_F1) ||
+        (awlui::ShiftHeld() && awlui::SceneKeyPressed(ImGuiKey_Slash))) {
         if (uiWindowManager_->getHelpPanel()) {
             uiWindowManager_->getHelpPanel()->toggle();
         }
     }
 
     // F5: Refresh log and return to encounter selector
-    if (ImGui::IsKeyPressed(ImGuiKey_F5)) {
+    if (awlui::SceneKeyPressed(ImGuiKey_F5)) {
         shouldRefreshEncounters_ = true;
+    }
+
+    // Del: delete the selected note, asked about at the note
+    if (awlui::SceneKeyPressed(ImGuiKey_Delete, false) && annotationManager_ && annotationManager_->hasSelection()) {
+        if (const Annotation* note = annotationManager_->getSelectedAnnotation()) {
+            replay::Subject subject;
+            subject.kind = replay::Subject::Kind::NoteDelete;
+            subject.noteId = note->id;
+            subject.atMs = getCurrentTime();
+            subject.hasTime = true;
+            subject.fromScene = true;
+            replay::openSubjectMenu(subject,
+                                    worldToScreenPoint(note->currentX, note->currentY).value_or(awlui::MousePos()));
+        }
+    }
+
+    // Shift+F10 or the Menu key: the selected unit's menu, at the unit
+    if (awlui::MenuKeyPressed()) {
+        const std::string guid = getSelectedActorGuid();
+        if (!guid.empty()) {
+            replay::Subject subject;
+            subject.kind = replay::Subject::Kind::Unit;
+            subject.guid = guid;
+            subject.atMs = getCurrentTime();
+            subject.hasTime = true;
+            subject.fromScene = true;
+            ImVec2 at = awlui::MousePos();
+            if (const auto spot = subjectOwners_.spotOf(guid)) {
+                subject.worldX = spot->x;
+                subject.worldY = spot->y;
+                subject.hasSpot = true;
+                at = worldToScreenPoint(spot->x, spot->y).value_or(at);
+            }
+            replay::openSubjectMenu(subject, at);
+        }
     }
 }
 
 std::optional<std::string> MapVisualizer::findNearestActorAtScreenPos(const ImVec2& screenPos,
-                                                                      bool renderedActorsOnly) const {
+                                                                      bool renderedActorsOnly,
+                                                                      float maxDistance) const {
     if (!frameDataProvider_ || !frameDataProvider_->hasPositions() || !camera3D_) {
         return std::nullopt;
     }
 
-    ImGuiIO& io = ImGui::GetIO();
+    const ImVec2 display = awlui::DisplaySize();
     const auto& actorPositions = frameDataProvider_->getActorPositions();
 
-    float closestDistSq = kScreenProximityThresholdSq;
+    float closestDistSq = std::min(kScreenProximityThresholdSq, maxDistance * maxDistance);
     std::string nearestActorGuid;
 
     for (const auto& [guid, pos] : actorPositions) {
@@ -1027,7 +1297,7 @@ std::optional<std::string> MapVisualizer::findNearestActorAtScreenPos(const ImVe
         }
 
         auto projection = camera3D_->worldToScreen(pos.x, pos.y, 0.0f,
-                                                    io.DisplaySize.x, io.DisplaySize.y);
+                                                    display.x, display.y);
         if (!projection.visible) continue;
 
         float dx = projection.x - screenPos.x;
@@ -1045,3 +1315,140 @@ std::optional<std::string> MapVisualizer::findNearestActorAtScreenPos(const ImVe
     }
     return std::nullopt;
 }
+
+#if AWOWLAB_UI_CAPTURE
+void MapVisualizer::resetForCapture() {
+    playAlongSetup_.reset();
+    stopPlayAlong();
+    replay::closeSubjectMenu();
+    mapNotesPanel_->resetForCapture();
+    // The screens add and change rules: never written, and put back each time
+    if (autoAnnotationTriggerManager_) {
+        autoAnnotationTriggerManager_->setSavingEnabled(false);
+        if (!captureRules_) {
+            captureRules_ = AutoAnnotationTriggerManager::serializeTriggersToJson(
+                autoAnnotationTriggerManager_->getTriggers(), nullptr, "capture",
+                &autoAnnotationTriggerManager_->dismissed());
+        } else {
+            autoAnnotationTriggerManager_->clearAutoAnnotations(annotationManager_.get());
+            autoAnnotationTriggerManager_->loadFromJson(*captureRules_);
+        }
+    }
+    if (annotationManager_) annotationManager_->setSavingEnabled(false);
+    if (captureAnnotationId_ != 0 && annotationManager_) {
+        annotationManager_->deleteAnnotation(captureAnnotationId_);
+        captureAnnotationId_ = 0;
+    }
+    uiWindowManager_->resetForCapture();
+
+    // Following a selected player moves the camera; put it back
+    if (!cameraForCapture_) {
+        cameraForCapture_ = std::make_shared<Camera3D>(*camera3D_);
+    } else {
+        *camera3D_ = *cameraForCapture_;
+    }
+}
+
+void MapVisualizer::loadShippedRulesForCapture(const std::string& encounterName) {
+    if (!autoAnnotationTriggerManager_) return;
+    const std::string path = awow::AssetResolver::resolveShipped("triggers", encounterName + ".json");
+    std::ifstream in(path, std::ios::binary);
+    if (!in.is_open()) return;
+    const std::string json((std::istreambuf_iterator<char>(in)), std::istreambuf_iterator<char>());
+    autoAnnotationTriggerManager_->clearAutoAnnotations(annotationManager_.get());
+    autoAnnotationTriggerManager_->loadFromJson(json);
+}
+
+std::optional<ImVec2> MapVisualizer::playerScreenPosition() const {
+    if (!frameDataProvider_ || !frameDataProvider_->hasPositions() || !camera3D_) {
+        return std::nullopt;
+    }
+
+    const ImVec2 display = awlui::DisplaySize();
+    std::optional<std::string> firstGuid;
+    std::optional<ImVec2> position;
+    for (const auto& [guid, pos] : frameDataProvider_->getActorPositions()) {
+        if (!pos.hasPosition || !guid.starts_with("Player-")) continue;
+        if (firstGuid && *firstGuid <= guid) continue;
+
+        auto projection = camera3D_->worldToScreen(pos.x, pos.y, 0.0f,
+                                                    display.x, display.y);
+        if (!projection.visible) continue;
+
+        firstGuid = std::string(guid);
+        position = ImVec2(projection.x, projection.y);
+    }
+    return position;
+}
+
+void MapVisualizer::addAnnotationForCapture() {
+    if (!annotationManager_ || !frameDataProvider_ || !frameDataProvider_->hasPositions()) {
+        return;
+    }
+
+    std::optional<std::string_view> firstGuid;
+    float worldX = 0.0f;
+    float worldY = 0.0f;
+    for (const auto& [guid, pos] : frameDataProvider_->getActorPositions()) {
+        if (!pos.hasPosition || !guid.starts_with("Player-")) continue;
+        if (firstGuid && *firstGuid <= guid) continue;
+        firstGuid = guid;
+        worldX = pos.x;
+        worldY = pos.y;
+    }
+
+    captureAnnotationId_ = annotationManager_->createAnnotation(
+        AnnotationShape::Circle, worldX, worldY, getCurrentTime());
+    annotationManager_->setSelectedAnnotation(captureAnnotationId_);
+}
+
+void MapVisualizer::openNoteMenuForCapture(ImVec2 screenPos) {
+    captureNoteMenuAt_ = screenPos;
+}
+
+void MapVisualizer::openPendingNoteMenuForCapture() {
+    if (!captureNoteMenuAt_) return;
+    const ImVec2 screenPos = *captureNoteMenuAt_;
+    captureNoteMenuAt_.reset();
+    if (captureAnnotationId_ == 0) return;
+    replay::Subject subject;
+    subject.kind = replay::Subject::Kind::Note;
+    subject.noteId = captureAnnotationId_;
+    subject.atMs = getCurrentTime();
+    subject.hasTime = true;
+    subject.fromScene = true;
+    replay::openSubjectMenu(subject, screenPos);
+}
+
+void MapVisualizer::lookAtPlayersForCapture() {
+    if (playerScreenPosition() || !frameDataProvider_ || !frameDataProvider_->hasPositions() || !camera3D_) return;
+    std::optional<std::string_view> firstGuid;
+    for (const auto& [guid, pos] : frameDataProvider_->getActorPositions()) {
+        if (!pos.hasPosition || !guid.starts_with("Player-")) continue;
+        if (firstGuid && *firstGuid <= guid) continue;
+        firstGuid = guid;
+        camera3D_->setTarget(pos.x, pos.y, 0.0f);
+    }
+}
+
+void MapVisualizer::standOverForCapture(float x, float y, float distance) {
+    uiWindowManager_->getCameraSettings().enableFollow = false;
+    camera3D_->setTarget(x, y, 0.0f);
+    camera3D_->zoom(distance - camera3D_->getDistance());
+}
+
+void MapVisualizer::addNoteAtForCapture(ImVec2 screenPos, bool marker) {
+    if (!annotationManager_ || !mouseRaycaster_) return;
+    const auto hit = mouseRaycaster_->raycastToFloor(screenPos.x, screenPos.y, 0.0f);
+    if (!hit.has_value()) return;
+    captureAnnotationId_ = marker ? annotationManager_->createWorldMarker(WorldMarkerType::Star, hit->worldX,
+                                                                         hit->worldY, getCurrentTime() - 4000)
+                                  : annotationManager_->createAnnotation(AnnotationShape::Circle, hit->worldX,
+                                                                         hit->worldY, getCurrentTime() - 4000);
+    if (Annotation* note = annotationManager_->getAnnotationMutable(captureAnnotationId_); note && !marker) {
+        note->durationType = AnnotationDuration::Timed;
+        note->durationMs = 10000;
+    }
+    annotationManager_->setSelectedAnnotation(captureAnnotationId_);
+}
+#endif

@@ -132,7 +132,7 @@ TEST_CASE("auras missing from the table do not touch haste", "[haste]") {
 // Guards the generated files themselves: a column shift in the export would
 // still produce a table, just one where Bloodlust no longer reads 30%.
 TEST_CASE("shipped haste buff tables hold the known buffs", "[haste][shipped]") {
-    for (const char* version : {"12.0", "12.1"}) {
+    for (const char* version : {"12.1", "12.2"}) {
         const std::string path = std::string(HASTE_BUFFS_DIR) + "/haste_buffs_" + version + ".json";
         INFO("file: " << path);
         REQUIRE(std::filesystem::exists(path));

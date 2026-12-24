@@ -243,6 +243,7 @@ void AnnotationRenderer::render([[maybe_unused]] VkDevice device, VkCommandBuffe
     std::vector<const Annotation*> worldMarkers;
 
     for (const auto* annotation : visibleAnnotations) {
+        if (annotation->drawnAsEffect) continue;
         float fadeAlpha = annotation->getFadeAtTime(currentTime_ms);
         renderAnnotation(commandBuffer, *annotation, aspectRatio, fadeAlpha, elapsedTime_s, currentTime_ms);
 

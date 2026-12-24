@@ -1,4 +1,8 @@
 #include "UI/Overlay/UIStalenessIndicator.h"
+#include "AwlUI/Components.h"
+#include "AwlUI/Layout.h"
+#include "AwlUI/Text.h"
+#include "Core/LocalizationManager.h"
 #include <cstdio>
 
 void UIStalenessIndicator::renderCompact(std::chrono::seconds secondsSinceWrite) {
@@ -8,20 +12,17 @@ void UIStalenessIndicator::renderCompact(std::chrono::seconds secondsSinceWrite)
     char timeBuf[32];
     formatTime(seconds, timeBuf, sizeof(timeBuf));
 
-    // Just colored dot and short time
-    ImDrawList* drawList = ImGui::GetWindowDrawList();
-    ImVec2 cursorPos = ImGui::GetCursorScreenPos();
+    // A coloured dot and the short time, centred on the buttons beside them
+    ImVec2 cursorPos = awlui::Cursor();
+    cursorPos.y += (awlui::theme::ControlHeight * awlui::Scale() - awlui::TextLineHeight()) / 2.0f;
+    const float radius = 3.0f;
+    const ImVec2 center(cursorPos.x + radius, cursorPos.y + awlui::TextLineHeight() / 2.0f);
+    awlui::DrawList()->AddCircleFilled(center, radius, awlui::ToU32(color));
 
-    float radius = 3.0f;
-    ImVec2 center = ImVec2(cursorPos.x + radius, cursorPos.y + ImGui::GetTextLineHeight() / 2.0f);
+    awlui::MoveTo(ImVec2(cursorPos.x + radius * 2 + 4.0f, cursorPos.y));
+    awlui::TextIn(awlui::TextRole::Body, ImVec4(0.7f, 0.7f, 0.7f, 1.0f), timeBuf);
 
-    ImU32 circleColor = ImGui::ColorConvertFloat4ToU32(color);
-    drawList->AddCircleFilled(center, radius, circleColor);
-
-    ImGui::SetCursorPosX(ImGui::GetCursorPosX() + radius * 2 + 4.0f);
-    ImGui::TextColored(ImVec4(0.7f, 0.7f, 0.7f, 1.0f), "%s", timeBuf);
-
-    if (ImGui::IsItemHovered()) {
+    if (awlui::LastItemHovered()) {
         renderTooltip(seconds);
     }
 }
@@ -58,23 +59,15 @@ const char* UIStalenessIndicator::formatTime(int64_t seconds, char* buffer, size
 }
 
 void UIStalenessIndicator::renderTooltip(int64_t seconds) {
-    ImGui::BeginTooltip();
+    if (!awlui::BeginRichTooltipNow()) return;
 
-    if (seconds < 10) {
-        ImGui::TextColored(ImVec4(0.2f, 0.9f, 0.3f, 1.0f), "Fresh");
-    } else if (seconds < 60) {
-        ImGui::TextColored(ImVec4(0.9f, 0.9f, 0.2f, 1.0f), "Slightly behind");
-    } else if (seconds < 120) {
-        ImGui::TextColored(ImVec4(0.9f, 0.6f, 0.2f, 1.0f), "Stale");
-    } else {
-        ImGui::TextColored(ImVec4(0.9f, 0.3f, 0.2f, 1.0f), "Very stale");
-    }
+    const char* state = seconds < 10    ? L("overlay.log_fresh")
+                        : seconds < 60  ? L("overlay.log_slightly_behind")
+                        : seconds < 120 ? L("overlay.log_stale")
+                                        : L("overlay.log_very_stale");
+    awlui::TextIn(awlui::TextRole::Body, getColor(seconds), state);
+    awlui::Divider(4.0f * awlui::Scale());
+    awlui::TextIn(awlui::TextRole::Body, awlui::theme::TextPrimary, L("overlay.log_flush_note"), true);
 
-    ImGui::Separator();
-    ImGui::TextUnformatted(
-        "WoW flushes the combat log to disk roughly every 2 minutes\n"
-        "outside boss combat and only once - at the end - during boss\n"
-        "combat. The countdown estimates when the next batch is due.");
-
-    ImGui::EndTooltip();
+    awlui::EndRichTooltip();
 }

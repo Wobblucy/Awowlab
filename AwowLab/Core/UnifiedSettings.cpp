@@ -1,16 +1,32 @@
 #include "UnifiedSettings.h"
 #include "ErrorLogger.h"
 #include "DefaultDefensives.h"
+#include "Core/Utils/OldCodePage.h"
 
 #include <rapidjson/document.h>
 #include <rapidjson/writer.h>
 #include <rapidjson/stringbuffer.h>
 #include <rapidjson/error/en.h>
 
+#include <cstdio>
 #include <fstream>
 #include <cstring>
 #include <string_view>
 #include <unordered_set>
+#include <utility>
+
+namespace {
+
+// Whether game version a ("12.1") comes before b ("12.2"), by number, so
+// 12.9 comes before 12.10. Text that isn't a version counts as older.
+bool isOlderGameVersion(const std::string& a, const std::string& b) {
+    int aMajor = 0, aMinor = 0, bMajor = 0, bMinor = 0;
+    if (std::sscanf(b.c_str(), "%d.%d", &bMajor, &bMinor) != 2) return false;
+    if (std::sscanf(a.c_str(), "%d.%d", &aMajor, &aMinor) != 2) return true;
+    return std::pair(aMajor, aMinor) < std::pair(bMajor, bMinor);
+}
+
+}  // namespace
 
 std::filesystem::path UnifiedSettings::getFilePath() {
     return std::filesystem::path(FILENAME);
@@ -35,6 +51,11 @@ std::string UnifiedSettings::serializeToJson(const AllSettings& settings) {
 
     // Locale
     doc.AddMember("locale", rapidjson::Value(settings.locale.c_str(), alloc), alloc);
+    doc.AddMember("recentFilters", rapidjson::Value(settings.recentFilters.c_str(), alloc), alloc);
+    doc.AddMember("toolsFolder", rapidjson::Value(settings.toolsFolder.c_str(), alloc), alloc);
+    doc.AddMember("wclAskBeforeSpending", settings.wclAskBeforeSpending, alloc);
+    doc.AddMember("replayLayoutFree", settings.replayLayoutFree, alloc);
+    doc.AddMember("baselineLast", rapidjson::Value(settings.baselineLast.c_str(), alloc), alloc);
 
     // UI Layout (stored as nested JSON string)
     doc.AddMember("uiLayoutJson", rapidjson::Value(settings.uiLayoutJson.c_str(), alloc), alloc);
@@ -45,8 +66,11 @@ std::string UnifiedSettings::serializeToJson(const AllSettings& settings) {
     // Spell grouping (stored as nested JSON string)
     doc.AddMember("spellGroupsJson", rapidjson::Value(settings.spellGroupsJson.c_str(), alloc), alloc);
 
-    // Spell assignment (stored as nested JSON string)
-    doc.AddMember("spellAssignmentJson", rapidjson::Value(settings.spellAssignmentJson.c_str(), alloc), alloc);
+    // The old spell display settings, until they are carried over
+    if (!settings.spellAssignmentJson.empty()) {
+        doc.AddMember("spellAssignmentJson", rapidjson::Value(settings.spellAssignmentJson.c_str(), alloc), alloc);
+    }
+    doc.AddMember("spellPlacesJson", rapidjson::Value(settings.spellPlacesJson.c_str(), alloc), alloc);
 
     // Spell data version
     doc.AddMember("spellDataVersion", rapidjson::Value(settings.spellDataVersion.c_str(), alloc), alloc);
@@ -71,12 +95,18 @@ std::string UnifiedSettings::serializeToJson(const AllSettings& settings) {
 
     // Meter bar coloring
     doc.AddMember("meterClassColors", settings.meterClassColors, alloc);
+    doc.AddMember("meterShowRealms", settings.meterShowRealms, alloc);
+    doc.AddMember("meterBreakdownsOpened", settings.meterBreakdownsOpened, alloc);
 
     // Custom model rotations
     doc.AddMember("customModelRotationsJson", rapidjson::Value(settings.customModelRotationsJson.c_str(), alloc), alloc);
 
     // Overlay logs folder
     doc.AddMember("overlayLogsFolder", rapidjson::Value(settings.overlayLogsFolder.c_str(), alloc), alloc);
+    doc.AddMember("overlayX", settings.overlayX, alloc);
+    doc.AddMember("overlayY", settings.overlayY, alloc);
+    doc.AddMember("overlayWidth", settings.overlayWidth, alloc);
+    doc.AddMember("overlayHeight", settings.overlayHeight, alloc);
 
     // Tracked defensive spell ids (death-recap "did they press a defensive")
     {
@@ -132,6 +162,7 @@ bool UnifiedSettings::deserializeFromJson(const std::string& json, AllSettings& 
     // UI scaling
     if (doc.HasMember("fontScale") && doc["fontScale"].IsFloat()) {
         settings.fontScale = doc["fontScale"].GetFloat();
+        settings.fontScaleSaved = true;
         if (settings.fontScale < 0.5f) settings.fontScale = 0.5f;
         if (settings.fontScale > 2.0f) settings.fontScale = 2.0f;
     }
@@ -139,6 +170,21 @@ bool UnifiedSettings::deserializeFromJson(const std::string& json, AllSettings& 
     // Locale
     if (doc.HasMember("locale") && doc["locale"].IsString()) {
         settings.locale = doc["locale"].GetString();
+    }
+    if (doc.HasMember("recentFilters") && doc["recentFilters"].IsString()) {
+        settings.recentFilters = doc["recentFilters"].GetString();
+    }
+    if (doc.HasMember("replayLayoutFree") && doc["replayLayoutFree"].IsBool()) {
+        settings.replayLayoutFree = doc["replayLayoutFree"].GetBool();
+    }
+    if (doc.HasMember("wclAskBeforeSpending") && doc["wclAskBeforeSpending"].IsBool()) {
+        settings.wclAskBeforeSpending = doc["wclAskBeforeSpending"].GetBool();
+    }
+    if (doc.HasMember("toolsFolder") && doc["toolsFolder"].IsString()) {
+        settings.toolsFolder = doc["toolsFolder"].GetString();
+    }
+    if (doc.HasMember("baselineLast") && doc["baselineLast"].IsString()) {
+        settings.baselineLast = doc["baselineLast"].GetString();
     }
 
     // UI Layout
@@ -160,10 +206,18 @@ bool UnifiedSettings::deserializeFromJson(const std::string& json, AllSettings& 
     if (doc.HasMember("spellAssignmentJson") && doc["spellAssignmentJson"].IsString()) {
         settings.spellAssignmentJson = doc["spellAssignmentJson"].GetString();
     }
+    if (doc.HasMember("spellPlacesJson") && doc["spellPlacesJson"].IsString()) {
+        settings.spellPlacesJson = doc["spellPlacesJson"].GetString();
+    }
 
     // Spell data version
     if (doc.HasMember("spellDataVersion") && doc["spellDataVersion"].IsString()) {
-        settings.spellDataVersion = doc["spellDataVersion"].GetString();
+        // Every save writes this, and nothing in the app changes it, so an older
+        // version here is only the default of the build that saved it. Keeping
+        // it would leave an updated install on the last patch's data.
+        std::string saved = doc["spellDataVersion"].GetString();
+        const std::string current = AllSettings{}.spellDataVersion;
+        settings.spellDataVersion = isOlderGameVersion(saved, current) ? current : std::move(saved);
     }
 
     // Nameplate settings
@@ -200,6 +254,12 @@ bool UnifiedSettings::deserializeFromJson(const std::string& json, AllSettings& 
     if (doc.HasMember("meterClassColors") && doc["meterClassColors"].IsBool()) {
         settings.meterClassColors = doc["meterClassColors"].GetBool();
     }
+    if (doc.HasMember("meterShowRealms") && doc["meterShowRealms"].IsBool()) {
+        settings.meterShowRealms = doc["meterShowRealms"].GetBool();
+    }
+    if (doc.HasMember("meterBreakdownsOpened") && doc["meterBreakdownsOpened"].IsInt()) {
+        settings.meterBreakdownsOpened = doc["meterBreakdownsOpened"].GetInt();
+    }
 
     // Custom model rotations
     if (doc.HasMember("customModelRotationsJson") && doc["customModelRotationsJson"].IsString()) {
@@ -208,8 +268,15 @@ bool UnifiedSettings::deserializeFromJson(const std::string& json, AllSettings& 
 
     // Overlay logs folder
     if (doc.HasMember("overlayLogsFolder") && doc["overlayLogsFolder"].IsString()) {
-        settings.overlayLogsFolder = doc["overlayLogsFolder"].GetString();
+        settings.overlayLogsFolder = awow::oldcodepage::toUtf8(doc["overlayLogsFolder"].GetString());
     }
+    const auto readInt = [&doc](const char* name, int& value) {
+        if (doc.HasMember(name) && doc[name].IsInt()) value = doc[name].GetInt();
+    };
+    readInt("overlayX", settings.overlayX);
+    readInt("overlayY", settings.overlayY);
+    readInt("overlayWidth", settings.overlayWidth);
+    readInt("overlayHeight", settings.overlayHeight);
 
     if (doc.HasMember("trackedDefensiveSpellIds") && doc["trackedDefensiveSpellIds"].IsArray()) {
         settings.trackedDefensiveSpellIds.clear();
@@ -223,13 +290,15 @@ bool UnifiedSettings::deserializeFromJson(const std::string& json, AllSettings& 
     // a load/save cycle untouched.
     static const std::unordered_set<std::string_view> knownEntries = {
         "windowWidth", "windowHeight", "windowMaximized",
-        "fontScale", "locale",
+        "fontScale", "locale", "recentFilters", "toolsFolder", "baselineLast", "wclAskBeforeSpending", "replayLayoutFree",
         "uiLayoutJson", "actorAppearanceJson",
-        "spellGroupsJson", "spellAssignmentJson", "spellDataVersion",
+        "spellGroupsJson", "spellAssignmentJson", "spellPlacesJson", "spellDataVersion",
         "nameplateSettingsJson", "raidFrameConfigJson",
         "bossTimerSettingsJson", "facingIndicatorSettingsJson",
         "mobWeightSettingsJson", "phaseSettingsJson", "meterClassColors",
+        "meterShowRealms", "meterBreakdownsOpened",
         "customModelRotationsJson", "overlayLogsFolder",
+        "overlayX", "overlayY", "overlayWidth", "overlayHeight",
         "trackedDefensiveSpellIds",
     };
 
@@ -249,6 +318,13 @@ bool UnifiedSettings::deserializeFromJson(const std::string& json, AllSettings& 
 }
 
 bool UnifiedSettings::load(AllSettings& settings) {
+    std::string json;
+    if (!readJson(json)) return false;
+    // deserializeFromJson logs why when it fails
+    return deserializeFromJson(json, settings);
+}
+
+bool UnifiedSettings::readJson(std::string& json) {
     auto filePath = getFilePath();
 
     if (!std::filesystem::exists(filePath)) {
@@ -311,16 +387,53 @@ bool UnifiedSettings::load(AllSettings& settings) {
         return false;
     }
 
-    std::string json(plaintext.begin(), plaintext.end());
-    if (!deserializeFromJson(json, settings)) {
-        // deserializeFromJson has logged why
-        return false;
-    }
-
+    json.assign(plaintext.begin(), plaintext.end());
     return true;
 }
 
+std::string UnifiedSettings::mergeJson(const std::string& base, const std::string& mine, const std::string& disk,
+                                       std::vector<std::string>* fromDisk) {
+    rapidjson::Document baseDoc;
+    rapidjson::Document mineDoc;
+    rapidjson::Document diskDoc;
+    baseDoc.Parse(base.c_str());
+    mineDoc.Parse(mine.c_str());
+    diskDoc.Parse(disk.c_str());
+    if (mineDoc.HasParseError() || !mineDoc.IsObject()) return disk;
+    if (diskDoc.HasParseError() || !diskDoc.IsObject()) return mine;
+    const bool haveBase = !baseDoc.HasParseError() && baseDoc.IsObject();
+
+    rapidjson::Document merged;
+    merged.SetObject();
+    auto& alloc = merged.GetAllocator();
+    // Start from disk, so entries only the other program knows survive
+    for (auto it = diskDoc.MemberBegin(); it != diskDoc.MemberEnd(); ++it) {
+        merged.AddMember(rapidjson::Value(it->name, alloc), rapidjson::Value(it->value, alloc), alloc);
+    }
+    for (auto it = mineDoc.MemberBegin(); it != mineDoc.MemberEnd(); ++it) {
+        const char* name = it->name.GetString();
+        const bool changedHere = !haveBase || !baseDoc.HasMember(name) || !(baseDoc[name] == it->value);
+        auto onDisk = merged.FindMember(name);
+        if (onDisk == merged.MemberEnd()) {
+            merged.AddMember(rapidjson::Value(it->name, alloc), rapidjson::Value(it->value, alloc), alloc);
+        } else if (changedHere) {
+            onDisk->value.CopyFrom(it->value, alloc);
+        } else if (fromDisk && !(onDisk->value == it->value)) {
+            fromDisk->emplace_back(name);
+        }
+    }
+
+    rapidjson::StringBuffer buffer;
+    rapidjson::Writer<rapidjson::StringBuffer> writer(buffer);
+    merged.Accept(writer);
+    return buffer.GetString();
+}
+
 bool UnifiedSettings::save(const AllSettings& settings) {
+    return writeJson(serializeToJson(settings));
+}
+
+bool UnifiedSettings::writeJson(const std::string& json) {
     auto filePath = getFilePath();
     auto parentDir = filePath.parent_path();
 
@@ -328,7 +441,6 @@ bool UnifiedSettings::save(const AllSettings& settings) {
         std::filesystem::create_directories(parentDir);
     }
 
-    std::string json = serializeToJson(settings);
     std::vector<uint8_t> plaintext(json.begin(), json.end());
 
     std::vector<uint8_t> iv;
@@ -359,15 +471,33 @@ bool UnifiedSettings::save(const AllSettings& settings) {
 
     fileData.insert(fileData.end(), ciphertext.begin(), ciphertext.end());
 
-    std::ofstream file(filePath, std::ios::binary | std::ios::trunc);
-    if (!file.is_open()) {
-        AWOW_LOG_ERROR("CONFIG", "Failed to save settings - check file permissions");
+    std::filesystem::path tempPath = filePath;
+    tempPath += ".tmp";
+    {
+        std::ofstream file(tempPath, std::ios::binary | std::ios::trunc);
+        if (!file.is_open()) {
+            AWOW_LOG_ERROR("CONFIG", "Failed to save settings - check file permissions");
+            return false;
+        }
+        file.write(reinterpret_cast<const char*>(fileData.data()), fileData.size());
+        if (!file) {
+            AWOW_LOG_ERROR("CONFIG", "Failed to write settings");
+            return false;
+        }
+    }
+#ifdef _WIN32
+    if (!MoveFileExW(tempPath.c_str(), filePath.c_str(), MOVEFILE_REPLACE_EXISTING | MOVEFILE_WRITE_THROUGH)) {
+        AWOW_LOG_ERROR("CONFIG", "Failed to replace the settings file");
         return false;
     }
-
-    file.write(reinterpret_cast<const char*>(fileData.data()), fileData.size());
-    file.close();
-
+#else
+    std::error_code error;
+    std::filesystem::rename(tempPath, filePath, error);
+    if (error) {
+        AWOW_LOG_ERROR("CONFIG", "Failed to replace the settings file: " + error.message());
+        return false;
+    }
+#endif
     return true;
 }
 
@@ -394,7 +524,12 @@ void SettingsCache::initialize() {
         return;
     }
 
-    [[maybe_unused]] bool loadedFromFile = UnifiedSettings::load(settings_);
+    std::string json;
+    bool loadedFromFile = UnifiedSettings::readJson(json) && UnifiedSettings::deserializeFromJson(json, settings_);
+    if (loadedFromFile) {
+        baseJson_ = json;
+        fileTime_ = fileTime();
+    }
 
     // First run only (no settings file existed): seed the tracked-defensives
     // list with a starter set. A returning user who deliberately cleared the
@@ -409,16 +544,39 @@ void SettingsCache::initialize() {
     initialized_ = true;
 }
 
+#if AWOWLAB_UI_CAPTURE
+void SettingsCache::initializeWithoutFile() {
+    std::lock_guard<std::mutex> lock(mutex_);
+
+    settings_ = UnifiedSettings::AllSettings{};
+    settings_.trackedDefensiveSpellIds = awow::defaultDefensiveSpellIds();
+    // Captures come out at 100% whatever this monitor's scale is
+    settings_.fontScaleSaved = true;
+    lastSaveTime_ = std::chrono::steady_clock::now();
+    dirty_ = false;
+    neverSave_ = true;
+    initialized_ = true;
+}
+#endif
+
 void SettingsCache::markDirty() {
     dirty_ = true;
 }
 
 void SettingsCache::tick() {
-    if (!dirty_ || !initialized_) {
+    if (!initialized_) {
         return;
     }
 
     auto now = std::chrono::steady_clock::now();
+    if (std::chrono::duration<double>(now - lastReloadCheck_).count() >= 1.0) {
+        lastReloadCheck_ = now;
+        reloadIfChanged();
+    }
+    if (!dirty_) {
+        return;
+    }
+
     double elapsed = std::chrono::duration<double>(now - lastSaveTime_).count();
 
     if (elapsed >= AUTO_SAVE_INTERVAL_SECONDS) {
@@ -430,10 +588,15 @@ void SettingsCache::flush() {
     if (!dirty_ || !initialized_) {
         return;
     }
+#if AWOWLAB_UI_CAPTURE
+    if (neverSave_) {
+        return;
+    }
+#endif
 
     std::lock_guard<std::mutex> lock(mutex_);
 
-    if (UnifiedSettings::save(settings_)) {
+    if (saveMerged()) {
         dirty_ = false;
         lastSaveTime_ = std::chrono::steady_clock::now();
     } else {
@@ -447,11 +610,106 @@ void SettingsCache::forceSave() {
     if (!initialized_) {
         return;
     }
+#if AWOWLAB_UI_CAPTURE
+    if (neverSave_) {
+        return;
+    }
+#endif
 
-    if (UnifiedSettings::save(settings_)) {
+    if (saveMerged()) {
         dirty_ = false;
         lastSaveTime_ = std::chrono::steady_clock::now();
     } else {
         AWOW_LOG_WARNING("SETTINGS", "Failed to force-save settings");
     }
+}
+
+namespace {
+
+// Held around reading, merging and writing the file, so the app and the
+// overlay never interleave a save
+class FileLock {
+public:
+    FileLock() {
+#ifdef _WIN32
+        handle_ = CreateMutexW(nullptr, FALSE, L"Local\\AwowLabSettingsFile");
+        if (handle_) held_ = WaitForSingleObject(handle_, 2000) != WAIT_TIMEOUT;
+#endif
+    }
+    ~FileLock() {
+#ifdef _WIN32
+        if (handle_) {
+            if (held_) ReleaseMutex(handle_);
+            CloseHandle(handle_);
+        }
+#endif
+    }
+    FileLock(const FileLock&) = delete;
+    FileLock& operator=(const FileLock&) = delete;
+
+private:
+#ifdef _WIN32
+    HANDLE handle_ = nullptr;
+    bool held_ = false;
+#endif
+};
+
+}  // namespace
+
+std::filesystem::file_time_type SettingsCache::fileTime() const {
+    std::error_code error;
+    const auto time = std::filesystem::last_write_time(UnifiedSettings::getFilePath(), error);
+    return error ? std::filesystem::file_time_type{} : time;
+}
+
+bool SettingsCache::saveMerged() {
+    FileLock fileLock;
+    std::string disk;
+    if (!UnifiedSettings::readJson(disk)) disk = "{}";
+    std::vector<std::string> fromDisk;
+    const std::string merged =
+        UnifiedSettings::mergeJson(baseJson_, UnifiedSettings::serializeToJson(settings_), disk, &fromDisk);
+    if (!UnifiedSettings::writeJson(merged)) return false;
+    if (!fromDisk.empty()) {
+        UnifiedSettings::AllSettings updated;
+        if (UnifiedSettings::deserializeFromJson(merged, updated)) {
+            settings_ = std::move(updated);
+            outsideChanges_.insert(outsideChanges_.end(), fromDisk.begin(), fromDisk.end());
+        }
+    }
+    baseJson_ = merged;
+    fileTime_ = fileTime();
+    return true;
+}
+
+void SettingsCache::reloadIfChanged() {
+    if (!initialized_) return;
+#if AWOWLAB_UI_CAPTURE
+    if (neverSave_) return;
+#endif
+    if (fileTime() == fileTime_) return;
+
+    std::lock_guard<std::mutex> lock(mutex_);
+    FileLock fileLock;
+    std::string disk;
+    if (!UnifiedSettings::readJson(disk)) return;
+    std::vector<std::string> fromDisk;
+    const std::string merged =
+        UnifiedSettings::mergeJson(baseJson_, UnifiedSettings::serializeToJson(settings_), disk, &fromDisk);
+    if (!fromDisk.empty()) {
+        UnifiedSettings::AllSettings updated;
+        if (UnifiedSettings::deserializeFromJson(merged, updated)) {
+            settings_ = std::move(updated);
+            outsideChanges_.insert(outsideChanges_.end(), fromDisk.begin(), fromDisk.end());
+        }
+    }
+    // What this program changed and hasn't saved stays dirty and is merged
+    // in on its next save
+    baseJson_ = disk;
+    fileTime_ = fileTime();
+}
+
+std::vector<std::string> SettingsCache::takeOutsideChanges() {
+    std::lock_guard<std::mutex> lock(mutex_);
+    return std::exchange(outsideChanges_, {});
 }

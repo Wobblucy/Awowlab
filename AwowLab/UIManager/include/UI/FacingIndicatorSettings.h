@@ -14,3 +14,15 @@ struct FacingIndicatorSettings {
     std::string toJson() const;
     void fromJson(const std::string& json);
 };
+
+// How many of the rows Settings shows differ from a fresh install (the
+// opacity has no row)
+inline int facingDifferences(const FacingIndicatorSettings& f) {
+    const FacingIndicatorSettings fresh;
+    const auto differs = [](float a, float b) { return a < b - 0.001f || a > b + 0.001f; };
+    int count = 0;
+    count += f.enabled != fresh.enabled ? 1 : 0;
+    count += differs(f.size, fresh.size) ? 1 : 0;
+    count += f.color != fresh.color ? 1 : 0;
+    return count;
+}

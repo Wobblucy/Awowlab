@@ -1,0 +1,552 @@
+// The boss preview without a GPU: the pack file, and what its timeline shows
+// at a given moment.
+
+#include <random>
+#include <catch2/catch_test_macros.hpp>
+#include <catch2/catch_approx.hpp>
+#include "AbilityPreview/EffectScene.h"
+#include "AbilityPreview/NotePlays.h"
+#include "AbilityPreview/PreviewPack.h"
+#include <cmath>
+#include <cstdlib>
+#include <filesystem>
+#include <fstream>
+#include <memory>
+#include <string>
+#include <vector>
+
+using namespace ability_preview;
+using Catch::Approx;
+
+namespace {
+
+struct Bytes {
+    std::vector<uint8_t> data;
+    template <typename T>
+    Bytes& put(T v) {
+        const auto* p = reinterpret_cast<const uint8_t*>(&v);
+        data.insert(data.end(), p, p + sizeof(T));
+        return *this;
+    }
+    Bytes& floats(std::initializer_list<float> v) { for (float f : v) put(f); return *this; }
+    Bytes& text(const std::string& s) {
+        put<uint16_t>(static_cast<uint16_t>(s.size()));
+        data.insert(data.end(), s.begin(), s.end());
+        return *this;
+    }
+    Bytes& zeros(size_t n) { data.insert(data.end(), n, 0); return *this; }
+};
+
+struct PackOptions {
+    uint32_t badIndex = 0;       // added to the last triangle index
+    int16_t boneParent = -1;
+    uint8_t vertexBone = 0;
+    uint32_t batchIndices = 3;
+    uint16_t entryAbility = 0;
+    uint8_t entryCaster = 0;
+    uint8_t itemOn = 1;          // TimelineItem::On: 0 the caster, 1 the target
+    uint32_t modelId = 5;
+};
+
+// One model with one triangle, one ability that shows it, one 4x4 texture
+std::vector<uint8_t> makePack(const PackOptions& o = {}) {
+    Bytes model;
+    model.put<uint16_t>(0).put<uint16_t>(0).put<uint16_t>(0);              // loops, first sequence, attachments
+    model.put<uint16_t>(1).put<uint32_t>(0).put<int16_t>(o.boneParent).floats({0, 0, 0}).zeros(3);   // a still bone
+    model.put<uint16_t>(0).put<uint16_t>(0).put<uint16_t>(0);              // colours, weights, uv tracks
+    model.put<uint16_t>(1).put<uint32_t>(9).put<uint8_t>(3);               // texture 9, repeating
+    model.put<uint16_t>(1).put<uint32_t>(0).put<uint32_t>(o.batchIndices).put<int8_t>(0).put<uint16_t>(0).put<uint16_t>(0)
+        .put<uint8_t>(4).put<uint8_t>(1).put<uint8_t>(0).put<uint16_t>(7).put<uint16_t>(0xFFFF);
+    for (int k = 0; k < 3; ++k) model.put<uint8_t>(0).put<uint16_t>(k == 0 ? 0 : 0xFFFF).put<uint16_t>(0xFFFF);
+    model.put<uint16_t>(0);                                                // emitters
+
+    Bytes ability;
+    ability.put<uint32_t>(100).put<uint8_t>(0).put<int32_t>(2000).put<int32_t>(500).put<uint8_t>(1).put<uint16_t>(0b10).text("Beam").text("It falls.").text("Imp");
+    ability.put<uint16_t>(1).put<uint32_t>(o.modelId).put<uint32_t>(100).put<uint8_t>(o.itemOn).put<int32_t>(-1).put<int32_t>(-1)
+        .floats({0, 0, 0, 0, 0, 0}).floats({0, 0, 0, 1}).put<int32_t>(500).put<int32_t>(1500);
+    ability.put<uint16_t>(1).put<int32_t>(0).put<uint16_t>(0).put<int32_t>(0).put(1.0f).put<uint32_t>(1000).put<uint8_t>(1);
+    ability.put<uint16_t>(0).put<uint16_t>(0);
+    ability.put<uint16_t>(1).text("Boss").put<uint32_t>(o.modelId).put(2.0f);                                 // casters
+    ability.put<uint16_t>(1).text("Stage One").put<uint16_t>(1).put<uint16_t>(o.entryAbility).put<uint8_t>(o.entryCaster)
+        .put<uint8_t>(1).put<uint8_t>(0b1100).put<uint32_t>(kDeadly).text("Adds");                     // phases
+
+    Bytes head;
+    head.data = {'A', 'W', 'A', 'P'};
+    head.put<uint32_t>(5).put<uint32_t>(3547).put<uint32_t>(1).put<uint32_t>(1).put<uint32_t>(1);
+    head.text("12.2.0.1").text("Boss");
+    head.data.insert(head.data.end(), ability.data.begin(), ability.data.end());
+
+    const size_t directory = 40 + 22;
+    Bytes blobs;
+    size_t base = head.data.size() + directory;
+    blobs.zeros((4 - base % 4) % 4);
+    const auto place = [&](const std::vector<uint8_t>& b) {
+        blobs.zeros((4 - (base + blobs.data.size()) % 4) % 4);
+        const uint64_t at = base + blobs.data.size();
+        blobs.data.insert(blobs.data.end(), b.begin(), b.end());
+        return at;
+    };
+    std::vector<uint8_t> vertices(3 * sizeof(EffectVertex), 0);
+    for (int i = 0; i < 3; ++i) reinterpret_cast<EffectVertex*>(vertices.data())[i].bones[1] = o.vertexBone;
+    Bytes indices;
+    indices.put<uint32_t>(0).put<uint32_t>(1).put<uint32_t>(2 + o.badIndex);
+
+    const uint64_t modelAt = place(model.data), vertexAt = place(vertices), indexAt = place(indices.data);
+    const uint64_t textureAt = place(std::vector<uint8_t>(8, 0));
+    head.put<uint32_t>(o.modelId).put<uint64_t>(modelAt).put<uint32_t>(static_cast<uint32_t>(model.data.size()))
+        .put<uint64_t>(vertexAt).put<uint32_t>(3).put<uint64_t>(indexAt).put<uint32_t>(3);
+    head.put<uint32_t>(9).put<uint16_t>(4).put<uint16_t>(4).put<uint8_t>(1).put<uint8_t>(1).put<uint64_t>(textureAt).put<uint32_t>(8);
+    head.data.insert(head.data.end(), blobs.data.begin(), blobs.data.end());
+    return head.data;
+}
+
+struct TempFile {
+    std::filesystem::path path = std::filesystem::temp_directory_path() /
+        ("awowlab_preview_test_" + std::to_string(std::random_device{}()) + ".awap");   // several runs at once
+   
+    explicit TempFile(const std::vector<uint8_t>& bytes) {
+        std::ofstream(path, std::ios::binary).write(reinterpret_cast<const char*>(bytes.data()), static_cast<std::streamsize>(bytes.size()));
+    }
+    ~TempFile() { std::error_code e; std::filesystem::remove(path, e); }
+    std::string name() const { return path.string(); }
+};
+
+bool loadFrom(PreviewPack& pack, const std::vector<uint8_t>& bytes) {
+    auto kept = std::make_shared<std::vector<uint8_t>>(bytes);
+    return pack.load(std::shared_ptr<const uint8_t>(kept, kept->data()), kept->size());
+}
+
+TimelineItem itemPlaying(std::vector<PlaySegment> play, int32_t start, int32_t end) {
+    TimelineItem i;
+    i.play = std::move(play);
+    i.start = start;
+    i.end = end;
+    return i;
+}
+
+const Camera kCamera = Camera::look({0, 0, 8}, {30, 0, 3.2f}, 1.0472f, 16.0f / 9.0f);
+
+}  // namespace
+
+TEST_CASE("a preview pack gives back what was written", "[preview][pack]") {
+    TempFile file(makePack());
+    PreviewPack pack;
+    REQUIRE(pack.load(file.name()));
+    REQUIRE(pack.encounterId() == 3547);
+    REQUIRE(pack.encounterName() == "Boss");
+    REQUIRE(pack.abilities().size() == 1);
+    const Ability& a = pack.abilities()[0];
+    REQUIRE(a.name == "Beam");
+    REQUIRE(a.description == "It falls.");
+    REQUIRE(a.adds == "Imp");
+    REQUIRE(a.castMs == 500);
+    REQUIRE(a.estimated);
+    REQUIRE(a.has(Fact::AbsorbsHealing));
+    REQUIRE_FALSE(a.has(Fact::MindControl));
+    REQUIRE(pack.casters().size() == 1);
+    REQUIRE(pack.casters()[0].scale == 2.0f);
+    REQUIRE(pack.phases().size() == 1);
+    REQUIRE(pack.phases()[0].name == "Stage One");
+    const PhaseEntry& e = pack.phases()[0].entries.at(0);
+    REQUIRE(e.group == "Adds");
+    REQUIRE(e.flags == kDeadly);
+    REQUIRE(e.startsAt(Difficulty::Heroic));
+    REQUIRE_FALSE(e.startsAt(Difficulty::Mythic));
+    REQUIRE(a.items.size() == 1);
+    REQUIRE(a.items[0].end == 1500);
+
+    const Model* m = pack.model(5);
+    REQUIRE(m != nullptr);
+    REQUIRE(m->indexCount == 3);
+    REQUIRE(m->textures[0].id == 9);
+    REQUIRE(m->batches[0].blend == 4);
+    REQUIRE(m->batches[0].colour == kNone);   // past the end of the list: none
+    REQUIRE(pack.texture(9) != nullptr);
+    REQUIRE(pack.model(6) == nullptr);
+    REQUIRE(pack.texture(10) == nullptr);
+}
+
+TEST_CASE("a preview pack cut short never loads", "[preview][pack]") {
+    const std::vector<uint8_t> whole = makePack();
+    PreviewPack pack;
+    REQUIRE(loadFrom(pack, whole));
+    // Up to the end of the directory; past it only the data goes missing
+    for (size_t n = 0; n < whole.size(); ++n) {
+        PreviewPack partial;
+        if (loadFrom(partial, {whole.begin(), whole.begin() + static_cast<std::ptrdiff_t>(n)})) {
+            // Whatever it still offers must be whole
+            if (const Model* m = partial.model(5)) REQUIRE(m->bones.size() == 1);
+        }
+        partial.texture(9);
+    }
+}
+
+TEST_CASE("a failed load keeps the pack that was open", "[preview][pack]") {
+    PreviewPack pack;
+    { TempFile good(makePack()); REQUIRE(pack.load(good.name())); }
+    { TempFile bad({'A', 'W', 'A', 'P', 9, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0}); REQUIRE_FALSE(pack.load(bad.name())); }
+    REQUIRE(pack.encounterId() == 3547);
+}
+
+TEST_CASE("any single damaged byte in a preview pack is survived", "[preview][pack]") {
+    const std::vector<uint8_t> whole = makePack();
+    for (size_t i = 4; i < whole.size(); ++i) {
+        for (const uint8_t value : {uint8_t(0xFF), uint8_t(0x80), uint8_t(whole[i] + 1)}) {
+            std::vector<uint8_t> bytes = whole;
+            bytes[i] = value;
+            PreviewPack pack;
+            if (!loadFrom(pack, bytes)) continue;
+            for (const Phase& p : pack.phases()) {
+                for (const PhaseEntry& e : p.entries) REQUIRE((e.ability < pack.abilities().size() && e.caster < pack.casters().size()));
+            }
+            if (pack.casters().empty()) continue;
+            EffectScene scene;
+            for (const Ability& a : pack.abilities()) {
+                if (!scene.open(pack, a, pack.casters()[0])) continue;
+                std::vector<EffectScene::Draw> draws;
+                scene.seek(700, kCamera);
+                scene.draws(kCamera, draws);
+                for (const auto& d : draws) {
+                    REQUIRE(d.batch->firstIndex + d.batch->indexCount <= d.instance->model->indexCount);
+                    EffectScene::colour(*d.instance, *d.batch);
+                }
+            }
+        }
+    }
+}
+
+TEST_CASE("a model that would send the GPU out of bounds is refused", "[preview][pack]") {
+    PackOptions o;
+    SECTION("an index past the vertices") { o.badIndex = 1; }
+    SECTION("a vertex on a bone that isn't there") { o.vertexBone = 1; }
+    SECTION("a bone that is its own parent") { o.boneParent = 0; }
+    SECTION("a draw past the indices") { o.batchIndices = 6; }
+    TempFile file(makePack(o));
+    PreviewPack pack;
+    REQUIRE(pack.load(file.name()));
+    REQUIRE(pack.model(5) == nullptr);
+    // The boss is that model, so nothing can be shown
+    EffectScene scene;
+    REQUIRE_FALSE(scene.open(pack, pack.abilities()[0], pack.casters()[0]));
+}
+
+TEST_CASE("a phase that names a missing ability or caster is refused", "[preview][pack]") {
+    PackOptions o;
+    SECTION("ability") { o.entryAbility = 1; }
+    SECTION("caster") { o.entryCaster = 1; }
+    PreviewPack pack;
+    REQUIRE_FALSE(loadFrom(pack, makePack(o)));
+}
+
+TEST_CASE("the camera moves back just far enough to show everything", "[preview]") {
+    REQUIRE(pullBack(kCamera, {{30, 0, 3.2f}}, 0.9f) < 0.0f);     // room to come closer
+    const std::vector<Vec3> points{{30, 40, 0}, {20, -5, 30}, {-3, 2, 0}};   // wide, high, behind
+    const float back = pullBack(kCamera, points, 0.9f);
+    REQUIRE(back > 0.0f);
+    Vec3 eye = kCamera.eye;
+    for (int k = 0; k < 3; ++k) eye[k] += kCamera.back[k] * back;
+    const Camera moved = Camera::look(eye, {30, 0, 3.2f}, 1.0472f, 16.0f / 9.0f);
+    const Mat4 m = multiply(moved.projection, moved.view);
+    float furthest = 0.0f;
+    for (const Vec3& p : points) {
+        const Vec3 o = transformPoint(m, p);
+        const float w = m[3] * p[0] + m[7] * p[1] + m[11] * p[2] + m[15];
+        REQUIRE(w > 0.0f);
+        furthest = std::max({furthest, std::abs(o[0] / w), std::abs(o[1] / w)});
+    }
+    REQUIRE(furthest == Approx(0.9f).margin(1e-3));
+}
+
+TEST_CASE("negative speed runs an effect and its free loops backwards", "[preview][timeline]") {
+    const TimelineItem i = itemPlaying({{0, 3, 0, -0.5f, 1000, true}}, 100, 5000);
+    Clock c;
+    REQUIRE_FALSE(clockAt(i, 99, c));
+    REQUIRE(clockAt(i, 300, c));
+    REQUIRE(c.sequence == 3);
+    REQUIRE(c.time == Approx(900));
+    REQUIRE(c.loopTime == Approx(-100));
+
+    // A scroll on a 1000 ms loop therefore reads 0.9, not 0.1
+    Track t;
+    t.interpolate = true;
+    t.globalLoop = 0;
+    t.keys = {{0, {0, 1000}, {0.0f, 1.0f}}};
+    const float fallback = 0;
+    float v = 0;
+    sample(t, c, {1000}, 1, &fallback, &v);
+    REQUIRE(v == Approx(0.9f));
+}
+
+TEST_CASE("an effect moves through its animations and holds the last", "[preview][timeline]") {
+    TimelineItem i = itemPlaying({{0, 1, 0, 1.0f, 400, false}, {400, 2, 0, 2.0f, 300, true}}, 0, 2000);
+    Clock c;
+    REQUIRE(clockAt(i, 399, c));
+    REQUIRE(c.sequence == 1);
+    REQUIRE(clockAt(i, 600, c));
+    REQUIRE(c.sequence == 2);
+    REQUIRE(c.time == Approx(100));       // 400 ms played, wrapped at 300
+    REQUIRE(c.loopTime == Approx(800));   // 400 at speed 1, 200 at speed 2
+
+    i.play.pop_back();
+    REQUIRE(clockAt(i, 1500, c));
+    REQUIRE(c.time == Approx(400));       // played once and held
+}
+
+TEST_CASE("an ended effect plays its release and then leaves", "[preview][timeline]") {
+    TimelineItem i = itemPlaying({{0, 1, 0, 1.0f, 500, true}}, 0, 1000);
+    i.release = {{0, 7, 0, 1.0f, 600, false}};
+    Clock c;
+    REQUIRE(clockAt(i, 1200, c));
+    REQUIRE(c.sequence == 7);
+    REQUIRE(c.time == Approx(200));
+    REQUIRE(c.loopTime == Approx(1200));  // the free loops carry on from where they were
+    REQUIRE_FALSE(clockAt(i, 2501, c));
+}
+
+TEST_CASE("a zero-length animation doesn't divide by zero", "[preview][timeline]") {
+    const TimelineItem i = itemPlaying({{0, 0, 0, 1.0f, 0, true}}, 0, 1000);
+    Clock c;
+    REQUIRE(clockAt(i, 500, c));
+    REQUIRE(c.time == 0.0);
+}
+
+TEST_CASE("rotations blend the short way round", "[preview][timeline]") {
+    Track t;
+    t.interpolate = true;
+    t.keys = {{0, {0, 100}, {0, 0, 0, 1, 0, 0, 0, -1}}};   // the same turn, written both ways
+    const float fallback[4] = {0, 0, 0, 1};
+    float q[4];
+    sample(t, {0, 50, 0}, {}, 4, fallback, q);
+    REQUIRE(q[3] == Approx(1.0f));
+}
+
+TEST_CASE("a missile flies its path from the boss to the target", "[preview][timeline]") {
+    TempFile file(makePack());
+    PreviewPack pack;
+    REQUIRE(pack.load(file.name()));
+    Ability a = pack.abilities()[0];
+    a.items[0].on = TimelineItem::On::Missile;
+    a.items[0].start = 0;
+    a.items[0].end = 1000;
+    a.items[0].path = {{0, 0, 0, 0, 0, 0, 1}, {0, 0, 10, 0, 0, 0, 3}, {0, 0, 0, 0, 0, 0, 1}};
+    EffectScene scene;
+    REQUIRE(scene.open(pack, a, pack.casters()[0]));
+    const auto at = [&](double ms) {
+        scene.seek(ms, kCamera);
+        REQUIRE(scene.instances()[1].visible);
+        return scene.instances()[1].root;
+    };
+    const Mat4 start = at(0), middle = at(500), end = at(1000);
+    REQUIRE(middle[12] == Approx((start[12] + end[12]) / 2));
+    REQUIRE(middle[14] == Approx((start[14] + end[14]) / 2 + 10));       // the arc
+    REQUIRE(std::hypot(middle[0], middle[1], middle[2]) == Approx(3));   // and its size
+    REQUIRE(end[14] < 1.0f);
+}
+
+TEST_CASE("the camera puts what it looks at in the middle, up at the top", "[preview]") {
+    const auto project = [](const Vec3& p) {
+        const Mat4 m = multiply(kCamera.projection, kCamera.view);
+        const Vec3 o = transformPoint(m, p);
+        const float w = m[3] * p[0] + m[7] * p[1] + m[11] * p[2] + m[15];
+        return Vec3{o[0] / w, o[1] / w, o[2] / w};
+    };
+    const Vec3 centre = project({30, 0, 3.2f});
+    REQUIRE(centre[0] == Approx(0).margin(1e-4));
+    REQUIRE(centre[1] == Approx(0).margin(1e-4));
+    REQUIRE(project({30, 0, 6})[1] < 0);      // Vulkan's Y points down
+    REQUIRE(project({30, 5, 3.2f})[0] < 0);   // facing +X, +Y is on the left
+    REQUIRE(centre[2] > 0);
+    REQUIRE(centre[2] < 1);
+}
+
+// Set AWOWLAB_PREVIEW_PACK to a packed encounter to check every model and moment in it
+TEST_CASE("a real preview pack plays from end to end", "[preview][real]") {
+    char* value = nullptr;
+    size_t n = 0;
+    if (_dupenv_s(&value, &n, "AWOWLAB_PREVIEW_PACK") != 0 || !value) SKIP("AWOWLAB_PREVIEW_PACK is not set");
+    const std::string path = value;
+    std::free(value);
+    PreviewPack pack;
+    REQUIRE(pack.load(path));
+    EffectScene scene;
+    size_t shown = 0, mostParticles = 0;
+    std::vector<ParticleVertex> vertices;
+    std::vector<ParticleDraw> particleDraws;
+    for (const Ability& a : pack.abilities()) {
+        INFO(a.spell << " " << a.name);
+        for (const TimelineItem& i : a.items) REQUIRE(pack.model(i.model) != nullptr);
+        REQUIRE(scene.open(pack, a, pack.casters()[0]));
+        REQUIRE(scene.instances().size() == a.items.size() + 1);
+        for (double t = 0; t <= a.lengthMs; t += 250) {
+            scene.seek(t, kCamera);
+            for (const auto& i : scene.instances()) {
+                if (!i.visible) continue;
+                for (const Mat4& b : i.bones) for (float f : b) REQUIRE(std::isfinite(f));
+            }
+            scene.particles(kCamera, vertices, particleDraws);
+            mostParticles = std::max(mostParticles, vertices.size() / 6);
+        }
+        shown += !a.items.empty();
+        // The same moment, however it is reached
+        scene.seek(a.lengthMs / 2.0, kCamera);
+        scene.particles(kCamera, vertices, particleDraws);
+        const size_t back = vertices.size();
+        scene.seek(0, kCamera);
+        scene.seek(a.lengthMs / 2.0, kCamera);
+        scene.particles(kCamera, vertices, particleDraws);
+        REQUIRE(vertices.size() == back);
+    }
+    WARN(shown << " abilities with something to show, at most " << mostParticles << " particles");
+}
+
+// ---------------------------------------------------------------------------
+// The real effect in place of a map note. The test pack's one ability casts for
+// half a second, then stays on its target for one.
+
+namespace {
+
+CachedAnnotationEvent sampleAt(int32_t ms, float x, int32_t lasts, uint64_t chain) {
+    CachedAnnotationEvent e{};
+    e.triggerId = 1;
+    e.timestamp_ms = e.eventTimestamp_ms = ms;
+    e.worldX = x;
+    e.isDuringDebuffSample = chain != 0;
+    e.sampleDurationMs = lasts;
+    e.sampleChainId = chain;
+    return e;
+}
+
+AutoAnnotationTrigger noteOn(TriggerTiming timing, NoteDrawAs drawAs = NoteDrawAs::Effect) {
+    AutoAnnotationTrigger note;
+    note.id = 1;
+    note.spell_id = 100;
+    note.timing = timing;
+    note.durationMs = 6000;
+    note.drawAs = drawAs;
+    return note;
+}
+
+}  // namespace
+
+TEST_CASE("an effect follows the unit its note is on and lasts as long", "[preview][notes]") {
+    PreviewPack pack;
+    REQUIRE(loadFrom(pack, makePack()));
+    // Eight seconds on one player, walking from 100 to 120, with one sample out of order
+    const std::vector<CachedAnnotationEvent> events = {sampleAt(34000, 120, 4000, 7), sampleAt(30000, 100, 4000, 7)};
+    const auto plays = notePlays(pack, {noteOn(TriggerTiming::DuringDebuff)}, events);
+    REQUIRE(plays.size() == 1);
+    const NotePlay& play = plays[0];
+    REQUIRE(play.startMs == 29500);                        // so the cast ends as the debuff begins
+    REQUIRE(play.ability->items[0].start == 500);
+    REQUIRE(play.ability->items[0].end == 8500);
+    REQUIRE(play.endMs == 38500);                          // the half second after it is kept
+
+    EffectScene scene;
+    REQUIRE(scene.openOnMap(pack, *play.ability, play.stage));
+    REQUIRE(scene.instances().size() == 1);                // no boss standing there
+    const auto at = [&](double ms) {
+        scene.seek(ms, kCamera);
+        return scene.instances()[0].root[12];
+    };
+    REQUIRE(at(500) == Approx(100));
+    REQUIRE(at(2500) == Approx(110));
+    REQUIRE(at(8000) == Approx(120));
+    REQUIRE(at(1500) == Approx(105));                      // and back again
+}
+
+TEST_CASE("only notes that ask for it play an effect", "[preview][notes]") {
+    PreviewPack pack;
+    REQUIRE(loadFrom(pack, makePack()));
+    const std::vector<CachedAnnotationEvent> events = {sampleAt(30000, 1, 0, 0), sampleAt(50000, 2, 0, 0)};
+    REQUIRE(notePlays(pack, {noteOn(TriggerTiming::OnCastSuccess, NoteDrawAs::Shape)}, events).empty());
+    REQUIRE(notePlays(pack, {noteOn(TriggerTiming::OnCastSuccess, NoteDrawAs::Both)}, events).size() == 2);
+
+    AutoAnnotationTrigger note = noteOn(TriggerTiming::OnCastSuccess);
+    REQUIRE(canPlay(pack, note));
+    REQUIRE(notePlays(pack, {note}, events)[0].ability->items[0].end == 6500);   // the note's own six seconds
+    note.enabled = false;
+    REQUIRE(notePlays(pack, {note}, events).empty());
+    note.enabled = true;
+    note.spell_id = 999;                                   // nothing for this spell
+    REQUIRE_FALSE(canPlay(pack, note));
+    REQUIRE(notePlays(pack, {note}, events).empty());
+    note.spell_id = 100;
+    note.anchor = TriggerAnchor::Caster;                   // the effect is on the target, wherever that is
+    REQUIRE_FALSE(canPlay(pack, note));
+}
+
+TEST_CASE("a note cut short ends its effect then", "[preview][notes]") {
+    PreviewPack pack;
+    REQUIRE(loadFrom(pack, makePack()));
+    std::vector<CachedAnnotationEvent> events = {sampleAt(30000, 1, 0, 0)};
+    events[0].negatedAt_ms = 32000;
+    const auto plays = notePlays(pack, {noteOn(TriggerTiming::OnCastSuccess)}, events);
+    REQUIRE(plays[0].ability->items[0].end == 2500);
+}
+
+TEST_CASE("an effect only on the caster still lands when the cast does", "[preview][notes]") {
+    PackOptions o;
+    o.itemOn = 0;
+    PreviewPack pack;
+    REQUIRE(loadFrom(pack, makePack(o)));
+    const std::vector<CachedAnnotationEvent> events = {sampleAt(30000, 1, 0, 0)};
+    AutoAnnotationTrigger note = noteOn(TriggerTiming::OnCastSuccess);
+    note.anchor = TriggerAnchor::Caster;
+    REQUIRE(notePlays(pack, {note}, events).at(0).startMs == 29500);
+    note.timing = TriggerTiming::OnCastStart;
+    REQUIRE(notePlays(pack, {note}, events).at(0).startMs == 30000);
+    REQUIRE(notePlays(pack, {note}, events).at(0).ability->items[0].end == 1500);   // at its own pace
+    note.timing = TriggerTiming::DuringCast;                // and this one has no wind-up to show
+    REQUIRE(notePlays(pack, {note}, events).empty());
+}
+
+TEST_CASE("a beam reaches to the end of the shape its unit faces along", "[preview][notes]") {
+    PackOptions o;
+    o.itemOn = 0;
+    o.modelId = 0x30000001;
+    PreviewPack pack;
+    REQUIRE(loadFrom(pack, makePack(o)));
+    AutoAnnotationTrigger note = noteOn(TriggerTiming::OnCastSuccess);
+    note.anchor = TriggerAnchor::Caster;                   // to whom isn't known
+    REQUIRE_FALSE(canPlay(pack, note));
+
+    note.shape = AnnotationShape::Line;
+    note.dimensions = {30, 2, 0.3f, 0};
+    std::vector<CachedAnnotationEvent> events = {sampleAt(30000, 100, 0, 0)};
+    events[0].hasFacing = true;
+    events[0].anchorFacing = 15708;                        // a quarter turn: towards +Y
+    for (const TriggerAnchor anchor : {TriggerAnchor::CasterFacing, TriggerAnchor::TargetFacing}) {
+        note.anchor = anchor;
+        REQUIRE(canPlay(pack, note));
+        const auto plays = notePlays(pack, {note}, events);
+        REQUIRE(plays.size() == 1);
+        const Place& at = plays[0].stage.places[0];
+        const bool fromUnit = anchor == TriggerAnchor::CasterFacing;
+        const Vec3& unit = fromUnit ? at.caster : at.target;
+        const Vec3& end = fromUnit ? at.target : at.caster;
+        REQUIRE(unit[0] == Approx(100));
+        REQUIRE(unit[1] == Approx(0).margin(0.01));
+        REQUIRE(end[0] == Approx(100).margin(0.01));
+        REQUIRE(end[1] == Approx(15));                     // a line is centred on its unit
+        EffectScene scene;
+        REQUIRE(scene.openOnMap(pack, *plays[0].ability, plays[0].stage));
+        REQUIRE(scene.instances().size() == 1);
+    }
+}
+
+TEST_CASE("a sliding texture is moved before it is enlarged", "[preview][scene]") {
+    // Hammer of Conviction's cone edge: a thin strip of the texture, moved to the
+    // middle and then widened eight times
+    Model model;
+    UvTrack track;
+    track.translation.keys = {{0, {0}, {-0.07f, 0.25f, 0.0f}}};
+    track.scale.keys = {{0, {0}, {8.0f, 1.0f, 1.0f}}};
+    model.uvTracks = {track};
+    EffectScene::Instance instance;
+    instance.model = &model;
+    const auto uv = EffectScene::uvTransform(instance, 0);
+    const auto across = [&](float u, float v) { return uv[0] * u + uv[2] * v + uv[4]; };
+    REQUIRE(across(0.57f, 0.5f) == Approx(0.5).margin(0.001));
+    REQUIRE(across(0.60f, 0.5f) == Approx(0.74).margin(0.001));
+    REQUIRE(uv[1] * 0.57f + uv[3] * 0.5f + uv[5] == Approx(0.75));
+}

@@ -225,10 +225,10 @@ add_subdirectory("Txttokenizer")
 add_subdirectory("Parser")
 add_subdirectory("Database")
 add_subdirectory("UIManager")
+add_subdirectory("AwlUI")                  # UI kit: tokens, widgets, shared formatting
 add_subdirectory("warcraftlogs_http")      # HTTP client with Boost.Beast (isolated for fast rebuilds)
 add_subdirectory("warcraftlogs_manager")   # WarcraftLogs API client
 add_subdirectory("AnnotationManager")      # Annotation system for visualizing mechanics
-add_subdirectory("RaidNotes")              # ERT-compatible raid notes creation and export
 add_subdirectory("SnapshotManager")        # Binary snapshot export/import for sharing replay clips
 if(AWOWLAB_ENABLE_UPDATER)
     add_subdirectory("Updater")            # Auto-updater executable (separate minimal binary)
@@ -244,7 +244,6 @@ target_link_libraries(awowlab_lib INTERFACE
     Database
     UIManager
     AnnotationManager
-    RaidNotes
     SnapshotManager
     warcraftlogs_http
     warcraftlogs_manager
@@ -261,6 +260,7 @@ find_package(OpenSSL REQUIRED)
 
 # Find zlib for gzip decompression (spell names database)
 find_package(ZLIB REQUIRED)
+add_subdirectory("GameFiles")              # Reads art out of an installed World of Warcraft
 
 # RapidJSON for UnifiedSettings JSON serialization
 find_package(RapidJSON CONFIG REQUIRED)
@@ -268,6 +268,7 @@ find_package(RapidJSON CONFIG REQUIRED)
 # Define your main executable
 # Use WIN32 in Release builds to hide console window
 add_executable(AwowLab WIN32
+    utf8.manifest
     AwowLab.cpp
     AwowLab.h
     Core/Application.cpp
@@ -284,8 +285,26 @@ add_executable(AwowLab WIN32
     Core/MobWeightSettings.h
     Core/PhaseSettings.cpp
     Core/PhaseSettings.h
+    Core/SettingsSync.cpp
+    Core/SettingsSync.h
     Core/PhaseResolver.cpp
     Core/PhaseResolver.h
+    Core/ReplayNavigation.h
+    Core/FightIndex.cpp
+    Core/FightIndex.h
+    Core/FightIndexSources.cpp
+    Core/SetupProbe.cpp
+    Core/ReportLink.cpp
+    Core/Tools/BaselineRun.cpp
+    Core/Tools/BaselineRun.h
+    Core/Tools/ToolsFolder.cpp
+    Core/Tools/ToolsFolder.h
+    Core/Tools/ToolsFolder.cpp
+    Core/Tools/ToolsFolder.h
+    Core/ReportLink.h
+    Core/SeasonEncounters.cpp
+    Core/Cleanup.cpp
+    Core/FightIndexSources.h
 
     # Benchmark - compare a pull against a reference log the user picked.
     # Main app only; the overlay has no encounter to compare against.
@@ -313,6 +332,8 @@ add_executable(AwowLab WIN32
     Core/Settings/WclSettings.h
     Core/Settings/SettingsExportManager.cpp
     Core/Settings/SettingsExportManager.h
+    Core/Settings/SettingsBackup.cpp
+    Core/Settings/SettingsBackup.h
     Core/Settings/IExportableSettings.h
     Core/Settings/ExportableSettingsAdapters.cpp
     Core/Settings/ExportableSettingsAdapters.h
@@ -333,6 +354,11 @@ add_executable(AwowLab WIN32
     Core/FileAssociation.h
     Core/SingleInstance.cpp
     Core/SingleInstance.h
+    # Debug-only UI capture mode (docs/UI-CAPTURE.md); empty in other builds
+    Core/UiCapture.cpp
+    Core/UiCapture.h
+    Core/PngWriter.cpp
+    Core/PngWriter.h
     # Flow classes - split from Application.cpp
     # Overlay module
     Core/Overlay/ActiveLogWatcher.cpp
@@ -346,10 +372,6 @@ add_executable(AwowLab WIN32
     Core/Overlay/PullSegment.h
     Core/Overlay/PullEndHook.cpp
     Core/Overlay/PullEndHook.h
-    Core/Overlay/OverlayApplication.cpp
-    Core/Overlay/OverlayApplication.h
-    Core/Overlay/OverlayVulkanContext.cpp
-    Core/Overlay/OverlayVulkanContext.h
     $<$<PLATFORM_ID:Windows>:AwowLab.rc>
 )
 
@@ -429,16 +451,6 @@ if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/data")
     )
 endif()
 
-# Copy application icon to output directory (for GLFW window icon at runtime)
-if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/AwowLab_icon.png")
-    add_custom_command(TARGET AwowLab POST_BUILD
-        COMMAND ${CMAKE_COMMAND} -E copy_if_different
-            "${CMAKE_CURRENT_SOURCE_DIR}/AwowLab_icon.png"
-            "$<TARGET_FILE_DIR:AwowLab>/AwowLab_icon.png"
-        COMMENT "Copying application icon to AwowLab executable directory"
-    )
-endif()
-
 # Copy updater executable to updater/ subdirectory after main app builds
 # We attach this to AwowLab target and add dependency to ensure updater is built first
 if(AWOWLAB_ENABLE_UPDATER)
@@ -480,6 +492,8 @@ add_custom_command(
 )
 
 add_executable(AwowLabOverlay WIN32
+    utf8.manifest
+    $<$<PLATFORM_ID:Windows>:AwowLab.rc>
     Core/LocalizationManager.cpp
     Core/LocalizationManager.h
     Core/MobWeightSettings.cpp
@@ -503,6 +517,8 @@ add_executable(AwowLabOverlay WIN32
     Core/Overlay/PullEndHook.h
     Core/PhaseSettings.cpp
     Core/PhaseSettings.h
+    Core/SettingsSync.cpp
+    Core/SettingsSync.h
     Core/PhaseResolver.cpp
     Core/PhaseResolver.h
     Core/Settings/Crypto.cpp

@@ -1,4 +1,5 @@
 #include "PlayAlong/PlayAlongKeybindSettings.h"
+#include "UI/SpellPlaces.h"
 #include <imgui.h>
 #include <rapidjson/document.h>
 #include <rapidjson/writer.h>
@@ -110,9 +111,18 @@ std::string PlayAlongKeybindSettings::specDisplayName(uint16_t specId) {
     return it != specDisplayNames.end() ? it->second : std::string();
 }
 
+namespace {
+std::string gDirectoryOverride;
+}
+
+void PlayAlongKeybindSettings::setDirectoryForTesting(const std::string& directory) {
+    gDirectoryOverride = directory;
+}
+
 std::string PlayAlongKeybindSettings::getSettingsDirectory() {
     std::filesystem::path exePath = std::filesystem::current_path();
-    std::filesystem::path settingsPath = exePath / "User Settings" / "Playalong";
+    std::filesystem::path settingsPath =
+        gDirectoryOverride.empty() ? exePath / "User Settings" / "Playalong" : std::filesystem::path(gDirectoryOverride);
 
     if (!std::filesystem::exists(settingsPath)) {
         std::filesystem::create_directories(settingsPath);
@@ -129,7 +139,7 @@ bool PlayAlongKeybindSettings::load(uint16_t specId) {
     specId_ = specId;
     specName_ = specIdToName(specId);
     keybinds_.clear();
-    ignoredSpellIds_.clear();
+    ignoreChanges_.clear();
 
     std::string filePath = getFilePath();
 
@@ -190,17 +200,19 @@ bool PlayAlongKeybindSettings::load(uint16_t specId) {
             keybind.alt = kb["alt"].GetBool();
         }
 
-        // The key goes straight to ImGui::IsKeyPressed, which asserts on
+        // The key goes straight to the key press test, which asserts on
         // anything outside the named key range
         if (!keybind.isUnbound() && isValidImguiKey(keybind.imguiKey)) {
             keybinds_[spellId] = keybind;
         }
     }
 
+    // Files from before the lists were one kept their own ignores; they move
+    // to the spell display settings on the next save
     if (doc.HasMember("ignored_spells") && doc["ignored_spells"].IsArray()) {
         for (const auto& id : doc["ignored_spells"].GetArray()) {
             if (id.IsUint()) {
-                ignoredSpellIds_.insert(id.GetUint());
+                ignoreChanges_[id.GetUint()] = true;
             }
         }
     }
@@ -246,11 +258,15 @@ bool PlayAlongKeybindSettings::save() const {
 
     doc.AddMember("keybinds", keybindsObj, allocator);
 
-    rapidjson::Value ignoredArray(rapidjson::kArrayType);
-    for (uint32_t spellId : ignoredSpellIds_) {
-        ignoredArray.PushBack(spellId, allocator);
+    auto& shared = spell_places::SpellPlaces::instance();
+    bool sharedChanged = false;
+    for (const auto& [spellId, ignored] : ignoreChanges_) {
+        if (shared.recentHidden(specId_, spellId) != ignored) {
+            shared.setRecentHidden(specId_, spellId, ignored);
+            sharedChanged = true;
+        }
     }
-    doc.AddMember("ignored_spells", ignoredArray, allocator);
+    if (sharedChanged) shared.saveToSettings();
 
     rapidjson::StringBuffer buffer;
     rapidjson::PrettyWriter<rapidjson::StringBuffer> writer(buffer);
@@ -294,16 +310,17 @@ bool PlayAlongKeybindSettings::hasKeybind(uint32_t spellId) const {
 }
 
 void PlayAlongKeybindSettings::ignoreSpell(uint32_t spellId) {
-    ignoredSpellIds_.insert(spellId);
+    ignoreChanges_[spellId] = true;
     keybinds_.erase(spellId);
 }
 
 void PlayAlongKeybindSettings::unignoreSpell(uint32_t spellId) {
-    ignoredSpellIds_.erase(spellId);
+    ignoreChanges_[spellId] = false;
 }
 
 bool PlayAlongKeybindSettings::isSpellIgnored(uint32_t spellId) const {
-    return ignoredSpellIds_.count(spellId) > 0;
+    if (const auto it = ignoreChanges_.find(spellId); it != ignoreChanges_.end()) return it->second;
+    return spell_places::SpellPlaces::instance().recentHidden(specId_, spellId);
 }
 
 std::string PlayAlongKeybindSettings::imguiKeyToName(int imguiKey) {
@@ -410,6 +427,8 @@ std::string PlayAlongKeybindSettings::imguiKeyToName(int imguiKey) {
         case ImGuiKey_KeypadSubtract: return "Num-";
         case ImGuiKey_KeypadAdd: return "Num+";
         case ImGuiKey_KeypadEnter: return "NumEnter";
+        case ImGuiKey_MouseX1: return "Mouse 4";
+        case ImGuiKey_MouseX2: return "Mouse 5";
 
         default: return "?";
     }
@@ -461,7 +480,8 @@ int PlayAlongKeybindSettings::nameToImguiKey(const std::string& name) {
         {"Num6", ImGuiKey_Keypad6}, {"Num7", ImGuiKey_Keypad7}, {"Num8", ImGuiKey_Keypad8},
         {"Num9", ImGuiKey_Keypad9}, {"Num.", ImGuiKey_KeypadDecimal}, {"Num/", ImGuiKey_KeypadDivide},
         {"Num*", ImGuiKey_KeypadMultiply}, {"Num-", ImGuiKey_KeypadSubtract},
-        {"Num+", ImGuiKey_KeypadAdd}, {"NumEnter", ImGuiKey_KeypadEnter}
+        {"Num+", ImGuiKey_KeypadAdd}, {"NumEnter", ImGuiKey_KeypadEnter},
+        {"Mouse 4", ImGuiKey_MouseX1}, {"Mouse 5", ImGuiKey_MouseX2}
     };
 
     auto it = nameToKey.find(name);

@@ -9,7 +9,8 @@ public:
 
     PlaybackController();
 
-    // Load time range from database (supports negative timestamps for pre-encounter events)
+    // Load time range from database (supports negative timestamps for pre-encounter events).
+    // Starts the new range at 0:00, paused.
     void loadTimeRange(int32_t minTime, int32_t maxTime);
 
     // deltaTime is in seconds, clamped to kMaxFrameDeltaSeconds
@@ -39,6 +40,10 @@ public:
     // Callback when playback loops back to start
     void setResetCallback(ResetCallback cb) { resetCallback_ = std::move(cb); }
 
+    // On by default: at the end, go back to the start and keep playing.
+    // Off: stop on the last moment, paused.
+    void setLoop(bool loop) { loop_ = loop; }
+
 private:
     int32_t currentTime_;
     int32_t minTimestamp_;
@@ -48,6 +53,7 @@ private:
     bool isPlaying_;
     float playbackSpeed_;
     double accumulatedTimeMs_;  // sub-millisecond remainder
+    bool loop_ = true;
 
     ResetCallback resetCallback_;
 };

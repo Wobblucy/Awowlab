@@ -173,6 +173,7 @@ bool ManifestParser::parseManifest(const std::string& json, Manifest& outManifes
             readSize(packObj, "size", pack.size);
             readString(packObj, "url", pack.url);
             readString(packObj, "display_name", pack.displayName);
+            readString(packObj, "extract_to", pack.extractTo);
 
             outManifest.optionalPacks[pack.id] = std::move(pack);
         }

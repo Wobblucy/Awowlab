@@ -28,7 +28,7 @@ void ProgressWindow::registerWindowClass() {
     wc.hCursor = LoadCursor(nullptr, IDC_ARROW);
     wc.hbrBackground = (HBRUSH)(COLOR_WINDOW + 1);
     wc.lpszClassName = WINDOW_CLASS_NAME;
-    wc.hIcon = LoadIcon(nullptr, IDI_APPLICATION);
+    wc.hIcon = LoadIconW(wc.hInstance, L"GLFW_ICON");   // AwowLab.rc
 
     if (RegisterClassExW(&wc)) {
         windowClassRegistered_ = true;

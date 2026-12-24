@@ -4,6 +4,7 @@
 #include "TriggerEvaluators/DamageTakenTriggerEvaluator.h"
 #include "TriggerEvaluators/AuraTriggerEvaluator.h"
 #include "TriggerEvaluators/ActorTriggerEvaluator.h"
+#include "TriggerEvaluators/UntilEventEvaluator.h"
 #include "Database/SpellCastDatabase.h"
 #include "Database/CombatDatabase.h"
 #include "Database/AuraDatabase.h"
@@ -11,6 +12,7 @@
 #include "Database/DeathDatabase.h"
 #include "Core/StringInterner.h"
 #include "Core/CurrentEncounter.h"
+#include "Core/SpellNameDatabase.h"
 #include "Core/ErrorLogger.h"
 #include "AssetResolver.h"
 #include <algorithm>
@@ -102,6 +104,24 @@ constexpr EnumName<SourceFilter> kSourceFilterNames[] = {
     {SourceFilter::Any, "Any"},
     {SourceFilter::SpecificCreature, "SpecificCreature"},
     {SourceFilter::EnvironmentOnly, "EnvironmentOnly"},
+};
+
+constexpr EnumName<UntilEvent> kUntilEventNames[] = {
+    {UntilEvent::Hit, "Hit"},
+    {UntilEvent::AuraApplied, "AuraApplied"},
+    {UntilEvent::CastSuccess, "CastSuccess"},
+};
+
+constexpr EnumName<UntilMatch> kUntilMatchNames[] = {
+    {UntilMatch::Near, "Near"},
+    {UntilMatch::SameUnit, "SameUnit"},
+    {UntilMatch::Oldest, "Oldest"},
+};
+
+constexpr EnumName<NoteDrawAs> kDrawAsNames[] = {
+    {NoteDrawAs::Shape, "shape"},
+    {NoteDrawAs::Effect, "effect"},
+    {NoteDrawAs::Both, "both"},
 };
 
 template <typename Enum, size_t N>
@@ -302,6 +322,10 @@ void readTriggerFields(const JsonValue& obj, AutoAnnotationTrigger& trigger) {
     readUint8(obj, "maxStacks", trigger.maxStacks);
     readStackColors(obj, trigger);
 
+    readString(obj, "look", trigger.look);
+    readEnum(obj, "drawAs", kDrawAsNames, trigger.drawAs);
+    readUint8(obj, "suggestedRole", trigger.suggestedRole);
+
     readBool(obj, "isNegation", trigger.isNegation);
     if (const JsonValue* negates = findMember(obj, "negatesSpellIds"); negates && negates->IsArray()) {
         trigger.negatesSpellIds.clear();
@@ -309,6 +333,14 @@ void readTriggerFields(const JsonValue& obj, AutoAnnotationTrigger& trigger) {
             if (spellId.IsUint()) trigger.negatesSpellIds.push_back(spellId.GetUint());
         }
     }
+
+    if (const JsonValue* until = findMember(obj, "untilSpellId"); until && until->IsUint()) {
+        trigger.untilSpellId = until->GetUint();
+    }
+    readEnum(obj, "untilEvent", kUntilEventNames, trigger.untilEvent);
+    readEnum(obj, "untilMatch", kUntilMatchNames, trigger.untilMatch);
+    readFloat(obj, "untilRadius", trigger.untilRadius);
+    trigger.untilRadius = std::max(trigger.untilRadius, 0.0f);
 }
 
 const JsonValue* findTriggersArray(const rapidjson::Document& doc) {
@@ -438,6 +470,20 @@ JsonValue triggerToJson(const AutoAnnotationTrigger& trigger,
     }
     obj.AddMember("negatesSpellIds", negates, alloc);
 
+    if (!trigger.look.empty()) addString(obj, "look", trigger.look, alloc);
+    if (trigger.drawAs != NoteDrawAs::Shape) {
+        addName(obj, "drawAs", enumName(kDrawAsNames, trigger.drawAs, "shape"), alloc);
+    }
+    if (trigger.suggestedRole != 0) obj.AddMember("suggestedRole", trigger.suggestedRole, alloc);
+
+    // Written only when set, so files without it stay as they were
+    if (trigger.endsOnEvent()) {
+        obj.AddMember("untilSpellId", trigger.untilSpellId, alloc);
+        addName(obj, "untilEvent", enumName(kUntilEventNames, trigger.untilEvent, "Hit"), alloc);
+        addName(obj, "untilMatch", enumName(kUntilMatchNames, trigger.untilMatch, "Near"), alloc);
+        obj.AddMember("untilRadius", trigger.untilRadius, alloc);
+    }
+
     return obj;
 }
 
@@ -475,6 +521,16 @@ void AutoAnnotationTriggerManager::updateTrigger(const AutoAnnotationTrigger& tr
     commitTriggerChange();
 }
 
+void AutoAnnotationTriggerManager::updateTriggerUnsaved(const AutoAnnotationTrigger& trigger) {
+    int idx = findTriggerIndex(trigger.id);
+    if (idx < 0) return;
+
+    triggers_[idx] = trigger;
+    invalidateCache();
+    dirty_ = true;
+    notifyChange();
+}
+
 bool AutoAnnotationTriggerManager::toggleTrigger(uint64_t triggerId) {
     int idx = findTriggerIndex(triggerId);
     if (idx < 0) return false;
@@ -487,6 +543,7 @@ bool AutoAnnotationTriggerManager::toggleTrigger(uint64_t triggerId) {
 void AutoAnnotationTriggerManager::clearTriggers() {
     triggers_.clear();
     triggerIdToIndex_.clear();
+    dismissed_.clear();
     clearCache();
     notifyChange();
 }
@@ -521,6 +578,7 @@ void AutoAnnotationTriggerManager::buildCache(
     const DeathDatabase* deathDb
 ) {
     cachedEvents_.clear();
+    ++cacheGeneration_;
 
     if (triggers_.empty() || !eventDb) {
         cacheValid_ = true;
@@ -542,6 +600,7 @@ void AutoAnnotationTriggerManager::buildCache(
             return a.timestamp_ms < b.timestamp_ms;
         });
 
+    trigger_eval::endNotesOnLaterEvents(triggers_, cachedEvents_, spellCasts, combat, auras, eventDb);
     computeNegations();
 
     cacheValid_ = true;
@@ -684,6 +743,7 @@ uint64_t AutoAnnotationTriggerManager::createAnnotationFromCache(
     if (!annotation) return annotationId;
 
     annotation->isAutoGenerated = true;
+    annotation->drawnAsEffect = trigger.drawAs == NoteDrawAs::Effect && canPlayEffect_ && canPlayEffect_(trigger);
     annotation->color = trigger.getColorForStacks(event.stackCount);
     annotation->dimensions = trigger.dimensions;
     annotation->pointCount = trigger.pointCount;
@@ -990,68 +1050,76 @@ std::string AutoAnnotationTriggerManager::getTriggerFileName() {
 void AutoAnnotationTriggerManager::saveToFile() {
     const auto& encounter = CurrentEncounter::instance();
 
-    if (!dirty_ || !encounter.hasEncounter() || triggers_.empty()) {
+    // An empty list is saved too: deleting every rule of a boss that has
+    // shipped rules is a choice to keep
+    if (!dirty_ || !encounter.hasEncounter() || !savingEnabled_ || fromSnapshot_) {
         return;
     }
 
     // Passing the encounter name turns on pretty-printing.
-    std::string json = serializeTriggersToJson(triggers_, spellNameMap_, encounter.getName());
+    std::string json = serializeTriggersToJson(triggers_, spellNameMap_, encounter.getName(), &dismissed_);
 
     std::string filepath = awow::AssetResolver::getUserPath("triggers", getTriggerFileName());
     awow::AssetResolver::ensureDirectoryExists(filepath);
     std::ofstream file(filepath);
     if (!file.is_open()) {
-        AWOW_LOG_ERROR("ANNOTATION", "Failed to save auto-annotation triggers to: " + filepath);
+        AWOW_LOG_WARNING("ANNOTATION", "Failed to save auto-annotation triggers to: " + filepath);
+        saveFailed_ = true;
         return;
     }
     file << json;
+    saveFailed_ = false;
     dirty_ = false;
 }
 
-void AutoAnnotationTriggerManager::loadFromFile() {
-    if (!CurrentEncounter::instance().hasEncounter()) {
-        return;
-    }
+bool AutoAnnotationTriggerManager::isDismissed(uint32_t spellId) const {
+    return std::find(dismissed_.begin(), dismissed_.end(), spellId) != dismissed_.end();
+}
 
-    // User path first, then defaults/
-    std::string filepath = awow::AssetResolver::resolve("triggers", getTriggerFileName());
+void AutoAnnotationTriggerManager::dismiss(uint32_t spellId) {
+    if (isDismissed(spellId)) return;
+    dismissed_.push_back(spellId);
+    dirty_ = true;
+    saveToFile();
+}
 
-    if (!std::filesystem::exists(filepath)) {
-        return;
-    }
+void AutoAnnotationTriggerManager::undismiss(uint32_t spellId) {
+    const auto it = std::find(dismissed_.begin(), dismissed_.end(), spellId);
+    if (it == dismissed_.end()) return;
+    dismissed_.erase(it);
+    dirty_ = true;
+    saveToFile();
+}
 
-    std::ifstream file(filepath);
-    if (!file.is_open()) {
-        AWOW_LOG_ERROR("ANNOTATION", "Failed to open auto-annotation triggers file: " + filepath);
-        return;
-    }
+void AutoAnnotationTriggerManager::clearDismissed() {
+    if (dismissed_.empty()) return;
+    dismissed_.clear();
+    dirty_ = true;
+    saveToFile();
+}
 
-    std::string content((std::istreambuf_iterator<char>(file)),
-                         std::istreambuf_iterator<char>());
+namespace {
 
+// A trigger file's rules, without ids: the file's own are not trusted. False
+// when the text isn't one.
+bool readRules(const std::string& content, std::vector<AutoAnnotationTrigger>& rules,
+               std::vector<uint32_t>& dismissed) {
     rapidjson::Document doc;
-    if (doc.Parse(content.c_str()).HasParseError()) {
-        AWOW_LOG_ERROR("ANNOTATION", "JSON parse error in auto-annotation triggers file: " + filepath);
-        return;
-    }
-
-    if (!doc.IsObject() || !hasIntVersion(doc)) {
-        AWOW_LOG_ERROR("ANNOTATION", "Missing or invalid version in auto-annotation triggers file: " + filepath);
-        return;
-    }
-
+    if (doc.Parse(content.c_str()).HasParseError()) return false;
+    if (!doc.IsObject() || !hasIntVersion(doc)) return false;
     const JsonValue* triggersArray = findTriggersArray(doc);
-    if (!triggersArray) {
-        return;
+    if (!triggersArray) return false;
+
+    if (const JsonValue* list = findMember(doc, "dismissed"); list && list->IsArray()) {
+        for (const auto& spellId : list->GetArray()) {
+            if (spellId.IsUint()) dismissed.push_back(spellId.GetUint());
+        }
     }
 
-    triggers_.clear();
-    triggerIdToIndex_.clear();
     for (const auto& triggerObj : triggersArray->GetArray()) {
         if (!triggerObj.IsObject()) continue;
 
         AutoAnnotationTrigger trigger;
-        trigger.id = nextTriggerId_++;  // file IDs are not trusted
         readTriggerFields(triggerObj, trigger);
 
         const JsonValue* spellId = findMember(triggerObj, "spell_id");
@@ -1068,8 +1136,79 @@ void AutoAnnotationTriggerManager::loadFromFile() {
                 : AnnotationVisualStyle::Solid;
         }
 
-        appendTrigger(std::move(trigger));
+        rules.push_back(std::move(trigger));
     }
+    return true;
+}
+
+bool readText(const std::string& path, std::string& text) {
+    std::ifstream file(path);
+    if (!file.is_open()) return false;
+    text.assign(std::istreambuf_iterator<char>(file), std::istreambuf_iterator<char>());
+    return true;
+}
+
+}  // namespace
+
+void AutoAnnotationTriggerManager::loadFromFile(const std::unordered_set<uint32_t>& enemySpells) {
+    fromSnapshot_ = false;
+    if (!CurrentEncounter::instance().hasEncounter()) {
+        return;
+    }
+
+    // The user's copy first, then the shipped data/triggers one
+    std::string filepath = awow::AssetResolver::resolveShipped("triggers", getTriggerFileName());
+    std::string content;
+
+    if (std::filesystem::exists(filepath)) {
+        if (!readText(filepath, content)) {
+            AWOW_LOG_ERROR("ANNOTATION", "Failed to open auto-annotation triggers file: " + filepath);
+        } else if (!loadFromJson(content)) {
+            AWOW_LOG_ERROR("ANNOTATION", "Not a valid auto-annotation triggers file: " + filepath);
+        }
+        return;
+    }
+
+    // No file under this name: the bosses met in the pull, by their spells
+    std::vector<AutoAnnotationTrigger> found;
+    if (enemySpells.empty()) return;
+    for (const std::string& path : awow::AssetResolver::shippedFiles("triggers", ".json")) {
+        std::vector<AutoAnnotationTrigger> rules;
+        std::vector<uint32_t> dismissed;
+        if (!readText(path, content) || !readRules(content, rules, dismissed)) continue;
+        const bool met = std::any_of(rules.begin(), rules.end(), [&](const AutoAnnotationTrigger& rule) {
+            return enemySpells.contains(rule.spell_id);
+        });
+        if (met) found.insert(found.end(), std::make_move_iterator(rules.begin()), std::make_move_iterator(rules.end()));
+    }
+    if (!found.empty()) takeRules(std::move(found), {});
+}
+
+bool AutoAnnotationTriggerManager::loadFromJson(const std::string& content) {
+    std::vector<AutoAnnotationTrigger> rules;
+    std::vector<uint32_t> dismissed;
+    if (!readRules(content, rules, dismissed)) return false;
+    takeRules(std::move(rules), std::move(dismissed));
+    return true;
+}
+
+void AutoAnnotationTriggerManager::takeRules(std::vector<AutoAnnotationTrigger> rules,
+                                             std::vector<uint32_t> dismissed) {
+    dismissed_ = std::move(dismissed);
+    triggers_.clear();
+    triggerIdToIndex_.clear();
+
+    // Shipped rules name spells the log may not have shown yet, so their
+    // names are not loaded with the pull's own
+    std::unordered_set<uint32_t> spellIds;
+    for (AutoAnnotationTrigger& rule : rules) {
+        if (rule.spell_id != 0) spellIds.insert(rule.spell_id);
+        if (rule.untilSpellId != 0) spellIds.insert(rule.untilSpellId);
+        spellIds.insert(rule.negatesSpellIds.begin(), rule.negatesSpellIds.end());
+        rule.id = nextTriggerId_++;
+        appendTrigger(std::move(rule));
+    }
+    SpellNameDatabase::instance().loadSpellIds(spellIds);
 
     invalidateCache();
     dirty_ = false;
@@ -1079,7 +1218,8 @@ void AutoAnnotationTriggerManager::loadFromFile() {
 std::string AutoAnnotationTriggerManager::serializeTriggersToJson(
     const std::vector<AutoAnnotationTrigger>& triggers,
     const std::unordered_map<uint32_t, std::string>* spellNameMap,
-    const std::string& encounterName) {
+    const std::string& encounterName,
+    const std::vector<uint32_t>* dismissed) {
 
     rapidjson::Document doc;
     doc.SetObject();
@@ -1097,6 +1237,12 @@ std::string AutoAnnotationTriggerManager::serializeTriggersToJson(
         triggersArray.PushBack(triggerToJson(trigger, spellNameMap, allocator), allocator);
     }
     doc.AddMember("triggers", triggersArray, allocator);
+
+    if (dismissed && !dismissed->empty()) {
+        JsonValue dismissedArray(rapidjson::kArrayType);
+        for (uint32_t spellId : *dismissed) dismissedArray.PushBack(spellId, allocator);
+        doc.AddMember("dismissed", dismissedArray, allocator);
+    }
 
     // Pretty-print the on-disk files; snapshots stay compact.
     rapidjson::StringBuffer buffer;
@@ -1160,6 +1306,7 @@ bool AutoAnnotationTriggerManager::deserializeTriggersFromJson(const std::string
 
     invalidateCache();
     dirty_ = false;
+    fromSnapshot_ = true;
     activeAnnotations_.clear();
     return true;
 }

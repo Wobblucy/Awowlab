@@ -14,12 +14,12 @@ struct ActorEvent;
 // One cached trigger hit. The position is captured at event time, so scrubbing
 // the timeline does not move it.
 struct CachedAnnotationEvent {
-    uint64_t triggerId;
-    int32_t timestamp_ms;         // When annotation should appear (event time - lead time)
-    int32_t eventTimestamp_ms;    // actual event time, used for dedup
-    float worldX, worldY;         // Target/anchor position captured at event time
-    float sourceX, sourceY;       // Source/caster position (for Line shape)
-    bool hasSourcePosition;
+    uint64_t triggerId = 0;
+    int32_t timestamp_ms = 0;     // When annotation should appear (event time - lead time)
+    int32_t eventTimestamp_ms = 0;  // actual event time, used for dedup
+    float worldX = 0.0f, worldY = 0.0f;    // Target/anchor position captured at event time
+    float sourceX = 0.0f, sourceY = 0.0f;  // Source/caster position (for Line shape)
+    bool hasSourcePosition = false;
     std::string targetGuid;       // used for dedup
 
     // Position samples for During*/follow modes, lerped toward the next sample.

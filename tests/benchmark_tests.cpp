@@ -263,6 +263,68 @@ TEST_CASE("Nothing the suggester produces is marked confirmed",
     }
 }
 
+TEST_CASE("The game's defensive grouping outranks a cooldown's cadence",
+          "[benchmark][classification]") {
+    SuggesterInput input = makeInput(300000);
+    addCasts(input, 100, 0, 120000, 3);   // Cadence alone says major cooldown
+    input.classSpells[100] = {true, true};
+
+    const auto spec = suggestClassifications(input);
+    const auto* spell = spec.findSpell(100);
+    REQUIRE(spell != nullptr);
+    CHECK(spell->role == CastRole::Defensive);
+    CHECK(spell->basis == SuggestionBasis::GameDefensive);
+}
+
+TEST_CASE("A free class spell the spec isn't taught fired on its own; a paid one was pressed",
+          "[benchmark][classification]") {
+    SuggesterInput input = makeInput(300000);
+    addCasts(input, 100, 0, 9000, 30);
+    input.classSpells[100] = {false, false};
+    for (int i = 0; i < 30; ++i) input.casts.push_back({200, i * 9000, 9, 3});
+    input.classSpells[200] = {false, false};
+
+    const auto spec = suggestClassifications(input);
+    const auto* fired = spec.findSpell(100);
+    REQUIRE(fired != nullptr);
+    CHECK(fired->role == CastRole::Ignored);
+    CHECK(fired->basis == SuggestionBasis::NotOnBar);
+    const auto* paid = spec.findSpell(200);
+    REQUIRE(paid != nullptr);
+    CHECK(paid->basis != SuggestionBasis::NotOnBar);
+}
+
+TEST_CASE("A spell on the game's Utility bar is utility, however rarely it's cast",
+          "[benchmark][classification]") {
+    SuggesterInput input = makeInput(300000);
+    addCasts(input, 100, 0, 120000, 3);   // Cadence alone says major cooldown
+    input.classSpells[100] = {true, false, false, true};
+    // On the Essential bar, with a cooldown, and cast once: a cooldown, not utility
+    addCasts(input, 200, 0, 0, 1);
+    input.cooldownMs[200] = 45000;
+    input.classSpells[200] = {true, false, true, false};
+
+    const auto spec = suggestClassifications(input);
+    const auto* utility = spec.findSpell(100);
+    REQUIRE(utility != nullptr);
+    CHECK(utility->role == CastRole::Utility);
+    CHECK(utility->basis == SuggestionBasis::GameUtility);
+    const auto* essential = spec.findSpell(200);
+    REQUIRE(essential != nullptr);
+    CHECK(essential->role == CastRole::MinorCooldown);
+    CHECK(essential->basis == SuggestionBasis::GameEssential);
+}
+
+TEST_CASE("Without class spell data the suggester reads cadence as before",
+          "[benchmark][classification]") {
+    SuggesterInput input = makeInput(300000);
+    addCasts(input, 100, 0, 120000, 3);
+    const auto spec = suggestClassifications(input);
+    const auto* spell = spec.findSpell(100);
+    REQUIRE(spell != nullptr);
+    CHECK(spell->role == CastRole::MajorCooldown);
+}
+
 TEST_CASE("A regular sub-one-per-minute cast suggests a major cooldown",
           "[benchmark][classification]") {
     SuggesterInput input = makeInput(300000);   // 5 minutes
@@ -323,6 +385,89 @@ TEST_CASE("Irregular usage reads as situational rather than rhythmic",
     // Low confidence puts it near the top of the review queue, which is
     // exactly where a guess this weak belongs.
     CHECK(spell->suggestionConfidence < 0.3f);
+}
+
+TEST_CASE("A cast paid for in Holy Power suggests a spender, with what it spends",
+          "[benchmark][classification]") {
+    SuggesterInput input = makeInput(300000);
+    // Paid most of the time, free off a proc now and then
+    for (int i = 0; i < 12; ++i) {
+        const bool free = (i % 4 == 3);
+        input.casts.push_back({600, 1000 + i * 23000 + (i % 3) * 7000, free ? int8_t{-1} : int8_t{9}, free ? 0 : 3});
+    }
+
+    const auto spec = suggestClassifications(input);
+    const auto* spell = spec.findSpell(600);
+
+    REQUIRE(spell != nullptr);
+    CHECK(spell->role == CastRole::ResourceSpender);
+    CHECK(spell->spendsPowerType == 9);
+    CHECK(spell->spendsCost == 3);
+}
+
+TEST_CASE("Paying mana says a cast was pressed, not that it spends",
+          "[benchmark][classification]") {
+    SuggesterInput input = makeInput(300000);
+    // Faster than any global, which reads as a proc - unless it cost something
+    for (int i = 0; i < 10; ++i) input.casts.push_back({700, i * 300, int8_t{0}, 1500});
+
+    const auto spec = suggestClassifications(input);
+    const auto* spell = spec.findSpell(700);
+
+    REQUIRE(spell != nullptr);
+    CHECK(spell->role != CastRole::Ignored);
+    CHECK(spell->role != CastRole::ResourceSpender);
+    CHECK(spell->spendsPowerType == -1);
+}
+
+TEST_CASE("Frequent irregular casts are rotation, rare ones situational",
+          "[benchmark][classification]") {
+    SuggesterInput input = makeInput(300000);
+    // 30 casts in bursts with long quiet stretches: 6/min with no rhythm
+    for (int i = 0; i < 30; ++i) input.casts.push_back({800, (i / 5) * 50000 + (i % 5) * 2500});
+
+    const auto spec = suggestClassifications(input);
+    const auto* spell = spec.findSpell(800);
+
+    REQUIRE(spell != nullptr);
+    CHECK(spell->role == CastRole::Filler);
+    CHECK(spell->basis == SuggestionBasis::Rotational);
+}
+
+TEST_CASE("A free spell landing beside paid presses is a proc; a free press is not",
+          "[benchmark][classification]") {
+    SuggesterInput input = makeInput(300000);
+    // A spender pressed every 3s, paying Holy Power
+    for (int i = 0; i < 60; ++i) input.casts.push_back({900, i * 3000, int8_t{9}, 3});
+    // A free proc riding the auto-attack every 2.6s, often beside the spender
+    for (int i = 0; i < 80; ++i) input.casts.push_back({901, 400 + i * 2600});
+    // A free press: on the global, so never within 700ms of the spender
+    for (int i = 0; i < 40; ++i) input.casts.push_back({902, 1500 + i * 6000});
+
+    const auto spec = suggestClassifications(input);
+    REQUIRE(spec.findSpell(901) != nullptr);
+    REQUIRE(spec.findSpell(902) != nullptr);
+    CHECK(spec.findSpell(901)->basis == SuggestionBasis::OffGcdProc);
+    CHECK(spec.findSpell(901)->role == CastRole::Ignored);
+    CHECK(spec.findSpell(902)->basis != SuggestionBasis::OffGcdProc);
+}
+
+TEST_CASE("Damage rising after a rare spell suggests a cooldown",
+          "[benchmark][classification]") {
+    SuggesterInput input = makeInput(300000);
+    // Two casts, no known cooldown, damage doubles for 20s after each
+    input.casts.push_back({950, 60000});
+    input.casts.push_back({950, 200000});
+    for (int t = 0; t < 300000; t += 1000) {
+        const bool after = (t >= 60000 && t < 80000) || (t >= 200000 && t < 220000);
+        input.damage.emplace_back(t, after ? 2000 : 1000);
+    }
+
+    const auto spec = suggestClassifications(input);
+    const auto* spell = spec.findSpell(950);
+    REQUIRE(spell != nullptr);
+    CHECK(spell->basis == SuggestionBasis::DamageSpike);
+    CHECK((spell->role == CastRole::MajorCooldown || spell->role == CastRole::MinorCooldown));
 }
 
 TEST_CASE("A single cast is offered with low confidence",
@@ -588,6 +733,55 @@ TEST_CASE("The classification store survives a JSON round trip",
     CHECK(aura->consumedBySpellId == 200);
 
     CHECK(restored->fullyConfirmed());
+}
+
+TEST_CASE("A role changed outside the review is kept as a difference from the suggestion",
+          "[benchmark][classification][store]") {
+    auto& store = ClassificationStore::instance();
+    store.fromJson("");
+
+    SpecClassification spec;
+    spec.specId = 64;
+    spec.specName = "Frost Mage";
+    SpellClass orb;
+    orb.spellId = 84714;
+    orb.role = CastRole::MinorCooldown;
+    spec.spells[orb.spellId] = orb;
+    store.mergeSuggestions(spec);
+
+    // Changed from the breakdown's role menu
+    store.ruleSpell(64, "Frost Mage", 84714, "Frozen Orb", CastRole::MajorCooldown);
+    const auto* ruled = store.find(64)->findSpell(84714);
+    REQUIRE(ruled != nullptr);
+    CHECK(ruled->role == CastRole::MajorCooldown);
+    CHECK(ruled->suggestedRole == CastRole::MinorCooldown);
+    CHECK(ruled->confirmed);
+
+    // A later log suggests something else: the ruling stays, the suggestion moves
+    orb.role = CastRole::Filler;
+    spec.spells[orb.spellId] = orb;
+    store.mergeSuggestions(spec);
+    const auto* kept = store.find(64)->findSpell(84714);
+    CHECK(kept->role == CastRole::MajorCooldown);
+    CHECK(kept->suggestedRole == CastRole::Filler);
+
+    // Both survive saving
+    store.fromJson(store.toJson());
+    CHECK(store.find(64)->findSpell(84714)->suggestedRole == CastRole::Filler);
+
+    // Taking the ruling back restores the suggestion and asks again
+    store.useSuggestion(64, 84714);
+    const auto* back = store.find(64)->findSpell(84714);
+    CHECK(back->role == CastRole::Filler);
+    CHECK_FALSE(back->confirmed);
+
+    // A spell nobody suggested can be ruled too
+    store.ruleSpell(64, "Frost Mage", 228354, "Flurry", CastRole::ProcConsumer);
+    const auto* added = store.find(64)->findSpell(228354);
+    REQUIRE(added != nullptr);
+    CHECK(added->role == CastRole::ProcConsumer);
+    CHECK(added->suggestedRole == CastRole::Unclassified);
+    store.fromJson("");
 }
 
 TEST_CASE("Corrupt store JSON leaves an empty store rather than a half-read one",

@@ -8,6 +8,8 @@ add_library(AssetManager STATIC
 target_include_directories(AssetManager
     PUBLIC
         ${CMAKE_CURRENT_SOURCE_DIR}/include
+    PRIVATE
+        ${CMAKE_SOURCE_DIR}/AwowLab
 )
 
 set_target_properties(AssetManager PROPERTIES

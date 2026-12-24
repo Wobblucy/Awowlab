@@ -94,7 +94,9 @@ ExtractedData parseWclFixture(
     }
 
     warcraftlogs::WclToAwowAdapter adapter;
-    return adapter.convertEvents(events, reportMeta, fightStartTime);
+    ExtractedData data = adapter.convertEvents(events, reportMeta, fightStartTime);
+    adapter.finishFight(reportMeta, data);
+    return data;
 }
 
 bool fixtureFilesExist(const std::string& subdir) {

@@ -5,6 +5,7 @@
 #include "OutputWriter/Extractors/AuraExtractor.h"
 #include "OutputWriter/Extractors/DispelInterruptExtractor.h"
 #include "Core/StringInterner.h"
+#include "Core/MobWeightSettings.h"
 // Parser headers
 #include "Parser/Parser_Damage.h"
 #include "Parser/Parser_Cast.h"
@@ -205,6 +206,34 @@ ExtractedData OutputWriter::extractAllEvents(
         result.spellCastEvents.push_back(std::move(cancelledCast));
     };
 
+    // The hostile units seen inside the current ENCOUNTER_START..END, by npc
+    // id, for picking out the encounter's bosses when it closes
+    struct EncounterUnit {
+        uint8_t level = 0;
+        uint64_t maxHp = 0;
+    };
+    std::unordered_map<uint32_t, EncounterUnit> encounterUnits;
+    // A boss pull's segment stops short of its own ENCOUNTER_START and _END,
+    // so a segment with no marker at all is one encounter throughout. A
+    // keystone run has a pair for each boss inside it.
+    bool inEncounter = false;
+    bool sawEncounterMarker = false;
+    auto closeEncounter = [&result, &encounterUnits, &inEncounter]() {
+        uint8_t bossLevel = 0;
+        for (const auto& [npcId, unit] : encounterUnits) bossLevel = std::max(bossLevel, unit.level);
+        uint64_t biggest = 0;
+        for (const auto& [npcId, unit] : encounterUnits) {
+            if (unit.level == bossLevel) biggest = std::max(biggest, unit.maxHp);
+        }
+        for (const auto& [npcId, unit] : encounterUnits) {
+            if (bossLevel > 0 && unit.level == bossLevel && unit.maxHp * 10 >= biggest) {
+                result.bossNpcIds.insert(npcId);
+            }
+        }
+        encounterUnits.clear();
+        inEncounter = false;
+    };
+
     // Process each tokenized line in a single pass
     for (const auto& tokens : all_lines) {
         if (tokens.size() < 3) {
@@ -293,6 +322,21 @@ ExtractedData OutputWriter::extractAllEvents(
             continue;
         }
 
+        if (eventType == "ENCOUNTER_START") {
+            // Units seen before the first start were the trash before a boss
+            if (!sawEncounterMarker) encounterUnits.clear();
+            if (inEncounter) closeEncounter();
+            sawEncounterMarker = true;
+            inEncounter = true;
+            continue;
+        }
+        if (eventType == "ENCOUNTER_END") {
+            // An end with no start before it closes a boss the segment began inside
+            if (inEncounter || !sawEncounterMarker) closeEncounter();
+            sawEncounterMarker = true;
+            continue;
+        }
+
         // EMOTE lines skip the usual flag fields:
         //   EMOTE,srcGuid,"SrcName",destGuid,"DestName",<free text>
         // The text is unquoted, so the tokenizer splits it on spaces and
@@ -323,6 +367,9 @@ ExtractedData OutputWriter::extractAllEvents(
         UnitRendering ur{};
         bool parsed = false;
         bool isSpellCastSuccess = false;
+        // What the cast spent: the first resource on the line with a cost
+        int8_t castPowerType = -1;
+        int32_t castPowerCost = 0;
         uint32_t spell_id = 0;
         std::string spell_name;
         ParsedEventCommon common{};
@@ -738,6 +785,13 @@ ExtractedData OutputWriter::extractAllEvents(
                 spell_name = std::string(data.spell.spell_name);
                 isSpellCastSuccess = true;
                 registerSpellName(spell_id, data.spell.spell_name);
+                for (size_t p = 0; p < data.advanced_info.power_count; ++p) {
+                    if (data.advanced_info.powers[p].cost > 0) {
+                        castPowerType = data.advanced_info.powers[p].type;
+                        castPowerCost = static_cast<int32_t>(data.advanced_info.powers[p].cost);
+                        break;
+                    }
+                }
 
                 // Generate cooldown reductions for resource-based modifiers
                 if (data.advanced_info.power_cost > 0) {
@@ -819,6 +873,8 @@ ExtractedData OutputWriter::extractAllEvents(
             cast.spell_id = spell_id;
             cast.end_timestamp_ms = ur.timestamp_ms;
             cast.cancelled = false;  // Successful cast
+            cast.power_type = castPowerType;
+            cast.power_cost = castPowerCost;
 
             // Look for matching SPELL_CAST_START to get cast duration
             // Key is just actor_guid (only one pending cast per player)
@@ -863,6 +919,18 @@ ExtractedData OutputWriter::extractAllEvents(
         if (infoGuid == common.source_guid) {
             infoName = common.source_name;
             infoFlags = common.source_flags;
+            // A pet or guardian describing itself names its owner. Only
+            // the source's own block counts: a damage line describes the
+            // target, and a mind-controlled add is neither pet nor guardian.
+            const uint32_t petOrGuardian = UnitFlagMasks::TYPE_PET | UnitFlagMasks::TYPE_GUARDIAN;
+            if ((infoFlags.raw & petOrGuardian) != 0 &&
+                !infoGuid.starts_with("Player-") &&
+                common.owner_guid.starts_with("Player-")) {
+                std::string petGuid(infoGuid);
+                if (!result.petOwnerSightings.contains(petGuid)) {
+                    result.petOwnerSightings.emplace(std::move(petGuid), std::string(common.owner_guid));
+                }
+            }
         } else if (infoGuid == common.dest_guid) {
             infoName = common.dest_name;
             infoFlags = common.dest_flags;
@@ -874,6 +942,18 @@ ExtractedData OutputWriter::extractAllEvents(
         const ActorType infoType = getActorTypeFromGuid(infoGuid);
         if (!infoFlags.exists || infoType == ActorType::Unknown) {
             continue;
+        }
+
+        // Only units the group acts on: an affix's caster or a scripted
+        // speaker can outrank the boss but is never hit
+        if ((inEncounter || !sawEncounterMarker) && infoFlags.isHostileNPC() &&
+            infoGuid == common.dest_guid && common.source_flags.isFriendly() &&
+            (infoType == ActorType::Creature || infoType == ActorType::Vehicle)) {
+            if (const uint32_t npcId = MobWeightSettings::npcIdFromGuid(infoGuid); npcId != 0) {
+                EncounterUnit& unit = encounterUnits[npcId];
+                unit.level = std::max(unit.level, common.level);
+                unit.maxHp = std::max(unit.maxHp, common.max_hp);
+            }
         }
 
         {
@@ -922,6 +1002,10 @@ ExtractedData OutputWriter::extractAllEvents(
         result.actorEvents.push_back(std::move(event));
     }
 
+    // A segment cut off before its ENCOUNTER_END still had its bosses, and
+    // one without markers was a single boss pull
+    if (inEncounter || !sawEncounterMarker) closeEncounter();
+
     // Handle any orphaned pending casts (encounter ended mid-cast)
     // These are casts that started but never completed
     if (!pendingCastStarts.empty()) {
@@ -938,6 +1022,31 @@ ExtractedData OutputWriter::extractAllEvents(
             recordCancelledCast(actorGuid, pending, castEnd);
         }
     }
+
+    // A pet's damage lines carry the target's owner field, so stamp the owner
+    // its own lines named onto them. Exports and the actor map then see it too.
+    if (!result.petOwnerSightings.empty()) {
+        std::unordered_map<StringInterner::Id, StringInterner::Id> ownerOf;
+        ownerOf.reserve(result.petOwnerSightings.size());
+        for (const auto& [petGuid, ownerGuid] : result.petOwnerSightings) {
+            ownerOf.emplace(guidInterner().intern(petGuid), guidInterner().intern(ownerGuid));
+        }
+        for (auto& combatEvent : result.combatEvents) {
+            auto it = ownerOf.find(combatEvent.source_guid_id);
+            if (it == ownerOf.end()) continue;
+            if (guidInterner().lookup(combatEvent.owner_guid_id).starts_with("Player-")) continue;
+            combatEvent.owner_guid_id = it->second;
+        }
+    }
+
+    // The reserves above are guesses from the line count and run well over on
+    // most pulls (casts by about seven times on a raid boss). The data stays
+    // loaded for the whole replay, so hand the unused room back now.
+    result.actorEvents.shrink_to_fit();
+    result.combatEvents.shrink_to_fit();
+    result.spellCastEvents.shrink_to_fit();
+    result.auraEvents.shrink_to_fit();
+    result.resourceEvents.shrink_to_fit();
 
     return result;
 }

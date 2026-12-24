@@ -3,11 +3,12 @@
 
 #include <catch2/catch_test_macros.hpp>
 #include "Playback/PlaybackController.h"
-#include "PlayAlong/PlayAlongKeybindSettings.h"
+#include "Core/FramePacing.h"
 #include "Geometry/BakedModelPack.h"
 #include "Animation/AngleMath.h"
 #include "UI/Panels/IconTextOverlay.h"
 #include "Rendering/FloorMode.h"
+#include "Rendering/NameplateLayout.h"
 #include <catch2/catch_approx.hpp>
 #include <imgui.h>
 #include <cmath>
@@ -39,6 +40,43 @@ TEST_CASE("a stalled frame does not jump playback", "[playback]") {
             static_cast<int32_t>(PlaybackController::kMaxFrameDeltaSeconds * 1000.0));
 }
 
+TEST_CASE("a window in the background draws less, at the right replay speed", "[playback][pacing]") {
+    using namespace frame_pacing;
+    REQUIRE(frameSeconds(true, false) == 1.0 / kActiveFps);
+    REQUIRE(frameSeconds(true, true) == 1.0 / kActiveFps);
+    REQUIRE(frameSeconds(false, false) == 1.0 / kBackgroundFps);
+
+    // A frame late enough to be clamped would play the replay in slow motion
+    const double playing = frameSeconds(false, true);
+    REQUIRE(playing < PlaybackController::kMaxFrameDeltaSeconds);
+
+    PlaybackController playback;
+    playback.loadTimeRange(0, 60000);
+    playback.play();
+    for (int i = 0; i < 150; ++i) playback.update(playing);
+    REQUIRE(playback.getCurrentTime() >= 9999);
+    REQUIRE(playback.getCurrentTime() <= 10000);
+}
+
+TEST_CASE("loading the next fight starts it from 0:00, paused", "[playback]") {
+    PlaybackController playback;
+    playback.loadTimeRange(-5000, 60000);
+    playback.setSpeed(2.0f);
+    playback.setCurrentTime(40000);
+    playback.play();
+    playback.update(0.00045);  // 0.9 ms at double speed, held back as a fraction
+
+    playback.loadTimeRange(-2000, 90000);
+    REQUIRE(playback.getCurrentTime() == 0);
+    REQUIRE_FALSE(playback.isPlaying());
+    REQUIRE(playback.getSpeed() == 2.0f);
+
+    // 0.6 ms: a whole millisecond only if the old fraction carried over
+    playback.play();
+    playback.update(0.0003);
+    REQUIRE(playback.getCurrentTime() == 0);
+}
+
 TEST_CASE("a negative frame delta does not rewind playback", "[playback]") {
     PlaybackController playback;
     playback.loadTimeRange(0, 60000);
@@ -49,62 +87,53 @@ TEST_CASE("a negative frame delta does not rewind playback", "[playback]") {
     REQUIRE(playback.getCurrentTime() == 5000);
 }
 
-// Play Along keybind file loading
+TEST_CASE("without looping, playback stops on the last moment, paused", "[playback]") {
+    // How Play Along plays a pull: once through
+    PlaybackController playback;
+    playback.loadTimeRange(0, 1000);
+    playback.setLoop(false);
+    playback.setCurrentTime(950);
+    playback.play();
 
-namespace {
-
-// Writes a keybind file where load() looks for it, under a spec id no real
-// spec uses, and removes it again afterwards
-struct KeybindFile {
-    static constexpr uint16_t kSpecId = 9999;
-    std::filesystem::path path;
-
-    explicit KeybindFile(const std::string& json) {
-        auto dir = std::filesystem::current_path() / "User Settings" / "Playalong";
-        std::filesystem::create_directories(dir);
-        path = dir / ("unknown-" + std::to_string(kSpecId) + "-keybinds.json");
-        std::ofstream out(path, std::ios::binary);
-        out << json;
-    }
-    ~KeybindFile() {
-        std::error_code ec;
-        std::filesystem::remove(path, ec);
-    }
-};
-
-std::string keyEntry(const std::string& spellId, int key) {
-    return "\"" + spellId + "\": {\"key\": " + std::to_string(key) + "}";
+    playback.update(0.1);
+    REQUIRE(playback.getCurrentTime() == 1000);
+    REQUIRE_FALSE(playback.isPlaying());
+    playback.update(0.1);
+    REQUIRE(playback.getCurrentTime() == 1000);
 }
 
-}  // namespace
+TEST_CASE("looping is the default: the end goes back to 0:00 and keeps playing", "[playback]") {
+    PlaybackController playback;
+    playback.loadTimeRange(-3000, 1000);
+    playback.setCurrentTime(950);
+    playback.play();
 
-TEST_CASE("keybind load skips spell ids that are not numbers", "[playalong][keybinds]") {
-    KeybindFile file("{\"keybinds\": {" +
-                     keyEntry("12345", ImGuiKey_Q) + "," +
-                     keyEntry("fireball", ImGuiKey_W) + "," +
-                     keyEntry("678x", ImGuiKey_E) + "," +
-                     keyEntry("", ImGuiKey_R) + "}}");
-
-    PlayAlong::PlayAlongKeybindSettings settings;
-    REQUIRE(settings.load(KeybindFile::kSpecId));
-
-    REQUIRE(settings.getAllKeybinds().size() == 1);
-    REQUIRE(settings.getKeybind(12345).imguiKey == ImGuiKey_Q);
+    playback.update(0.1);
+    REQUIRE(playback.getCurrentTime() == 0);
+    REQUIRE(playback.isPlaying());
 }
 
-TEST_CASE("keybind load drops keys ImGui does not know", "[playalong][keybinds]") {
-    KeybindFile file("{\"keybinds\": {" +
-                     keyEntry("1", ImGuiKey_A) + "," +
-                     keyEntry("2", 7) + "," +
-                     keyEntry("3", 99999) + "," +
-                     keyEntry("4", -5) + "," +
-                     keyEntry("5", ImGuiKey_NamedKey_END) + "}}");
+TEST_CASE("the pre-pull plays through to the pull", "[playback]") {
+    // Play Along kept time unsigned, so a log that starts before the pull
+    // never got going
+    PlaybackController playback;
+    playback.loadTimeRange(-5000, 60000);
+    playback.setCurrentTime(-50);
+    playback.play();
 
-    PlayAlong::PlayAlongKeybindSettings settings;
-    REQUIRE(settings.load(KeybindFile::kSpecId));
+    playback.update(0.1);
+    REQUIRE(playback.getCurrentTime() == 50);
+}
 
-    REQUIRE(settings.getAllKeybinds().size() == 1);
-    REQUIRE(settings.hasKeybind(1));
+TEST_CASE("playback speed doesn't depend on the frame rate", "[playback]") {
+    // The same second of play at 30, 144 and 500 frames a second
+    for (const int fps : {30, 144, 500}) {
+        PlaybackController playback;
+        playback.loadTimeRange(0, 60000);
+        playback.play();
+        for (int frame = 0; frame < fps; ++frame) playback.update(1.0 / fps);
+        REQUIRE(std::abs(playback.getCurrentTime() - 1000) <= 1);
+    }
 }
 
 // Baked model pack validation
@@ -124,18 +153,20 @@ void put(std::vector<uint8_t>& out, const T& value) {
 }
 
 // Builds a version 2 .awmp in the layout BakedModelPack.h describes
-std::vector<uint8_t> buildPack(const std::vector<PackModel>& models) {
+std::vector<uint8_t> buildPack(const std::vector<PackModel>& models,
+                               const std::vector<std::pair<uint32_t, std::string>>& assignments = {}) {
     size_t headerSize = 16;
     for (const auto& m : models) {
         headerSize += 2 + m.name.size() + 4 + 4 + 8 + 8;
     }
+    for (const auto& [npcId, model] : assignments) headerSize += 4 + 2 + model.size();
     size_t blobStart = (headerSize + 3) & ~size_t{3};
 
     std::vector<uint8_t> out;
     out.insert(out.end(), {'A', 'W', 'M', 'P'});
     put(out, uint32_t{2});
     put(out, static_cast<uint32_t>(models.size()));
-    put(out, uint32_t{0});  // no assignments
+    put(out, static_cast<uint32_t>(assignments.size()));
 
     std::vector<uint8_t> blobs;
     for (const auto& m : models) {
@@ -151,6 +182,11 @@ std::vector<uint8_t> buildPack(const std::vector<PackModel>& models) {
         put(out, vertOff);
         put(out, idxOff);
     }
+    for (const auto& [npcId, model] : assignments) {
+        put(out, npcId);
+        put(out, static_cast<uint16_t>(model.size()));
+        out.insert(out.end(), model.begin(), model.end());
+    }
     out.resize(blobStart, 0);
     out.insert(out.end(), blobs.begin(), blobs.end());
     return out;
@@ -164,6 +200,18 @@ std::string writePack(const std::string& fileName, const std::vector<uint8_t>& b
 }
 
 }  // namespace
+
+TEST_CASE("a name never covers the marker under it", "[nameplates]") {
+    // Small and large text, a far and a close camera
+    for (const float nameHeight : {12.0f, 16.0f, 32.0f}) {
+        for (const float radius : {4.0f, 15.0f, 80.0f}) {
+            const NameplateLayout layout = NameplateLayout::above(500.0f, radius, nameHeight);
+            CHECK(layout.nameTop + nameHeight < 500.0f - radius);
+            CHECK(layout.barTop + NameplateLayout::kBarHeight < layout.nameTop);
+            CHECK(layout.aurasBottom < layout.barTop);
+        }
+    }
+}
 
 TEST_CASE("baked pack loads models whose indices fit", "[models][awmp]") {
     auto path = writePack("render_logic_ok.awmp", buildPack({{"tri", 3, {0, 1, 2}}}));
@@ -188,9 +236,35 @@ TEST_CASE("baked pack rejects a model with an index past its vertices", "[models
     std::filesystem::remove(path);
 }
 
+TEST_CASE("two seasons' packs load together, the later one counting where they differ", "[models][awmp]") {
+    auto oldPath = writePack("render_logic_old.awmp",
+                             buildPack({{"wolf", 3, {0, 1, 2}}, {"crab", 3, {0, 1, 2}}}, {{10, "wolf"}, {11, "crab"}}));
+    auto newPath = writePack("render_logic_new.awmp",
+                             buildPack({{"wolf", 3, {0, 1, 2, 2, 1, 0}}, {"owl", 3, {0, 1, 2}}}, {{11, "owl"}, {12, "wolf"}}));
+
+    BakedModelPack pack;
+    REQUIRE(pack.load(oldPath));
+    REQUIRE(pack.load(newPath));
+    CHECK(pack.modelCount() == 3);
+    REQUIRE(pack.find("crab") != nullptr);   // still readable from the first file
+    CHECK(pack.find("crab")->indexCount == 3);
+    REQUIRE(pack.find("wolf") != nullptr);
+    CHECK(pack.find("wolf")->indexCount == 6);
+    using Assignments = std::vector<std::pair<uint32_t, std::string>>;
+    CHECK(pack.assignments() == Assignments{{10, "wolf"}, {11, "owl"}, {12, "wolf"}});
+
+    pack = BakedModelPack();   // lets go of the files
+    std::filesystem::remove(oldPath);
+    std::filesystem::remove(newPath);
+}
+
 TEST_CASE("a failed second pack keeps the first", "[models][awmp]") {
     auto goodPath = writePack("render_logic_first.awmp", buildPack({{"tri", 3, {0, 1, 2}}}));
-    auto badPath = writePack("render_logic_second.awmp", buildPack({{"bad", 3, {0, 1, 9}}}));
+    // Broken in its header; a bad model inside a sound pack is only found
+    // when it is asked for (see the test above)
+    auto badBytes = buildPack({{"tri", 3, {0, 1, 2}}});
+    badBytes[0] = 'X';
+    auto badPath = writePack("render_logic_second.awmp", badBytes);
 
     BakedModelPack pack;
     REQUIRE(pack.load(goodPath));
@@ -240,13 +314,6 @@ TEST_CASE("interpolating facing takes the short way round", "[angles]") {
     REQUIRE(angle_math::lerpAngle(1.0f, 2.0f, 0.25f) == Catch::Approx(1.25f));
 }
 
-TEST_CASE("every keybind spec has a display name", "[playalong][keybinds]") {
-    using PlayAlong::PlayAlongKeybindSettings;
-    REQUIRE(PlayAlongKeybindSettings::specDisplayName(1480) == "Devourer Demon Hunter");
-    REQUIRE(PlayAlongKeybindSettings::specDisplayName(102) == "Balance Druid");
-    REQUIRE(PlayAlongKeybindSettings::specDisplayName(9999).empty());
-}
-
 // Aura icon countdowns
 
 TEST_CASE("an aura with no end in the log shows no countdown", "[aura-icons]") {
@@ -280,4 +347,27 @@ TEST_CASE("the floor draws the grid only when there is nothing to sample", "[flo
     REQUIRE(floorDrawsTexture(false, false, true));
     REQUIRE_FALSE(floorDrawsTexture(false, false, false));
     REQUIRE_FALSE(floorDrawsTexture(true, false, true));
+}
+
+#include "UI/Panels/Frames/RaidFrameGrid.h"
+
+TEST_CASE("raid frames keep groups of five while they fit across", "[raidframes]") {
+    const RaidFrameGrid grid = layoutRaidFrameGrid(20, 400.0f, 4.0f, 2.0f, 70.0f, 120.0f);
+    CHECK(grid.columns == 4);
+    CHECK(grid.rows == 5);
+}
+
+TEST_CASE("raid frames reflow when the groups don't fit across", "[raidframes]") {
+    // The left column at 1600x900: four groups of 70 px don't fit in 262
+    const RaidFrameGrid grid = layoutRaidFrameGrid(20, 262.0f, 4.0f, 2.0f, 70.0f, 120.0f);
+    CHECK(grid.columns == 3);
+    CHECK(grid.rows == 7);
+    CHECK(grid.columns * grid.rows >= 20);
+    CHECK(grid.columns * grid.cellWidth + (grid.columns - 1) * 2.0f <= 262.0f - 8.0f + 0.01f);
+}
+
+TEST_CASE("raid frames give one column when nothing wider fits", "[raidframes]") {
+    const RaidFrameGrid grid = layoutRaidFrameGrid(7, 60.0f, 4.0f, 2.0f, 70.0f, 120.0f);
+    CHECK(grid.columns == 1);
+    CHECK(grid.rows == 7);
 }

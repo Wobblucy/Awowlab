@@ -6,24 +6,23 @@
 #include <vector>
 #include <imgui.h>
 
-// Forward declarations
-namespace RaidNotes {
-    class RaidNoteDocument;
-}
+#include "UI/ContextMenus.h"
 
 /**
- * Popup context menu shown when right-clicking on spell icons.
- * Provides options for: Wowhead lookup, spell settings navigation, raid notes.
+ * The menu a right-click on a spell icon opens (the band's boss lane, GCD
+ * history, cooldowns, raid cooldowns, upcoming casts), with the rows from
+ * ui::drawSpellMenu, and the queue of what it asked the replay to do.
  *
- * Static singleton pattern - only one popup can be open at a time.
+ * Static: only one spell menu is open at a time.
  */
 class SpellContextMenu {
 public:
     /**
-     * Check if the last rendered item should show the context menu.
-     * Call this after rendering a spell icon.
-     * @param actorGuid Optional actor GUID for spec lookup when opening spell settings
-     * @return true if context menu was opened
+     * Call after drawing a spell icon. A right-click on it (released where
+     * it was pressed) opens the menu; while the menu is about this icon it
+     * is drawn held.
+     * @param actorGuid the caster, for the spell's role
+     * @return true on the frame the menu was opened
      */
     static bool checkAndShow(uint32_t spellId, const std::string& spellName,
                              int32_t timestamp_ms, bool isHostile,
@@ -31,25 +30,23 @@ public:
                              std::string_view actorGuid = {});
 
     /**
-     * Check if a specific rect should show the context menu.
-     * For use with ImDrawList-rendered icons.
-     * @param actorGuid Optional actor GUID for spec lookup when opening spell settings
+     * The same for an icon drawn straight into a draw list at [min, max].
+     * `upward` opens the menu above the mouse, for icons on the band.
      */
     static bool checkAndShowRect(uint32_t spellId, const std::string& spellName,
                                   int32_t timestamp_ms, bool isHostile,
                                   ImVec2 min, ImVec2 max,
                                   const std::vector<int32_t>& groupedTimestamps = {},
-                                  std::string_view actorGuid = {});
+                                  std::string_view actorGuid = {}, bool upward = false);
 
     /**
-     * Render the popup menu. Call once per frame from UIWindowManager.
+     * Draws the menu while it is open. Call once per frame from UIWindowManager.
      */
     static void renderPopup();
 
-    /**
-     * Check if popup is currently open.
-     */
-    static bool isPopupOpen() { return s_popupOpen; }
+    static bool isPopupOpen();
+    // The open menu is about this icon (same spell, same time)
+    static bool isHeld(uint32_t spellId, int32_t timestamp_ms);
 
     /**
      * Navigation request for opening settings panels.
@@ -68,34 +65,36 @@ public:
     static NavigationRequest consumePendingNavigation();
 
     /**
-     * Check if there's a pending raid note request.
+     * Requests from the spell menus, wherever they were drawn, carried out
+     * by the window manager in one place.
      */
-    static bool hasPendingRaidNoteRequest();
+    static void requestNavigation(NavigationRequest request) { s_pendingNavigation = std::move(request); }
 
     /**
-     * Consume the raid note request (triggers RaidNoteContextMenu).
+     * A boss spell to leave off the band's boss lane
      */
-    static void consumeRaidNoteRequest();
+    static void requestHideOnTimeline(uint32_t spellId) { s_pendingHideSpellId = spellId; }
+    static uint32_t consumeHideOnTimeline() {
+        const uint32_t spellId = s_pendingHideSpellId;
+        s_pendingHideSpellId = 0;
+        return spellId;
+    }
 
     /**
      * Set the active encounter id. The menu itself has no encounter
-     * context, but needs it to decide between "set phase trigger" and
-     * "remove phase trigger". UIWindowManager calls this when an
-     * encounter loads.
+     * context, but needs it for the phase-trigger row. UIWindowManager
+     * calls this when an encounter loads.
      */
     static void setCurrentEncounterId(uint32_t encounterId) { s_currentEncounterId = encounterId; }
 
     /**
-     * Active encounter id (0 when none). Other spell menus (the
-     * breakdown table's row menu) read this to decide whether to offer
-     * the phase-trigger item at all.
+     * Active encounter id (0 when none)
      */
     static uint32_t getCurrentEncounterId() { return s_currentEncounterId; }
 
     /**
-     * Queue a phase trigger request from outside the popup itself.
-     * Used by the breakdown table's row context menu so its phase item
-     * funnels through the same owner-side handling as this popup's.
+     * Queue a phase trigger request: the first cast of the marked spell
+     * starts a new phase in the meters for this encounter
      */
     static void requestPhaseToggle(uint32_t spellId, bool add) {
         s_pendingPhaseRequest = PhaseRequest{spellId, add};
@@ -121,32 +120,16 @@ public:
      */
     static PhaseRequest consumePhaseRequest();
 
-    /**
-     * Get pending context data for raid notes.
-     */
-    static uint32_t getPendingSpellId() { return s_spellId; }
-    static const std::string& getPendingSpellName() { return s_spellName; }
-    static int32_t getPendingTimestampMs() { return s_timestampMs; }
-    static bool getPendingIsHostile() { return s_isHostile; }
-    static const std::vector<int32_t>& getPendingGroupedTimestamps() { return s_groupedTimestamps; }
-
 private:
-    // Popup state
-    static bool s_popupOpen;
-    static bool s_popupJustOpened;
-    static ImVec2 s_popupPos;
+    static void open(uint32_t spellId, const std::string& spellName, int32_t timestamp_ms, bool isHostile,
+                     const std::vector<int32_t>& groupedTimestamps, std::string_view actorGuid, bool upward);
 
-    // Context for the current popup
-    static uint32_t s_spellId;
-    static std::string s_spellName;
-    static int32_t s_timestampMs;
-    static bool s_isHostile;
-    static std::vector<int32_t> s_groupedTimestamps;
-    static std::string s_actorGuid;
+    // The spell the open menu is about
+    static ui::SpellMenuSubject s_subject;
 
     // Pending requests (set when user selects an option)
     static NavigationRequest s_pendingNavigation;
-    static bool s_pendingRaidNoteRequest;
+    static uint32_t s_pendingHideSpellId;
 
     // Phase trigger integration
     static uint32_t s_currentEncounterId;

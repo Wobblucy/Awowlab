@@ -54,9 +54,10 @@ private:
         int32_t windowEndMs
     );
 
-    // Last position of each actor before windowStartMs (actorEvents must be sorted)
+    // Last position before windowStartMs of each actor the replay would still
+    // show at that moment (data.actorEvents must be sorted)
     std::vector<PositionSnapshot> findLastPositions(
-        const std::vector<ActorEvent>& actorEvents,
+        const ExtractedData& data,
         int32_t windowStartMs,
         StringTableBuilder& strings
     );

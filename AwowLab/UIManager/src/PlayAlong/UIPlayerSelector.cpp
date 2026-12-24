@@ -1,180 +1,215 @@
 #include "PlayAlong/UIPlayerSelector.h"
+#include "AwlUI/Layout.h"
+#include "AwlUI/Components.h"
+#include "AwlUI/Format.h"
+#include "AwlUI/Text.h"
+#include "AwlUI/Theme.h"
+#include "AwlUI/Widgets.h"
 #include "Core/LocalizationManager.h"
 #include "Parser/SpecializationColors.h"
-#include <imgui.h>
-#include <cmath>
+#include "UI/ActorAppearanceSettings.h"
+#include "UI/GroupRoster.h"
+#include <algorithm>
+#include <cstdio>
 
 namespace PlayAlong {
+namespace {
+
+namespace T = awlui::theme;
+using awlui::TextRole;
+
+constexpr int kColumns = 5;
+const char* const kColumnKeys[kColumns] = {"common.tanks", "common.healers", "common.melee", "common.ranged",
+                                           "pick.role_unknown"};
+
+int columnOf(uint16_t specId) {
+    switch (ActorAppearanceSettings::getRoleFromSpecId(specId)) {
+        case ActorRole::Tank: return 0;
+        case ActorRole::Healer: return 1;
+        case ActorRole::MeleeDPS: return 2;
+        case ActorRole::RangedDPS: return 3;
+        case ActorRole::Unknown: break;
+    }
+    return 4;
+}
+
+const char* purposeKey(PickFor purpose) {
+    switch (purpose) {
+        case PickFor::Reference: return "common.save_a_reference";
+        case PickFor::Compare: return "common.compare_a_pull";
+        case PickFor::Package: return "pick.for_package";
+        case PickFor::Self: return "common.watch_live";
+        case PickFor::PlayAlong: break;
+    }
+    return "pick.for_play_along";
+}
+
+const char* actionKey(PickFor purpose) {
+    switch (purpose) {
+        case PickFor::Reference: return "common.use_as_reference";
+        case PickFor::Compare: return "common.compare";
+        case PickFor::Package: return "pick.act_package";
+        case PickFor::Self: return "pick.act_self";
+        case PickFor::PlayAlong: break;
+    }
+    return "pick.act_play_along";
+}
+
+}  // namespace
 
 void UIPlayerSelector::setPlayers(const std::vector<PlayerInfo>& players) {
     players_ = players;
+    // Each column sorted by name; the cursor's order runs down the left
+    // column, then the right
+    order_.clear();
+    column_.resize(players_.size());
+    for (size_t i = 0; i < players_.size(); ++i) column_[i] = columnOf(players_[i].specId);
+    for (int column : {0, 1, 2, 3, 4}) {
+        std::vector<int> in;
+        for (size_t i = 0; i < players_.size(); ++i) {
+            if (column_[i] == column) in.push_back(static_cast<int>(i));
+        }
+        std::sort(in.begin(), in.end(), [this](int a, int b) { return players_[a].name < players_[b].name; });
+        order_.insert(order_.end(), in.begin(), in.end());
+    }
+    setContext(context_);
+}
+
+void UIPlayerSelector::setContext(const PickContext& context) {
+    context_ = context;
+    cursor_ = 0;
+    for (size_t i = 0; i < order_.size(); ++i) {
+        if (!context_.self.empty() && players_[order_[i]].name == context_.self) cursor_ = static_cast<int>(i);
+    }
 }
 
 void UIPlayerSelector::reset() {
     selection_ = PlayerSelection{};
     isOpen_ = false;
     cancelled_ = false;
-    hoveredPlayer_ = -1;
+}
+
+void UIPlayerSelector::choose(int index) {
+    selection_.selected = true;
+    selection_.playerGuid = players_[index].guid;
+    selection_.playerName = players_[index].name;
+    selection_.specId = players_[index].specId;
+    isOpen_ = false;
+}
+
+int UIPlayerSelector::renderBody(float left, float listTop, float width) {
+    const float s = awlui::Scale();
+    int taken = -1;
+
+    // Two columns: tanks over healers, melee over ranged; players whose
+    // role isn't known go under the shorter one
+    int leftCount = 0;
+    int rightCount = 0;
+    int unknown = 0;
+    for (int c : column_) {
+        leftCount += c <= 1 ? 1 : 0;
+        rightCount += c == 2 || c == 3 ? 1 : 0;
+        unknown += c == 4 ? 1 : 0;
+    }
+    const bool unknownLeft = leftCount <= rightCount;
+    const float gap = 24.0f * s;
+    const float columnW = (width - gap) * 0.5f;
+    const float rowH = 40.0f * s;
+
+    // Keyboard: arrows move the cursor, Enter takes it
+    const int count = static_cast<int>(order_.size());
+    if (count > 0 && awlui::KeysFree()) {
+        if (awlui::KeyPressed(ImGuiKey_DownArrow)) cursor_ = std::min(cursor_ + 1, count - 1);
+        if (awlui::KeyPressed(ImGuiKey_UpArrow)) cursor_ = std::max(cursor_ - 1, 0);
+        if (awlui::EnterPressed()) taken = order_[cursor_];
+    }
+
+    const auto drawColumn = [&](float x, std::initializer_list<int> columns) {
+        awlui::MoveTo(ImVec2(x, listTop));
+        for (int column : columns) {
+            int inColumn = 0;
+            for (int c : column_) inColumn += c == column ? 1 : 0;
+            if (inColumn == 0) continue;
+            const std::string number = std::to_string(inColumn);
+            const ImVec2 at = awlui::Cursor();
+            awlui::MoveTo(ImVec2(x, at.y));
+            awlui::SectionCaption(L(kColumnKeys[column]), number.c_str(), T::TextMuted, columnW);
+            for (int i = 0; i < count; ++i) {
+                const int index = order_[i];
+                if (column_[index] != column) continue;
+                const PlayerInfo& player = players_[index];
+                // "Kirrow-Zul'jin-US" shows as Kirrow, with the realm beside it
+                const std::string name = awlui::format::playerName(player.name);
+                const std::string realm = awlui::format::playerRealm(player.name);
+                const uint32_t colour = player.specId != 0       ? specColour(player.specId)
+                                      : !player.className.empty() ? classColour(player.className)
+                                                                  : IM_COL32(160, 160, 160, 255);
+                const char* spec = player.specId != 0 ? parser::getSpecName(player.specId) : player.className.c_str();
+                const bool you = !context_.self.empty() && player.name == context_.self;
+                awlui::MoveTo(ImVec2(x, awlui::Cursor().y));
+                char id[32];
+                std::snprintf(id, sizeof(id), "##player%d", index);
+                const awlui::PlayerRowResult row =
+                    awlui::PlayerRow(id, name.c_str(), realm.c_str(), colour, spec, you ? L("common.you") : nullptr,
+                                     L(actionKey(context_.purpose)), i == cursor_, columnW, rowH);
+                if (row.hovered) cursor_ = i;
+                if (row.clicked) taken = index;
+            }
+            awlui::Reserve(ImVec2(columnW, 12.0f * s));
+        }
+    };
+    if (unknownLeft) {
+        drawColumn(left, {0, 1, 4});
+        drawColumn(left + columnW + gap, {2, 3});
+    } else {
+        drawColumn(left, {0, 1});
+        drawColumn(left + columnW + gap, {2, 3, 4});
+    }
+    if (count == 0) {
+        awlui::TextAt(ImVec2(left, listTop), TextRole::Secondary, L("pick.nobody"), width);
+    }
+    return taken;
+
 }
 
 bool UIPlayerSelector::render() {
-    if (!isOpen_) {
-        return false;
-    }
+    if (!isOpen_) return false;
+    const float s = awlui::Scale();
 
-    animationTime_ += ImGui::GetIO().DeltaTime;
+    awlui::Crumb crumbs[4];
+    int crumbCount = 0;
+    crumbs[crumbCount++] = {L("common.home")};
+    crumbs[crumbCount++] = {L(purposeKey(context_.purpose))};
+    if (!context_.where.empty()) crumbs[crumbCount++] = {context_.where.c_str()};
+    crumbs[crumbCount++] = {L("pick.pick_player")};
+    const awlui::KeyHint keys[] = {{"Enter", L("pick.key_choose")}};
+    const awlui::TaskFrame frame = awlui::BeginTaskFrame("##PlayerSelector", L("landing.title"), crumbs, crumbCount, 1,
+                                                         L("common.cancel"), keys, 1);
+    bool cancelled = frame.crumbClicked == 0;
 
-    ImGuiViewport* viewport = ImGui::GetMainViewport();
-    ImVec2 windowSize = viewport->Size;
+    const float left = frame.min.x + frame.margin;
+    const float width = frame.max.x - frame.margin - left;
+    awlui::MoveTo(ImVec2(left, frame.min.y + 12.0f * s));
+    char instruction[256];
+    std::snprintf(instruction, sizeof(instruction), "%s", L(context_.purpose == PickFor::Self ? "pick.ask_self"
+                                                            : context_.purpose == PickFor::Reference ? "pick.ask_reference"
+                                                            : context_.purpose == PickFor::Compare ? "pick.ask_compare"
+                                                            : context_.purpose == PickFor::Package ? "pick.ask_package"
+                                                                                                   : "pick.ask_play_along"));
+    cancelled |= awlui::PickBar(L(purposeKey(context_.purpose)), instruction, L("common.cancel"), width, 40.0f * s);
 
-    ImGui::SetNextWindowPos(viewport->Pos);
-    ImGui::SetNextWindowSize(windowSize);
+    const float listTop = frame.min.y + 12.0f * s + 40.0f * s + 16.0f * s;
+    if (awlui::KeyPressed(ImGuiKey_Escape)) cancelled = true;
+    const int taken = renderBody(left, listTop, width);
+    if (taken >= 0) choose(taken);
 
-    ImGuiWindowFlags windowFlags =
-        ImGuiWindowFlags_NoTitleBar |
-        ImGuiWindowFlags_NoResize |
-        ImGuiWindowFlags_NoMove |
-        ImGuiWindowFlags_NoCollapse |
-        ImGuiWindowFlags_NoBringToFrontOnFocus;
+    awlui::EndTaskFrame();
 
-    ImGui::PushStyleColor(ImGuiCol_WindowBg, ImVec4(0.08f, 0.08f, 0.12f, 1.0f));
-
-    ImGui::Begin("##PlayerSelector", nullptr, windowFlags);
-
-    float scale = ImGui::GetIO().FontGlobalScale;
-
-    float contentWidth = std::min(900.0f * scale, windowSize.x - 80.0f * scale);
-    float contentStartX = (windowSize.x - contentWidth) * 0.5f;
-
-    ImGui::SetCursorPosX(contentStartX);
-    ImGui::BeginGroup();
-
-    ImGui::Dummy(ImVec2(0, 60.0f * scale));
-
-    ImGui::PushStyleColor(ImGuiCol_Text, ImVec4(0.95f, 0.95f, 0.98f, 1.0f));
-    ImGui::SetWindowFontScale(2.0f);
-
-    const char* title = L("playalong.select_player");
-    float titleWidth = ImGui::CalcTextSize(title).x;
-    ImGui::SetCursorPosX(contentStartX + (contentWidth - titleWidth) * 0.5f);
-    ImGui::Text("%s", title);
-
-    ImGui::SetWindowFontScale(1.0f);
-    ImGui::PopStyleColor();
-
-    ImGui::Dummy(ImVec2(0, 10.0f * scale));
-
-    ImGui::PushStyleColor(ImGuiCol_Text, ImVec4(0.65f, 0.65f, 0.75f, 1.0f));
-    const char* subtitle = L("playalong.select_player_desc");
-    float subtitleWidth = ImGui::CalcTextSize(subtitle).x;
-    ImGui::SetCursorPosX(contentStartX + (contentWidth - subtitleWidth) * 0.5f);
-    ImGui::Text("%s", subtitle);
-    ImGui::PopStyleColor();
-
-    ImGui::Dummy(ImVec2(0, 40.0f * scale));
-
-    float cardWidth = 200.0f * scale;
-    float cardHeight = 80.0f * scale;
-    float cardSpacing = 15.0f * scale;
-    int cardsPerRow = static_cast<int>((contentWidth + cardSpacing) / (cardWidth + cardSpacing));
-    if (cardsPerRow < 1) cardsPerRow = 1;
-
-    float gridWidth = cardsPerRow * cardWidth + (cardsPerRow - 1) * cardSpacing;
-    float gridStartX = contentStartX + (contentWidth - gridWidth) * 0.5f;
-
-    for (size_t i = 0; i < players_.size(); i++) {
-        int col = static_cast<int>(i) % cardsPerRow;
-        if (col == 0 && i > 0) {
-            ImGui::Dummy(ImVec2(0, cardSpacing));
-        }
-
-        if (col == 0) {
-            ImGui::SetCursorPosX(gridStartX);
-        } else {
-            ImGui::SameLine(0, cardSpacing);
-        }
-
-        bool isHovered = (hoveredPlayer_ == static_cast<int>(i));
-
-        ImGui::PushStyleVar(ImGuiStyleVar_ChildRounding, 10.0f * scale);
-        ImGui::PushStyleColor(ImGuiCol_ChildBg,
-            isHovered ? ImVec4(0.18f, 0.18f, 0.25f, 1.0f) : ImVec4(0.12f, 0.12f, 0.18f, 1.0f));
-        ImGui::PushStyleColor(ImGuiCol_Border,
-            isHovered ? ImVec4(0.40f, 0.60f, 0.95f, 1.0f) : ImVec4(0.20f, 0.20f, 0.30f, 1.0f));
-
-        char childId[32];
-        snprintf(childId, sizeof(childId), "##Player%zu", i);
-
-        if (ImGui::BeginChild(childId, ImVec2(cardWidth, cardHeight), true,
-                              ImGuiWindowFlags_NoScrollbar)) {
-            if (ImGui::IsWindowHovered()) {
-                hoveredPlayer_ = static_cast<int>(i);
-            }
-
-            ImGui::SetCursorPos(ImVec2(15.0f * scale, 15.0f * scale));
-            ImGui::PushStyleColor(ImGuiCol_Text, ImVec4(0.95f, 0.95f, 0.98f, 1.0f));
-            ImGui::SetWindowFontScale(1.2f);
-            ImGui::Text("%s", players_[i].name.c_str());
-            ImGui::SetWindowFontScale(1.0f);
-            ImGui::PopStyleColor();
-
-            // Fall back to the class when the report gave no spec, rather than
-            // showing a blank line
-            ImGui::SetCursorPosX(15.0f * scale);
-            ImGui::PushStyleColor(ImGuiCol_Text, ImVec4(0.55f, 0.55f, 0.65f, 1.0f));
-            if (players_[i].specId != 0) {
-                ImGui::Text("%s", getSpecName(players_[i].specId));
-            } else if (!players_[i].className.empty()) {
-                ImGui::Text("%s", players_[i].className.c_str());
-            } else {
-                ImGui::Text("%s", getSpecName(0));
-            }
-            ImGui::PopStyleColor();
-
-            if (ImGui::IsWindowHovered() && ImGui::IsMouseClicked(0)) {
-                selection_.selected = true;
-                selection_.playerGuid = players_[i].guid;
-                selection_.playerName = players_[i].name;
-                selection_.specId = players_[i].specId;
-                isOpen_ = false;
-            }
-        }
-        ImGui::EndChild();
-
-        ImGui::PopStyleColor(2);
-        ImGui::PopStyleVar();
-    }
-
-    ImGui::EndGroup();
-
-    ImGui::Dummy(ImVec2(0, 30.0f * scale));
-    ImGui::SetCursorPosX(contentStartX + (contentWidth - 150.0f * scale) * 0.5f);
-
-    ImGui::PushStyleColor(ImGuiCol_Button, ImVec4(0.25f, 0.25f, 0.35f, 1.0f));
-    ImGui::PushStyleColor(ImGuiCol_ButtonHovered, ImVec4(0.35f, 0.35f, 0.45f, 1.0f));
-    ImGui::PushStyleVar(ImGuiStyleVar_FrameRounding, 8.0f * scale);
-
-    if (ImGui::Button(L("btn.back"), ImVec2(150.0f * scale, 40.0f * scale))) {
+    if (cancelled && !selection_.selected) {
         cancelled_ = true;
         isOpen_ = false;
     }
-
-    ImGui::PopStyleVar();
-    ImGui::PopStyleColor(2);
-
-    if (ImGui::IsKeyPressed(ImGuiKey_Escape)) {
-        cancelled_ = true;
-        isOpen_ = false;
-    }
-
-    ImGui::End();
-    ImGui::PopStyleColor();
-
     return !isOpen_;
-}
-
-const char* UIPlayerSelector::getSpecName(uint16_t specId) const {
-    return parser::getSpecName(specId);
 }
 
 } // namespace PlayAlong

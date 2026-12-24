@@ -32,9 +32,29 @@ public:
 
         // UI scaling
         float fontScale = 1.0f;  // Range: 0.5 to 2.0
+        // False until a text size is saved; the first run then starts at the
+        // monitor's Windows scale. Not written: fontScale being there is it.
+        bool fontScaleSaved = false;
 
         // Locale/language setting (e.g., "en_US", "ko_KR")
         std::string locale = "en_US";
+
+        // The home page's recent fights filters: "kind,difficulty,key,date",
+        // each -1 or 0 when off (UILandingPage reads it)
+        std::string recentFilters;
+
+        // Where the tools write their packages, and the last season baseline
+        // asked for: "specId,heroTree,content" (the home page's tool views)
+        std::string toolsFolder;
+        std::string baselineLast;
+
+        // Ask before a fight is downloaded from WarcraftLogs, saying what it
+        // costs from the user's points; off once "Don't ask again" is ticked
+        bool wclAskBeforeSpending = true;
+
+        // The replay's panels: Free lets the user move and resize them,
+        // otherwise each sits in its Beginner place
+        bool replayLayoutFree = false;
 
         // The JSON-string fields below are owned and parsed by their panels
         std::string uiLayoutJson;
@@ -45,14 +65,19 @@ public:
         // Spell grouping, per spec
         std::string spellGroupsJson;
 
-        // Spell assignment: per-class display locations
+        // The old spell display settings: read once into spellPlacesJson,
+        // then emptied, and not written while empty
         std::string spellAssignmentJson;
+
+        // Where each spec's spells show, as differences from their roles
+        std::string spellPlacesJson;
 
         // Which spell data files to load from data/, by game version. Names
         // spell_data_{version}.bin, cooldown_modifiers_{version}.json and
         // haste_buffs_{version}.json, so a version with no matching files loads
-        // no cooldowns, no GCDs and no haste buffs.
-        std::string spellDataVersion = "12.1";
+        // no cooldowns, no GCDs and no haste buffs. A saved version older than
+        // this one is replaced by it on load.
+        std::string spellDataVersion = "12.2";
 
         // Nameplates
         std::string nameplateSettingsJson;
@@ -76,12 +101,24 @@ public:
         // known (from COMBATANT_INFO); off falls back to the generated
         // per-actor colors
         bool meterClassColors = true;
+        // The realm after a player's name, when the meter is wide enough
+        bool meterShowRealms = false;
+        // Breakdowns opened from a meter; its row tooltip stops saying how
+        // to open one after the third
+        int meterBreakdownsOpened = 0;
 
         // Custom model rotations, as key=value lines
         std::string customModelRotationsJson;
 
         // Overlay logs folder, so the user picks it once
         std::string overlayLogsFolder;
+
+        // Where the overlay window was and how big, so it opens there again.
+        // A width of zero means it has never been placed.
+        int overlayX = 0;
+        int overlayY = 0;
+        int overlayWidth = 0;
+        int overlayHeight = 0;
 
         // Spell ids the user wants tracked as defensives. The death recap
         // shows, for each of these, whether the dying player pressed it in
@@ -114,6 +151,25 @@ public:
     // SHA-256 of the material. Public so tests can pin the derivation.
     static std::vector<uint8_t> deriveKey(std::string_view material);
 
+    // The file's contents as JSON. False if it is missing or unreadable.
+    static bool readJson(std::string& json);
+
+    // Writes through a temporary file, so the other program never reads a
+    // half-written file
+    static bool writeJson(const std::string& json);
+
+    static std::string serializeToJson(const AllSettings& settings);
+
+    static bool deserializeFromJson(const std::string& json, AllSettings& settings);
+
+    // The app and the overlay share the file and each keeps its own copy.
+    // Merges by top-level entry: an entry `mine` changed since `base` (what
+    // was on disk when this program last read or wrote it) keeps its value,
+    // every other entry takes the one on `disk`. The names of the entries
+    // taken from disk that differ from `mine` go in `fromDisk`.
+    static std::string mergeJson(const std::string& base, const std::string& mine, const std::string& disk,
+                                 std::vector<std::string>* fromDisk = nullptr);
+
 private:
     static constexpr const char* FILENAME = "User Settings/settings.dat";
     static constexpr uint32_t MAGIC = 0x574F5741;  // "AWOW" in little-endian
@@ -131,10 +187,6 @@ private:
 
     // Empty result on failure
     static std::vector<uint8_t> decrypt(const std::vector<uint8_t>& ciphertext, const std::vector<uint8_t>& iv);
-
-    static std::string serializeToJson(const AllSettings& settings);
-
-    static bool deserializeFromJson(const std::string& json, AllSettings& settings);
 };
 
 /**
@@ -142,6 +194,12 @@ private:
  * instead of calling UnifiedSettings::load/save. After changing a value,
  * call markDirty(); tick(), called each frame, writes the file once
  * AUTO_SAVE_INTERVAL_SECONDS have passed since the last save.
+ *
+ * The app and the overlay run as separate programs on the same file. A save
+ * writes back only what this program changed and keeps what the other one
+ * saved; tick() also picks up the other program's saves. The parts that keep
+ * their own copy of a setting (phase rules, mob weights, the language) learn
+ * of those through takeOutsideChanges().
  */
 class SettingsCache {
 public:
@@ -175,11 +233,39 @@ public:
     // Saves now even if nothing is dirty
     void forceSave();
 
+    // Reads what the other program saved, if the file changed. tick() calls
+    // it about once a second; call it directly when this program's window
+    // comes back to the front.
+    void reloadIfChanged();
+
+    // Names of the settings the other program changed since the last call
+    std::vector<std::string> takeOutsideChanges();
+
+#if AWOWLAB_UI_CAPTURE
+    // Starts from first-run defaults instead of the settings file and never
+    // writes one, so a UI capture run neither sees nor changes the user's
+    // settings. Call before initialize().
+    void initializeWithoutFile();
+#endif
+
 private:
+#if AWOWLAB_UI_CAPTURE
+    bool neverSave_{false};
+#endif
+
     SettingsCache() = default;
     ~SettingsCache();
 
+    // Callers hold mutex_
+    bool saveMerged();
+    std::filesystem::file_time_type fileTime() const;
+
     UnifiedSettings::AllSettings settings_;
+    // The file as this program last read or wrote it
+    std::string baseJson_ = "{}";
+    std::filesystem::file_time_type fileTime_{};
+    std::vector<std::string> outsideChanges_;
+    std::chrono::steady_clock::time_point lastReloadCheck_;
     std::atomic<bool> dirty_{false};
     std::chrono::steady_clock::time_point lastSaveTime_;
     bool initialized_{false};

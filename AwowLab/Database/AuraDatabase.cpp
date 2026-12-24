@@ -249,6 +249,9 @@ void AuraDatabase::buildAuraInstances(
             [](const AuraInstance& a, const AuraInstance& b) {
                 return a.applied_at_ms < b.applied_at_ms;
             });
+        // Built by push_back, so give back the spare room. Done before the
+        // source index takes pointers into these lists.
+        auras.shrink_to_fit();
     }
 }
 
@@ -267,6 +270,7 @@ void AuraDatabase::buildSourceIndex() {
             [](const AuraInstance* a, const AuraInstance* b) {
                 return a->applied_at_ms < b->applied_at_ms;
             });
+        ptrs.shrink_to_fit();
     }
 }
 

@@ -1,61 +1,26 @@
 #include "Geometry/BakedModelPack.h"
+#include "Geometry/PackFile.h"
 #include <cstring>
-#include <fstream>
+#include <unordered_set>
 
 // The pack stores vertices in the app's exact GPU wire layout; if Vertex3D ever
 // changes, the bake tool and this assert must change together.
 static_assert(sizeof(Vertex3D) == 44, "Vertex3D layout changed - rebake .awmp packs");
 
-namespace {
-
-// Little bounds-checked cursor over the blob.
-struct Cursor {
-    const uint8_t* p;
-    size_t size;
-    size_t off = 0;
-
-    bool read(void* out, size_t n) {
-        if (off + n > size) return false;
-        std::memcpy(out, p + off, n);
-        off += n;
-        return true;
-    }
-
-    template <typename T>
-    bool readT(T& out) { return read(&out, sizeof(T)); }
-
-    bool readString(std::string& out, size_t n) {
-        if (off + n > size) return false;
-        out.assign(reinterpret_cast<const char*>(p + off), n);
-        off += n;
-        return true;
-    }
-};
-
-} // namespace
-
 bool BakedModelPack::load(const std::string& path) {
-    // Parse into locals and only replace the current pack on success, so a
-    // broken second pack doesn't wipe one that already loaded. The views
-    // point into blob's heap buffer, which survives the move below.
-    std::vector<uint8_t> blob;
+    // Parse into locals and only add them on success, so a broken second pack
+    // leaves one that already loaded as it was. The views point into the
+    // mapped bytes, which stay in bytes_.
     std::unordered_map<std::string, BakedModelView> models;
     std::vector<std::pair<uint32_t, std::string>> assignments;
 
-    std::ifstream file(path, std::ios::binary | std::ios::ate);
-    if (!file.is_open())
+    size_t size = 0;
+    std::shared_ptr<const uint8_t> bytes = pack_file::open(path, size);
+    if (!bytes)
         return false;
+    const uint8_t* data = bytes.get();
 
-    const std::streamsize fileSize = file.tellg();
-    if (fileSize < 16)
-        return false;
-
-    blob.resize(static_cast<size_t>(fileSize));
-    file.seekg(0);
-    if (!file.read(reinterpret_cast<char*>(blob.data()), fileSize))
-        return false;
-
-    Cursor c{blob.data(), blob.size()};
+    pack_file::Cursor c{data, size};
 
     char magic[4];
     uint32_t version = 0, modelCount = 0, assignCount = 0;
@@ -79,30 +44,16 @@ bool BakedModelPack::load(const std::string& path) {
         const uint64_t vertBytes = uint64_t(vertCount) * sizeof(Vertex3D);
         const uint64_t idxBytes = uint64_t(idxCount) * sizeof(uint32_t);
         if (vertOff % 4 != 0 || idxOff % 4 != 0 ||
-            vertOff > blob.size() || idxOff > blob.size() ||
-            vertBytes > blob.size() - vertOff || idxBytes > blob.size() - idxOff ||
+            vertOff > size || idxOff > size ||
+            vertBytes > size - vertOff || idxBytes > size - idxOff ||
             vertCount == 0 || idxCount == 0 || idxCount % 3 != 0) {
             continue;  // skip malformed entry, keep the rest
         }
 
-        // Every index must land on a vertex, or the draw reads past the
-        // vertex buffer
-        const uint32_t* indices = reinterpret_cast<const uint32_t*>(blob.data() + idxOff);
-        bool indicesInRange = true;
-        for (uint32_t k = 0; k < idxCount; k++) {
-            if (indices[k] >= vertCount) {
-                indicesInRange = false;
-                break;
-            }
-        }
-        if (!indicesInRange) {
-            continue;
-        }
-
         BakedModelView view;
-        view.vertices = reinterpret_cast<const Vertex3D*>(blob.data() + vertOff);
+        view.vertices = reinterpret_cast<const Vertex3D*>(data + vertOff);
         view.vertexCount = vertCount;
-        view.indices = indices;
+        view.indices = reinterpret_cast<const uint32_t*>(data + idxOff);
         view.indexCount = idxCount;
         models[std::move(name)] = view;
     }
@@ -123,13 +74,30 @@ bool BakedModelPack::load(const std::string& path) {
             assignments.emplace_back(npcId, std::move(model));
     }
 
-    blob_ = std::move(blob);
-    models_ = std::move(models);
-    assignments_ = std::move(assignments);
+    bytes_.push_back(std::move(bytes));
+    for (const auto& [name, view] : models) models_[name] = view;
+    std::unordered_set<uint32_t> assigned;
+    for (const auto& [npcId, model] : assignments) assigned.insert(npcId);
+    std::erase_if(assignments_, [&](const auto& known) { return assigned.count(known.first) != 0; });
+    assignments_.insert(assignments_.end(), std::make_move_iterator(assignments.begin()),
+                        std::make_move_iterator(assignments.end()));
     return true;
 }
 
 const BakedModelView* BakedModelPack::find(const std::string& name) const {
     auto it = models_.find(name);
-    return (it != models_.end()) ? &it->second : nullptr;
+    if (it == models_.end()) return nullptr;
+    const BakedModelView& view = it->second;
+    // Every index must land on a vertex, or the draw reads past the vertex
+    // buffer. Checked here rather than on load, so loading reads no geometry.
+    if (view.checked == 0) {
+        view.checked = 1;
+        for (uint32_t k = 0; k < view.indexCount; k++) {
+            if (view.indices[k] >= view.vertexCount) {
+                view.checked = -1;
+                break;
+            }
+        }
+    }
+    return view.checked > 0 ? &view : nullptr;
 }

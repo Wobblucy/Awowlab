@@ -61,10 +61,29 @@ enum class SourceFilter : uint8_t {
     EnvironmentOnly     // Match only environment sources (GUID "0000000000000000" or similar)
 };
 
+// The later event that takes a note away before its time is up
+enum class UntilEvent : uint8_t {
+    Hit = 0,        // the spell damages a player (a ball someone runs into)
+    AuraApplied,    // the spell's aura lands on someone
+    CastSuccess     // someone finishes casting the spell
+};
+
+// Which of a rule's notes that event takes away
+enum class UntilMatch : uint8_t {
+    Near = 0,       // the nearest one within untilRadius of where it happened
+    SameUnit,       // the one drawn for the same unit
+    Oldest          // the oldest one showing; events at the same moment count once
+                    // (a debuff that lands on the whole raid when a ball is hit)
+};
+
 // Shortest spacing for trail and pool annotations. The trail loop steps by
 // the interval, so zero or less would never finish; files and the UI are
 // clamped to this.
 inline constexpr int32_t kMinTrailIntervalMs = 100;
+
+// What a note shows on the map: its shape, the spell's real effect, or both.
+// The effect needs the encounter's art on this computer; without it, the shape.
+enum class NoteDrawAs : uint8_t { Shape = 0, Effect, Both };
 
 struct AutoAnnotationTrigger {
     uint64_t id = 0;
@@ -142,6 +161,23 @@ struct AutoAnnotationTrigger {
     // Negation configuration - this trigger clears other annotations when it fires
     bool isNegation = false;                      // Acts as a negation zone
     std::vector<uint32_t> negatesSpellIds;        // Spell IDs to negate (empty = none)
+
+    // Gone early: each note stays until untilSpellId's event takes it away,
+    // and its duration is then only the longest it can last. 0 = no such
+    // event. Only notes drawn once are taken away, not the ones that follow
+    // a unit.
+    uint32_t untilSpellId = 0;
+    UntilEvent untilEvent = UntilEvent::Hit;
+    UntilMatch untilMatch = UntilMatch::Near;
+    float untilRadius = 5.0f;                     // yards, for UntilMatch::Near
+
+    bool endsOnEvent() const { return untilSpellId != 0; }
+
+    // The named look it was made with ("soak"; empty = the user's own), and
+    // the role the log suggested it for (0 = none), as BossAbilityRoles names it
+    std::string look;
+    NoteDrawAs drawAs = NoteDrawAs::Shape;
+    uint8_t suggestedRole = 0;
 
     std::string getDisplayName(const std::string& spellName) const {
         std::string result;

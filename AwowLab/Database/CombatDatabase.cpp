@@ -9,7 +9,7 @@ void CombatDatabase::loadFromActorMap(
     const std::unordered_map<StringInterner::Id, StringInterner::Id>* summonPetToOwner
 ) {
     actorMap_ = actorMap;
-    min_timestamp_ = UINT32_MAX;
+    min_timestamp_ = 0;  // the pull; events before it are negative
     max_timestamp_ = 0;
     petToOwnerMap_.clear();
     ownerToPetsMap_.clear();
@@ -32,10 +32,6 @@ void CombatDatabase::loadFromActorMap(
         updateBounds(table.healing_done_table);
     }
 
-    if (min_timestamp_ == UINT32_MAX) {
-        min_timestamp_ = 0;
-    }
-
     buildPetToOwnerMap(summonPetToOwner);
 
     // Build reverse index: owner -> pets (for efficient pet iteration)
@@ -51,6 +47,10 @@ void CombatDatabase::loadFromActorMap(
     refreshTargetWeights();
 }
 
+uint32_t CombatDatabase::creatureIdOf(std::string_view guid) const {
+    return MobWeightSettings::npcIdFromGuid(guid, reportNpcIds_);
+}
+
 void CombatDatabase::refreshTargetWeights() const {
     targetWeights_.clear();
     timeSeriesCache_.clear();  // Cached series were built with old weights
@@ -64,7 +64,7 @@ void CombatDatabase::refreshTargetWeights() const {
     // so one pass over it covers all guids the aggregators will see
     for (const auto& [target_guid_id, records] : damageTakenIndex_) {
         std::string_view guid = guidInterner().lookup(target_guid_id);
-        uint32_t npcId = MobWeightSettings::npcIdFromGuid(guid);
+        uint32_t npcId = creatureIdOf(guid);
         if (npcId == 0) continue;
 
         float weight = settings.weightFor(npcId);
@@ -191,6 +191,58 @@ void CombatDatabase::buildPetToOwnerMap(
         }
     }
 
+    adoptSiblingPetOwners();
+}
+
+std::string CombatDatabase::petSpawnKey(std::string_view guid) {
+    // Pet-0-server-instance-zone-npcId-spawn. The spawn's first byte counts
+    // how often the pet was called or revived; the rest names the pet, so
+    // npc id plus the rest is the same for every spawn of one pet.
+    // A report's made-up guids (zeros, then its own number) say nothing of the
+    // kind, and two of them must never count as one pet.
+    if (!guid.starts_with("Pet-") || guid.starts_with("Pet-0-0-0-0-")) return {};
+    const size_t lastDash = guid.rfind('-');
+    if (lastDash == std::string_view::npos || lastDash == 0) return {};
+    const size_t npcDash = guid.rfind('-', lastDash - 1);
+    if (npcDash == std::string_view::npos || guid.size() - lastDash - 1 <= 2) return {};
+    std::string key(guid.substr(npcDash + 1, lastDash - npcDash));  // "npcId-"
+    key.append(guid.substr(lastDash + 3));                          // spawn less its counter
+    return key;
+}
+
+uint64_t CombatDatabase::petGroupKey(StringInterner::Id pet_id) {
+    const std::string_view guid = guidInterner().lookup(pet_id);
+    // Hunter pets all share one npc id, so a Pet- guid groups by the pet
+    const std::string spawnKey = petSpawnKey(guid);
+    if (!spawnKey.empty()) {
+        return uint64_t{3} << 32 | (std::hash<std::string>{}(spawnKey) & 0xFFFFFFFFu);
+    }
+    const uint32_t npcId = MobWeightSettings::npcIdFromGuid(guid);
+    return npcId != 0 ? (uint64_t{1} << 32 | npcId) : (uint64_t{2} << 32 | pet_id);
+}
+
+void CombatDatabase::adoptSiblingPetOwners() {
+    // A hunter's pet gets a new guid every time it is called or revived. A
+    // spawn that never named its owner (it only bit things) takes the owner
+    // of another spawn of the same pet, when the spawns agree on one owner.
+    std::unordered_map<std::string, StringInterner::Id> ownerOfPet;
+    std::unordered_set<std::string> conflicting;
+    for (const auto& [pet_id, owner_id] : petToOwnerMap_) {
+        if (!guidInterner().lookup(owner_id).starts_with("Player-")) continue;
+        std::string k = petSpawnKey(guidInterner().lookup(pet_id));
+        if (k.empty()) continue;
+        auto [it, added] = ownerOfPet.try_emplace(std::move(k), owner_id);
+        if (!added && it->second != owner_id) conflicting.insert(it->first);
+    }
+    if (ownerOfPet.empty()) return;
+
+    for (const auto& [guid_id, table] : *actorMap_) {
+        if (petToOwnerMap_.contains(guid_id)) continue;
+        std::string k = petSpawnKey(guidInterner().lookup(guid_id));
+        if (k.empty() || conflicting.contains(k)) continue;
+        auto it = ownerOfPet.find(k);
+        if (it != ownerOfPet.end()) petToOwnerMap_[guid_id] = it->second;
+    }
 }
 
 std::string CombatDatabase::getOwnerGuid(const std::string& pet_guid) const {

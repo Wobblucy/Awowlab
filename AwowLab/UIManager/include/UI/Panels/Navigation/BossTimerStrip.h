@@ -3,9 +3,7 @@
 #include <vector>
 #include <string>
 #include <cstdint>
-#include <unordered_set>
 
-class SpellIconLoader;
 class PlaybackController;
 class SpellCastDatabase;
 class AuraDatabase;
@@ -14,113 +12,88 @@ class ActorColorGenerator;
 struct BossTimerSettings;
 struct HostileCreatureSpells;
 
-// Event type for boss timer
+// Kept for the band's run keys; every event is a cast now
 enum class BossTimerEventType : uint8_t {
-    Cast,       // SPELL_CAST_SUCCESS
-    Damage,     // SPELL_DAMAGE
-    Debuff      // SPELL_AURA_APPLIED (debuff)
+    Cast,
 };
 
-// Single boss timer event
-struct BossTimerEvent {
-    int32_t timestamp_ms = 0;
-    uint32_t spell_id = 0;
-    std::string source_name;
-    BossTimerEventType type = BossTimerEventType::Cast;
-};
-
-// Grouped events for rendering (events within grouping window)
+// Casts of one spell by one enemy within the grouping window
 struct BossTimerEventGroup {
     int32_t timestamp_ms = 0;     // Earliest timestamp in group
-    uint32_t spell_id = 0;        // Representative spell ID
+    uint32_t spell_id = 0;
+    uint32_t npc_id = 0;
     std::string source_name;
     BossTimerEventType type = BossTimerEventType::Cast;
-    uint32_t count = 1;           // Number of events in this group
-    float normalizedPos = 0.0f;   // Position on timeline [0.0, 1.0]
-    int row = 0;                  // Row for auto-expand (0-based)
-    std::vector<int32_t> groupedTimestamps;  // All timestamps in this group (for raid notes)
+    uint32_t count = 1;
+    std::vector<int32_t> groupedTimestamps;  // every cast in the group (the lane's ticks)
 };
 
-// Timeline strip showing hostile creature actions
-// Renders below the playback bar
+// The enemies of the pull and their casts, for Boss casts shown
+struct EnemyCasts {
+    uint32_t npcId = 0;
+    std::string name;
+    bool isBoss = false;
+    int32_t firstSeenMs = 0;
+    struct Spell {
+        uint32_t spellId = 0;
+        int casts = 0;
+    };
+    std::vector<Spell> spells;   // most cast first
+};
+
+// The enemy casts the band's boss lane and its Next line show, grouped
 class BossTimerStrip {
 public:
     BossTimerStrip();
     ~BossTimerStrip();
 
-    // Render the timer strip
-    void render();
-
-    // Get height of the strip in pixels (for layout)
-    float getHeight() const;
-
-    // Set dependencies
-    void setSpellIconLoader(SpellIconLoader* loader) { iconLoader_ = loader; }
     void setPlaybackController(PlaybackController* controller) { playback_ = controller; }
     void setSettings(BossTimerSettings* settings) { settings_ = settings; }
 
-    // Load hostile creature spells (from MapVisualizer::buildHostileCreatureSpells)
-    // This defines which spells are from hostile sources
+    // A new pull's enemies: only marks the casts to be read again. Nothing
+    // about what is shown is written here.
     void setHostileCreatureSpells(const std::vector<HostileCreatureSpells>& creatureSpells);
 
-    // Set database references for event timing (called when encounter loads)
-    void setDatabases(
-        const SpellCastDatabase* spellCastDb,
-        const AuraDatabase* auraDb,
-        const CombatDatabase* combatDb,
-        const ActorColorGenerator* colorGenerator
-    );
+    void setDatabases(const SpellCastDatabase* spellCastDb, const AuraDatabase* auraDb, const CombatDatabase* combatDb,
+                      const ActorColorGenerator* colorGenerator);
+
+    // The shown cast groups, worked out again first when the casts or the
+    // choices changed
+    const std::vector<BossTimerEventGroup>& groups();
+    // Every enemy cast of the pull, in time order, shown or not
+    struct Cast {
+        int32_t ms = 0;
+        uint32_t spellId = 0;
+        uint32_t npcId = 0;
+        bool isBoss = false;
+        const std::string* sourceName = nullptr;
+    };
+    const std::vector<Cast>& casts();
+    // The pull's enemies, bosses and trash each in the order first seen
+    const std::vector<EnemyCasts>& enemies();
+    int32_t minTime() const { return minTime_; }
 
     // Mark cache as needing rebuild
-    void markDirty() { cacheDirty_ = true; }
-    bool isDirty() const { return cacheDirty_; }
+    void markDirty() { groupsDirty_ = true; }
+    bool isDirty() const { return groupsDirty_; }
 
 private:
-    SpellIconLoader* iconLoader_ = nullptr;
     PlaybackController* playback_ = nullptr;
     BossTimerSettings* settings_ = nullptr;
 
-    // Database references for event timing
     const SpellCastDatabase* spellCastDb_ = nullptr;
-    const AuraDatabase* auraDb_ = nullptr;
-    const CombatDatabase* combatDb_ = nullptr;
     const ActorColorGenerator* colorGenerator_ = nullptr;
 
-    // Set of hostile spell IDs (for fast lookup)
-    std::unordered_set<uint32_t> hostileCastIds_;
-    std::unordered_set<uint32_t> hostileDebuffIds_;
-    std::unordered_set<uint32_t> hostileDamageIds_;
-
-    // Event data
-    std::vector<BossTimerEvent> rawEvents_;
+    std::vector<std::string> names_;
+    std::vector<Cast> casts_;
+    std::vector<EnemyCasts> enemies_;
     std::vector<BossTimerEventGroup> eventGroups_;
-    bool cacheDirty_ = true;
+    bool castsDirty_ = true;
+    bool groupsDirty_ = true;
+    uint32_t groupedWithin_ = 0;
 
-    // Time bounds for normalization
     int32_t minTime_ = 0;
-    int32_t maxTime_ = 0;
 
-    // Number of rows (for auto-expand)
-    int rowCount_ = 1;
-
-    // Rebuild the event cache from databases
-    void rebuildEventCache();
-
-    // Collect hostile events from databases
-    void collectHostileEvents();
-
-    // Group events by spell_id + type within time window and filter by settings
-    void groupAndFilterEvents();
-
-    // Calculate row assignments for auto-expand
-    void calculateRowAssignments();
-
-    // Render a single event icon
-    void renderEventIcon(const BossTimerEventGroup& group, float x, float y, float iconSize);
-
-    // Render tooltip for event group
-    void renderTooltip(const BossTimerEventGroup& group);
-
-    // Get color for event type
-    uint32_t getEventTypeColor(BossTimerEventType type) const;
+    void collectCasts();
+    void groupShownCasts();
 };

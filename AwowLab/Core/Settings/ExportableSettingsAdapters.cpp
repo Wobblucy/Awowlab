@@ -1,6 +1,6 @@
 #include "ExportableSettingsAdapters.h"
 #include "UI/ActorAppearanceSettings.h"
-#include "UI/SpellAssignmentSettings.h"
+#include "UI/SpellPlaces.h"
 #include "UI/SpellGroupSettings.h"
 #include "UI/NameplateSettings.h"
 #include "UI/FacingIndicatorSettings.h"
@@ -8,6 +8,9 @@
 #include "UI/Panels/Frames/UIRaidFramePanel.h"
 #include "UI/UISettings.h"
 #include "Core/UnifiedSettings.h"
+#include "Core/MobWeightSettings.h"
+
+#include <cmath>
 
 // ActorAppearanceExporter
 rapidjson::Value ActorAppearanceExporter::exportToJson(rapidjson::Document::AllocatorType& alloc) const {
@@ -21,15 +24,22 @@ rapidjson::Value ActorAppearanceExporter::exportToJson(rapidjson::Document::Allo
 
 bool ActorAppearanceExporter::importFromJson(const rapidjson::Value& json) {
     if (!json.HasMember("data") || !json["data"].IsString()) return false;
-    bool result = settings_->deserializeFromString(json["data"].GetString());
+    const bool result = settings_->deserializeFromString(json["data"].GetString());
     if (result) settings_->saveToFile();
     return result;
 }
 
-// SpellAssignmentExporter (singleton)
+int ActorAppearanceExporter::differencesFromDefault() const {
+    return roleDefaultsDifferences(settings_->getRoleDefaults()) + settings_->classColourCount() +
+           settings_->olderChangeCount() + static_cast<int>(settings_->getAllGuidOverrides().size()) +
+           static_cast<int>(settings_->getAllNameGroupOverrides().size());
+}
+
+// SpellAssignmentExporter: where spells show. An export from before the
+// places store reads the same way, through its carry-over.
 rapidjson::Value SpellAssignmentExporter::exportToJson(rapidjson::Document::AllocatorType& alloc) const {
     rapidjson::Value obj(rapidjson::kObjectType);
-    std::string data = spell_assignment::SpellAssignmentSettings::instance().serializeToJson();
+    std::string data = spell_places::SpellPlaces::instance().toJson();
     rapidjson::Value dataVal;
     dataVal.SetString(data.c_str(), static_cast<rapidjson::SizeType>(data.length()), alloc);
     obj.AddMember("data", dataVal, alloc);
@@ -38,9 +48,42 @@ rapidjson::Value SpellAssignmentExporter::exportToJson(rapidjson::Document::Allo
 
 bool SpellAssignmentExporter::importFromJson(const rapidjson::Value& json) {
     if (!json.HasMember("data") || !json["data"].IsString()) return false;
-    bool result = spell_assignment::SpellAssignmentSettings::instance().deserializeFromJson(json["data"].GetString());
-    if (result) spell_assignment::SpellAssignmentSettings::instance().saveToSettings();
+    auto& places = spell_places::SpellPlaces::instance();
+    bool result = places.fromJson(json["data"].GetString());
+    if (result) places.saveToSettings();
     return result;
+}
+
+int SpellAssignmentExporter::differencesFromDefault() const {
+    return spell_places::SpellPlaces::instance().changeCount();
+}
+
+// MobWeightsExporter
+rapidjson::Value MobWeightsExporter::exportToJson(rapidjson::Document::AllocatorType& alloc) const {
+    rapidjson::Value obj(rapidjson::kObjectType);
+    std::string data = MobWeightSettings::instance().toJson();
+    rapidjson::Value dataVal;
+    dataVal.SetString(data.c_str(), static_cast<rapidjson::SizeType>(data.length()), alloc);
+    obj.AddMember("data", dataVal, alloc);
+    return obj;
+}
+
+bool MobWeightsExporter::importFromJson(const rapidjson::Value& json) {
+    if (!json.HasMember("data") || !json["data"].IsString()) return false;
+    auto& weights = MobWeightSettings::instance();
+    weights.fromJson(json["data"].GetString());
+    auto& cache = SettingsCache::instance();
+    cache.get().mobWeightSettingsJson = weights.toJson();
+    cache.markDirty();
+    return true;
+}
+
+int MobWeightsExporter::differencesFromDefault() const {
+    int count = 0;
+    for (const auto& [npcId, weight] : MobWeightSettings::instance().weights) {
+        count += std::fabs(weight - 1.0f) > 0.001f ? 1 : 0;
+    }
+    return count;
 }
 
 // SpellGroupExporter
@@ -70,6 +113,10 @@ rapidjson::Value NameplateSettingsExporter::exportToJson(rapidjson::Document::Al
     return obj;
 }
 
+int NameplateSettingsExporter::differencesFromDefault() const {
+    return nameplateDifferences(*settings_);
+}
+
 bool NameplateSettingsExporter::importFromJson(const rapidjson::Value& json) {
     if (!json.HasMember("data") || !json["data"].IsString()) return false;
     settings_->fromJson(json["data"].GetString());
@@ -89,6 +136,10 @@ rapidjson::Value FacingIndicatorExporter::exportToJson(rapidjson::Document::Allo
     return obj;
 }
 
+int FacingIndicatorExporter::differencesFromDefault() const {
+    return facingDifferences(*settings_);
+}
+
 bool FacingIndicatorExporter::importFromJson(const rapidjson::Value& json) {
     if (!json.HasMember("data") || !json["data"].IsString()) return false;
     settings_->fromJson(json["data"].GetString());
@@ -106,6 +157,15 @@ rapidjson::Value BossTimerExporter::exportToJson(rapidjson::Document::AllocatorT
     dataVal.SetString(data.c_str(), static_cast<rapidjson::SizeType>(data.length()), alloc);
     obj.AddMember("data", dataVal, alloc);
     return obj;
+}
+
+int BossTimerExporter::differencesFromDefault() const {
+    const BossTimerSettings fresh;
+    int count = static_cast<int>(settings_->casts.choices().size());
+    count += settings_->enabled != fresh.enabled ? 1 : 0;
+    count += settings_->showDeaths != fresh.showDeaths ? 1 : 0;
+    count += settings_->showPhases != fresh.showPhases ? 1 : 0;
+    return count;
 }
 
 bool BossTimerExporter::importFromJson(const rapidjson::Value& json) {

@@ -1,0 +1,9 @@
+{
+  "map_id": 3086,
+  "dungeon": "The Gearhold",
+  "game_version": "12.2",
+  "note": "x and y are scene coordinates, scale is the camera's ortho scale, floor picks the storey where rooms stack. camera_z replaces floor when the height was picked directly.",
+  "arenas": {
+    "3549": { "label": "Noctinaxx", "x": -1077.0, "y": -1192.0, "scale": 230.0, "floor": 103.0 }
+  }
+}

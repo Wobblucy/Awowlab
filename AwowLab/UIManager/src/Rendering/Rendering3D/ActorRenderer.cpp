@@ -169,7 +169,11 @@ void SceneRenderer3D::renderActors(VkCommandBuffer commandBuffer,
             colorB = defaultColor.b;
         }
 
-        // Play Along clone/ghost draw larger (1.3)
+        // Play Along's clone and the player it follows: a larger cone
+        if (interpPos.orientedShape) {
+            shape = ActorShape::Cone;
+            customShapeName.clear();
+        }
         scale *= interpPos.scaleOverride;
 
         if (shape == ActorShape::ClassIcon) {
@@ -330,7 +334,8 @@ void SceneRenderer3D::renderClassIconActors(VkCommandBuffer commandBuffer,
     std::vector<ClassIconActor> classIconActors;
 
     for (const auto& [guid, interpPos] : actorPositions) {
-        if (!interpPos.hasPosition) {
+        // Oriented actors are drawn as cones in the shape pass
+        if (!interpPos.hasPosition || interpPos.orientedShape) {
             continue;
         }
 
@@ -465,7 +470,7 @@ void SceneRenderer3D::renderTexturedModelActors(VkCommandBuffer commandBuffer,
     std::vector<TexturedModelActor> texturedActors;
 
     for (const auto& [guid, interpPos] : actorPositions) {
-        if (!interpPos.hasPosition) {
+        if (!interpPos.hasPosition || interpPos.orientedShape) {
             continue;
         }
 

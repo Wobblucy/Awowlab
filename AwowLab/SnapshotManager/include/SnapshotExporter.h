@@ -79,6 +79,7 @@ private:
     std::vector<uint8_t> compress(const std::vector<uint8_t>& data, int level);
 
     StringTableBuilder strings_;
+    std::vector<uint32_t> auraSources_;  // who applied each aura event stored, in order
 };
 
 } // namespace snapshot

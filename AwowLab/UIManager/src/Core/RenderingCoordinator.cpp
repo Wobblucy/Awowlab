@@ -1,13 +1,17 @@
+#include "AbilityPreview/NoteEffects.h"
 #include "Core/RenderingCoordinator.h"
 #include "Core/FrameDataProvider.h"
 #include "Core/Utils/ExecutablePath.h"
 #include "Core/ErrorLogger.h"
 #include "Rendering/SceneRenderer3D.h"
+#include "Rendering/NameplateLayout.h"
 #include "Rendering/Minimap2D.h"
 #include "Geometry/CustomShapeRegistry.h"
 #include "UI/SpellIconLoader.h"
 #include "UI/ActorAppearanceSettings.h"
-#include "UI/SpellAssignmentSettings.h"
+#include "UI/SpellPlacesModel.h"
+#include "AwlUI/Format.h"
+#include "AwlUI/Layout.h"
 #include "Camera/Camera3D.h"
 #include "Camera/CameraController.h"
 #include "Color/ActorColorGenerator.h"
@@ -24,16 +28,18 @@ RenderingCoordinator::RenderingCoordinator()
     , minimap2D_(std::make_shared<Minimap2D>())
     , spellIconLoader_(std::make_unique<SpellIconLoader>())
     , annotationRenderer_(std::make_unique<AnnotationRenderer>())
+    , noteEffects_(std::make_unique<ability_preview::NoteEffects>())
 {
 }
 
 RenderingCoordinator::~RenderingCoordinator() = default;
 
 bool RenderingCoordinator::initialize3D(VkDevice device, VkPhysicalDevice physicalDevice, VkRenderPass renderPass,
-                                          VkQueue graphicsQueue, VkCommandPool commandPool) {
+                                          VkQueue graphicsQueue, VkCommandPool commandPool, bool srgbTarget) {
     if (!sceneRenderer3D_->initialize(device, physicalDevice, renderPass, graphicsQueue, commandPool)) {
         return false;
     }
+    noteEffects_->setUp(physicalDevice, device, graphicsQueue, commandPool, renderPass, srgbTarget);
 
     if (annotationRenderer_) {
         if (!annotationRenderer_->initialize(device, physicalDevice, renderPass, 0)) {
@@ -66,6 +72,7 @@ bool RenderingCoordinator::initializeSpellIcons(VkDevice device, VkPhysicalDevic
 }
 
 void RenderingCoordinator::cleanup3D(VkDevice device) {
+    noteEffects_->cleanup();
     if (spellIconLoader_) {
         spellIconLoader_->cleanup();
     }
@@ -194,6 +201,12 @@ void RenderingCoordinator::clearTexturedModelDescriptorCache() {
     }
 }
 
+void RenderingCoordinator::clearNameplates() {
+    if (sceneRenderer3D_) {
+        sceneRenderer3D_->clearNameplates();
+    }
+}
+
 void RenderingCoordinator::render3D(VkDevice device, VkCommandBuffer commandBuffer, VkExtent2D extent,
                                      FrameDataProvider* dataProvider,
                                      const ActorVisibilitySettings& visibilitySettings,
@@ -234,7 +247,7 @@ void RenderingCoordinator::render3D(VkDevice device, VkCommandBuffer commandBuff
         camera3D_->setOrthographicMode(cameraSettings.orthographicMode);
     }
 
-    float animationTime = static_cast<float>(ImGui::GetTime());
+    float animationTime = static_cast<float>(awlui::Now());
 
     sceneRenderer3D_->render(device, commandBuffer, extent,
                              filteredPositionsBuffer_, actorResources, guidToName,
@@ -249,6 +262,9 @@ void RenderingCoordinator::render3D(VkDevice device, VkCommandBuffer commandBuff
         int32_t currentTime_ms = static_cast<int32_t>(dataProvider->getCurrentTime());
         annotationRenderer_->render(device, commandBuffer, extent,
                                      annotationManager_, camera3D_.get(), currentTime_ms);
+    }
+    if (camera3D_) {
+        noteEffects_->draw(commandBuffer, extent, *camera3D_, static_cast<int32_t>(dataProvider->getCurrentTime()));
     }
 }
 
@@ -305,13 +321,13 @@ void RenderingCoordinator::renderMinimap(ImDrawList* drawList, ImVec2 canvasPos,
 }
 
 void RenderingCoordinator::handleMinimapInput(ImVec2 canvasSize) {
-    if (ImGui::IsItemActive() && ImGui::IsMouseDragging(ImGuiMouseButton_Left)) {
-        ImVec2 delta = ImGui::GetIO().MouseDelta;
+    if (awlui::LastItemDragged()) {
+        ImVec2 delta = awlui::MouseMoved();
         minimap2D_->applyPanDelta(delta.x / canvasSize.x, delta.y / canvasSize.y);
     }
 
-    if (ImGui::IsItemHovered()) {
-        float wheel = ImGui::GetIO().MouseWheel;
+    if (awlui::LastItemHovered()) {
+        float wheel = awlui::MouseWheel();
         if (wheel != 0.0f) {
             minimap2D_->applyZoomDelta(wheel);
         }
@@ -320,13 +336,9 @@ void RenderingCoordinator::handleMinimapInput(ImVec2 canvasSize) {
 
 namespace {
 
-// Nameplate layout, in pixels relative to the actor's projected position
+// Nameplate sizes, in pixels. NameplateLayout says how the parts stack.
 constexpr float kHealthBarWidth = 50.0f;
-constexpr float kHealthBarHeight = 6.0f;
-constexpr float kHealthBarOffsetY = 28.0f;
-constexpr float kNameOffsetY = 20.0f;
 constexpr float kAuraIconSpacing = 2.0f;
-constexpr float kAuraIconOffsetY = 36.0f;  // above the health bar
 constexpr float kAuraBorderThickness = 2.0f;
 constexpr float kLastCastIconGap = 4.0f;   // after the health bar
 constexpr ImU32 kMissingIconColor = IM_COL32(60, 60, 60, 200);
@@ -344,16 +356,15 @@ void drawOutlinedText(ImDrawList* drawList, float x, float y, ImU32 color, const
 }
 
 // One row of aura icons above the nameplate, with stack counts and remaining duration
-void drawNameplateAuras(ImDrawList* drawList, const Nameplate3D& nameplate,
+void drawNameplateAuras(ImDrawList* drawList, const Nameplate3D& nameplate, const NameplateLayout& layout,
                         const NameplateSettings& nameplateSettings, const AuraDatabase& auraDb,
-                        SpellIconLoader* spellIconLoader, uint32_t currentTime) {
-    auto& spellSettings = spell_assignment::SpellAssignmentSettings::instance();
-
+                        SpellIconLoader* spellIconLoader, uint32_t currentTime, uint16_t specId) {
+    // The actor's spec decides; an enemy (no spec) shows what any spec put
+    // on the nameplates by hand
+    const auto& places = spell_places::PlacesCache::instance().aurasIn(specId, spell_places::Place::Nameplates);
     std::vector<const AuraInstance*> shownAuras;
     for (const auto* aura : auraDb.getActiveAurasOnTarget(nameplate.guid, currentTime)) {
-        if (spellSettings.isAuraEnabledForNameplate(aura->spell_id)) {
-            shownAuras.push_back(aura);
-        }
+        if (places.count(aura->spell_id)) shownAuras.push_back(aura);
     }
     if (shownAuras.empty()) {
         return;
@@ -365,7 +376,7 @@ void drawNameplateAuras(ImDrawList* drawList, const Nameplate3D& nameplate,
 
     float totalWidth = shownAuras.size() * iconSize + (shownAuras.size() - 1) * kAuraIconSpacing;
     float startX = nameplate.screenX - totalWidth * 0.5f;
-    float iconY = nameplate.screenY - kAuraIconOffsetY - iconSize;
+    float iconY = layout.aurasBottom - iconSize;
 
     for (size_t i = 0; i < shownAuras.size(); ++i) {
         const auto* aura = shownAuras[i];
@@ -409,7 +420,7 @@ void drawNameplateAuras(ImDrawList* drawList, const Nameplate3D& nameplate,
                 snprintf(durationText, sizeof(durationText), "%d", static_cast<int>(remainingSec));
             }
 
-            ImVec2 textSize = ImGui::CalcTextSize(durationText);
+            ImVec2 textSize = awlui::TextSize(durationText);
             float textX = iconX + (iconSize - textSize.x) * 0.5f;
             float textY = iconY - textSize.y - 2.0f;
             drawOutlinedText(drawList, textX, textY, IM_COL32(255, 255, 255, 255), durationText);
@@ -418,9 +429,9 @@ void drawNameplateAuras(ImDrawList* drawList, const Nameplate3D& nameplate,
 }
 
 // Green at full health, through yellow, to red when empty
-void drawNameplateHealthBar(ImDrawList* drawList, const Nameplate3D& nameplate) {
-    ImVec2 barPos(nameplate.screenX - kHealthBarWidth * 0.5f, nameplate.screenY - kHealthBarOffsetY);
-    ImVec2 barEnd(barPos.x + kHealthBarWidth, barPos.y + kHealthBarHeight);
+void drawNameplateHealthBar(ImDrawList* drawList, const Nameplate3D& nameplate, const NameplateLayout& layout) {
+    ImVec2 barPos(nameplate.screenX - kHealthBarWidth * 0.5f, layout.barTop);
+    ImVec2 barEnd(barPos.x + kHealthBarWidth, barPos.y + NameplateLayout::kBarHeight);
 
     drawList->AddRectFilled(barPos, barEnd, IM_COL32(80, 0, 0, 200));
 
@@ -438,14 +449,14 @@ void drawNameplateHealthBar(ImDrawList* drawList, const Nameplate3D& nameplate) 
 
     drawList->AddRectFilled(
         barPos,
-        ImVec2(barPos.x + kHealthBarWidth * nameplate.healthPercent, barPos.y + kHealthBarHeight),
+        ImVec2(barPos.x + kHealthBarWidth * nameplate.healthPercent, barPos.y + NameplateLayout::kBarHeight),
         healthColor);
 
     drawList->AddRect(barPos, barEnd, IM_COL32(0, 0, 0, 200));
 }
 
 // Icon of the actor's most recent cast, to the right of the health bar
-void drawNameplateLastCast(ImDrawList* drawList, const Nameplate3D& nameplate,
+void drawNameplateLastCast(ImDrawList* drawList, const Nameplate3D& nameplate, const NameplateLayout& layout,
                            const NameplateSettings& nameplateSettings, const SpellCastDatabase& spellCastDb,
                            SpellIconLoader& spellIconLoader, uint32_t currentTime) {
     auto recentCasts = spellCastDb.getRecentCastsForActor(std::string(nameplate.guid), currentTime, 1);
@@ -455,7 +466,7 @@ void drawNameplateLastCast(ImDrawList* drawList, const Nameplate3D& nameplate,
 
     const float iconSize = nameplateSettings.lastCastIconSize;
     const float iconX = nameplate.screenX + kHealthBarWidth * 0.5f + kLastCastIconGap;
-    const float iconY = nameplate.screenY - kHealthBarOffsetY - (iconSize - kHealthBarHeight) * 0.5f;
+    const float iconY = layout.barTop - (iconSize - NameplateLayout::kBarHeight) * 0.5f;
 
     ImVec2 iconMin(iconX, iconY);
     ImVec2 iconMax(iconX + iconSize, iconY + iconSize);
@@ -470,17 +481,16 @@ void drawNameplateLastCast(ImDrawList* drawList, const Nameplate3D& nameplate,
     drawList->AddRect(iconMin, iconMax, IM_COL32(0, 0, 0, 180));
 }
 
-void drawNameplateName(ImDrawList* drawList, const Nameplate3D& nameplate,
-                       const NameplateSettings& nameplateSettings, const ActorColorGenerator* colorGenerator) {
-    bool isPlayer = nameplate.guid.starts_with("Player-");
-    const NameplateCategorySettings& catSettings = isPlayer
-        ? nameplateSettings.playerSettings
-        : nameplateSettings.otherSettings;
+const NameplateCategorySettings& nameplateCategory(const Nameplate3D& nameplate, const NameplateSettings& settings) {
+    return nameplate.guid.starts_with("Player-") ? settings.playerSettings : settings.otherSettings;
+}
 
-    std::string nameStr(nameplate.name);
-    if (catSettings.maxNameLength > 0 && nameStr.length() > static_cast<size_t>(catSettings.maxNameLength)) {
-        nameStr = nameStr.substr(0, catSettings.maxNameLength);
-    }
+void drawNameplateName(ImDrawList* drawList, const Nameplate3D& nameplate, const NameplateLayout& layout,
+                       const NameplateSettings& nameplateSettings, const ActorColorGenerator* colorGenerator) {
+    const NameplateCategorySettings& catSettings = nameplateCategory(nameplate, nameplateSettings);
+
+    // Cut by characters: a cut by bytes splits accented letters in names
+    const std::string nameStr = awlui::format::firstCharacters(std::string(nameplate.name), catSettings.maxNameLength);
 
     ImU32 textColor;
     if (catSettings.useActorColor && colorGenerator) {
@@ -498,12 +508,12 @@ void drawNameplateName(ImDrawList* drawList, const Nameplate3D& nameplate,
             static_cast<int>(catSettings.textColor[3] * 255));
     }
 
-    ImFont* font = ImGui::GetFont();
+    ImFont* font = awlui::CurrentFont();
     float savedScale = font->Scale;
     font->Scale *= catSettings.fontScale;
 
-    ImVec2 textSize = ImGui::CalcTextSize(nameStr.c_str());
-    ImVec2 textPos(nameplate.screenX - textSize.x * 0.5f, nameplate.screenY - kNameOffsetY);
+    ImVec2 textSize = awlui::TextSize(nameStr.c_str());
+    ImVec2 textPos(nameplate.screenX - textSize.x * 0.5f, layout.nameTop);
 
     if (catSettings.showBackground) {
         ImVec2 bgMin(textPos.x - 3.0f, textPos.y - 1.0f);
@@ -535,25 +545,32 @@ void RenderingCoordinator::renderNameplateOverlay(const NameplateSettings& namep
     const SpellCastDatabase* spellCastDb = dataProvider ? dataProvider->getSpellCastDatabase() : nullptr;
     const uint32_t currentTime = dataProvider ? dataProvider->getCurrentTime() : 0;
 
-    ImDrawList* drawList = ImGui::GetBackgroundDrawList();
+    ImDrawList* drawList = awlui::SceneDrawList();
+    const float lineHeight = awlui::TextSize("A").y;
     for (const auto& nameplate : nameplates) {
         if (!nameplate.visible) {
             continue;
         }
 
+        const NameplateLayout layout =
+            NameplateLayout::above(nameplate.screenY, nameplate.markerRadius,
+                                   lineHeight * nameplateCategory(nameplate, nameplateSettings).fontScale);
+
         if (auraDb && nameplateSettings.showAuras) {
-            drawNameplateAuras(drawList, nameplate, nameplateSettings, *auraDb, spellIconLoader_.get(), currentTime);
+            drawNameplateAuras(drawList, nameplate, layout, nameplateSettings, *auraDb, spellIconLoader_.get(), currentTime,
+                               colorGenerator_ ? colorGenerator_->getSpecId(nameplate.guid) : 0);
         }
 
         if (nameplateSettings.showHealthBars && nameplate.hasHealth) {
-            drawNameplateHealthBar(drawList, nameplate);
+            drawNameplateHealthBar(drawList, nameplate, layout);
         }
 
         if (nameplateSettings.showLastCast && spellCastDb && spellIconLoader_) {
-            drawNameplateLastCast(drawList, nameplate, nameplateSettings, *spellCastDb, *spellIconLoader_, currentTime);
+            drawNameplateLastCast(drawList, nameplate, layout, nameplateSettings, *spellCastDb, *spellIconLoader_,
+                                  currentTime);
         }
 
-        drawNameplateName(drawList, nameplate, nameplateSettings, colorGenerator_.get());
+        drawNameplateName(drawList, nameplate, layout, nameplateSettings, colorGenerator_.get());
     }
 }
 
@@ -642,7 +659,7 @@ void RenderingCoordinator::renderFacingIndicator(const FacingIndicatorSettings& 
 
     ImU32 outlineColor = IM_COL32(0, 0, 0, static_cast<int>(facingSettings.opacity * 200));
 
-    ImDrawList* drawList = ImGui::GetBackgroundDrawList();
+    ImDrawList* drawList = awlui::SceneDrawList();
 
     drawList->AddTriangleFilled(
         apexScreen,

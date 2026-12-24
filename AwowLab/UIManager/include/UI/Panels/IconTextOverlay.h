@@ -1,4 +1,5 @@
 #pragma once
+#include "AwlUI/Layout.h"
 #include <imgui.h>
 #include <cstdint>
 #include <cstdio>
@@ -47,7 +48,7 @@ inline void formatCountdown(char* buffer, size_t bufferSize, uint32_t remainingM
 inline void drawCountdown(ImDrawList* drawList, ImVec2 iconMin, float iconSize, uint32_t remainingMs) {
     char timerText[16];
     formatCountdown(timerText, sizeof(timerText), remainingMs);
-    ImVec2 textSize = ImGui::CalcTextSize(timerText);
+    ImVec2 textSize = awlui::TextSize(timerText);
     drawOutlinedText(drawList,
                      iconMin.x + (iconSize - textSize.x) * 0.5f,
                      iconMin.y + (iconSize - textSize.y) * 0.5f,
@@ -59,7 +60,7 @@ inline void drawStackCount(ImDrawList* drawList, ImVec2 iconMax, uint32_t stacks
     if (stacks <= 1) return;
     char stackText[16];
     std::snprintf(stackText, sizeof(stackText), "%u", stacks);
-    ImVec2 textSize = ImGui::CalcTextSize(stackText);
+    ImVec2 textSize = awlui::TextSize(stackText);
     drawOutlinedText(drawList, iconMax.x - textSize.x - 2, iconMax.y - textSize.y - 2, stackText);
 }
 

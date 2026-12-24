@@ -57,4 +57,8 @@ std::vector<SeasonZone> parseSeasonZones(const std::string& json, ZoneKind kind)
 // shows the user what is available instead of guessing on their behalf.
 std::vector<SeasonZone> parseAllSeasonZones(const std::string& json);
 
+// Whether any zone in the reply, frozen or not, holds one of these encounters.
+// A season's live ids are there from when WarcraftLogs opens its zones on.
+bool listsAnyEncounter(const std::string& json, const std::vector<int32_t>& ids);
+
 } // namespace warcraftlogs

@@ -93,8 +93,9 @@ void WclToAwowAdapter::processSummonEvent(
     int32_t sourceId = getInt(event, "sourceID");
     int32_t targetId = getInt(event, "targetID");
 
-    summonEvent.summoner_guid = getActorGuid(sourceId, metadata);
-    summonEvent.summoned_guid = getActorGuid(targetId, metadata);
+    // Instance-aware, so each Wild Imp or totem matches its own combat events.
+    summonEvent.summoner_guid = getActorGuidWithInstance(sourceId, getInt(event, "sourceInstance", 0), metadata);
+    summonEvent.summoned_guid = getActorGuidWithInstance(targetId, getInt(event, "targetInstance", 0), metadata);
     summonEvent.timestamp_ms = convertTimestamp(getUint64(event, "timestamp"), fightStartTime);
     summonEvent.spell_id = static_cast<uint32_t>(getInt(event, "abilityGameID"));
 

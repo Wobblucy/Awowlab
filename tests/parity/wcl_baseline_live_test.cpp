@@ -190,7 +190,7 @@ TEST_CASE("a baseline is built from ranked fights", "[wcl][live][baseline]") {
         fight.info.playerGuid = playerGuid;
         fight.info.playerName = pull->playerName;
         fight.info.specId = 577;                      // Havoc
-        fight.info.itemLevel = static_cast<uint32_t>(pull->itemLevel);
+        fight.info.itemLevel = static_cast<uint32_t>(pull->bracket);
         fights.push_back(std::move(fight));
     }
 

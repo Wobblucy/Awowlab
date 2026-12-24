@@ -1,4 +1,5 @@
 #include "ZipExtractor.h"
+#include "HashVerifier.h"
 #include "PathValidator.h"
 #include "miniz.h"
 
@@ -83,6 +84,15 @@ bool ZipExtractor::extract(const std::string& zipPath,
     }
 
     return success;
+}
+
+bool ZipExtractor::extractVerified(const std::string& zipPath, const std::string& sha256,
+                                   const std::string& destDir) {
+    if (!HashVerifier::verifyFile(zipPath, sha256)) {
+        lastError_ = "Hash mismatch for the downloaded file";
+        return false;
+    }
+    return extract(zipPath, destDir);
 }
 
 const std::string& ZipExtractor::getLastError() {

@@ -1,16 +1,24 @@
 #include "UI/Panels/Frames/UIRaidFramePanel.h"
+#include "UI/Panels/Frames/RaidFrameGrid.h"
+#include "UI/Replay/SubjectMenu.h"
+#include "AwlUI/Components.h"
+#include "AwlUI/Format.h"
+#include "AwlUI/Layout.h"
+#include "AwlUI/Text.h"
+#include "AwlUI/Widgets.h"
 #include "UI/SpellIconLoader.h"
-#include "UI/SpellAssignmentSettings.h"
+#include "UI/SpellLinkOpener.h"
+#include "UI/SpellPlacesModel.h"
+#include "Core/CurrentEncounter.h"
+#include "Core/MobWeightSettings.h"
 #include "Color/ActorColorGenerator.h"
-#include "Core/UIUtils.h"
+#include "Core/PowerTypeColors.h"
 #include "Animation/ActorPositionInterpolator.h"
-#include "UI/Panels/Frames/UnitFrameBars.h"
 #include "Core/LocalizationManager.h"
 #include "Core/SpellStateComputer.h"
 #include "../../Database/OutputWriter.h"  // For ActorType enum
 #include "../../Database/SpellCastDatabase.h"
 #include "../../Database/AuraDatabase.h"
-#include <imgui.h>
 #include <algorithm>
 #include <unordered_set>
 
@@ -31,63 +39,62 @@ void UIRaidFramePanel::render(
     auto players = collectRaidPlayers(colorGen, actorPositions, actorResources, guidToName);
 
     if (players.empty()) {
-        ImGui::TextDisabled("%s", L("status.no_friendly_players"));
+        awlui::Muted(L("status.no_friendly_players"));
         return;
     }
 
-    // Get available content region size and starting position
-    ImVec2 availableSize = ImGui::GetContentRegionAvail();
-    ImVec2 contentStart = ImGui::GetCursorPos();  // This is where content region starts
+    // The room in the panel's body and where it starts
+    const ImVec2 availableSize = awlui::Available();
+    const ImVec2 contentStart = awlui::Cursor();
+    const float scale = awlui::Scale();
+    // The body's padding (the body is what ToolWindowSize measures) and the title above it
+    frameChrome_ = (std::max(0.0f, awlui::ToolWindowSize().y - availableSize.y) + awlui::ToolWindowTitleHeight()) / scale;
 
     // Small padding around the grid edges
     const float edgePadding = 4.0f;
 
     const int numPlayers = static_cast<int>(players.size());
 
-    // Fixed 5 rows per column layout (like WoW raid groups)
-    const int rowsPerColumn = 5;
+    // Raid groups of five down each column while they fit across, otherwise
+    // as many columns as fit, so every player keeps a cell
     const float minCellWidth = 70.0f;
     const float maxCellWidth = 120.0f;
     const float minCellHeight = 35.0f;
+    const RaidFrameGrid grid = layoutRaidFrameGrid(numPlayers, availableSize.x, edgePadding,
+                                                   config_.cellPadding, minCellWidth, maxCellWidth);
+    const int rowsPerColumn = grid.rows;
+    const int rows = grid.rows;
+    const float cellWidth = grid.cellWidth;
+    gridRows_ = rows;
 
-    // Calculate number of columns needed (ceiling division by 5)
-    const int cols = (numPlayers + rowsPerColumn - 1) / rowsPerColumn;
-
-    // Actual rows is either 5 or fewer if we have less than 5 players
-    const int rows = std::min(rowsPerColumn, numPlayers);
-
-    // Calculate cell dimensions to fill available space
-    // Width: edgePadding + cols*cellWidth + (cols-1)*cellPadding + edgePadding = availableSize.x
-    float cellWidth = (availableSize.x - 2 * edgePadding - (cols - 1) * config_.cellPadding) / cols;
-    cellWidth = std::clamp(cellWidth, minCellWidth, maxCellWidth);
-
-    // Height: cells grow to fill vertical space for the 5-row layout
+    // Height: cells grow to fill vertical space
     float cellHeight = (availableSize.y - 2 * edgePadding - (rows - 1) * config_.cellPadding) / rows;
     cellHeight = std::max(cellHeight, minCellHeight);
 
-    // Dynamically adjust bar heights based on cell height
-    // Use 3.2:1 ratio for health:power bars
-    // Total bar space = cellHeight - padding (~4px top + ~4px bottom = 8px)
-    float totalBarSpace = cellHeight - 8.0f;
-    float healthBarHeight = std::max(12.0f, totalBarSpace * (3.2f / 4.2f));  // 3.2 / (3.2 + 1.0)
-    float powerBarHeight = std::max(4.0f, totalBarSpace * (1.0f / 4.2f));    // 1.0 / (3.2 + 1.0)
-
-    // Render grid manually with positioning (top-to-bottom in 5-row columns, then left-to-right)
+    // Top to bottom down each column, then left to right
     for (int i = 0; i < numPlayers; ++i) {
-        int col = i / rowsPerColumn;  // Which column (group of 5)
-        int row = i % rowsPerColumn;  // Position within the column (0-4)
+        int col = i / rowsPerColumn;
+        int row = i % rowsPerColumn;
 
-        // Position from content region start with edge padding, then add cell+padding offsets
         float xPos = contentStart.x + edgePadding + col * (cellWidth + config_.cellPadding);
         float yPos = contentStart.y + edgePadding + row * (cellHeight + config_.cellPadding);
 
-        ImGui::SetCursorPos(ImVec2(xPos, yPos));
+        awlui::MoveTo(ImVec2(xPos, yPos));
 
-        if (renderPlayerCell(players[i], cellWidth, cellHeight, healthBarHeight, powerBarHeight,
-                            spellCastDb, auraDb, iconLoader, currentTimeMs)) {
+        if (renderPlayerCell(players[i], cellWidth, cellHeight, spellCastDb, auraDb, iconLoader, currentTimeMs)) {
             clickedPlayer_ = players[i].guid;
         }
     }
+}
+
+float UIRaidFramePanel::preferredHeight() const {
+    // A cell as tall as five rows get in the default slot, plus the edges
+    // and the item spacing after the last cell
+    constexpr float kCellHeight = 36.0f;
+    constexpr float kEdges = 16.0f;
+    const int rows = std::max(gridRows_, 1);
+    return frameChrome_ + kEdges + kCellHeight * static_cast<float>(rows) +
+           config_.cellPadding * static_cast<float>(rows - 1);
 }
 
 std::vector<RaidFramePlayer> UIRaidFramePanel::collectRaidPlayers(
@@ -187,91 +194,67 @@ std::vector<RaidFramePlayer> UIRaidFramePanel::collectRaidPlayers(
 
 bool UIRaidFramePanel::renderPlayerCell(const RaidFramePlayer& player,
                                          float cellWidth, float cellHeight,
-                                         float healthBarHeight, float powerBarHeight,
                                          const SpellCastDatabase* spellCastDb,
                                          const AuraDatabase* auraDb,
                                          SpellIconLoader* iconLoader,
                                          uint32_t currentTimeMs)
 {
-    bool clicked = false;
+    // The name without its realm, cut to the cell; the tooltip has it whole
+    const std::string shownName = awlui::format::playerName(player.name);
+    awlui::UnitCellSpec unit;
+    unit.name = shownName.c_str();
+    unit.colour = ImVec4(player.r, player.g, player.b, 1.0f);
+    unit.health = player.healthPercent;
+    unit.dead = player.isDead;
+    // Players not seen in the current time window are faded
+    unit.faded = !player.isActive;
+    unit.held = replay::unitHeld(player.guid);
 
-    ImGui::PushID(player.guid.c_str());
-
-    // Create a child region for the cell - use ChildBg style for background
-    // Use more top padding (4.0f) to ensure content isn't clipped by border
-    ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(4.0f, 4.0f));
-    ImGui::BeginChild("Cell", ImVec2(cellWidth, cellHeight), true,
-                      ImGuiWindowFlags_NoScrollbar);
-
-    // Fade inactive players (not visible in current time window)
-    float alpha = player.isActive ? 1.0f : 0.4f;
-
-    // Calculate available width for bars (cell width minus internal padding)
-    float barWidth = ImGui::GetContentRegionAvail().x;
-
-    // Remember position before health bar for text overlay
-    ImVec2 healthBarPos = ImGui::GetCursorPos();
-
-    // Health bar with class color - use full available width
-    renderHealthBar(player.healthPercent, player.r, player.g, player.b,
-                    barWidth, healthBarHeight, player.isDead);
-
-    // Player name: first 5 characters, centered on the health bar (UTF-8 safe)
-    std::string displayName = ui::utf8Truncate(player.name, 5);
-
-    ImVec2 textSize = ImGui::CalcTextSize(displayName.c_str());
-    float textX = (barWidth - textSize.x) * 0.5f;
-    if (textX < 0) textX = 0;
-
-    float textY = (healthBarHeight - textSize.y) * 0.5f;
-    if (textY < 0) textY = 0;
-
-    // Draw drop shadow (offset down-right)
-    ImGui::SetCursorPos(ImVec2(healthBarPos.x + textX + 1.0f, healthBarPos.y + textY + 1.0f));
-    ImGui::TextColored(ImVec4(0.0f, 0.0f, 0.0f, 0.7f * alpha), "%s", displayName.c_str());
-
-    ImGui::SetCursorPos(ImVec2(healthBarPos.x + textX, healthBarPos.y + textY));
-    ImGui::TextColored(ImVec4(1.0f, 1.0f, 1.0f, alpha), "%s", displayName.c_str());
-
-    // Render spell icons (replacing power bar) if enabled and data available
+    // Spell icons in place of the power bar when the spec has any to show,
+    // else the power bar when there is power data
+    iconSpecs_.clear();
+    iconSpellIds_.clear();
     if (config_.showSpellIcons && spellCastDb && auraDb && iconLoader) {
-        ImGui::SetCursorPos(ImVec2(healthBarPos.x, healthBarPos.y + healthBarHeight + 1.0f));
-        renderSpellIcons(player, barWidth, spellCastDb, auraDb, iconLoader, currentTimeMs);
-    } else {
-        // Fallback: render power bar if we have power data
-        bool hasPowerData = (player.maxPower > 0 && player.powerType >= 0);
-        if (hasPowerData) {
-            ImGui::SetCursorPos(ImVec2(healthBarPos.x, healthBarPos.y + healthBarHeight));
-            unit_frame::drawPowerBar(player.powerPercent, player.powerType, barWidth, powerBarHeight);
+        collectSpellIcons(player, cellWidth, spellCastDb, auraDb, iconLoader, currentTimeMs);
+        if (!iconSpecs_.empty()) {
+            unit.icons = iconSpecs_.data();
+            unit.iconCount = static_cast<int>(iconSpecs_.size());
+        }
+    } else if (player.maxPower > 0 && player.powerType >= 0) {
+        unit.power = player.powerPercent;
+        unit.powerColour = ui::getPowerTypeColor(player.powerType);
+    }
+
+    awlui::PushId(player.guid.c_str());
+    const awlui::UnitCellResult cell = awlui::UnitCell("##cell", ImVec2(cellWidth, cellHeight), unit);
+    awlui::PopId();
+
+    // Ctrl+click on an icon opens the spell's page; any other click on the
+    // cell picks the player
+    bool clicked = cell.clicked;
+    if (cell.iconHovered >= 0 && awlui::MouseClicked()) {
+        const auto& openSpellPage = ui::spellLinkOpener();
+        if (awlui::CtrlHeld() && openSpellPage) {
+            openSpellPage(iconSpellIds_[static_cast<size_t>(cell.iconHovered)]);
+        } else {
+            clicked = true;
         }
     }
 
-    ImGui::EndChild();
-    ImGui::PopStyleVar();
+    // Right-click: the player's menu, the same as on the scene or a meter row
+    if (awlui::ContextMenuOnRect(cell.min, cell.max)) replay::openUnitMenu(player.guid, awlui::MousePos());
 
-    // Check if the cell was clicked (left click to select)
-    if (ImGui::IsItemClicked(ImGuiMouseButton_Left)) {
-        clicked = true;
-    }
+    // Details on hover
+    if (cell.hovered && awlui::BeginRichTooltipNow()) {
+        awlui::TextIn(awlui::TextRole::Label, unit.colour, player.name.c_str());
 
-    // Right-click context menu for clearing selection
-    if (ImGui::BeginPopupContextItem("PlayerCellContext")) {
-        if (ImGui::MenuItem(L("btn.clear_selection"))) {
-            clearSelectionRequested_ = true;
-        }
-        ImGui::EndPopup();
-    }
-
-    // Tooltip with detailed info on hover
-    if (ImGui::IsItemHovered()) {
-        ImGui::BeginTooltip();
-        ImGui::TextColored(ImVec4(player.r, player.g, player.b, 1.0f), "%s", player.name.c_str());
-
+        char line[160];
         if (player.maxHealth > 0) {
-            ImGui::Text(L("format.health_full"),
-                        static_cast<unsigned long long>(player.currentHealth),
-                        static_cast<unsigned long long>(player.maxHealth),
-                        player.healthPercent * 100.0f);
+            std::snprintf(line, sizeof(line), L("format.health_full"),
+                          static_cast<unsigned long long>(player.currentHealth),
+                          static_cast<unsigned long long>(player.maxHealth),
+                          player.healthPercent * 100.0f);
+            awlui::TextIn(awlui::TextRole::Body, awlui::theme::TextPrimary, line);
         }
 
         if (player.maxPower > 0) {
@@ -284,49 +267,28 @@ bool UIRaidFramePanel::renderPlayerCell(const RaidFramePlayer& player,
                 case 6: powerName = L("power.runic_power"); break;
                 case 12: powerName = L("power.chi"); break;
             }
-            ImGui::Text(L("format.power_full"),
-                        powerName, player.currentPower, player.maxPower,
-                        player.powerPercent * 100.0f);
+            std::snprintf(line, sizeof(line), L("format.power_full"),
+                          powerName, player.currentPower, player.maxPower,
+                          player.powerPercent * 100.0f);
+            awlui::TextIn(awlui::TextRole::Body, awlui::theme::TextPrimary, line);
         }
 
         if (player.isDead) {
-            ImGui::TextColored(ImVec4(1.0f, 0.3f, 0.3f, 1.0f), "%s", L("status.dead"));
+            awlui::TextIn(awlui::TextRole::Body, awlui::theme::Danger, L("status.dead"));
         }
 
         if (!player.isActive) {
-            ImGui::TextDisabled("%s", L("status.not_visible"));
+            awlui::Muted(L("status.not_visible"));
         }
 
-        ImGui::TextDisabled("%s", L("status.click_for_gcd"));
-        ImGui::EndTooltip();
+        awlui::Muted(L("status.click_for_gcd"));
+        awlui::EndRichTooltip();
     }
-
-    ImGui::PopID();
 
     return clicked;
 }
 
-void UIRaidFramePanel::renderHealthBar(float healthPercent, float r, float g, float b,
-                                        float width, float height, bool isDead)
-{
-    ImVec2 barPos = ImGui::GetCursorScreenPos();
-    unit_frame::drawHealthBar(healthPercent, r, g, b, width, height, isDead);
-
-    // Dead players get an explicit X marker (same mark as the timeline
-    // death markers) so the state doesn't rely on the gray tint alone
-    if (isDead) {
-        ImDrawList* drawList = ImGui::GetWindowDrawList();
-        float cx = barPos.x + width - height * 0.5f - 2.0f;
-        float cy = barPos.y + height * 0.5f;
-        float s = height * 0.28f;
-        ImU32 markColor = IM_COL32(255, 255, 255, 220);
-        drawList->AddLine(ImVec2(cx - s, cy - s), ImVec2(cx + s, cy + s), markColor, 1.5f);
-        drawList->AddLine(ImVec2(cx + s, cy - s), ImVec2(cx - s, cy + s), markColor, 1.5f);
-    }
-}
-
-
-void UIRaidFramePanel::renderSpellIcons(const RaidFramePlayer& player, float barWidth,
+void UIRaidFramePanel::collectSpellIcons(const RaidFramePlayer& player, float cellWidth,
                                          const SpellCastDatabase* spellCastDb,
                                          const AuraDatabase* auraDb,
                                          SpellIconLoader* iconLoader,
@@ -336,99 +298,87 @@ void UIRaidFramePanel::renderSpellIcons(const RaidFramePlayer& player, float bar
         return;  // No spec info, cannot determine which spells to show
     }
 
-    auto& settings = spell_assignment::SpellAssignmentSettings::instance();
+    using spell_places::Place;
+    auto& cache = spell_places::PlacesCache::instance();
+    const auto& shownAuras = cache.aurasIn(player.specId, Place::RaidFrames);
 
-    // Get spells assigned to RaidFrameAura location (both cooldowns and auras)
-    auto cooldownSpells = settings.getSpellsForLocation(
-        player.specId, spell_assignment::SpellDisplayLocation::RaidFrameAura);
-    auto auraSpells = settings.getAurasForLocation(
-        player.specId, spell_assignment::SpellDisplayLocation::RaidFrameAura);
-
-    std::unordered_set<uint32_t> auraSet(auraSpells.begin(), auraSpells.end());
-
-    // Combine all unique spell IDs (cooldowns + auras) for a single cache lookup
-    std::vector<uint32_t> allSpellIds;
-    std::unordered_set<uint32_t> seen;
-
-    for (uint32_t id : cooldownSpells) {
-        if (seen.insert(id).second) {
-            allSpellIds.push_back(id);
+    // Cooldowns the user put on the raid frames by hand show all the time,
+    // in their state; auras only while they are up
+    std::vector<uint32_t> cooldownIds;
+    const auto* spec = benchmark::ClassificationStore::instance().find(player.specId);
+    if (const auto* changes = spell_places::SpellPlaces::instance().overridesFor(player.specId)) {
+        for (const auto& [spellId, change] : *changes) {
+            if (!(change.on & spell_places::bit(Place::RaidFrames))) continue;
+            if (spec && spec->findAura(spellId)) continue;
+            cooldownIds.push_back(spellId);
         }
+        std::sort(cooldownIds.begin(), cooldownIds.end());
     }
-    for (uint32_t id : auraSpells) {
-        if (seen.insert(id).second) {
-            allSpellIds.push_back(id);
-        }
-    }
-
-    if (allSpellIds.empty()) {
-        return;
-    }
-
-    // Spell states for all spells, from a 250ms cache
-    const auto& allStates = getOrComputeSpellStates(
-        player.guid, allSpellIds, spellCastDb, auraDb, currentTimeMs);
-
-    // Build filtered display list:
-    // - Pure CDs (not in auraSet): always show
-    // - Auras: only show when active
-    std::vector<SpellStateResult> displayStates;
-    displayStates.reserve(allStates.size());
-
-    for (const auto& state : allStates) {
-        bool isAura = auraSet.count(state.spellId) > 0;
-
-        if (!isAura) {
-            // Pure cooldown - always show
-            displayStates.push_back(state);
-        } else if (state.state == SpellState::Active) {
-            // Aura - only show when active
-            displayStates.push_back(state);
+    if (!cooldownIds.empty()) {
+        const auto& states = getOrComputeSpellStates(player.guid, cooldownIds, spellCastDb, auraDb, currentTimeMs);
+        for (const auto& state : states) {
+            if (static_cast<int>(iconSpecs_.size()) >= config_.maxSpellIcons) break;
+            awlui::SpellIconSpec icon;
+            icon.texture = iconLoader->getSpellIcon(state.spellId);
+            if (!icon.texture) icon.texture = iconLoader->getDefaultIcon();
+            switch (state.state) {
+                case SpellState::Ready: icon.state = awlui::SpellIconState::Ready; break;
+                case SpellState::OnCooldown:
+                    icon.state = awlui::SpellIconState::Cooling;
+                    icon.remainingMs = static_cast<int32_t>(state.remainingMs);
+                    icon.shortCountdown = true;
+                    break;
+                case SpellState::Active:
+                    icon.state = awlui::SpellIconState::Active;
+                    icon.stacks = state.stacks;
+                    break;
+            }
+            iconSpecs_.push_back(icon);
+            iconSpellIds_.push_back(state.spellId);
         }
     }
 
-    // Limit to max icons
-    if (static_cast<int>(displayStates.size()) > config_.maxSpellIcons) {
-        displayStates.resize(config_.maxSpellIcons);
+    // The auras up now that their places put here: buffs by their role, and
+    // debuffs by who put them on (a boss's show)
+    if (auraDb) {
+        const auto& encounter = CurrentEncounter::instance();
+        for (const AuraInstance* aura : auraDb->getActiveAurasOnTarget(player.guid, currentTimeMs)) {
+            if (static_cast<int>(iconSpecs_.size()) >= config_.maxSpellIcons) break;
+            if (std::find(iconSpellIds_.begin(), iconSpellIds_.end(), aura->spell_id) != iconSpellIds_.end()) continue;
+            bool shown = false;
+            if (aura->aura_type == AuraType::BUFF) {
+                shown = shownAuras.count(aura->spell_id) > 0;
+            } else {
+                spell_places::DebuffSource source = spell_places::DebuffSource::Trash;
+                if (aura->source_guid.starts_with("Player-")) {
+                    source = spell_places::DebuffSource::Player;
+                } else if (encounter.isBossNpc(MobWeightSettings::npcIdFromGuid(aura->source_guid))) {
+                    source = spell_places::DebuffSource::Boss;
+                }
+                shown = spell_places::debuffShows(player.specId, aura->spell_id, Place::RaidFrames, source);
+            }
+            if (!shown) continue;
+            awlui::SpellIconSpec icon;
+            icon.texture = iconLoader->getSpellIcon(aura->spell_id);
+            if (!icon.texture) icon.texture = iconLoader->getDefaultIcon();
+            icon.state = awlui::SpellIconState::Active;
+            icon.stacks = aura->current_stacks;
+            iconSpecs_.push_back(icon);
+            iconSpellIds_.push_back(aura->spell_id);
+        }
     }
 
-    if (displayStates.empty()) {
-        return;
-    }
-
-    const int numIcons = static_cast<int>(displayStates.size());
-    float iconSize = config_.spellIconSize;
-    float spacing = config_.spellIconSpacing;
-    constexpr float minIconSize = 8.0f;
-    constexpr float minSpacing = 1.0f;
-
-    float totalWidth = numIcons * iconSize + (numIcons - 1) * spacing;
-
-    // Shrink icons if they don't fit
-    if (totalWidth > barWidth && numIcons > 0) {
-        // Calculate scale factor to fit: numIcons * size + (numIcons - 1) * spacing = barWidth
-        // Shrink both icon size and spacing proportionally
-        float scale = barWidth / totalWidth;
-        iconSize = std::max(minIconSize, iconSize * scale);
-        spacing = std::max(minSpacing, spacing * scale);
-        totalWidth = numIcons * iconSize + (numIcons - 1) * spacing;
-    }
-
-    const float startX = std::max(0.0f, (barWidth - totalWidth) * 0.5f);
-
-    ImVec2 cursorPos = ImGui::GetCursorPos();
-    ImVec2 windowPos = ImGui::GetWindowPos();
-    ImDrawList* drawList = ImGui::GetWindowDrawList();
-
-    for (int i = 0; i < numIcons; ++i) {
-        float iconX = cursorPos.x + startX + i * (iconSize + spacing);
-        float iconY = cursorPos.y;
-
-        ImVec2 iconMin(windowPos.x + iconX, windowPos.y + iconY);
-        ImVec2 iconMax(iconMin.x + iconSize, iconMin.y + iconSize);
-
-        drawSpellIcon(drawList, iconMin, iconMax, displayStates[i], iconLoader);
-    }
+    // Shrink the icons so every one fits across the cell
+    const int count = static_cast<int>(iconSpecs_.size());
+    if (count == 0) return;
+    const float scale = awlui::Scale();
+    constexpr float kGap = 2.0f;      // UnitCell's gap between icons, before scaling
+    constexpr float kInset = 8.0f;    // the cell's padding on both sides
+    constexpr float kMinIconSize = 8.0f;
+    const float room = cellWidth / scale - kInset;
+    const float fit = (room - kGap * static_cast<float>(count - 1)) / static_cast<float>(count);
+    const float size = std::max(kMinIconSize, std::min(config_.spellIconSize, fit));
+    for (auto& icon : iconSpecs_) icon.size = size;
 }
 
 const std::vector<SpellStateResult>& UIRaidFramePanel::getOrComputeSpellStates(
@@ -462,87 +412,3 @@ const std::vector<SpellStateResult>& UIRaidFramePanel::getOrComputeSpellStates(
     auto [insertIt, inserted] = cachedSpellStates_.emplace(playerGuid, std::move(states));
     return insertIt->second;
 }
-
-void UIRaidFramePanel::drawSpellIcon(ImDrawList* drawList, ImVec2 iconMin, ImVec2 iconMax,
-                                      const SpellStateResult& spellState, SpellIconLoader* iconLoader)
-{
-    ImTextureID texture = iconLoader->getSpellIcon(spellState.spellId);
-    if (!texture) {
-        texture = iconLoader->getDefaultIcon();
-    }
-
-    // Define colors for different states
-    constexpr ImU32 colorGold = IM_COL32(200, 180, 50, 255);
-    constexpr ImU32 colorGray = IM_COL32(80, 80, 80, 255);
-    constexpr ImU32 colorGreen = IM_COL32(0, 200, 0, 255);
-    constexpr ImU32 colorGreenGlow = IM_COL32(0, 255, 0, 100);
-    constexpr ImU32 colorWhite = IM_COL32(255, 255, 255, 255);
-    constexpr ImU32 colorGrayedOut = IM_COL32(100, 100, 100, 255);
-    constexpr ImU32 colorBlack = IM_COL32(0, 0, 0, 200);
-
-    ImU32 iconTint = colorWhite;
-    ImU32 borderColor = colorGold;
-    bool showTimer = false;
-
-    switch (spellState.state) {
-        case SpellState::Ready:
-            iconTint = colorWhite;
-            borderColor = colorGold;
-            break;
-
-        case SpellState::OnCooldown:
-            iconTint = colorGrayedOut;
-            borderColor = colorGray;
-            showTimer = true;
-            break;
-
-        case SpellState::Active:
-            iconTint = colorWhite;
-            borderColor = colorGreen;
-            drawList->AddRect(
-                ImVec2(iconMin.x - 1, iconMin.y - 1),
-                ImVec2(iconMax.x + 1, iconMax.y + 1),
-                colorGreenGlow, 0.0f, 0, 2.0f);
-            break;
-    }
-
-    drawList->AddImage(texture, iconMin, iconMax, ImVec2(0, 0), ImVec2(1, 1), iconTint);
-
-    drawList->AddRect(iconMin, iconMax, borderColor, 0.0f, 0, 1.0f);
-
-    SpellIconLoader::checkWowheadLookupRect(spellState.spellId, iconMin, iconMax);
-
-    if (showTimer && spellState.remainingMs > 0) {
-        char timerText[16];
-        float remainingSec = spellState.remainingMs / 1000.0f;
-
-        if (remainingSec >= 60.0f) {
-            snprintf(timerText, sizeof(timerText), "%dm", static_cast<int>(remainingSec / 60.0f));
-        } else if (remainingSec >= 10.0f) {
-            snprintf(timerText, sizeof(timerText), "%.0f", remainingSec);
-        } else {
-            snprintf(timerText, sizeof(timerText), "%.1f", remainingSec);
-        }
-
-        ImVec2 textSize = ImGui::CalcTextSize(timerText);
-        float textX = iconMin.x + (iconMax.x - iconMin.x - textSize.x) * 0.5f;
-        float textY = iconMin.y + (iconMax.y - iconMin.y - textSize.y) * 0.5f;
-
-        drawList->AddText(ImVec2(textX + 1, textY + 1), colorBlack, timerText);
-        drawList->AddText(ImVec2(textX, textY), colorWhite, timerText);
-    }
-
-    // Draw stack count for active auras with stacks > 1
-    if (spellState.state == SpellState::Active && spellState.stacks > 1) {
-        char stackText[8];
-        snprintf(stackText, sizeof(stackText), "%d", spellState.stacks);
-
-        ImVec2 textSize = ImGui::CalcTextSize(stackText);
-        float textX = iconMax.x - textSize.x - 1;
-        float textY = iconMax.y - textSize.y - 1;
-
-        drawList->AddText(ImVec2(textX + 1, textY + 1), colorBlack, stackText);
-        drawList->AddText(ImVec2(textX, textY), colorWhite, stackText);
-    }
-}
-

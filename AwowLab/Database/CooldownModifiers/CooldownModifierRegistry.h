@@ -15,7 +15,7 @@ namespace awow {
         static CooldownModifierRegistry& instance();
 
         // Load modifiers from JSON file (user-editable format)
-        // Format: see cooldown_modifiers_12.0.json in data/ folder
+        // Format: see cooldown_modifiers_12.2.json in data/ folder
         bool loadFromJson(const std::string& filepath);
 
         // Get all modifiers granted by a specific talent spell ID

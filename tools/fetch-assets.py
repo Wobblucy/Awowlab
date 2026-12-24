@@ -46,7 +46,6 @@ PNG_ARCHIVES = {
     "EncounterMaps.zip": "PNG/EncounterMaps/defaults",
 }
 APP_ARCHIVES = {
-    "Triggers.zip": "triggers/defaults",
     "DemoReplays.zip": "Demo Replays",
 }
 
@@ -87,7 +86,11 @@ def fetch_and_unpack(repo, tag, name, expected, destination, work_dir):
         bundle.extractall(destination)
         count = len([n for n in bundle.namelist() if not n.endswith("/")])
     os.remove(archive)
-    inside_repo = os.path.commonpath([REPO_ROOT, os.path.abspath(destination)]) == REPO_ROOT
+    try:
+        inside_repo = os.path.commonpath([REPO_ROOT, os.path.abspath(destination)]) == REPO_ROOT
+    except ValueError:
+        # Another drive, as when the repository and the temp folder differ
+        inside_repo = False
     shown = os.path.relpath(destination, REPO_ROOT) if inside_repo else "staging"
     print(f"ok, {count} files -> {shown}")
 
@@ -144,6 +147,8 @@ def main():
             if not os.path.isfile(os.path.join(args.app_dir, "AwowLab.exe")):
                 raise SystemExit(f"no AwowLab.exe in {args.app_dir}; build first or fix the path")
             for name, folder in APP_ARCHIVES.items():
+                if name not in archives:
+                    continue    # a release can go without demos
                 fetch_and_unpack(args.repo, tag, name, archives[name],
                                  os.path.join(args.app_dir, *folder.split("/")), work_dir)
         else:

@@ -50,10 +50,12 @@ void WclToAwowAdapter::processDamageEvent(
 
         const int32_t missSourceId = getInt(event, "sourceID");
         const int32_t missTargetId = getInt(event, "targetID");
-        missedEvent.source_guid = getActorGuid(missSourceId, metadata);
-        missedEvent.source_name = getActorName(missSourceId, metadata);
-        missedEvent.target_guid = getActorGuid(missTargetId, metadata);
-        missedEvent.target_name = getActorName(missTargetId, metadata);
+        const int32_t missSourceInstance = getInt(event, "sourceInstance", 0);
+        const int32_t missTargetInstance = getInt(event, "targetInstance", 0);
+        missedEvent.source_guid = getActorGuidWithInstance(missSourceId, missSourceInstance, metadata);
+        missedEvent.source_name = getActorNameWithInstance(missSourceId, missSourceInstance, metadata);
+        missedEvent.target_guid = getActorGuidWithInstance(missTargetId, missTargetInstance, metadata);
+        missedEvent.target_name = getActorNameWithInstance(missTargetId, missTargetInstance, metadata);
 
         missedEvent.spell_id = static_cast<uint32_t>(getInt(event, "abilityGameID"));
         missedEvent.spell_name = "";   // named later from the spell database
@@ -76,8 +78,11 @@ void WclToAwowAdapter::processDamageEvent(
     int32_t sourceId = getInt(event, "sourceID");
     int32_t targetId = getInt(event, "targetID");
 
-    combatEvent.source_guid_id = guidInterner().intern(getActorGuid(sourceId, metadata));
-    combatEvent.target_guid_id = guidInterner().intern(getActorGuid(targetId, metadata));
+    // Each spawn of an add keeps its own GUID, as on the position events.
+    combatEvent.source_guid_id = guidInterner().intern(
+        getActorGuidWithInstance(sourceId, getInt(event, "sourceInstance", 0), metadata));
+    combatEvent.target_guid_id = guidInterner().intern(
+        getActorGuidWithInstance(targetId, getInt(event, "targetInstance", 0), metadata));
 
     // sourceOwner catches pets summoned before the fight, which the summon events miss.
     int32_t sourceOwner = getInt(event, "sourceOwner", -1);
@@ -176,8 +181,11 @@ void WclToAwowAdapter::processHealEvent(
     int32_t sourceId = getInt(event, "sourceID");
     int32_t targetId = getInt(event, "targetID");
 
-    combatEvent.source_guid_id = guidInterner().intern(getActorGuid(sourceId, metadata));
-    combatEvent.target_guid_id = guidInterner().intern(getActorGuid(targetId, metadata));
+    // Each spawn of an add keeps its own GUID, as on the position events.
+    combatEvent.source_guid_id = guidInterner().intern(
+        getActorGuidWithInstance(sourceId, getInt(event, "sourceInstance", 0), metadata));
+    combatEvent.target_guid_id = guidInterner().intern(
+        getActorGuidWithInstance(targetId, getInt(event, "targetInstance", 0), metadata));
 
     // sourceOwner catches pets summoned before the fight, which the summon events miss.
     int32_t sourceOwner = getInt(event, "sourceOwner", -1);
@@ -243,8 +251,11 @@ void WclToAwowAdapter::processAbsorbedEvent(
     int32_t sourceId = getInt(event, "sourceID");  // Shield caster
     int32_t targetId = getInt(event, "targetID");  // Protected player
 
-    combatEvent.source_guid_id = guidInterner().intern(getActorGuid(sourceId, metadata));
-    combatEvent.target_guid_id = guidInterner().intern(getActorGuid(targetId, metadata));
+    // Each spawn of an add keeps its own GUID, as on the position events.
+    combatEvent.source_guid_id = guidInterner().intern(
+        getActorGuidWithInstance(sourceId, getInt(event, "sourceInstance", 0), metadata));
+    combatEvent.target_guid_id = guidInterner().intern(
+        getActorGuidWithInstance(targetId, getInt(event, "targetInstance", 0), metadata));
 
     // sourceOwner catches pets summoned before the fight, which the summon events miss.
     int32_t sourceOwner = getInt(event, "sourceOwner", -1);

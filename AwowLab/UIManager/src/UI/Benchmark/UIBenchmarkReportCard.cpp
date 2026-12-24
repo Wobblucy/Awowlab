@@ -1,11 +1,17 @@
 #include "UI/Benchmark/UIBenchmarkReportCard.h"
+#include "ReportCardModel.h"
+#include "Parser/SpecializationColors.h"
+#include "UI/GroupRoster.h"
+#include "AwlUI/Layout.h"
+#include "AwlUI/Components.h"
 
+#include "Core/Benchmark/SpellClassification.h"
 #include "Core/LocalizationManager.h"
 #include "Core/MobWeightSettings.h"
-#include "Core/NumberFormatter.h"
-#include "UI/AwlUI/Theme.h"
-#include "UI/AwlUI/Widgets.h"
-#include "UI/Benchmark/BenchmarkCharts.h"
+#include "AwlUI/Format.h"
+#include "AwlUI/Theme.h"
+#include "AwlUI/Widgets.h"
+#include "AwlUI/Map.h"
 #include "UI/SpellIconLoader.h"
 
 #include <algorithm>
@@ -22,27 +28,6 @@ namespace {
 
 using namespace awlui;
 using namespace benchmark;
-
-std::string formatDuration(int32_t ms) {
-    if (ms < 0) ms = 0;
-    const int32_t totalSeconds = ms / 1000;
-    char buffer[32];
-    std::snprintf(buffer, sizeof(buffer), "%d:%02d", totalSeconds / 60, totalSeconds % 60);
-    return buffer;
-}
-
-std::string formatSigned(double value, const char* suffix) {
-    char buffer[64];
-    std::snprintf(buffer, sizeof(buffer), "%s%.1f%s", value >= 0 ? "+" : "", value, suffix);
-    return buffer;
-}
-
-// The muted explanation drawn under a section heading.
-void drawHint(const char* text) {
-    ImGui::PushStyleColor(ImGuiCol_Text, theme::TextMuted);
-    ImGui::TextWrapped("%s", text);
-    ImGui::PopStyleColor();
-}
 
 // Icon lookup for the chart helpers. Returns nothing when the spell has no
 // icon of its own, so the chart shows a name chip instead of the generic
@@ -127,922 +112,446 @@ std::string UIBenchmarkReportCard::npcName(const ReportContext& context,
     return LF("benchmark.unknown_npc", npcId);
 }
 
-void UIBenchmarkReportCard::renderHeadline(const ReportContext& context) {
+namespace {
+
+// How a finding's two values read, and which way is better
+struct FindingFormat {
+    enum class Unit { Amount, Count, Time, Share, Rate, None } unit = Unit::Amount;
+    bool higherIsBetter = true;
+    bool judged = true;
+};
+
+FindingFormat formatOf(benchmark::FindingKind kind) {
+    using K = benchmark::FindingKind;
+    using U = FindingFormat::Unit;
+    switch (kind) {
+        case K::CooldownDelayed: return {U::Time, false, true};
+        case K::CooldownUnused:
+        case K::CooldownFewerUses: return {U::Count, true, true};
+        case K::CooldownWindowWeaker:
+        case K::FillerDpsLower: return {U::Amount, true, true};
+        case K::FillerIdleHigher: return {U::Share, false, true};
+        case K::CastRateLower: return {U::Rate, true, true};
+        case K::DamageTakenHigher: return {U::Amount, false, true};
+        case K::TargetSelection: return {U::Share, true, false};
+        case K::ProcWasted:
+        case K::ResourceCapped: return {U::Count, false, true};
+        case K::MaintenanceUptime: return {U::Share, true, true};
+        case K::PhaseUncomparable: return {U::None, true, false};
+    }
+    return {};
+}
+
+std::string formatValue(double value, FindingFormat::Unit unit) {
+    char text[32];
+    switch (unit) {
+        case FindingFormat::Unit::Amount: return awlui::format::formatAmount(static_cast<int64_t>(std::llround(value)));
+        case FindingFormat::Unit::Count: std::snprintf(text, sizeof(text), "%.0f", value); return text;
+        case FindingFormat::Unit::Time: return awlui::format::formatDuration(static_cast<int32_t>(value));
+        case FindingFormat::Unit::Share: std::snprintf(text, sizeof(text), "%.0f%%", value * 100.0); return text;
+        case FindingFormat::Unit::Rate: std::snprintf(text, sizeof(text), "%.1f", value); return text;
+        case FindingFormat::Unit::None: break;
+    }
+    return {};
+}
+
+std::string formatDelta(double delta, FindingFormat::Unit unit) {
+    switch (unit) {
+        case FindingFormat::Unit::Amount: return awlui::format::formatSignedAmount(delta);
+        case FindingFormat::Unit::Count: return awlui::format::formatSignedWhole(delta);
+        case FindingFormat::Unit::Time: return awlui::format::formatSigned(delta / 1000.0, "s");
+        case FindingFormat::Unit::Share: return awlui::format::formatSigned(delta * 100.0, " pts");
+        case FindingFormat::Unit::Rate: return awlui::format::formatSigned(delta);
+        case FindingFormat::Unit::None: break;
+    }
+    return {};
+}
+
+}  // namespace
+
+void UIBenchmarkReportCard::renderVerdict(const ReportContext& context, float left, float right) {
+    const float s = awlui::Scale();
     const auto& summary = context.result->summary;
+    const ImVec2 at = awlui::Cursor();
+    const float lineH = 40.0f * s;
+    const float midY = at.y + lineH * 0.5f;
+    const std::string mentor = awlui::format::playerName(context.mentorName);
 
-    // Shown first because every figure below was computed from the old
-    // rulings.
-    if (context.profilesStale) {
-        const ImVec2 start = ImGui::GetCursorScreenPos();
-        const float width = ImGui::GetContentRegionAvail().x;
-        ImDrawList* draw = ImGui::GetWindowDrawList();
-        draw->AddRectFilled(start, ImVec2(start.x + width, start.y + 34.0f),
-                            ImGui::ColorConvertFloat4ToU32(theme::Surface1),
-                            theme::RadiusCard);
-        draw->AddRectFilled(start, ImVec2(start.x + 3.0f, start.y + 34.0f),
-                            ImGui::ColorConvertFloat4ToU32(theme::Warn),
-                            theme::RadiusControl);
+    // No colour on the verdict: the difference line carries it
+    const double magnitude = summary.mentorDps > 0.0 ? std::abs(summary.dpsDelta) / summary.mentorDps * 100.0 : 0.0;
+    const std::string verdict = magnitude < 0.5 ? LF("benchmark.verdict_even", mentor.c_str())
+                              : LF(summary.dpsDelta < 0.0 ? "benchmark.verdict_behind" : "benchmark.verdict_ahead",
+                                   magnitude, mentor.c_str());
+    awlui::TextAt(ImVec2(left, midY - awlui::LineHeight(awlui::TextRole::Heading) * 0.5f), awlui::TextRole::Heading,
+                  verdict.c_str());
+    float x = left + awlui::TextWidth(awlui::TextRole::Heading, verdict.c_str()) + 14.0f * s;
 
-        ImGui::Dummy(ImVec2(0, theme::SpaceXS));
-        ImGui::Indent(theme::SpaceM);
-        ImGui::PushStyleColor(ImGuiCol_Text, theme::Warn);
-        ImGui::TextUnformatted(L("benchmark.stale_rulings"));
-        ImGui::PopStyleColor();
-
-        if (context.canRebuild) {
-            ImGui::SameLine();
-            if (awlui::Button(L("benchmark.action.rebuild"),
-                              awlui::ButtonVariant::Primary,
-                              awlui::ButtonSize::Sm)) {
-                pendingAction_ = ReportAction::RebuildMentor;
-            }
-        }
-
-        ImGui::Unindent(theme::SpaceM);
-        ImGui::Dummy(ImVec2(0, theme::SpaceS));
+    const std::string compared = awlui::format::formatDuration(summary.comparedDurationMs);
+    std::string window = summary.userDied ? LF("benchmark.window_died", compared.c_str(),
+                                               awlui::format::playerName(context.userName).c_str())
+                       : summary.cappedByMentor ? LF("benchmark.window_mentor_end", compared.c_str())
+                                                : LF("benchmark.window_survived", compared.c_str());
+    if (!context.liveStatus.empty() && context.livePulls && context.shownLivePull >= 0 &&
+        context.shownLivePull < static_cast<int>(context.livePulls->size())) {
+        window = LF("benchmark.window_live", (*context.livePulls)[context.shownLivePull].number, window.c_str());
     }
 
-    // One-line summary first; the rest of the card supports it.
-    const bool behind = summary.dpsDelta < 0.0;
-    const double magnitude = summary.mentorDps > 0.0
-        ? std::abs(summary.dpsDelta) / summary.mentorDps * 100.0
-        : 0.0;
-
-    ImGui::PushFont(theme::gFontMedium);
-    ImGui::PushStyleColor(ImGuiCol_Text,
-                          behind ? theme::TextPrimary : theme::Success);
-    ImGui::TextUnformatted(
-        LF(behind ? "benchmark.verdict_behind" : "benchmark.verdict_ahead",
-           magnitude, context.mentorName.c_str()).c_str());
-    ImGui::PopStyleColor();
-    ImGui::PopFont();
-
-    // Which span of the pull is being compared.
-    ImGui::PushStyleColor(ImGuiCol_Text, theme::TextMuted);
-    if (summary.userDied) {
-        ImGui::TextUnformatted(LF("benchmark.window_died",
-                                  formatDuration(summary.comparedDurationMs).c_str(),
-                                  context.userName.c_str()).c_str());
-    } else if (summary.cappedByMentor) {
-        // The reference ended first, so the comparison stops where it did.
-        ImGui::TextUnformatted(LF("benchmark.window_mentor_end",
-                                  formatDuration(summary.comparedDurationMs).c_str()).c_str());
-    } else {
-        ImGui::TextUnformatted(LF("benchmark.window_survived",
-                                  formatDuration(summary.comparedDurationMs).c_str()).c_str());
-    }
-    ImGui::PopStyleColor();
-
-    ImGui::Dummy(ImVec2(0, theme::SpaceM));
-
-    const float avail = ImGui::GetContentRegionAvail().x;
-    const float tileWidth = std::max(150.0f, (avail - theme::SpaceS * 3.0f) / 4.0f);
-    const ImVec2 tileSize(tileWidth, 108.0f);
-
-    const auto amount = [](double value) {
-        return ui::format::formatAmount(static_cast<int64_t>(value));
-    };
-    const auto oneDecimal = [](double value) {
-        char buffer[32];
-        std::snprintf(buffer, sizeof(buffer), "%.1f", value);
-        return std::string(buffer);
-    };
-
-    const auto drawTile = [&](const char* label, double userValue, double mentorValue,
-                              std::string userText, std::string mentorText,
-                              double delta) {
-        VersusStat stat;
-        stat.label = label;
-        stat.userText = std::move(userText);
-        stat.mentorText = std::move(mentorText);
-        stat.userValue = userValue;
-        stat.mentorValue = mentorValue;
-        stat.deltaText = formatSigned(delta, "");
-        DrawVersusStat(stat, tileSize);
-    };
-
-    drawTile(L("benchmark.stat.dps"), summary.userDps, summary.mentorDps,
-             amount(summary.userDps), amount(summary.mentorDps),
-             summary.dpsDelta);
-    ImGui::SameLine(0.0f, theme::SpaceS);
-
-    drawTile(L("benchmark.stat.cpm"),
-             summary.userCastsPerMinute, summary.mentorCastsPerMinute,
-             oneDecimal(summary.userCastsPerMinute),
-             oneDecimal(summary.mentorCastsPerMinute),
-             summary.castsPerMinuteDelta);
-    ImGui::SameLine(0.0f, theme::SpaceS);
-
-    drawTile(L("benchmark.stat.burst"), summary.userBurstDps, summary.mentorBurstDps,
-             amount(summary.userBurstDps), amount(summary.mentorBurstDps),
-             summary.userBurstDps - summary.mentorBurstDps);
-    ImGui::SameLine(0.0f, theme::SpaceS);
-
-    drawTile(L("benchmark.stat.filler"), summary.userFillerDps, summary.mentorFillerDps,
-             amount(summary.userFillerDps), amount(summary.mentorFillerDps),
-             summary.userFillerDps - summary.mentorFillerDps);
-
-    // Splits the shortfall between burst and filler.
+    // Where the missing damage went: in cooldown windows, and between them
+    float splitLeft = right;
     if (summary.burstDamageDelta < 0 || summary.fillerDamageDelta < 0) {
-        ImGui::Dummy(ImVec2(0, theme::SpaceM));
-
-        ImGui::PushStyleColor(ImGuiCol_Text, theme::TextSecondary);
-        ImGui::TextUnformatted(L("benchmark.shortfall_heading"));
-        ImGui::PopStyleColor();
-        ImGui::Dummy(ImVec2(0, theme::SpaceXS));
-
-        // Only the side that lost damage gets a label; a surplus printed
-        // under the bar would read as a loss.
-        const std::string burstLabel = summary.burstDamageDelta < 0
-            ? LF("benchmark.shortfall_burst",
-                 ui::format::formatAmount(std::abs(summary.burstDamageDelta)).c_str())
-            : std::string();
-        const std::string fillerLabel = summary.fillerDamageDelta < 0
-            ? LF("benchmark.shortfall_filler",
-                 ui::format::formatAmount(std::abs(summary.fillerDamageDelta)).c_str())
-            : std::string();
-
-        DrawShortfallSplit(summary.burstDamageDelta, summary.fillerDamageDelta,
-                           burstLabel.c_str(), fillerLabel.c_str(),
-                           ImVec2(ImGui::GetContentRegionAvail().x, 0));
+        const int64_t burst = std::max<int64_t>(0, -summary.burstDamageDelta);
+        const int64_t filler = std::max<int64_t>(0, -summary.fillerDamageDelta);
+        const std::string burstText = LF("benchmark.shortfall_burst", awlui::format::formatAmount(burst).c_str());
+        const std::string fillerText = LF("benchmark.shortfall_filler", awlui::format::formatAmount(filler).c_str());
+        const std::string missing = LF("benchmark.missing", awlui::format::formatAmount(burst + filler).c_str());
+        ImVec4 fillerColour = theme::DeltaWorse;
+        fillerColour.w *= 0.45f;
+        const awlui::SplitPart parts[] = {{burstText.c_str(), static_cast<double>(burst), theme::DeltaWorse},
+                                          {fillerText.c_str(), static_cast<double>(filler), fillerColour}};
+        const float barW = 200.0f * s;
+        splitLeft = right - awlui::SplitBarWidth(missing.c_str(), parts, 2, barW);
+        awlui::SplitBar(ImVec2(splitLeft, midY), missing.c_str(), parts, 2, barW);
     }
+    // Left out where only a few letters of it would fit
+    if (splitLeft - 24.0f * s - x >= 120.0f * s) {
+        awlui::TextAt(ImVec2(x, midY - awlui::LineHeight(awlui::TextRole::Body) * 0.5f), awlui::TextRole::Body,
+                      window.c_str(), splitLeft - 24.0f * s - x, theme::TextMuted);
+    }
+    awlui::Reserve(ImVec2(right - left, lineH));
 }
 
-void UIBenchmarkReportCard::renderBlocked(const ReportContext& context,
-                                          ReportAction& action) {
+void UIBenchmarkReportCard::renderVersus(const ReportContext& context, float left, float right) {
+    const float s = awlui::Scale();
+    const float width = right - left;
+    const auto& r = *context.result;
+    const auto& sum = r.summary;
+    const bool valid = r.valid;
+    const float figureW = (width / s >= 1300.0f ? 128.0f : 104.0f) * s;
+    const awlui::FigureColumn columns[] = {
+        {L("common.length"), 64.0f * s}, {L("common.damage_per_second"), figureW},
+        {L("benchmark.stat.cpm"), figureW},     {L("benchmark.stat.burst"), figureW},
+        {L("benchmark.stat.filler"), figureW},  {L("common.damage_taken"), figureW},
+    };
+    constexpr int kCount = 6;
+    awlui::MoveTo(ImVec2(left, awlui::Cursor().y));
+    awlui::VersusHeader(L("common.player"), columns, kCount, width, 28.0f * s);
+
+    const auto amount = [](double v) { return awlui::format::formatAmount(static_cast<int64_t>(std::llround(v))); };
+    const auto one = [](double v) {
+        char text[32];
+        std::snprintf(text, sizeof(text), "%.1f", v);
+        return std::string(text);
+    };
+    const auto line = [&](const char* who, const benchmark::MentorProfile* profile, const std::string& name,
+                          double dps, double cpm, double burst, double filler, int64_t taken, ImVec4 colour) {
+        std::string figures[kCount];
+        if (profile) figures[0] = awlui::format::formatDuration(profile->pullDurationMs);
+        if (valid) {
+            figures[1] = amount(dps);
+            figures[2] = one(cpm);
+            figures[3] = amount(burst);
+            figures[4] = amount(filler);
+            figures[5] = amount(static_cast<double>(taken));
+        }
+        const char* texts[kCount];
+        for (int i = 0; i < kCount; ++i) texts[i] = figures[i].empty() ? "\xE2\x80\x93" : figures[i].c_str();
+        const uint16_t specId = profile ? profile->specId : 0;
+        const char* spec = specId != 0 ? parser::getSpecName(specId) : "";
+        awlui::MoveTo(ImVec2(left, awlui::Cursor().y));
+        awlui::VersusLine(who, awlui::format::playerName(name).c_str(), specId != 0 ? specColour(specId) : IM_COL32(200, 200, 200, 255),
+                          spec, texts, colour, columns, kCount, width, 38.0f * s);
+    };
+    line(L("common.you"), context.userProfile, context.userName, sum.userDps, sum.userCastsPerMinute,
+         sum.userBurstDps, sum.userFillerDps, sum.userDamageTaken, theme::TextPrimary);
+    line(L("benchmark.who_ref"), context.mentorProfile, context.mentorName, sum.mentorDps, sum.mentorCastsPerMinute,
+         sum.mentorBurstDps, sum.mentorFillerDps, sum.mentorDamageTaken, theme::TextSecondary);
+    if (!valid) return;
+
+    std::string values[kCount];
+    std::string percents[kCount];
+    ImVec4 colours[kCount];
+    const int32_t lengthDelta = (context.userProfile ? context.userProfile->pullDurationMs : 0) -
+                                (context.mentorProfile ? context.mentorProfile->pullDurationMs : 0);
+    values[0] = awlui::format::signOf(lengthDelta) + awlui::format::formatDuration(std::abs(lengthDelta));
+    colours[0] = theme::TextSecondary;
+    const auto cell = [&](int i, double user, double mentor, bool higherIsBetter, bool asAmount) {
+        const double delta = user - mentor;
+        values[i] = asAmount ? awlui::format::formatSignedAmount(delta) : awlui::format::formatSigned(delta);
+        percents[i] = awlui::format::formatSignedPercent(delta, mentor);
+        colours[i] = awlui::DeltaColour(delta, higherIsBetter);
+    };
+    cell(1, sum.userDps, sum.mentorDps, true, true);
+    cell(2, sum.userCastsPerMinute, sum.mentorCastsPerMinute, true, false);
+    cell(3, sum.userBurstDps, sum.mentorBurstDps, true, true);
+    cell(4, sum.userFillerDps, sum.mentorFillerDps, true, true);
+    cell(5, static_cast<double>(sum.userDamageTaken), static_cast<double>(sum.mentorDamageTaken), false, true);
+    const char* valueTexts[kCount];
+    const char* percentTexts[kCount];
+    for (int i = 0; i < kCount; ++i) {
+        valueTexts[i] = values[i].c_str();
+        percentTexts[i] = percents[i].c_str();
+    }
+    awlui::MoveTo(ImVec2(left, awlui::Cursor().y));
+    awlui::VersusDifference(L("common.difference"), valueTexts, percentTexts, colours, columns, kCount, width,
+                            38.0f * s);
+}
+
+void UIBenchmarkReportCard::renderBlocked(const ReportContext& context, ReportAction& action, float left,
+                                          float right) {
+    const float s = awlui::Scale();
     const auto& result = *context.result;
+    const std::string& reason = result.blockingReason;
 
-    const char* headline = L("benchmark.blocked.generic");
-    const char* hint = nullptr;
-    const char* actionLabel = nullptr;
-
-    if (result.blockingReason == "unconfirmed_spells") {
-        headline = L("benchmark.blocked.unconfirmed");
-        hint = L("benchmark.blocked.unconfirmed_hint");
-        actionLabel = L("benchmark.action.review");
-    } else if (result.blockingReason == "spec_mismatch") {
-        headline = L("benchmark.blocked.spec");
-        hint = L("benchmark.blocked.spec_hint");
-        actionLabel = L("benchmark.action.change_mentor");
-    } else if (result.blockingReason == "encounter_mismatch") {
-        headline = L("benchmark.blocked.encounter");
-        actionLabel = L("benchmark.action.change_mentor");
-    } else if (result.blockingReason == "phase_rules_changed") {
-        headline = L("benchmark.blocked.phases");
-        hint = L("benchmark.blocked.phases_hint");
-    } else if (result.blockingReason == "no_overlap") {
-        headline = L("benchmark.blocked.no_overlap");
-    }
-
-    if (awlui::EmptyState("##blocked", "!", headline, hint, actionLabel)) {
-        action = (result.blockingReason == "unconfirmed_spells")
-                     ? ReportAction::ReviewClasses
-                     : ReportAction::ChangeMentor;
-    }
-
-    if (!result.unclassifiedSpellIds.empty()) {
-        ImGui::Dummy(ImVec2(0, theme::SpaceS));
-        ImGui::PushStyleColor(ImGuiCol_Text, theme::TextMuted);
-        ImGui::TextUnformatted(LF("benchmark.blocked.pending_count",
-                                  static_cast<int>(result.unclassifiedSpellIds.size())).c_str());
-        ImGui::PopStyleColor();
-    }
-}
-
-void UIBenchmarkReportCard::renderPairBar(const char* label,
-                                          double userValue,
-                                          double mentorValue,
-                                          const std::string& userText,
-                                          const std::string& mentorText,
-                                          bool higherIsBetter,
-                                          float width,
-                                          double scaleMax) {
-    ImDrawList* draw = ImGui::GetWindowDrawList();
-    const ImVec2 origin = ImGui::GetCursorScreenPos();
-    const float labelWidth = 190.0f;
-    const float barHeight = 11.0f;
-    const float trackX = origin.x + labelWidth;
-    const float trackWidth = std::max(width - labelWidth - 130.0f, 60.0f);
-
-    draw->AddText(ImVec2(origin.x, origin.y + 2.0f),
-                  ImGui::ColorConvertFloat4ToU32(theme::TextPrimary), label);
-
-    const double peak = scaleMax > 0.0
-        ? std::max(scaleMax, 1.0)
-        : std::max({userValue, mentorValue, 1.0});
-    const auto bar = [&](float y, double value, ImVec4 colour) {
-        draw->AddRectFilled(ImVec2(trackX, y),
-                            ImVec2(trackX + trackWidth, y + barHeight),
-                            ImGui::ColorConvertFloat4ToU32(theme::Surface2), 2.0f);
-        const float w = trackWidth * static_cast<float>(std::clamp(value / peak, 0.0, 1.0));
-        if (w > 0.0f) {
-            draw->AddRectFilled(ImVec2(trackX, y), ImVec2(trackX + w, y + barHeight),
-                                ImGui::ColorConvertFloat4ToU32(colour), 2.0f);
-        }
+    // Every condition a comparison needs, in the order it's checked; the
+    // failed one is marked, the ones after it can't be told yet
+    struct Condition {
+        const char* reason;
+        const char* title;
+        const char* detail;
     };
+    const Condition conditions[] = {
+        {"unconfirmed_spells", "common.every_spell_has_a_role", "benchmark.blocked.unconfirmed_hint"},
+        {"spec_mismatch", "benchmark.need_spec", "benchmark.blocked.spec_hint"},
+        {"encounter_mismatch", "benchmark.need_boss", "benchmark.need_boss_hint"},
+        {"phase_rules_changed", "benchmark.need_phases", "benchmark.blocked.phases_hint"},
+        {"no_overlap", "benchmark.need_overlap", "benchmark.need_overlap_hint"},
+    };
+    int failed = -1;
+    for (int i = 0; i < 5; ++i) {
+        if (reason == conditions[i].reason) failed = i;
+    }
 
-    bar(origin.y, userValue, theme::Accent);
-    bar(origin.y + barHeight + 3.0f, mentorValue, theme::TextSecondary);
+    awlui::MoveTo(ImVec2(left, awlui::Cursor().y + 20.0f * s));
+    awlui::SectionCaption(L("benchmark.needs_caption"), nullptr, theme::TextMuted, right - left);
+    for (int i = 0; i < 5; ++i) {
+        awlui::RunState state = failed < 0 ? awlui::RunState::Waiting
+                              : i < failed ? awlui::RunState::Done
+                              : i == failed ? awlui::RunState::Failed
+                                            : awlui::RunState::Waiting;
+        std::string detail;
+        if (i == failed) {
+            detail = L(conditions[i].detail);
+            if (i == 0 && !result.unclassifiedSpellIds.empty()) {
+                detail = LF("benchmark.spells_waiting", static_cast<int>(result.unclassifiedSpellIds.size() +
+                                                                          result.unclassifiedAuraIds.size())) +
+                         " " + detail;
+            }
+        }
+        awlui::MoveTo(ImVec2(left, awlui::Cursor().y));
+        awlui::RunStep(i + 1, state, L(conditions[i].title), detail.c_str(), nullptr, nullptr, -1.0f, right - left,
+                       (i == failed ? 56.0f : 40.0f) * s);
+    }
+    if (failed < 0 && !reason.empty()) {
+        awlui::MoveTo(ImVec2(left, awlui::Cursor().y + 8.0f * s));
+        awlui::Text(awlui::TextRole::Body, "%s", reason.c_str());
+    }
 
-    const float textX = trackX + trackWidth + theme::SpaceS;
-    draw->AddText(ImVec2(textX, origin.y - 1.0f),
-                  ImGui::ColorConvertFloat4ToU32(theme::TextPrimary),
-                  userText.c_str());
-    draw->AddText(ImVec2(textX, origin.y + barHeight + 2.0f),
-                  ImGui::ColorConvertFloat4ToU32(theme::TextSecondary),
-                  mentorText.c_str());
-
-    const bool ahead = higherIsBetter ? userValue >= mentorValue
-                                      : userValue <= mentorValue;
-    draw->AddRectFilled(ImVec2(origin.x - 4.0f, origin.y),
-                        ImVec2(origin.x - 1.0f, origin.y + barHeight * 2.0f + 3.0f),
-                        ImGui::ColorConvertFloat4ToU32(ahead ? theme::Success
-                                                             : theme::Warn));
-
-    ImGui::Dummy(ImVec2(width, barHeight * 2.0f + 14.0f));
+    // The fix, where there is one to offer here
+    awlui::MoveTo(ImVec2(left, awlui::Cursor().y + 20.0f * s));
+    if (failed == 0) {
+        if (awlui::Button(L("benchmark.fix_spells"), awlui::ButtonVariant::Primary)) {
+            action = ReportAction::ReviewClasses;
+        }
+    } else if (failed == 3 && context.canRebuild) {
+        if (awlui::Button(L("benchmark.action.rebuild"), awlui::ButtonVariant::Primary)) {
+            action = ReportAction::RebuildMentor;
+        }
+    } else if (failed == 1 || failed == 2) {
+        awlui::Muted(L("benchmark.fix_other_reference"));
+    }
 }
 
-void UIBenchmarkReportCard::renderFindings(const ReportContext& context,
-                                           ReportAction& action) {
-    if (!context.result->valid) {
-        renderBlocked(context, action);
-        return;
+void UIBenchmarkReportCard::renderFindingLedger(const ReportContext& context, float width) {
+    const float s = awlui::Scale();
+    const auto& result = *context.result;
+    std::vector<const benchmark::Finding*> findings;
+    for (const auto& f : result.overall) findings.push_back(&f);
+    for (const auto& phase : result.phases) {
+        for (const auto& f : phase.findings) findings.push_back(&f);
     }
-    if (!context.userProfile || !context.mentorProfile) return;
-
-    const auto& user = *context.userProfile;
-    const auto& mentor = *context.mentorProfile;
-    const auto& summary = context.result->summary;
-
-    drawHint(L("benchmark.differences_hint"));
-    ImGui::Dummy(ImVec2(0, theme::SpaceM));
-
-    const float width = ImGui::GetContentRegionAvail().x;
-    const auto amount = [](int64_t v) { return ui::format::formatAmount(v); };
-
-    if (awlui::BeginSection(L("benchmark.diff.output"))) {
-        // Weighted first so damage into low-priority adds does not decide the
-        // comparison. Raw is shown too, to match other tools.
-        renderPairBar(L("benchmark.diff.weighted"),
-                      static_cast<double>(user.weightedDamageDone),
-                      static_cast<double>(mentor.weightedDamageDone),
-                      amount(user.weightedDamageDone),
-                      amount(mentor.weightedDamageDone), true, width);
-
-        if (user.rawDamageDone != user.weightedDamageDone ||
-            mentor.rawDamageDone != mentor.weightedDamageDone) {
-            renderPairBar(L("benchmark.diff.raw"),
-                          static_cast<double>(user.rawDamageDone),
-                          static_cast<double>(mentor.rawDamageDone),
-                          amount(user.rawDamageDone),
-                          amount(mentor.rawDamageDone), true, width);
-        }
-
-        renderPairBar(L("benchmark.diff.burst"),
-                      summary.userBurstDps, summary.mentorBurstDps,
-                      amount(static_cast<int64_t>(summary.userBurstDps)),
-                      amount(static_cast<int64_t>(summary.mentorBurstDps)),
-                      true, width);
-
-        renderPairBar(L("benchmark.diff.filler"),
-                      summary.userFillerDps, summary.mentorFillerDps,
-                      amount(static_cast<int64_t>(summary.userFillerDps)),
-                      amount(static_cast<int64_t>(summary.mentorFillerDps)),
-                      true, width);
-    }
-    awlui::EndSection();
-    ImGui::Dummy(ImVec2(0, theme::SpaceM));
-
-    if (awlui::BeginSection(L("benchmark.diff.cooldowns"))) {
-        renderPairBar(L("benchmark.diff.cd_count"),
-                      static_cast<double>(user.cooldownUses.size()),
-                      static_cast<double>(mentor.cooldownUses.size()),
-                      std::to_string(user.cooldownUses.size()),
-                      std::to_string(mentor.cooldownUses.size()), true, width);
-
-        const auto windowTime = [](const benchmark::MentorProfile& p) {
-            int64_t total = 0;
-            for (const auto& use : p.cooldownUses) total += use.windowMs;
-            return total;
+    // Larger first, then by how far apart the two values are
+    std::stable_sort(findings.begin(), findings.end(), [](const benchmark::Finding* a, const benchmark::Finding* b) {
+        if (a->weight != b->weight) return a->weight > b->weight;
+        const auto gap = [](const benchmark::Finding* f) {
+            return f->mentorValue != 0.0 ? std::abs(f->userValue - f->mentorValue) / std::abs(f->mentorValue) : 0.0;
         };
-        const int64_t userWindow = windowTime(user);
-        const int64_t mentorWindow = windowTime(mentor);
-        renderPairBar(L("benchmark.diff.cd_uptime"),
-                      static_cast<double>(userWindow),
-                      static_cast<double>(mentorWindow),
-                      formatDuration(static_cast<int32_t>(userWindow)),
-                      formatDuration(static_cast<int32_t>(mentorWindow)),
-                      true, width);
-    }
-    awlui::EndSection();
-    ImGui::Dummy(ImVec2(0, theme::SpaceM));
+        return gap(a) > gap(b);
+    });
 
-    if (awlui::BeginSection(L("benchmark.diff.survival"))) {
-        renderPairBar(L("benchmark.diff.taken"),
-                      static_cast<double>(summary.userDamageTaken),
-                      static_cast<double>(summary.mentorDamageTaken),
-                      amount(summary.userDamageTaken),
-                      amount(summary.mentorDamageTaken), false, width);
-
-        renderPairBar(L("benchmark.diff.defensives"),
-                      static_cast<double>(user.defensiveUses.size()),
-                      static_cast<double>(mentor.defensiveUses.size()),
-                      std::to_string(user.defensiveUses.size()),
-                      std::to_string(mentor.defensiveUses.size()), true, width);
-
-        // Damage taken while each defensive was up, since a count alone does
-        // not show whether it covered a hit.
-        const auto metDamage = [](const benchmark::MentorProfile& p) {
-            int64_t total = 0;
-            for (const auto& use : p.defensiveUses) total += use.damageTakenInWindow;
-            return total;
-        };
-        renderPairBar(L("benchmark.diff.mitigated"),
-                      static_cast<double>(metDamage(user)),
-                      static_cast<double>(metDamage(mentor)),
-                      amount(metDamage(user)), amount(metDamage(mentor)),
-                      true, width);
-    }
-    awlui::EndSection();
-    ImGui::Dummy(ImVec2(0, theme::SpaceM));
-
-    // Casts per spell, largest difference first.
-    if (awlui::BeginSection(L("benchmark.diff.casts"))) {
-        PairTotals<int32_t> casts;
-        for (const auto& phase : user.phases) {
-            for (const auto& spell : phase.spells) casts[spell.spellId].first += spell.casts;
-        }
-        for (const auto& phase : mentor.phases) {
-            for (const auto& spell : phase.spells) casts[spell.spellId].second += spell.casts;
-        }
-
-        const auto rows = largestGapsFirst(casts, kMaxPairRows);
-
-        // All rows are cast counts, so they share one axis.
-        const double castPeak = peakOf(rows);
-
-        for (const auto& [spellId, pair] : rows) {
-            if (pair.first == 0 && pair.second == 0) continue;
-            renderPairBar(spellName(context, spellId).c_str(),
-                          static_cast<double>(pair.first),
-                          static_cast<double>(pair.second),
-                          std::to_string(pair.first),
-                          std::to_string(pair.second), true, width, castPeak);
-        }
-    }
-    awlui::EndSection();
-}
-
-void UIBenchmarkReportCard::renderCooldownSection(const ReportContext& context) {
-    if (!context.userProfile || !context.mentorProfile) return;
-
-    const auto& userUses = context.userProfile->cooldownUses;
-    const auto& mentorUses = context.mentorProfile->cooldownUses;
-    if (userUses.empty() && mentorUses.empty()) {
-        drawHint(L("benchmark.no_cooldowns"));
+    const awlui::FigureColumn columns[] = {
+        {L("common.phase"), 64.0f * s}, {L("benchmark.col_at"), 56.0f * s},
+        {L("common.you"), 96.0f * s},   {L("benchmark.who_ref"), 96.0f * s},
+        {L("common.difference"), 104.0f * s},
+    };
+    constexpr int kCount = 5;
+    awlui::VersusHeader(L("common.difference"), columns, kCount, width, 28.0f * s);
+    if (findings.empty()) {
+        awlui::Reserve(ImVec2(width, 8.0f * s));
+        awlui::Text(awlui::TextRole::Secondary, "%s", L("benchmark.no_findings"));
         return;
     }
 
-    // Overlapping cooldowns are grouped into one burst, so the damage in the
-    // shared window is shown once rather than under each spell.
-    struct Burst {
-        int32_t startMs = 0;
-        int32_t endMs = 0;
-        std::vector<uint32_t> spellIds;   // In the order they went out
-        int64_t damage = 0;
-        int32_t casts = 0;
-        std::vector<uint32_t> castSequence;
-        std::vector<benchmark::ProfileCooldownUse::WindowBuff> buffs;
-        std::vector<int64_t> curve;
-        std::vector<benchmark::ProfileDamageDone> targets;
-    };
-
-    const auto groupBursts = [](const std::vector<benchmark::ProfileCooldownUse>& uses) {
-        std::vector<benchmark::ProfileCooldownUse> sorted(uses.begin(), uses.end());
-        std::sort(sorted.begin(), sorted.end(),
-                  [](const auto& a, const auto& b) {
-                      return a.pullOffsetMs < b.pullOffsetMs;
-                  });
-
-        std::vector<Burst> bursts;
-        for (const auto& use : sorted) {
-            const int32_t end = use.pullOffsetMs + use.windowMs;
-
-            // An overlapping use extends the open burst to whichever cooldown
-            // ends last, matching the burst/filler split.
-            if (!bursts.empty() && use.pullOffsetMs <= bursts.back().endMs) {
-                Burst& burst = bursts.back();
-                burst.endMs = std::max(burst.endMs, end);
-                burst.spellIds.push_back(use.spellId);
-
-                // Take the largest window rather than summing: overlapping
-                // uses measured the same damage.
-                if (use.damageInWindow > burst.damage) {
-                    burst.damage = use.damageInWindow;
-                    burst.casts = use.castsInWindow;
-                    burst.castSequence = use.castSequence;
-                    burst.curve = use.damageCurve;
-                    burst.targets = use.damageByTarget;
-                }
-                for (const auto& buff : use.buffs) {
-                    const bool seen = std::any_of(
-                        burst.buffs.begin(), burst.buffs.end(),
-                        [&](const auto& b) { return b.spellId == buff.spellId; });
-                    if (!seen) burst.buffs.push_back(buff);
-                }
-                continue;
-            }
-
-            Burst burst;
-            burst.startMs = use.pullOffsetMs;
-            burst.endMs = end;
-            burst.spellIds.push_back(use.spellId);
-            burst.damage = use.damageInWindow;
-            burst.casts = use.castsInWindow;
-            burst.castSequence = use.castSequence;
-            burst.buffs = use.buffs;
-            burst.curve = use.damageCurve;
-            burst.targets = use.damageByTarget;
-            bursts.push_back(std::move(burst));
-        }
-        return bursts;
-    };
-
-    const auto userBursts = groupBursts(userUses);
-    const auto mentorBursts = groupBursts(mentorUses);
-
-    drawHint(L("benchmark.burst_hint"));
-    ImGui::Dummy(ImVec2(0, theme::SpaceS));
-    awlui::Checkbox(L("benchmark.cd_show_buffs"), &showWindowBuffs_);
-    if (showWindowBuffs_) {
-        ImGui::SameLine();
-        awlui::Checkbox(L("benchmark.cd_show_blacklisted"), &showBlacklistedBuffs_);
+    // Keys: arrows move through the findings, Enter shows why
+    if (awlui::KeysFree()) {
+        const int n = static_cast<int>(findings.size());
+        if (awlui::KeyPressed(ImGuiKey_DownArrow)) findingCursor_ = std::min(findingCursor_ + 1, n - 1);
+        if (awlui::KeyPressed(ImGuiKey_UpArrow)) findingCursor_ = std::max(findingCursor_ - 1, 0);
     }
-    ImGui::Dummy(ImVec2(0, theme::SpaceM));
-
-    const auto shortLabel = [&](uint32_t spellId) {
-        std::string name = spellName(context, spellId);
-        if (name.size() > 10) name = name.substr(0, 9) + ".";
-        return name;
-    };
-
-    const auto buildCasts = [&](const std::vector<uint32_t>& ids) {
-        std::vector<CooldownDetailRow::Cast> out;
-        out.reserve(ids.size());
-        for (uint32_t id : ids) out.push_back({id, shortLabel(id)});
-        return out;
-    };
-
-    const auto* spec = ClassificationStore::instance().find(
-        context.mentorProfile ? context.mentorProfile->specId : 0);
-
-    const auto buildBuffs =
-        [&](const std::vector<benchmark::ProfileCooldownUse::WindowBuff>& buffs,
-            int32_t windowMs) {
-        std::vector<CooldownDetailRow::WindowBuff> out;
-        const float span = windowMs > 0 ? static_cast<float>(windowMs) : 1.0f;
-        for (const auto& buff : buffs) {
-            if (buff.overlapMs < 1000) continue;
-
-            bool blacklisted = false;
-            if (spec) {
-                const auto* aura = spec->findAura(buff.spellId);
-                blacklisted = aura && aura->confirmed &&
-                              aura->role == AuraRole::Unimportant;
+    using W = benchmark::FindingWeight;
+    int shown = 0;
+    const benchmark::Finding* open = nullptr;
+    const bool enter = awlui::EnterPressed();
+    for (const W weight : {W::Major, W::Notable, W::Info}) {
+        int count = 0;
+        for (const auto* f : findings) count += f->weight == weight ? 1 : 0;
+        if (count == 0) continue;
+        const std::string number = std::to_string(count);
+        awlui::ListDayHeader(L(weight == W::Major ? "benchmark.weight.major"
+                               : weight == W::Notable ? "benchmark.weight.notable"
+                                                      : "benchmark.weight.info"),
+                             number.c_str(), 30.0f * s);
+        int index = 0;
+        for (const auto* f : findings) {
+            if (f->weight != weight) continue;
+            const FindingFormat format = formatOf(f->kind);
+            std::string figures[kCount];
+            ImVec4 colours[kCount] = {theme::TextSecondary, theme::TextSecondary, theme::TextPrimary,
+                                      theme::TextSecondary, theme::TextSecondary};
+            figures[0] = f->phaseLabel;
+            if (f->pullOffsetMs >= 0) figures[1] = awlui::format::formatDuration(f->pullOffsetMs);
+            if (format.unit != FindingFormat::Unit::None) {
+                figures[2] = formatValue(f->userValue, format.unit);
+                figures[3] = formatValue(f->mentorValue, format.unit);
+                figures[4] = formatDelta(f->userValue - f->mentorValue, format.unit);
+                if (format.judged) colours[4] = awlui::DeltaColour(f->userValue - f->mentorValue, format.higherIsBetter);
             }
-            if (blacklisted && !showBlacklistedBuffs_) continue;
-            CooldownDetailRow::WindowBuff row;
-            row.spellId = buff.spellId;
-            row.label = LF("benchmark.cd_buff",
-                           spellName(context, buff.spellId).c_str(),
-                           buff.overlapMs / 1000.0);
-            row.start = buff.offsetMs / span;
-            row.end = (buff.offsetMs + buff.overlapMs) / span;
-            row.blacklisted = blacklisted;
-            out.push_back(std::move(row));
-            if (out.size() >= 8) break;
+            const char* texts[kCount];
+            for (int i = 0; i < kCount; ++i) texts[i] = figures[i].c_str();
+            ImTextureID icon = (f->spellId != 0 && context.iconLoader) ? context.iconLoader->getSpellIcon(f->spellId)
+                                                                       : ImTextureID{};
+            char id[32];
+            std::snprintf(id, sizeof(id), "##finding%d_%d", static_cast<int>(weight), index++);
+            const bool leads = f->kind != benchmark::FindingKind::PhaseUncomparable;
+            const bool cursor = shown == findingCursor_;
+            const awlui::LedgerLineResult line =
+                awlui::LedgerLine(id, icon, (f->summary.empty() ? describeFinding(context, *f) : f->summary).c_str(), texts, colours, columns, kCount, width, 40.0f * s, leads,
+                                  cursor);
+            if (leads && (line.clicked || (cursor && enter))) open = f;
+            ++shown;
         }
-        return out;
-    };
-
-    // Top targets for a window, weighted where the user discounted one.
-    const auto buildTargets =
-        [&](const std::vector<benchmark::ProfileDamageDone>& targets) {
-        std::vector<std::string> out;
-        auto& weights = MobWeightSettings::instance();
-        for (const auto& target : targets) {
-            const float weight = weights.weightFor(target.npcId);
-            out.push_back(LF("benchmark.window_target",
-                             npcName(context, target.npcId).c_str(),
-                             ui::format::formatAmount(
-                                 static_cast<int64_t>(target.total * weight)).c_str()));
-            if (out.size() >= 3) break;
-        }
-        return out;
-    };
-
-    const auto describeOutput = [&](const Burst& burst) {
-        const double seconds = (burst.endMs - burst.startMs) / 1000.0;
-        const double dps = seconds > 0.0 ? burst.damage / seconds : 0.0;
-        return LF("benchmark.cd_output",
-                  ui::format::formatAmount(burst.damage).c_str(),
-                  ui::format::formatAmount(static_cast<int64_t>(dps)).c_str(),
-                  burst.casts);
-    };
-
-    const auto describeWindow = [&](const Burst& burst) {
-        return LF("benchmark.cd_window",
-                  formatDuration(burst.startMs).c_str(),
-                  formatDuration(burst.endMs).c_str());
-    };
-
-    // Names every cooldown in the burst.
-    const auto describeBurst = [&](const Burst& burst) {
-        std::string names;
-        std::vector<uint32_t> seen;
-        for (uint32_t id : burst.spellIds) {
-            if (std::find(seen.begin(), seen.end(), id) != seen.end()) continue;
-            seen.push_back(id);
-            if (!names.empty()) names += " + ";
-            names += spellName(context, id);
-        }
-        return names;
-    };
-
-    const auto iconFor = realIconLookup(context.iconLoader);
-
-    const float width = ImGui::GetContentRegionAvail().x;
-    const size_t burstCount = std::max(userBursts.size(), mentorBursts.size());
-
-    for (size_t i = 0; i < burstCount; ++i) {
-        const Burst* user = i < userBursts.size() ? &userBursts[i] : nullptr;
-        const Burst* mentor = i < mentorBursts.size() ? &mentorBursts[i] : nullptr;
-
-        CooldownDetailRow detail;
-        detail.title = LF("benchmark.burst_row", static_cast<int>(i + 1),
-                          describeBurst(mentor ? *mentor : *user).c_str());
-
-        if (user) {
-            detail.userTime = describeWindow(*user);
-            detail.userOutput = describeOutput(*user);
-            detail.userCasts = buildCasts(user->castSequence);
-            detail.userBuffs = buildBuffs(user->buffs, user->endMs - user->startMs);
-            for (int64_t v : user->curve) detail.userCurve.push_back(static_cast<double>(v));
-            detail.userTargets = buildTargets(user->targets);
-        }
-        if (mentor) {
-            detail.mentorTime = describeWindow(*mentor);
-            detail.mentorOutput = describeOutput(*mentor);
-            detail.mentorCasts = buildCasts(mentor->castSequence);
-            detail.mentorBuffs = buildBuffs(mentor->buffs, mentor->endMs - mentor->startMs);
-            for (int64_t v : mentor->curve) detail.mentorCurve.push_back(static_cast<double>(v));
-            detail.mentorTargets = buildTargets(mentor->targets);
-        }
-
-        const uint32_t blacklistRequest =
-            DrawCooldownDetail(detail, context.userName.c_str(),
-                               context.mentorName.c_str(), iconFor,
-                               showWindowBuffs_, width);
-        if (blacklistRequest != 0) pendingBlacklist_ = blacklistRequest;
-
-        // Both windows plotted from the moment each opened.
-        if (!detail.userCurve.empty() || !detail.mentorCurve.empty()) {
-            // A fixed id rather than a translated string, so a translation
-            // cannot change the plot's id.
-            char plotId[32];
-            std::snprintf(plotId, sizeof(plotId), "##windowcurve%d",
-                          static_cast<int>(i));
-            DrawWindowCurve(plotId,
-                            detail.userCurve, detail.mentorCurve,
-                            context.userName.c_str(), context.mentorName.c_str(),
-                            ImVec2(width, 160.0f));
-        }
-
-        ImGui::Dummy(ImVec2(0, theme::SpaceS));
     }
+    if (open) openFinding(*open);
 }
 
-void UIBenchmarkReportCard::renderThroughputSection(const ReportContext& context) {
-    if (!context.userProfile || !context.mentorProfile) return;
-
-    const auto& user = *context.userProfile;
-    const auto& mentor = *context.mentorProfile;
-
-    drawHint(L("benchmark.throughput_hint"));
-    ImGui::Dummy(ImVec2(0, theme::SpaceM));
-
-    struct Source {
-        uint32_t spellId = 0;
-        int64_t userDamage = 0;
-        int64_t mentorDamage = 0;
-    };
-
-    // Keyed by the spell that dealt the damage, not the one cast: most damage
-    // arrives under ids that are never cast directly.
-    std::unordered_map<uint32_t, Source> sources;
-    for (const auto& phase : user.phases) {
-        for (const auto& src : phase.damageBySpell) {
-            auto& row = sources[src.spellId];
-            row.spellId = src.spellId;
-            row.userDamage += src.total;
+std::string UIBenchmarkReportCard::describeFinding(const ReportContext& context,
+                                                   const benchmark::Finding& finding) const {
+    using K = benchmark::FindingKind;
+    const auto amountOf = [](double v) { return awlui::format::formatRounded(v); };
+    // Each says what differed and by how much, without saying the user was
+    // wrong; the log does not hold enough to judge that
+    switch (finding.kind) {
+        case K::CooldownDelayed: {
+            const double deltaSec = (finding.userValue - finding.mentorValue) / 1000.0;
+            return LF("benchmark.finding.cd_delayed", spellName(context, finding.spellId).c_str(), std::abs(deltaSec),
+                      L(deltaSec >= 0 ? "benchmark.later" : "benchmark.earlier"));
         }
+        case K::CooldownWindowWeaker:
+            return LF("benchmark.finding.cd_weaker", spellName(context, finding.spellId).c_str(),
+                      amountOf(finding.userValue).c_str(), amountOf(finding.mentorValue).c_str());
+        case K::CooldownUnused:
+            return LF("benchmark.finding.cd_unused", spellName(context, finding.spellId).c_str(),
+                      static_cast<int>(finding.mentorValue));
+        case K::CooldownFewerUses:
+            return LF("benchmark.finding.cd_fewer", spellName(context, finding.spellId).c_str(),
+                      static_cast<int>(finding.userValue), static_cast<int>(finding.mentorValue));
+        case K::FillerDpsLower:
+            return LF("benchmark.finding.filler_dps", amountOf(finding.userValue).c_str(),
+                      amountOf(finding.mentorValue).c_str());
+        case K::FillerIdleHigher:
+            return LF("benchmark.finding.filler_idle", finding.userValue * 100.0, finding.mentorValue * 100.0);
+        case K::CastRateLower:
+            return LF("benchmark.finding.cast_rate", spellName(context, finding.spellId).c_str(), finding.userValue,
+                      finding.mentorValue);
+        case K::DamageTakenHigher:
+            // "You took %s from %s": the amount, then what it came from
+            return LF("benchmark.finding.damage_taken", amountOf(finding.userValue).c_str(),
+                      spellName(context, finding.spellId).c_str(), amountOf(finding.mentorValue).c_str());
+        case K::TargetSelection:
+            return LF("benchmark.finding.target", npcName(context, finding.npcId).c_str(), finding.userValue * 100.0,
+                      finding.mentorValue * 100.0);
+        case K::ProcWasted:
+            return LF("benchmark.finding.proc_wasted", spellName(context, finding.spellId).c_str(),
+                      static_cast<int>(finding.userValue));
+        case K::MaintenanceUptime:
+            return LF("benchmark.finding.uptime", spellName(context, finding.spellId).c_str(), finding.userValue * 100.0,
+                      finding.mentorValue * 100.0);
+        case K::ResourceCapped:
+            return LF("benchmark.finding.resource_capped", finding.userValue);
+        case K::PhaseUncomparable:
+            break;
     }
-    for (const auto& phase : mentor.phases) {
-        for (const auto& src : phase.damageBySpell) {
-            auto& row = sources[src.spellId];
-            row.spellId = src.spellId;
-            row.mentorDamage += src.total;
-        }
-    }
-
-    int64_t userTotal = 0;
-    int64_t mentorTotal = 0;
-    std::vector<Source> rows;
-    for (const auto& entry : sources) {
-        if (entry.second.userDamage <= 0 && entry.second.mentorDamage <= 0) continue;
-        userTotal += entry.second.userDamage;
-        mentorTotal += entry.second.mentorDamage;
-        rows.push_back(entry.second);
-    }
-
-    if (rows.empty()) {
-        awlui::EmptyState("##nosources", "=", L("benchmark.no_sources"),
-                          L("benchmark.no_sources_hint"));
-        return;
-    }
-
-    std::sort(rows.begin(), rows.end(),
-              [](const Source& a, const Source& b) {
-                  return std::abs(a.userDamage - a.mentorDamage) >
-                         std::abs(b.userDamage - b.mentorDamage);
-              });
-    if (rows.size() > 14) rows.resize(14);
-
-    const float width = ImGui::GetContentRegionAvail().x;
-
-    std::vector<CompositionSlice> slices;
-    for (const auto& row : rows) {
-        CompositionSlice slice;
-        slice.label = spellName(context, row.spellId);
-        slice.userValue = static_cast<double>(row.userDamage);
-        slice.mentorValue = static_cast<double>(row.mentorDamage);
-        slices.push_back(std::move(slice));
-    }
-
-    DrawCompositionRings("##sourcering", std::move(slices),
-                         context.userName.c_str(), context.mentorName.c_str(),
-                         [](double v) {
-                             return ui::format::formatAmount(static_cast<int64_t>(v));
-                         },
-                         ImVec2(width, 210.0f));
+    return L("benchmark.finding.uncomparable");
 }
 
-void UIBenchmarkReportCard::renderBreakdownSection(const ReportContext& context) {
-    if (!context.userProfile || !context.mentorProfile) return;
-
-    const auto& user = *context.userProfile;
-    const auto& mentor = *context.mentorProfile;
-
-    drawHint(L("benchmark.breakdown_hint"));
-    ImGui::Dummy(ImVec2(0, theme::SpaceM));
-
-    const float width = ImGui::GetContentRegionAvail().x;
-    const auto amount = [](int64_t v) { return ui::format::formatAmount(v); };
-
-    // Dps per phase. Phase rules come from the overlay's phase settings.
-    if (user.phases.size() > 1 || mentor.phases.size() > 1) {
-        if (awlui::BeginSection(L("benchmark.section.phases"))) {
-            const size_t phaseCount = std::max(user.phases.size(),
-                                               mentor.phases.size());
-
-            // Phases share one scale.
-            const auto phaseDps = [](const benchmark::ProfilePhase& phase) {
-                return phase.durationMs > 0
-                    ? static_cast<double>(phase.totalDamageDone) * 1000.0 /
-                          phase.durationMs
-                    : 0.0;
-            };
-
-            double phasePeak = 1.0;
-            for (const auto& phase : user.phases) {
-                phasePeak = std::max(phasePeak, phaseDps(phase));
-            }
-            for (const auto& phase : mentor.phases) {
-                phasePeak = std::max(phasePeak, phaseDps(phase));
-            }
-
-            for (size_t i = 0; i < phaseCount; ++i) {
-                const auto* userPhase = i < user.phases.size() ? &user.phases[i]
-                                                              : nullptr;
-                const auto* mentorPhase = i < mentor.phases.size()
-                    ? &mentor.phases[i] : nullptr;
-
-                std::string label = userPhase ? userPhase->label
-                                   : mentorPhase ? mentorPhase->label
-                                   : std::string();
-                if (label.empty()) label = LF("benchmark.phase_index",
-                                              static_cast<int>(i + 1));
-
-                const double userDps = userPhase ? phaseDps(*userPhase) : 0.0;
-                const double mentorDps = mentorPhase ? phaseDps(*mentorPhase) : 0.0;
-
-                renderPairBar(label.c_str(), userDps, mentorDps,
-                              amount(static_cast<int64_t>(userDps)),
-                              amount(static_cast<int64_t>(mentorDps)),
-                              true, width, phasePeak);
-            }
-
-            // A phase rule that never fired leaves one side missing a phase,
-            // which is not a difference in play.
-            if (!user.unresolvedPhaseLabels.empty() ||
-                !mentor.unresolvedPhaseLabels.empty()) {
-                ImGui::PushStyleColor(ImGuiCol_Text, theme::Warn);
-                ImGui::TextWrapped("%s", L("benchmark.phases_unresolved"));
-                ImGui::PopStyleColor();
-            }
-        }
-        awlui::EndSection();
-        ImGui::Dummy(ImVec2(0, theme::SpaceM));
+void UIBenchmarkReportCard::openFinding(const benchmark::Finding& finding) {
+    using K = benchmark::FindingKind;
+    cameFromFinding_ = true;
+    switch (finding.kind) {
+        case K::CooldownDelayed:
+        case K::CooldownWindowWeaker:
+        case K::CooldownUnused:
+        case K::CooldownFewerUses:
+            activeTab_ = 1;
+            break;
+        case K::FillerDpsLower:
+        case K::FillerIdleHigher:
+            activeTab_ = 3;
+            break;
+        case K::CastRateLower:
+        case K::ProcWasted:
+        case K::MaintenanceUptime:
+        case K::ResourceCapped:
+        case K::DamageTakenHigher:
+        case K::TargetSelection:
+            activeTab_ = 2;
+            break;
+        case K::PhaseUncomparable:
+            cameFromFinding_ = false;
+            return;
     }
-
-    // Damage by target. Mob weights are shown on the label so a discounted
-    // add does not look like missing damage.
-    {
-        PairTotals<int64_t> byNpc;
-        for (const auto& phase : user.phases) {
-            for (const auto& done : phase.damageDone) byNpc[done.npcId].first += done.total;
-        }
-        for (const auto& phase : mentor.phases) {
-            for (const auto& done : phase.damageDone) byNpc[done.npcId].second += done.total;
-        }
-
-        const auto rows = largestGapsFirst(byNpc, kMaxPairRows);
-
-        // EndSection must follow every BeginSection call, whatever it
-        // returns, so an empty list skips both.
-        if (!rows.empty()) {
-            if (awlui::BeginSection(L("benchmark.section.targets"))) {
-                auto& weights = MobWeightSettings::instance();
-                std::vector<CompositionSlice> slices;
-                for (const auto& [npcId, pair] : rows) {
-                    CompositionSlice slice;
-                    slice.label = npcName(context, npcId);
-                    const float weight = weights.weightFor(npcId);
-                    if (weight < 0.999f) {
-                        slice.label += LF("benchmark.weight_suffix", weight * 100.0);
-                    }
-                    slice.userValue = static_cast<double>(pair.first);
-                    slice.mentorValue = static_cast<double>(pair.second);
-                    slices.push_back(std::move(slice));
-                }
-
-                DrawCompositionRings("##targetring", std::move(slices),
-                                     context.userName.c_str(),
-                                     context.mentorName.c_str(),
-                                     [](double v) {
-                                         return ui::format::formatAmount(
-                                             static_cast<int64_t>(v));
-                                     },
-                                     ImVec2(width, 190.0f));
-            }
-            awlui::EndSection();
-            ImGui::Dummy(ImVec2(0, theme::SpaceM));
-        }
-    }
-
-    {
-        PairTotals<int64_t> taken;
-        for (const auto& phase : user.phases) {
-            for (const auto& hit : phase.damageTaken) taken[hit.spellId].first += hit.total;
-        }
-        for (const auto& phase : mentor.phases) {
-            for (const auto& hit : phase.damageTaken) taken[hit.spellId].second += hit.total;
-        }
-
-        const auto rows = largestGapsFirst(taken, kMaxPairRows);
-
-        // Same BeginSection/EndSection pairing as the targets section.
-        if (!rows.empty()) {
-            if (awlui::BeginSection(L("benchmark.section.taken_by_spell"))) {
-                const double takenPeak = peakOf(rows);
-                for (const auto& [spellId, pair] : rows) {
-                    renderPairBar(spellName(context, spellId).c_str(),
-                                  static_cast<double>(pair.first),
-                                  static_cast<double>(pair.second),
-                                  amount(pair.first), amount(pair.second), false,
-                                  width, takenPeak);
-                }
-            }
-            awlui::EndSection();
-            ImGui::Dummy(ImVec2(0, theme::SpaceM));
-        }
-    }
-
-    // Downtime, listed as individual gaps with timestamps.
-    {
-        const auto totalGap = [](const benchmark::MentorProfile& p) {
-            int32_t total = 0;
-            for (const auto& gap : p.downtimeGaps) total += gap.durationMs;
-            return total;
-        };
-        const auto inCooldownGap = [](const benchmark::MentorProfile& p) {
-            int32_t total = 0;
-            for (const auto& gap : p.downtimeGaps) {
-                if (gap.inCooldown) total += gap.durationMs;
-            }
-            return total;
-        };
-
-        if (awlui::BeginSection(L("benchmark.section.downtime"))) {
-            drawHint(L("benchmark.downtime_hint"));
-
-            // Combat logs record no channel events, and some abilities use a
-            // global without logging a cast; both show up as downtime. Ruling
-            // the buff a Channel fixes the first, the second cannot be
-            // recovered from the log, so the caveat is always shown.
-            ImGui::PushStyleColor(ImGuiCol_Text, theme::Warn);
-            ImGui::TextWrapped("%s", L("benchmark.downtime_caveat"));
-            ImGui::PopStyleColor();
-            ImGui::Dummy(ImVec2(0, theme::SpaceS));
-
-            renderPairBar(L("benchmark.row.downtime"),
-                          static_cast<double>(totalGap(user)),
-                          static_cast<double>(totalGap(mentor)),
-                          LF("benchmark.downtime_count",
-                             formatDuration(totalGap(user)).c_str(),
-                             static_cast<int>(user.downtimeGaps.size())),
-                          LF("benchmark.downtime_count",
-                             formatDuration(totalGap(mentor)).c_str(),
-                             static_cast<int>(mentor.downtimeGaps.size())),
-                          false, width);
-
-            // Downtime inside a cooldown costs more than in filler, so it is
-            // shown separately.
-            renderPairBar(L("benchmark.row.downtime_burst"),
-                          static_cast<double>(inCooldownGap(user)),
-                          static_cast<double>(inCooldownGap(mentor)),
-                          formatDuration(inCooldownGap(user)),
-                          formatDuration(inCooldownGap(mentor)),
-                          false, width);
-
-            ImGui::Dummy(ImVec2(0, theme::SpaceM));
-            ImGui::PushStyleColor(ImGuiCol_Text, theme::TextSecondary);
-            ImGui::TextUnformatted(LF("benchmark.downtime_worst",
-                                      context.userName.c_str()).c_str());
-            ImGui::PopStyleColor();
-            ImGui::Dummy(ImVec2(0, theme::SpaceXS));
-
-            const auto iconFor = realIconLookup(context.iconLoader);
-            const auto shortLabel = [&](uint32_t spellId) {
-                return chipLabel(spellName(context, spellId));
-            };
-
-            size_t shown = 0;
-            for (const auto& gap : user.downtimeGaps) {
-                if (shown++ >= 6) break;
-
-                DowntimeStrip strip;
-                strip.gapMs = gap.durationMs;
-                strip.inCooldown = gap.inCooldown;
-                strip.caption = LF("benchmark.downtime_gap",
-                                   formatDuration(gap.startMs).c_str(),
-                                   gap.durationMs / 1000.0);
-
-                // Debuffs only, as context for why the player stopped.
-                std::string context_text;
-                for (uint32_t debuffId : gap.debuffSpellIds) {
-                    if (context_text.size() > 60) break;
-                    if (!context_text.empty()) context_text += "  -  ";
-                    context_text += spellName(context, debuffId);
-                }
-                strip.context = context_text;
-
-                for (const auto& prior : gap.leadIn) {
-                    DowntimeStrip::Cast cast;
-                    cast.spellId = prior.spellId;
-                    cast.occupancyMs = prior.occupancyMs;
-                    cast.shortLabel = shortLabel(prior.spellId);
-                    strip.leadIn.push_back(std::move(cast));
-                }
-
-                strip.resumedSpellId = gap.afterSpellId;
-                strip.resumedLabel = shortLabel(gap.afterSpellId);
-
-                ImGui::PushID(static_cast<int>(shown));
-                DrawDowntimeStrip("##gapstrip", strip, iconFor, width);
-                ImGui::PopID();
-            }
-
-            if (user.downtimeGaps.empty()) {
-                ImGui::PushStyleColor(ImGuiCol_Text, theme::Success);
-                ImGui::TextUnformatted(L("benchmark.downtime_none"));
-                ImGui::PopStyleColor();
+    if (!model_) return;
+    if (activeTab_ == 1) {
+        // The window with this cooldown that opened nearest the finding
+        int best = -1;
+        int32_t bestGap = INT32_MAX;
+        for (size_t i = 0; i < model_->windows.size(); ++i) {
+            const auto& w = model_->windows[i];
+            if (std::find(w.spellIds.begin(), w.spellIds.end(), finding.spellId) == w.spellIds.end()) continue;
+            const int32_t start = w.youStartMs >= 0 ? w.youStartMs : w.refStartMs;
+            const int32_t gap = finding.pullOffsetMs >= 0 ? std::abs(start - finding.pullOffsetMs) : 0;
+            if (gap < bestGap) {
+                bestGap = gap;
+                best = static_cast<int>(i);
             }
         }
-        awlui::EndSection();
+        openWindow_ = best;
+        if (best >= 0) windowCursor_ = best;
+    } else if (activeTab_ == 3) {
+        pinnedMs_ = finding.pullOffsetMs >= 0 ? finding.pullOffsetMs : model_->fastestFrom;
+    } else {
+        const char* section = finding.kind == K::DamageTakenHigher ? "benchmark.section.taken_by_spell"
+                            : finding.kind == K::TargetSelection   ? "benchmark.section.targets"
+                                                                   : "benchmark.section.by_spell";
+        const uint32_t id = finding.kind == K::TargetSelection ? finding.npcId : finding.spellId;
+        damageCursor_ = {-1, -1};
+        for (size_t si = 0; si < model_->damage.size(); ++si) {
+            if (std::string(model_->damage[si].captionKey) != section) continue;
+            for (size_t ri = 0; ri < model_->damage[si].rows.size(); ++ri) {
+                if (model_->damage[si].rows[ri].id == id) damageCursor_ = {static_cast<int>(si), static_cast<int>(ri)};
+            }
+        }
     }
 }
-
 
 namespace {
 
@@ -1065,6 +574,124 @@ double bucketSeconds(const std::vector<benchmark::ProfileTimelineBucket>& bucket
 
 } // namespace
 
+void UIBenchmarkReportCard::renderLiveStrip(const ReportContext& context, float left, float right, float top,
+                                            float height, float margin, ReportAction& action) {
+    const float s = awlui::Scale();
+    using awlui::TextRole;
+    const std::vector<benchmark::BenchmarkSession::LivePull> empty;
+    const auto& pulls = context.livePulls ? *context.livePulls : empty;
+    const int shown = context.shownLivePull;
+    awlui::BarStrip(ImVec2(left - margin, top), ImVec2(right + margin, top + height), nullptr);
+    const float midY = top + height * 0.5f;
+    const auto lineAt = [&](TextRole role) { return midY - awlui::LineHeight(role) * 0.5f; };
+    awlui::TextAt(ImVec2(left, lineAt(TextRole::Caption)), TextRole::Caption, L("benchmark.live_caption"), 0.0f,
+                  theme::TextMuted);
+
+    // The best pull, at the right: the smallest gap or the largest lead
+    int best = -1;
+    for (size_t i = 0; i < pulls.size(); ++i) {
+        if (pulls[i].compared && (best < 0 || pulls[i].dpsDeltaPercent > pulls[best].dpsDeltaPercent)) {
+            best = static_cast<int>(i);
+        }
+    }
+    const auto gapText = [](double percent, const char* who) {
+        return LF(percent < 0.0 ? "benchmark.live_gap_behind" : "benchmark.live_gap_ahead", std::abs(percent), who);
+    };
+    const std::string refName = awlui::format::playerName(context.mentorName);
+    float rightEdge = right;
+    if (best >= 0) {
+        const std::string text =
+            LF("benchmark.live_best", pulls[best].number, gapText(pulls[best].dpsDeltaPercent, refName.c_str()).c_str());
+        const float w = awlui::TextWidth(TextRole::Body, text.c_str());
+        awlui::TextAt(ImVec2(right - w, lineAt(TextRole::Body)), TextRole::Body, text.c_str(), 0.0f, theme::TextMuted);
+        rightEdge = right - w - 24.0f * s;
+    }
+
+    // One mark per pull, on one scale of at least 5%
+    float scale = 5.0f;
+    std::vector<awlui::PullDelta> marks;
+    marks.reserve(pulls.size());
+    for (const auto& pull : pulls) {
+        marks.push_back({static_cast<float>(pull.dpsDeltaPercent), pull.compared});
+        if (pull.compared) scale = std::max(scale, static_cast<float>(std::abs(pull.dpsDeltaPercent)));
+    }
+    const float marksX = left + 112.0f * s;
+    const float marksMax = std::max((rightEdge - marksX) * 0.45f, 60.0f * s);
+    const awlui::PullDeltaResult strip = awlui::PullDeltaStrip(ImVec2(marksX, midY), marks.data(),
+                                                               static_cast<int>(marks.size()), height - 12.0f * s,
+                                                               marksMax, scale, shown, context.liveReading);
+    if (strip.hovered >= 0 && awlui::BeginRichTooltipNow()) {
+        const auto& pull = pulls[strip.hovered];
+        awlui::Subheading(LF("benchmark.live_pull", pull.number).c_str());
+        const std::string length = awlui::format::formatDuration(pull.durationMs);
+        awlui::TextIn(TextRole::Body, theme::TextSecondary,
+                      LF(pull.kill ? "benchmark.live_tip_kill" : "benchmark.live_tip_result", length.c_str()).c_str());
+        if (pull.compared) {
+            awlui::TextIn(TextRole::Body, awlui::DeltaColour(pull.dpsDeltaPercent, true),
+                          gapText(pull.dpsDeltaPercent, refName.c_str()).c_str());
+            if (strip.hovered != shown) awlui::Muted(L("benchmark.live_tip_click"));
+        } else {
+            awlui::TextIn(TextRole::Body, theme::Warn, pull.skipReason.c_str(), true);
+        }
+        awlui::EndRichTooltip();
+    }
+    // Click a mark, or walk the compared pulls with the arrow keys
+    int want = -1;
+    if (strip.clicked >= 0 && pulls[strip.clicked].compared) want = strip.clicked;
+    const bool arrowsFree = !(activeTab_ == 3 && pinnedMs_ >= 0);
+    if (arrowsFree && shown >= 0) {
+        const auto step = [&](int direction) {
+            for (int i = shown + direction; i >= 0 && i < static_cast<int>(pulls.size()); i += direction) {
+                if (pulls[i].compared) return i;
+            }
+            return -1;
+        };
+        if (awlui::KeyPressed(ImGuiKey_LeftArrow)) want = step(-1);
+        if (awlui::KeyPressed(ImGuiKey_RightArrow)) want = step(1);
+    }
+    if (want >= 0 && want != shown) {
+        requestedLivePull_ = want;
+        action = ReportAction::ShowLivePull;
+    }
+
+    // The pull shown, and how it went against the one before
+    float x = marksX + strip.width + 24.0f * s;
+    if (shown >= 0 && shown < static_cast<int>(pulls.size())) {
+        const auto& pull = pulls[shown];
+        const std::string title = LF("benchmark.live_pull", pull.number);
+        awlui::TextAt(ImVec2(x, lineAt(TextRole::Subheading)), TextRole::Subheading, title.c_str());
+        x += awlui::TextWidth(TextRole::Subheading, title.c_str()) + 10.0f * s;
+        const std::string gap = gapText(pull.dpsDeltaPercent, refName.c_str());
+        awlui::TextAt(ImVec2(x, lineAt(TextRole::Body)), TextRole::Body, gap.c_str(), 0.0f, theme::TextSecondary);
+        x += awlui::TextWidth(TextRole::Body, gap.c_str()) + 10.0f * s;
+        int previous = -1;
+        for (int i = shown - 1; i >= 0; --i) {
+            if (pulls[i].compared) {
+                previous = i;
+                break;
+            }
+        }
+        if (previous >= 0) {
+            const double change = pull.dpsDeltaPercent - pulls[previous].dpsDeltaPercent;
+            if (std::abs(change) >= 0.2) {
+                const std::string trend = LF(change > 0.0 ? "benchmark.live_closer" : "benchmark.live_further",
+                                             std::abs(change), pulls[previous].number);
+                awlui::TextAt(ImVec2(x, lineAt(TextRole::Body)), TextRole::Body, trend.c_str(), 0.0f,
+                              change > 0.0 ? theme::DeltaBetter : theme::DeltaWorse);
+                x += awlui::TextWidth(TextRole::Body, trend.c_str()) + 10.0f * s;
+            }
+        }
+        x += 10.0f * s;
+        awlui::LineV(ImVec2(x, midY - 9.0f * s), 18.0f * s, theme::BorderStrong);
+        x += 20.0f * s;
+    }
+    // What the watcher is doing
+    if (x < rightEdge) {
+        awlui::TextAt(ImVec2(x, lineAt(TextRole::Body)), TextRole::Body, context.liveStatus.c_str(), rightEdge - x,
+                      theme::TextMuted);
+    }
+}
+
 void UIBenchmarkReportCard::renderMovementSection(const ReportContext& context) {
     if (!context.userProfile || !context.mentorProfile) return;
 
@@ -1077,29 +704,30 @@ void UIBenchmarkReportCard::renderMovementSection(const ReportContext& context) 
         return;
     }
 
-    drawHint(L("benchmark.movement_hint"));
-    ImGui::Dummy(ImVec2(0, theme::SpaceS));
+    awlui::Hint(L("benchmark.movement_hint"));
+    awlui::Reserve(ImVec2(0, theme::SpaceS));
 
     awlui::Checkbox(L("benchmark.movement_relative"), &movementRelative_);
-    ImGui::Dummy(ImVec2(0, theme::SpaceS));
+    awlui::Reserve(ImVec2(0, theme::SpaceS));
 
+    struct Path {
+        std::vector<float> x, y;
+        std::vector<int32_t> timeMs;
+    };
     const auto pathOf = [&](const benchmark::MentorProfile& profile) {
-        PositionPath path;
+        Path path;
         for (const auto& pos : profile.positions) {
-            path.timeMs.push_back(pos.timeMs);
             if (movementRelative_) {
                 // Skip samples with no boss position rather than placing them
                 // at the origin, which would read as standing on the boss.
-                if (!pos.hasBoss) {
-                    path.timeMs.pop_back();   // Kept in step with x/y
-                    continue;
-                }
+                if (!pos.hasBoss) continue;
                 path.x.push_back(pos.x - pos.bossX);
                 path.y.push_back(pos.y - pos.bossY);
             } else {
                 path.x.push_back(pos.x);
                 path.y.push_back(pos.y);
             }
+            path.timeMs.push_back(pos.timeMs);
         }
         return path;
     };
@@ -1113,22 +741,22 @@ void UIBenchmarkReportCard::renderMovementSection(const ReportContext& context) 
     };
     static constexpr float kSpeeds[] = {1.0f, 2.0f, 4.0f, 8.0f, 20.0f, 50.0f};
 
-    if (awlui::Button(moviePlaying_ ? L("benchmark.movie.pause")
+    if (awlui::Button(moviePlaying_ ? L("common.pause")
                                     : L("benchmark.movie.play"),
-                      awlui::ButtonVariant::Primary, awlui::ButtonSize::Sm)) {
+                      awlui::ButtonVariant::Secondary, awlui::ButtonSize::Sm)) {
         moviePlaying_ = !moviePlaying_;
         // Pressing play at the end restarts from the beginning.
         if (moviePlaying_ && movieTimeMs_ >= duration) movieTimeMs_ = 0;
     }
 
-    ImGui::SameLine();
+    awlui::SameLine();
     if (awlui::Button(L("benchmark.movie.restart"),
                       awlui::ButtonVariant::Secondary, awlui::ButtonSize::Sm)) {
         movieTimeMs_ = 0;
     }
 
-    ImGui::SameLine();
-    ImGui::SetNextItemWidth(90.0f);
+    awlui::SameLine();
+    awlui::NextItemWidth(90.0f * awlui::Scale());
     int speedIndex = 0;
     for (int i = 0; i < IM_ARRAYSIZE(kSpeeds); ++i) {
         if (std::abs(kSpeeds[i] - movieSpeed_) < 0.01f) speedIndex = i;
@@ -1143,8 +771,8 @@ void UIBenchmarkReportCard::renderMovementSection(const ReportContext& context) 
         movieSpeed_ = kSpeeds[speedIndex];
     }
 
-    ImGui::SameLine();
-    ImGui::SetNextItemWidth(120.0f);
+    awlui::SameLine();
+    awlui::NextItemWidth(120.0f * awlui::Scale());
     const char* trailPtrs[IM_ARRAYSIZE(kTrailOptions)];
     for (int i = 0; i < IM_ARRAYSIZE(kTrailOptions); ++i) {
         trailPtrs[i] = L(kTrailKeys[i]);
@@ -1152,16 +780,16 @@ void UIBenchmarkReportCard::renderMovementSection(const ReportContext& context) 
     awlui::Combo("##movietrail", &movieTrailIndex_, trailPtrs,
                  IM_ARRAYSIZE(kTrailOptions));
 
-    ImGui::SetNextItemWidth(ImGui::GetContentRegionAvail().x - 90.0f);
+    awlui::NextItemWidth(awlui::Available().x - 90.0f * awlui::Scale());
     int scrub = movieTimeMs_;
-    if (ImGui::SliderInt("##moviescrub", &scrub, 0, std::max(duration, 1),
-                         formatDuration(movieTimeMs_).c_str())) {
+    if (awlui::SliderInt("##moviescrub", &scrub, 0, std::max(duration, 1),
+                         awlui::format::formatDuration(movieTimeMs_).c_str())) {
         movieTimeMs_ = scrub;
         moviePlaying_ = false;
     }
 
     if (moviePlaying_) {
-        movieTimeMs_ += static_cast<int32_t>(ImGui::GetIO().DeltaTime * 1000.0f *
+        movieTimeMs_ += static_cast<int32_t>(awlui::FrameSeconds() * 1000.0f *
                                              movieSpeed_);
         if (movieTimeMs_ >= duration) {
             movieTimeMs_ = duration;
@@ -1169,250 +797,28 @@ void UIBenchmarkReportCard::renderMovementSection(const ReportContext& context) 
         }
     }
 
-    ImGui::Dummy(ImVec2(0, theme::SpaceS));
+    awlui::Reserve(ImVec2(0, theme::SpaceS));
 
-    PositionPlayback playback;
-    playback.active = moviePlaying_ || movieTimeMs_ > 0;
-    playback.currentMs = movieTimeMs_;
-    playback.trailMs = kTrailOptions[movieTrailIndex_];
-
-    const float width = ImGui::GetContentRegionAvail().x;
-    DrawPositionMap("##positions", pathOf(user), pathOf(mentor),
-                    context.userName.c_str(), context.mentorName.c_str(),
-                    movementRelative_, playback, ImVec2(width, 420.0f));
-
-    // Distance travelled; more running usually means less casting.
-    const auto distance = [&](const benchmark::MentorProfile& profile) {
-        double total = 0.0;
-        for (size_t i = 1; i < profile.positions.size(); ++i) {
-            const double dx = profile.positions[i].x - profile.positions[i - 1].x;
-            const double dy = profile.positions[i].y - profile.positions[i - 1].y;
-            total += std::sqrt(dx * dx + dy * dy);
-        }
-        return total;
+    // You in your class colour over the reference in slate
+    const Path yours = pathOf(user);
+    const Path theirs = pathOf(mentor);
+    const std::string yourName = awlui::format::playerName(context.userName);
+    const std::string theirName = awlui::format::playerName(context.mentorName);
+    const awlui::MapPath paths[] = {
+        {yours.x.data(), yours.y.data(), yours.timeMs.data(), static_cast<int>(yours.x.size()), userColour_,
+         yourName.c_str()},
+        {theirs.x.data(), theirs.y.data(), theirs.timeMs.data(), static_cast<int>(theirs.x.size()), theme::RefSeries,
+         theirName.c_str()},
     };
-
-    ImGui::Dummy(ImVec2(0, theme::SpaceM));
-    renderPairBar(L("benchmark.movement_distance"),
-                  distance(user), distance(mentor),
-                  LF("benchmark.movement_yards", distance(user)),
-                  LF("benchmark.movement_yards", distance(mentor)),
-                  false, width);
-}
-
-void UIBenchmarkReportCard::renderTimelineSection(const ReportContext& context) {
-    if (!context.userProfile || !context.mentorProfile) return;
-
-    const auto& user = *context.userProfile;
-    const auto& mentor = *context.mentorProfile;
-    const auto& userTimeline = user.timeline;
-    const auto& mentorTimeline = mentor.timeline;
-    if (userTimeline.empty() || mentorTimeline.empty()) return;
-
-    const size_t count = std::min(userTimeline.size(), mentorTimeline.size());
-    if (count < 2) return;
-
-    // Optional filter to one of the reference's burst windows.
-    std::vector<std::string> windowLabels;
-    std::vector<std::pair<int32_t, int32_t>> windowSpans;   // start, end
-    windowLabels.push_back(L("benchmark.window.all"));
-    windowSpans.emplace_back(0, 0);
-
-    const auto& mentorUses = context.mentorProfile->cooldownUses;
-    for (size_t i = 0; i < mentorUses.size(); ++i) {
-        const auto& use = mentorUses[i];
-        windowLabels.push_back(LF("benchmark.window.entry",
-                                  static_cast<int>(i + 1),
-                                  spellName(context, use.spellId).c_str()));
-        windowSpans.emplace_back(use.pullOffsetMs, use.pullOffsetMs + use.windowMs);
-    }
-
-    if (windowLabels.size() > 1) {
-        std::vector<const char*> labelPtrs;
-        labelPtrs.reserve(windowLabels.size());
-        for (const auto& label : windowLabels) labelPtrs.push_back(label.c_str());
-
-        if (timelineWindow_ >= static_cast<int>(labelPtrs.size())) timelineWindow_ = 0;
-        ImGui::SetNextItemWidth(280.0f);
-        awlui::Combo("##timelinewindow", &timelineWindow_,
-                     labelPtrs.data(), static_cast<int>(labelPtrs.size()));
-        ImGui::Dummy(ImVec2(0, theme::SpaceS));
-    }
-
-    const bool filtered = timelineWindow_ > 0 &&
-                          timelineWindow_ < static_cast<int>(windowSpans.size());
-    const int32_t filterStart = filtered ? windowSpans[timelineWindow_].first : 0;
-    const int32_t filterEnd = filtered ? windowSpans[timelineWindow_].second : 0;
-
-    std::vector<double> times, userTotal, mentorTotal;
-    std::vector<double> userCumulative, mentorCumulative;
-    times.reserve(count);
-    userTotal.reserve(count);
-    mentorTotal.reserve(count);
-    userCumulative.reserve(count);
-    mentorCumulative.reserve(count);
-
-    // Dps over a trailing window ending at each point. Dps since pull start
-    // flattens out late in the pull and hides late lulls, and raw per-bucket
-    // dps is too noisy to compare.
-    const auto windowedDps = [](const std::vector<benchmark::ProfileTimelineBucket>& buckets,
-                                size_t index) {
-        const int32_t endMs = buckets[index].startMs +
-                              static_cast<int32_t>(bucketSeconds(buckets, index) * 1000.0);
-        const int32_t startMs = std::max(endMs - kDpsWindowMs, 0);
-
-        int64_t damage = 0;
-        for (size_t i = index + 1; i-- > 0;) {
-            if (buckets[i].startMs < startMs) break;
-            damage += buckets[i].damageDone;
-        }
-
-        // Early in the pull the window is not full yet, so divide by the time
-        // actually covered.
-        const double spanSec = (endMs - startMs) / 1000.0;
-        return spanSec > 0.0 ? damage / spanSec : 0.0;
-    };
-
-    int64_t userRunning = 0;
-    int64_t mentorRunning = 0;
-    for (size_t i = 0; i < count; ++i) {
-        // Accumulated for every bucket, including filtered ones, so the running
-        // total stays relative to the pull start.
-        userRunning += userTimeline[i].damageDone;
-        mentorRunning += mentorTimeline[i].damageDone;
-
-        // Buckets outside the window are dropped rather than zeroed so the
-        // axis rescales to the window.
-        if (filtered) {
-            const int32_t bucketStart = userTimeline[i].startMs;
-            if (bucketStart < filterStart || bucketStart > filterEnd) continue;
-        }
-
-        times.push_back(userTimeline[i].startMs / 1000.0);
-        userTotal.push_back(windowedDps(userTimeline, i));
-        mentorTotal.push_back(windowedDps(mentorTimeline, i));
-
-        userCumulative.push_back(static_cast<double>(userRunning));
-        mentorCumulative.push_back(static_cast<double>(mentorRunning));
-    }
-
-    // Cooldown uses for both players on a shared time axis.
-    {
-        const auto marksFor = [&](const benchmark::MentorProfile& profile) {
-            std::vector<CooldownMark> marks;
-            for (const auto& use : profile.cooldownUses) {
-                CooldownMark mark;
-                mark.timeMs = use.pullOffsetMs;
-                mark.windowMs = use.windowMs;
-                mark.spellId = use.spellId;
-                mark.shortLabel = chipLabel(spellName(context, use.spellId));
-                marks.push_back(std::move(mark));
-            }
-            return marks;
-        };
-
-        const auto iconFor = realIconLookup(context.iconLoader);
-        const int32_t duration = std::max(user.pullDurationMs, mentor.pullDurationMs);
-        DrawCooldownTimelineRows("##cdtimeline", marksFor(user), marksFor(mentor),
-                                 duration, context.userName.c_str(),
-                                 context.mentorName.c_str(), iconFor,
-                                 ImVec2(ImGui::GetContentRegionAvail().x, 0));
-        ImGui::Dummy(ImVec2(0, theme::SpaceM));
-    }
-
-    drawHint(L("benchmark.timeline_hint"));
-    ImGui::Dummy(ImVec2(0, theme::SpaceS));
-
-    DrawComparisonLine("##damageovertime",
-                       context.userName.c_str(),
-                       context.mentorName.c_str(),
-                       times, userTotal, mentorTotal,
-                       ImVec2(ImGui::GetContentRegionAvail().x, 260.0f));
-
-    ImGui::Dummy(ImVec2(0, theme::SpaceM));
-    ImGui::PushStyleColor(ImGuiCol_Text, theme::TextMuted);
-    ImGui::TextUnformatted(L("benchmark.strip.cumulative"));
-    ImGui::PopStyleColor();
-    DrawComparisonLine("##cumulative",
-                       context.userName.c_str(),
-                       context.mentorName.c_str(),
-                       times, userCumulative, mentorCumulative,
-                       ImVec2(ImGui::GetContentRegionAvail().x, 150.0f));
-
-    // Bucket where the reference pulled furthest ahead.
-    size_t worstIndex = 0;
-    int64_t worstDrop = 0;
-    for (size_t i = 1; i < count; ++i) {
-        const int64_t bucketGap =
-            mentorTimeline[i].damageDone - userTimeline[i].damageDone;
-        if (bucketGap > worstDrop) {
-            worstDrop = bucketGap;
-            worstIndex = i;
-        }
-    }
-
-    // What each player cast inside the chosen window.
-    if (filtered) {
-        const auto castsIn = [&](const benchmark::MentorProfile& profile) {
-            for (const auto& use : profile.cooldownUses) {
-                if (use.pullOffsetMs != filterStart) continue;
-                return use.castSequence;
-            }
-            // The user's window rarely starts on the same millisecond, so fall
-            // back to whichever of their uses overlaps this span.
-            for (const auto& use : profile.cooldownUses) {
-                const int32_t end = use.pullOffsetMs + use.windowMs;
-                if (end > filterStart && use.pullOffsetMs < filterEnd) {
-                    return use.castSequence;
-                }
-            }
-            return std::vector<uint32_t>{};
-        };
-
-        const auto listCasts = [&](const char* who, const std::vector<uint32_t>& ids) {
-            ImGui::PushStyleColor(ImGuiCol_Text, theme::TextSecondary);
-            ImGui::TextUnformatted(who);
-            ImGui::PopStyleColor();
-            if (ids.empty()) {
-                ImGui::PushStyleColor(ImGuiCol_Text, theme::TextMuted);
-                ImGui::TextUnformatted(L("benchmark.window.no_casts"));
-                ImGui::PopStyleColor();
-                return;
-            }
-            // Counts per spell; the order is already shown on the cooldown tab.
-            std::vector<std::pair<uint32_t, int>> counts;
-            for (uint32_t id : ids) {
-                auto it = std::find_if(counts.begin(), counts.end(),
-                                       [&](const auto& c) { return c.first == id; });
-                if (it == counts.end()) counts.emplace_back(id, 1);
-                else ++it->second;
-            }
-            std::sort(counts.begin(), counts.end(),
-                      [](const auto& a, const auto& b) { return a.second > b.second; });
-            for (const auto& [id, n] : counts) {
-                ImGui::BulletText("%s", LF("benchmark.window.cast_count",
-                                           spellName(context, id).c_str(), n).c_str());
-            }
-        };
-
-        ImGui::Dummy(ImVec2(0, theme::SpaceM));
-        if (awlui::BeginSection(L("benchmark.window.casts_heading"))) {
-            listCasts(context.userName.c_str(), castsIn(*context.userProfile));
-            ImGui::Dummy(ImVec2(0, theme::SpaceS));
-            listCasts(context.mentorName.c_str(), castsIn(*context.mentorProfile));
-        }
-        awlui::EndSection();
-    }
-
-    if (worstDrop > 0) {
-        ImGui::Dummy(ImVec2(0, theme::SpaceS));
-        ImGui::PushStyleColor(ImGuiCol_Text, theme::TextSecondary);
-        ImGui::TextUnformatted(
-            LF("benchmark.timeline_worst",
-               formatDuration(userTimeline[worstIndex].startMs).c_str(),
-               ui::format::formatAmount(worstDrop).c_str()).c_str());
-        ImGui::PopStyleColor();
-    }
+    const bool playing = moviePlaying_ || movieTimeMs_ > 0;
+    const ImVec2 at = awlui::Cursor();
+    const float width = awlui::Available().x;
+    const float height = 420.0f * awlui::Scale();
+    // The reference first, so yours draws on top
+    const awlui::MapPath ordered[] = {paths[1], paths[0]};
+    awlui::PathMap(at, ImVec2(at.x + width, at.y + height), ordered, 2, movementRelative_,
+                   playing ? movieTimeMs_ : -1, kTrailOptions[movieTrailIndex_]);
+    awlui::Reserve(ImVec2(width, height));
 }
 
 ReportAction UIBenchmarkReportCard::render(const ReportContext& context) {
@@ -1420,7 +826,7 @@ ReportAction UIBenchmarkReportCard::render(const ReportContext& context) {
     if (!visible_ || !context.result) return action;
 
     if (justOpened_) {
-        ImGui::SetNextWindowFocus();
+        awlui::FocusNextPage();
         justOpened_ = false;
     }
 
@@ -1446,117 +852,182 @@ ReportAction UIBenchmarkReportCard::render(const ReportContext& context) {
         iconsPreloaded_ = true;
     }
 
-    // Fills the application window rather than floating.
-    const ImGuiViewport* viewport = ImGui::GetMainViewport();
-    ImGui::SetNextWindowPos(viewport->WorkPos);
-    ImGui::SetNextWindowSize(viewport->WorkSize);
+    // Applied here rather than in the section that raised it, because
+    // changing a role rebuilds the store's lists that section iterates.
+    if (pendingBlacklist_ != 0) {
+        auto& store = benchmark::ClassificationStore::instance();
+        const uint16_t specId =
+            context.mentorProfile ? context.mentorProfile->specId : 0;
+        if (const auto* spec = store.find(specId)) {
+            const auto* aura = spec->findAura(pendingBlacklist_);
+            const bool already = aura && aura->confirmed &&
+                                 aura->role == AuraRole::Unimportant;
 
-    const ImGuiWindowFlags flags = ImGuiWindowFlags_NoMove |
-                                   ImGuiWindowFlags_NoResize |
-                                   ImGuiWindowFlags_NoCollapse |
-                                   ImGuiWindowFlags_NoSavedSettings |
-                                   ImGuiWindowFlags_NoBringToFrontOnFocus;
-
-    if (ImGui::Begin(L("benchmark.title"), &visible_, flags)) {
-        // Above the blocked check so it also shows while waiting for the
-        // first pull.
-        if (!context.liveStatus.empty()) {
-            ImGui::PushStyleColor(ImGuiCol_Text, theme::TextMuted);
-            ImGui::TextUnformatted(context.liveStatus.c_str());
-            ImGui::PopStyleColor();
-            ImGui::Dummy(ImVec2(0, theme::SpaceS));
+            // ruleUnlistedAura rather than confirmAura: most buffs in a
+            // cooldown window come from other players and have no entry
+            // to update.
+            //
+            // Right-clicking a blacklisted buff removes it from the list.
+            // It goes back to Unclassified, not CooldownBuff.
+            store.ruleUnlistedAura(specId, pendingBlacklist_,
+                                   already ? AuraRole::Unclassified
+                                           : AuraRole::Unimportant);
         }
+        pendingBlacklist_ = 0;
+    }
 
-        if (!context.result->valid) {
-            renderBlocked(context, action);
-            ImGui::End();
+    const float s = awlui::Scale();
+    const bool live = !context.liveStatus.empty();
+    // The user's side in their class colour, the reference in slate; amber
+    // stays for actions
+    userColour_ = context.userProfile && context.userProfile->specId != 0
+                      ? awlui::ToColour(specColour(context.userProfile->specId))
+                      : theme::Series[0];
+    const std::string against = LF("benchmark.crumb_against", awlui::format::playerName(context.mentorName).c_str());
+    const awlui::Crumb crumbs[4] = {{L("common.home")},
+                                    {L(live ? "common.watch_live" : "common.compare_a_pull")},
+                                    {context.encounterName.c_str()},
+                                    {against.c_str()}};
+    const awlui::TaskFrame frame =
+        awlui::BeginTaskFrame("##ReportCard", L("landing.title"), crumbs, 4, 1, L("common.back"), nullptr, 0);
+    const bool escape = awlui::KeyPressed(ImGuiKey_Escape);
+    if (escape && cameFromFinding_ && activeTab_ != 0) {
+        activeTab_ = 0;
+        cameFromFinding_ = false;
+    } else if (frame.crumbClicked == 0 || escape) {
+        action = ReportAction::Dismiss;
+        visible_ = false;
+    }
+    const float left = frame.min.x + frame.margin;
+    const float right = frame.max.x - frame.margin;
+    float y = frame.min.y;
+
+    // Strips under the bar: watching live, and figures from old rulings
+    const auto strip = [&](const char* caption, const char* status, ImVec4 statusColour, const ImVec4* edge,
+                           bool spinner, const awlui::StripButton* button) {
+        const float h = 40.0f * s;
+        const ImVec2 min(frame.min.x, y);
+        const ImVec2 max(frame.max.x, y + h);
+        awlui::BarStrip(min, max, edge);
+        awlui::StripContent content;
+        content.caption = caption;
+        content.contentX = left + 112.0f * s;
+        content.status = status;
+        content.statusColour = statusColour;
+        content.spinner = spinner;
+        content.buttons = button;
+        content.buttonCount = button ? 1 : 0;
+        const awlui::StripResult pressed = awlui::StripLine(caption, min, max, frame.margin, content);
+        y += h;
+        return pressed.pressed == 0;
+    };
+    if (live) {
+        const float h = (awlui::PageSize().y / s < 800.0f ? 44.0f : 52.0f) * s;
+        renderLiveStrip(context, left, right, y, h, frame.margin, action);
+        y += h;
+        if (action == ReportAction::ShowLivePull) {
+            awlui::EndTaskFrame();
             return action;
         }
-
-        // Applied here rather than in the section that raised it, because
-        // changing a role rebuilds the store's lists that section iterates.
-        if (pendingBlacklist_ != 0) {
-            auto& store = benchmark::ClassificationStore::instance();
-            const uint16_t specId =
-                context.mentorProfile ? context.mentorProfile->specId : 0;
-            if (const auto* spec = store.find(specId)) {
-                const auto* aura = spec->findAura(pendingBlacklist_);
-                const bool already = aura && aura->confirmed &&
-                                     aura->role == AuraRole::Unimportant;
-
-                // ruleUnlistedAura rather than confirmAura: most buffs in a
-                // cooldown window come from other players and have no entry
-                // to update.
-                //
-                // Right-clicking a blacklisted buff removes it from the list.
-                // It goes back to Unclassified, not CooldownBuff.
-                store.ruleUnlistedAura(specId, pendingBlacklist_,
-                                       already ? AuraRole::Unclassified
-                                               : AuraRole::Unimportant);
-            }
-            pendingBlacklist_ = 0;
-        }
-
-        renderHeadline(context);
-        if (pendingAction_ != ReportAction::None) {
-            action = pendingAction_;
-            pendingAction_ = ReportAction::None;
-        }
-        ImGui::Dummy(ImVec2(0, theme::SpaceM));
-
-        static const char* const kTabs[] = {
-            "benchmark.tab.findings",
-            "benchmark.tab.cooldowns",
-            "benchmark.tab.damage",
-            "benchmark.tab.movement",
-            "benchmark.tab.timeline",
-        };
-        constexpr int kTabCount = IM_ARRAYSIZE(kTabs);
-        const char* tabLabels[kTabCount];
-        for (int i = 0; i < kTabCount; ++i) tabLabels[i] = L(kTabs[i]);
-
-        awlui::TabBar("##benchmarktabs", &activeTab_, tabLabels, kTabCount);
-        ImGui::Dummy(ImVec2(0, theme::SpaceS));
-
-        ImGui::BeginChild("##benchmarkbody", ImVec2(0, -44.0f));
-        switch (activeTab_) {
-            case 0: renderFindings(context, action); break;
-            case 1: renderCooldownSection(context); break;
-            case 2:
-                renderThroughputSection(context);
-                ImGui::Dummy(ImVec2(0, theme::SpaceL));
-                renderBreakdownSection(context);
-                break;
-            case 3: renderMovementSection(context); break;
-            case 4: renderTimelineSection(context); break;
-            default: break;
-        }
-        ImGui::EndChild();
-
-        ImGui::Separator();
-        if (awlui::Button(L("benchmark.action.open_replay"),
-                          awlui::ButtonVariant::Primary)) {
-            action = ReportAction::OpenReplay;
-        }
-        ImGui::SameLine();
-        if (awlui::Button(L("benchmark.action.change_mentor"),
-                          awlui::ButtonVariant::Secondary)) {
-            action = ReportAction::ChangeMentor;
-        }
-        ImGui::SameLine();
-        if (awlui::Button(L("benchmark.action.review_classes"),
-                          awlui::ButtonVariant::Secondary)) {
-            action = ReportAction::ReviewClasses;
-        }
-        ImGui::SameLine();
-        if (awlui::Button(L("benchmark.action.dismiss"),
-                          awlui::ButtonVariant::Ghost)) {
-            action = ReportAction::Dismiss;
-            visible_ = false;
+    }
+    if (context.profilesStale) {
+        const awlui::StripButton rebuild{L("benchmark.action.rebuild"), awlui::ButtonVariant::Primary};
+        if (strip(L("benchmark.stale_caption"), L("benchmark.stale_rulings"), theme::Warn, &theme::Warn, false,
+                  context.canRebuild ? &rebuild : nullptr)) {
+            action = ReportAction::RebuildMentor;
         }
     }
-    ImGui::End();
 
+    // Watching, with no pull of the boss compared yet
+    const std::string& blocked = context.result->blockingReason;
+    const bool noPullYet = live && !context.result->valid && (blocked.empty() || blocked == "missing_profile");
+
+    // The verdict, with the spell roles at the right of its line
+    y += 12.0f * s;
+    if (context.result->valid) {
+        awlui::MoveTo(ImVec2(left, y));
+        const float rolesW = awlui::ButtonWidth(L("common.change_spell_roles"), awlui::ButtonSize::Md, false,
+                                                false, awlui::ButtonVariant::Ghost);
+        renderVerdict(context, left, right - rolesW - 24.0f * s);
+        awlui::MoveTo(ImVec2(right - rolesW, y + (40.0f * s - theme::ControlHeight * s) * 0.5f));
+        if (awlui::Button(L("common.change_spell_roles"), awlui::ButtonVariant::Ghost)) {
+            action = ReportAction::ReviewClasses;
+        }
+        y += 40.0f * s + 8.0f * s;
+    } else {
+        awlui::TextAt(ImVec2(left, y + (40.0f * s - awlui::LineHeight(awlui::TextRole::Heading)) * 0.5f),
+                      awlui::TextRole::Heading,
+                      L(noPullYet ? "benchmark.live_no_pull" : "benchmark.blocked.generic"));
+        y += 48.0f * s;
+    }
+
+    awlui::MoveTo(ImVec2(left, y));
+    renderVersus(context, left, right);
+
+    if (!context.result->valid) {
+        if (noPullYet) {
+            awlui::MoveTo(ImVec2(left, awlui::Cursor().y + 20.0f * s));
+            awlui::Muted(LF("benchmark.live_no_pull_hint", context.encounterName.c_str()).c_str());
+        } else {
+            renderBlocked(context, action, left, right);
+        }
+        awlui::EndTaskFrame();
+        return action;
+    }
+
+    // Built once per comparison; everything under the tabs reads it
+    if (!model_ || model_->generation != context.generation) buildModel(context);
+
+    // The tabs, with how much each holds
+    awlui::MoveTo(ImVec2(left, awlui::Cursor().y + 20.0f * s));
+    size_t findingCount = context.result->overall.size();
+    for (const auto& phase : context.result->phases) findingCount += phase.findings.size();
+    const size_t windows = model_->windows.size();
+    const std::string findingsText = std::to_string(findingCount);
+    const std::string windowsText = std::to_string(windows);
+    static const char* const kTabs[] = {"benchmark.tab.findings", "common.cooldowns", "common.damage",
+                                        "benchmark.tab.over_time", "benchmark.tab.movement"};
+    constexpr int kTabCount = IM_ARRAYSIZE(kTabs);
+    const char* tabLabels[kTabCount];
+    for (int i = 0; i < kTabCount; ++i) tabLabels[i] = L(kTabs[i]);
+    const char* tabCounts[kTabCount] = {findingsText.c_str(), windowsText.c_str(), nullptr, nullptr, nullptr};
+    const ImVec2 tabsAt = awlui::Cursor();
+    if (awlui::CountTabs("##benchmarktabs", tabLabels, tabCounts, kTabCount, &activeTab_, nullptr, right - left)) {
+        cameFromFinding_ = false;
+    }
+    // What the open tab is sorted by, at the right of the row
+    const char* order = activeTab_ == 0 ? L("benchmark.order_hint") : activeTab_ == 2 ? L("benchmark.damage_order") : nullptr;
+    if (order) {
+        const float orderW = awlui::TextWidth(awlui::TextRole::Caption, order);
+        awlui::TextAt(ImVec2(right - orderW, tabsAt.y + (awlui::CountTabsHeight() - awlui::LineHeight(awlui::TextRole::Caption)) * 0.5f),
+                      awlui::TextRole::Caption, order);
+    }
+    const float tabsH = awlui::CountTabsHeight();
+
+    const float bodyTop = tabsAt.y + tabsH + 12.0f * s;
+    awlui::MoveTo(ImVec2(left, bodyTop));
+    awlui::PushSpacing(ImVec2(8.0f * s, 8.0f * s));
+    awlui::BeginArea("##benchmarkbody", ImVec2(right - left, frame.max.y - bodyTop), ImVec2(0.0f, 0.0f), true);
+    const float bodyW = awlui::Available().x;
+    switch (activeTab_) {
+        case 0:
+            awlui::PushSpacing(ImVec2(0.0f, 0.0f));
+            renderFindingLedger(context, bodyW);
+            awlui::PopSpacing();
+            break;
+        case 1: renderCooldowns(context, bodyW); break;
+        case 2: renderDamage(context, bodyW); break;
+        case 3: renderOverTime(context, bodyW); break;
+        case 4: renderMovementSection(context); break;
+        default: break;
+    }
+    awlui::EndArea();
+    awlui::PopSpacing();
+    if (pendingAction_ != ReportAction::None) {
+        action = pendingAction_;
+        pendingAction_ = ReportAction::None;
+    }
+    awlui::EndTaskFrame();
     return action;
 }
 

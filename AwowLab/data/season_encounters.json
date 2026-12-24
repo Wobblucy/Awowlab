@@ -1,0 +1,95 @@
+{
+    "version": "12.2",
+    "dungeons": [
+        {
+            "name": "Iron Docks",
+            "challengeModes": [
+                169
+            ]
+        },
+        {
+            "name": "Magisters' Terrace",
+            "challengeModes": [
+                558
+            ]
+        },
+        {
+            "name": "Maisara Caverns",
+            "challengeModes": [
+                560
+            ]
+        },
+        {
+            "name": "Sanguine Depths",
+            "challengeModes": [
+                380
+            ]
+        },
+        {
+            "name": "The Stonecore",
+            "challengeModes": [
+                541
+            ]
+        },
+        {
+            "name": "The Underrot",
+            "challengeModes": [
+                251
+            ]
+        },
+        {
+            "name": "Thraegar's Stand",
+            "challengeModes": [
+                593
+            ]
+        },
+        {
+            "name": "Uldaman: Legacy of Tyr",
+            "challengeModes": [
+                403
+            ]
+        }
+    ],
+    "raidBosses": [
+        {
+            "id": 3513,
+            "name": "Kith'ix"
+        },
+        {
+            "id": 3540,
+            "name": "Azerite Elemental"
+        },
+        {
+            "id": 3541,
+            "name": "Keth'rezar, Oblivion's Grasp"
+        },
+        {
+            "id": 3542,
+            "name": "Forgewatcher Eccutus"
+        },
+        {
+            "id": 3543,
+            "name": "Vixilath"
+        },
+        {
+            "id": 3545,
+            "name": "Gemellus Prime"
+        },
+        {
+            "id": 3544,
+            "name": "The Oracle"
+        },
+        {
+            "id": 3546,
+            "name": "Echo of Archaedas"
+        },
+        {
+            "id": 3547,
+            "name": "Xal'atath"
+        },
+        {
+            "id": 3549,
+            "name": "Noctinaxx"
+        }
+    ]
+}

@@ -2,6 +2,7 @@
 
 #include <cstdint>
 #include <string>
+#include <vector>
 
 namespace warcraftlogs {
 
@@ -35,6 +36,10 @@ struct Fight {
     // an encounterstart and no matching end, so there is nothing to infer it
     // from once the metadata is gone.
     bool kill = false;
+
+    // Actor ids of the players in this pull. Empty for reports cached before
+    // the field was fetched.
+    std::vector<int32_t> friendlyPlayers;
 
     [[nodiscard]] int64_t duration() const noexcept {
         return endTime - startTime;

@@ -39,6 +39,7 @@ struct EventExtractorContext {
 // Common parsed data shared across event types
 struct ParsedEventCommon {
     std::string_view info_guid;
+    std::string_view owner_guid;     // owner of the info_guid unit, or a zero guid
     std::string_view source_guid;
     std::string_view source_name;
     UnitFlags source_flags;
@@ -47,6 +48,7 @@ struct ParsedEventCommon {
     UnitFlags dest_flags;
     uint64_t current_hp = 0;
     uint64_t max_hp = 0;
+    uint8_t level = 0;               // the info unit's level (an item level for players)
 
     // Power as reported on this event. Advanced lines carry every resource the
     // spec has, so this is copied straight off AdvancedUnitInfo rather than
@@ -95,6 +97,7 @@ template<typename T>
 void populateCommon(ParsedEventCommon& common, const T& data,
                     const std::function<void(std::string_view, std::string_view)>& registerGuidName) {
     common.info_guid = data.advanced_info.info_guid;
+    common.owner_guid = data.advanced_info.owner_guid;
     common.source_guid = data.source_guid;
     common.source_name = data.source_name;
     common.source_flags = data.source_flags;
@@ -107,6 +110,7 @@ void populateCommon(ParsedEventCommon& common, const T& data,
         common.powers[i] = data.advanced_info.powers[i];
     }
     common.max_hp = data.advanced_info.max_hp;
+    common.level = data.advanced_info.level;
     common.has_advanced_info = data.advanced_info.position.valid;
 
     // Register GUID->Name for both source and target

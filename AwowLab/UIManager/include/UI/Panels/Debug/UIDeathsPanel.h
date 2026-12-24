@@ -39,14 +39,24 @@ public:
     void setVisible(bool visible) { visible_ = visible; }
     bool* getVisiblePtr() { return &visible_; }
 
+    // Shows the list and, once it has drawn, the first player death's
+    // analysis window, as a right-click on its row would
+    void openFirstDeathNextFrame() {
+        visible_ = true;
+        openFirstPending_ = true;
+    }
+    void closeAnalysis() { closeDeathBreakout(); }
+
 private:
-    bool visible_ = true;
+    bool visible_ = false;   // deaths are marked on the Playback band
+    bool openFirstPending_ = false;
 
     // Death breakout popup state
     bool showBreakoutPopup_ = false;
     // A copy, not a pointer: the death list is rebuilt when another
     // encounter loads, and the popup can outlive that.
     std::optional<DeathEvent> selectedDeath_;
+    int32_t pullStartMs_ = 0;  // above 0 in a snapshot; shown times count from it
     std::vector<TargetCombatEvent> cachedEvents_;
     std::vector<ResourceEvent> cachedHealthHistory_;
     uint64_t cachedMaxHealth_ = 0;  // Max health of dead player for filtering

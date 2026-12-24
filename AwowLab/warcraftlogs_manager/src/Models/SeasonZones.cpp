@@ -201,4 +201,29 @@ std::vector<SeasonZone> parseAllSeasonZones(const std::string& json) {
     return readLiveZones(json);
 }
 
+bool listsAnyEncounter(const std::string& json, const std::vector<int32_t>& ids) {
+    rapidjson::Document doc;
+    doc.Parse(json.c_str());
+    if (doc.HasParseError() || !doc.IsObject()) return false;
+    const auto child = [](const rapidjson::Value& v, const char* key) -> const rapidjson::Value* {
+        return v.IsObject() && v.HasMember(key) ? &v[key] : nullptr;
+    };
+    const rapidjson::Value* data = child(doc, "data");
+    const rapidjson::Value* world = data ? child(*data, "worldData") : nullptr;
+    const rapidjson::Value* expansions = world ? child(*world, "expansions") : nullptr;
+    if (!expansions || !expansions->IsArray()) return false;
+    for (const auto& expansion : expansions->GetArray()) {
+        const rapidjson::Value* zones = child(expansion, "zones");
+        if (!zones || !zones->IsArray()) continue;
+        for (const auto& zone : zones->GetArray()) {
+            const rapidjson::Value* encounters = child(zone, "encounters");
+            if (!encounters || !encounters->IsArray()) continue;
+            for (const auto& encounter : encounters->GetArray()) {
+                if (std::find(ids.begin(), ids.end(), getInt(encounter, "id")) != ids.end()) return true;
+            }
+        }
+    }
+    return false;
+}
+
 } // namespace warcraftlogs

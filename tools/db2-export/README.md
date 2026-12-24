@@ -59,10 +59,17 @@ change some; Step 2 of the update flow covers what to do with it.
 
 ## What to expect
 
-- **Encrypted rows are left blank.** Several tables (`spell`, `spellname`,
-  `spelleffect` and others) carry blocks encrypted for content the client has
-  not unlocked. Those blocks are written as zeros, which is what CASC Explorer
-  does. The summary lists the affected tables.
+- **Encrypted rows are left out.** Several tables (`spell`, `spelleffect` and
+  others) carry blocks encrypted for content the client has not unlocked.
+  `dump_db2.js` downloads the community's key list (wowdev/TACTKeys) on each
+  run and decrypts what it can; blocks whose key nobody has published are
+  written as zeros, which is what CASC Explorer does, and their rows do not
+  appear in the export. The summary lists the affected tables. They fill in on
+  a later run once the key is published, so export again before a release.
+- **`spellname` is written from `spell` from 12.2 on.** The game folded the
+  names into `spell` as its first field and dropped the table.
+  `export_batch.php` writes `spellname.txt` from that field, under `spell`'s
+  layout hash, so the tools that read names are unchanged.
 - **Some files come from the CDN.** A Battle.net install does not always hold
   every file locally. When a table cannot be read from the install, wow.export
   downloads it from Blizzard's CDN and keeps a copy under

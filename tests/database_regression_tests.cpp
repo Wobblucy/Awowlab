@@ -231,6 +231,8 @@ TEST_CASE("The executable directory is read through the wide API",
     }
 }
 
+// DebugDatabaseDumper exists only in debug builds
+#ifndef NDEBUG
 TEST_CASE("Damage taken dump counts each target's distinct sources",
           "[database][dump]") {
     ActorMap map;
@@ -263,3 +265,4 @@ TEST_CASE("Damage taken dump counts each target's distinct sources",
     CHECK(header == "target_guid,total_damage,hit_count,max_hit,crit_count,source_count");
     CHECK(row == "Creature-0-1-2-3-200000-00DUMPSRC1,300,3,100,0,2");
 }
+#endif

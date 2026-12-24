@@ -1,12 +1,15 @@
 AwowLab Font Support
 ====================
 
-AwowLab includes NotoSans-Regular.ttf which supports:
+AwowLab includes Noto Sans in Regular, Medium and SemiBold, and Noto Sans
+Mono Regular, which support:
 - Latin (English, Spanish, Portuguese, French, German, Italian)
 - Cyrillic (Russian)
 
-NotoSans-Regular.ttf is licensed under the SIL Open Font License 1.1 -
-see OFL.txt in this folder for the full license text.
+They are cut down to the characters the app loads (Latin, Latin Extended,
+Cyrillic, punctuation, arrows) to keep the download small. All are licensed
+under the SIL Open Font License 1.1 - see OFL.txt in this folder for the
+full license text.
 
 For Asian language support, you can add optional fonts:
 

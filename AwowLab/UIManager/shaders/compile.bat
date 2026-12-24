@@ -61,4 +61,40 @@ if %ERRORLEVEL% NEQ 0 (
     exit /b 1
 )
 
+glslc preview_mesh.vert -o preview_mesh_vert.spv
+if %ERRORLEVEL% NEQ 0 (
+    echo Failed to compile preview_mesh.vert
+    exit /b 1
+)
+
+glslc preview_mesh.frag -o preview_mesh_frag.spv
+if %ERRORLEVEL% NEQ 0 (
+    echo Failed to compile preview_mesh.frag
+    exit /b 1
+)
+
+glslc preview_particle.vert -o preview_particle_vert.spv
+if %ERRORLEVEL% NEQ 0 (
+    echo Failed to compile preview_particle.vert
+    exit /b 1
+)
+
+glslc preview_particle.frag -o preview_particle_frag.spv
+if %ERRORLEVEL% NEQ 0 (
+    echo Failed to compile preview_particle.frag
+    exit /b 1
+)
+
+glslc preview_stage.vert -o preview_stage_vert.spv
+if %ERRORLEVEL% NEQ 0 (
+    echo Failed to compile preview_stage.vert
+    exit /b 1
+)
+
+glslc preview_stage.frag -o preview_stage_frag.spv
+if %ERRORLEVEL% NEQ 0 (
+    echo Failed to compile preview_stage.frag
+    exit /b 1
+)
+
 echo Shader compilation successful!

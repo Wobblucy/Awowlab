@@ -21,6 +21,7 @@ struct OptionalPack {
     size_t size = 0;
     std::string url;
     std::string displayName;
+    std::string extractTo;  // a ZIP to unpack here, e.g. "data/spellnames"; empty for a plain file
 };
 
 struct ChunkEntry {

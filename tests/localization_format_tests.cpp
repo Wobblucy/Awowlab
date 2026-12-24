@@ -151,7 +151,6 @@ TEST_CASE("Benchmark finding strings match what the report card passes",
     // Live mode's status line, formatted in Application::runLiveCompareMode.
     expectSignature("benchmark.live_waiting", "s");
     expectSignature("benchmark.live_reading", "i");
-    expectSignature("benchmark.live_showing", "i");
 
     expectSignature("benchmark.finding.proc_wasted", "si");
     expectSignature("benchmark.finding.uptime", "sff");
@@ -160,11 +159,45 @@ TEST_CASE("Benchmark finding strings match what the report card passes",
 
 TEST_CASE("Benchmark summary strings match their call sites",
           "[localization][format][benchmark]") {
-    expectSignature("benchmark.headline", "ss");
     // Both now name the player AND the window they were measured over - the
     // truncation is the thing most likely to be misread, so it is stated
     // rather than left implied.
     expectSignature("benchmark.window_died", "ss");
+    expectSignature("benchmark.live_pull", "i");
+    expectSignature("benchmark.live_gap_behind", "fs");
+    expectSignature("benchmark.live_gap_ahead", "fs");
+    expectSignature("benchmark.live_closer", "fi");
+    expectSignature("benchmark.live_further", "fi");
+    expectSignature("benchmark.live_best", "is");
+    expectSignature("benchmark.live_tip_result", "s");
+    expectSignature("benchmark.live_tip_kill", "s");
+    expectSignature("benchmark.live_reading", "i");
+    expectSignature("benchmark.live_skipped", "is");
+    expectSignature("benchmark.window_live", "is");
+    expectSignature("benchmark.skip_not_in_pull", "s");
+    expectSignature("benchmark.cd_casts", "i");
+    expectSignature("benchmark.damage_counting", "sss");
+    expectSignature("benchmark.damage_weight_part", "si");
+    expectSignature("benchmark.damage_total", "ss");
+    expectSignature("benchmark.damage_spell_you", "is");
+    expectSignature("benchmark.damage_spell_ref", "sis");
+    expectSignature("benchmark.damage_cast_fewer_one", "s");
+    expectSignature("benchmark.damage_cast_fewer", "is");
+    expectSignature("benchmark.gap_fastest", "ssss");
+    expectSignature("benchmark.gap_fastest_plain", "sss");
+    expectSignature("benchmark.gap_why_ref_cd", "ss");
+    expectSignature("benchmark.gap_why_idle", "s");
+    expectSignature("benchmark.gap_why_moving", "s");
+    expectSignature("benchmark.gap_ahead", "s");
+    expectSignature("benchmark.gap_level", "s");
+    expectSignature("benchmark.gap_sub", "s");
+    expectSignature("benchmark.moving_tip", "issf");
+    expectSignature("benchmark.hair_behind", "s");
+    expectSignature("benchmark.hair_ahead", "s");
+    expectSignature("benchmark.hair_up_since", "sss");
+    expectSignature("benchmark.gaps_totals", "sissi");
+    expectSignature("benchmark.later", "");
+    expectSignature("benchmark.earlier", "");
     expectSignature("benchmark.window_survived", "s");
     expectSignature("benchmark.window_mentor_end", "s");
     // The verdict headline: magnitude first, then the reference's name.
@@ -172,56 +205,35 @@ TEST_CASE("Benchmark summary strings match their call sites",
     expectSignature("benchmark.verdict_ahead", "fs");
     expectSignature("benchmark.shortfall_burst", "s");
     expectSignature("benchmark.shortfall_filler", "s");
-    expectSignature("benchmark.vs", "s");
-    expectSignature("benchmark.phase_index", "i");
-    expectSignature("benchmark.cd_window_detail", "si");
-    expectSignature("benchmark.cd_window", "ss");
-    expectSignature("benchmark.cd_output", "ssi");
-    expectSignature("benchmark.cd_buff", "sf");
-    expectSignature("benchmark.timeline_worst", "ss");
-    expectSignature("classify.evidence.faster_than_gcd", "if");
-    expectSignature("classify.evidence.auto_attack", "i");
     expectSignature("classify.spell_id", "i");
-    expectSignature("benchmark.movement_yards", "f");
     expectSignature("benchmark.movie.speed", "f");
-    expectSignature("benchmark.composition.shares", "ff");
-    expectSignature("benchmark.composition.header", "ss");
-    expectSignature("benchmark.downtime_count", "si");
-    expectSignature("benchmark.downtime_worst", "s");
-    expectSignature("benchmark.downtime_gap", "sf");
     expectSignature("benchmark.downtime_cancelled", "s");
-    expectSignature("benchmark.weight_suffix", "f");
-    expectSignature("benchmark.downtime_value", "sf");
-    expectSignature("benchmark.window_target", "ss");
-    expectSignature("preview.per_minute", "f");
-    expectSignature("preview.unresolved_phases", "s");
-    expectSignature("preview.cd_detail", "ssssi");
-    expectSignature("preview.spell_row", "if");
-    expectSignature("benchmark.blocked.pending_count", "i");
-    expectSignature("benchmark.cd_row", "si");
+    expectSignature("preview.pull_caption", "s");
+    expectSignature("preview.lane_phases_sum", "ii");
+    expectSignature("preview.lane_windows_sum", "is");
+    expectSignature("preview.lane_damage_sum", "s");
+    expectSignature("preview.lane_idle_sum", "is");
+    expectSignature("preview.checks_state", "ii");
+    expectSignature("preview.fix_step", "i");
+    expectSignature("preview.windows_missing", "s");
+    expectSignature("preview.phases_fired", "i");
+    expectSignature("preview.phases_unfired", "s");
+    expectSignature("preview.gpm_high", "ss");
+    expectSignature("preview.weights_detail", "ss");
+    expectSignature("preview.idle_detail", "iss");
+    expectSignature("preview.window_tip", "iss");
+    expectSignature("preview.window_buffs", "s");
+    expectSignature("preview.gaps_state", "i");
+    expectSignature("preview.gap_debuff", "s");
+    expectSignature("preview.gap_cancelled", "s");
+    expectSignature("preview.casts_state", "ii");
     expectSignature("benchmark.unknown_spell", "i");
     expectSignature("benchmark.unknown_npc", "i");
-    expectSignature("benchmark.prepare_use", "s");
 }
 
-TEST_CASE("Classification strings match their call sites",
+TEST_CASE("Picker strings match their call sites",
           "[localization][format][benchmark]") {
-    expectSignature("classify.subtitle", "s");
-    expectSignature("classify.pending", "i");
-    expectSignature("classify.evidence.cadence", "iff");
-    expectSignature("classify.evidence.irregular", "i");
-    expectSignature("classify.evidence.plain", "i");
-    expectSignature("classify.evidence.aura", "iff");
-}
-
-TEST_CASE("Picker and overlay strings match their call sites",
-          "[localization][format][benchmark]") {
-    expectSignature("mentorpicker.step_mentor", "s");
-    expectSignature("mentorpicker.step_fight", "s");
-    expectSignature("mentorpicker.mentor_detail", "ss");
     expectSignature("mentorpicker.unknown_encounter", "i");
-    expectSignature("overlay.benchmark_result", "sf");
-    expectSignature("overlay.benchmark_findings", "i");
     expectSignature("prepare.subtitle", "ss");
 }
 

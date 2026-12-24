@@ -1,5 +1,6 @@
 #include "EncounterDataLoader.h"
 #include "PerfMonitor.h"
+#include "ErrorLogger.h"
 #include "SpellNameDatabase.h"
 #include "CurrentEncounter.h"
 #include "Database/OutputWriter.h"
@@ -262,6 +263,7 @@ DatabaseBundle EncounterDataLoader::loadFromExtractedData(ExtractedData& data) {
     bundle.combatDb = std::make_unique<CombatDatabase>();
     {
         if (perfMonitoring_) { AWOW_PERF_SCOPE("CombatDatabase::loadFromActorMap"); }
+        bundle.combatDb->setReportNpcIds(data.actorIdToNpcId);
         bundle.combatDb->loadFromActorMap(bundle.actorMap.get(), &summonPetToOwner);
     }
     if (perfMonitoring_) {
@@ -287,27 +289,6 @@ DatabaseBundle EncounterDataLoader::loadFromExtractedData(ExtractedData& data) {
     if (perfMonitoring_) {
         AWOW_PERF_DB_METRICS("AuraDatabase", bundle.auraDb->targetCount(),
                              bundle.auraDb->targetCount() * 100, "~100 bytes/target avg");
-    }
-
-    bundle.dispelDb = std::make_unique<DispelDatabase>();
-    {
-        if (perfMonitoring_) { AWOW_PERF_SCOPE("DispelDatabase::loadFromEvents"); }
-        bundle.dispelDb->loadFromEvents(data.dispelInterruptEvents);
-    }
-    if (perfMonitoring_) {
-        AWOW_PERF_DB_METRICS("DispelDatabase", bundle.dispelDb->size(),
-                             bundle.dispelDb->size() * 60, "~60 bytes/event avg");
-    }
-
-    // Dodges, parries, blocks and misses
-    bundle.avoidanceDb = std::make_unique<AvoidanceDatabase>();
-    {
-        if (perfMonitoring_) { AWOW_PERF_SCOPE("AvoidanceDatabase::loadFromEvents"); }
-        bundle.avoidanceDb->loadFromEvents(data.missedEvents);
-    }
-    if (perfMonitoring_) {
-        AWOW_PERF_DB_METRICS("AvoidanceDatabase", bundle.avoidanceDb->size(),
-                             bundle.avoidanceDb->size() * 40, "~40 bytes/event avg");
     }
 
     // Boss emote lines, for phase rules
@@ -349,6 +330,54 @@ DatabaseBundle EncounterDataLoader::loadFromExtractedData(ExtractedData& data) {
     }
 #endif
 
+    // Dispels, interrupts and misses are read by nothing but their own
+    // databases from here on, so they move in rather than being copied. Done
+    // after the debug dump, which writes the raw events out first.
+    bundle.dispelDb = std::make_unique<DispelDatabase>();
+    {
+        if (perfMonitoring_) { AWOW_PERF_SCOPE("DispelDatabase::loadFromEvents"); }
+        bundle.dispelDb->loadFromEvents(std::move(data.dispelInterruptEvents));
+    }
+    if (perfMonitoring_) {
+        AWOW_PERF_DB_METRICS("DispelDatabase", bundle.dispelDb->size(),
+                             bundle.dispelDb->size() * 60, "~60 bytes/event avg");
+    }
+
+    // Dodges, parries, blocks and misses
+    bundle.avoidanceDb = std::make_unique<AvoidanceDatabase>();
+    {
+        if (perfMonitoring_) { AWOW_PERF_SCOPE("AvoidanceDatabase::loadFromEvents"); }
+        bundle.avoidanceDb->loadFromEvents(std::move(data.missedEvents));
+    }
+    if (perfMonitoring_) {
+        AWOW_PERF_DB_METRICS("AvoidanceDatabase", bundle.avoidanceDb->size(),
+                             bundle.avoidanceDb->size() * 40, "~40 bytes/event avg");
+    }
+
+    // Absorbs and resource gains feed the analysis package and the debug
+    // dump, never the replay, and the data stays loaded for as long as the
+    // replay is open. Absorbs alone carry nine strings an event.
+    std::vector<AbsorbEvent>().swap(data.absorbEvents);
+    std::vector<EnergizeEvent>().swap(data.energizeEvents);
+
+    // The events moved or dropped above name spells too, so loadIntoUI takes
+    // the list gathered at the start instead of collecting it again.
+    bundle.spellIds = std::move(spellIds);
+
+    // What the pull loaded, for the console and the log file
+    if (bundle.isValid()) {
+        AWOW_LOG_INFO("LOAD", std::to_string(bundle.eventDb->size()) + " position events (" +
+                                  std::to_string(bundle.eventDb->getMinTimestamp()) + " to " +
+                                  std::to_string(bundle.eventDb->getMaxTimestamp()) + " ms), " +
+                                  std::to_string(bundle.spellCastDb->size()) + " casts, " +
+                                  std::to_string(bundle.resourceDb->size()) + " resource events for " +
+                                  std::to_string(bundle.resourceDb->actorCount()) + " actors");
+        AWOW_LOG_INFO("LOAD", std::to_string(bundle.combatDb->actorCount()) + " actors in combat, " +
+                                  std::to_string(bundle.deathDb->getAllDeaths().size()) + " deaths (" +
+                                  std::to_string(bundle.deathDb->getPlayerDeaths().size()) + " players), " +
+                                  std::to_string(bundle.auraDb->targetCount()) + " aura targets");
+    }
+
     return bundle;
 }
 
@@ -356,7 +385,7 @@ void EncounterDataLoader::loadIntoUI(UIManager* ui, DatabaseBundle& bundle, Extr
                                       uint32_t encounterId) {
     if (!ui || !bundle.isValid()) return;
 
-    auto spellIds = data.collectAllSpellIds();
+    const auto& spellIds = bundle.spellIds;
 
     // Load MAP_CHANGE events first (needed for initial map lookup)
     ui->loadMapChangeEvents(data.mapChangeEvents, encounterId);
@@ -364,6 +393,8 @@ void EncounterDataLoader::loadIntoUI(UIManager* ui, DatabaseBundle& bundle, Extr
     if (!data.mapChangeEvents.empty() && data.mapChangeEvents[0].map_id != 0) {
         CurrentEncounter::instance().setMapId(static_cast<uint16_t>(data.mapChangeEvents[0].map_id));
     }
+    CurrentEncounter::instance().setBossNpcIds(data.bossNpcIds);
+    CurrentEncounter::instance().setReportNpcIds(data.actorIdToNpcId);
 
     ui->loadEventDatabase(bundle.eventDb.get());
     ui->loadSpellCastDatabase(bundle.spellCastDb.get());

@@ -142,7 +142,9 @@ void LiveLogManager::pollLoop() {
         pollRequested_.exchange(false);
 
         if (session_ && session_->isAttached()) {
-            session_->poll();
+            // One poll reads a limited amount, so keep going until it has
+            // caught up with the file
+            while (session_->poll() && !stopRequested_.load()) {}
         }
 
         // Short sleeps so the stop flag is noticed quickly

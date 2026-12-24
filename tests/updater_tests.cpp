@@ -14,6 +14,8 @@
 #include "FileReplacer.h"
 #include "HashVerifier.h"
 #include "UpdateSigningKey.h"
+#include "ZipExtractor.h"
+#include "miniz.h"
 #include "fixtures/updater/test_signing_key.h"
 
 #include <algorithm>
@@ -224,6 +226,36 @@ TEST_CASE("Optional pack paths must stay inside the install folder", "[updater][
 
     CHECK_FALSE(PathValidator::validateAndCanonicalize(
         appDir, "data/spellnames/spell_names_ko_KR.csv.gz").empty());
+}
+
+TEST_CASE("A language pack is unpacked where the manifest says", "[updater][pack]") {
+    Manifest manifest;
+    REQUIRE(ManifestParser::parseManifest(R"({
+        "version": "1.2.0",
+        "optional_packs": {
+            "langpack_ko_KR": {"path": "langpack_ko_KR.zip", "sha256": "ab", "size": 1, "url": "https://x/y.zip",
+                               "is_archive": true, "extract_to": "data/spellnames"},
+            "plain": {"path": "data/plain.bin", "sha256": "ab", "size": 1, "url": "https://x/plain.bin"}
+        }})", manifest));
+    CHECK(manifest.optionalPacks.at("langpack_ko_KR").extractTo == "data/spellnames");
+    CHECK(manifest.optionalPacks.at("plain").extractTo.empty());
+
+    namespace fs = std::filesystem;
+    const fs::path dir = fs::temp_directory_path() / "awowlab_updater_pack";
+    fs::remove_all(dir);
+    fs::create_directories(dir);
+    const std::string zipPath = (dir / "pack.zip").string();
+    const std::string names = "spell_id,name\n100,Sever\n";
+    REQUIRE(mz_zip_add_mem_to_archive_file_in_place(zipPath.c_str(), "spell_names_ko_KR.csv.gz", names.data(),
+                                                    names.size(), nullptr, 0, 6));
+
+    const fs::path target = dir / "data" / "spellnames";
+    CHECK_FALSE(ZipExtractor::extractVerified(zipPath, std::string(64, '0'), target.string()));
+    CHECK_FALSE(fs::exists(target));
+
+    REQUIRE(ZipExtractor::extractVerified(zipPath, HashVerifier::hashFile(zipPath), target.string()));
+    CHECK(readFile((target / "spell_names_ko_KR.csv.gz").string()) == names);
+    fs::remove_all(dir);
 }
 
 TEST_CASE("Download URLs with a bad port are an error", "[updater][http]") {

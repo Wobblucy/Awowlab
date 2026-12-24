@@ -20,7 +20,9 @@ page. Two modes:
      (from the browser flow) that this merges + runs through display_to_m2.
 
 Usage:
-  # get the npcId list from a RAW combat log (real npcIds live in the GUIDs)
+  # the season's Mythic+ trash ids, from the game files (no log needed):
+  python mplus_trash_npcs.py <tables-folder> --out trash_npcs.txt
+  # or get the npcId list from a RAW combat log (real npcIds live in the GUIDs)
   python resolve_models.py --db2 <dir> --log "<WoWCombatLog.txt>" --out trash.csv
   # trash.csv 'log-unresolved' rows are the npcIds needing wowhead; feed them here:
   python wowhead_displayids.py --db2 <dir> --npcs 252565,252610,... --cache wh.tsv
@@ -41,20 +43,44 @@ from resolve_models import ModelResolver  # noqa
 # an automation tool with your npcId list. It returns npcId<TAB>displayId lines;
 # paste them into the --cache TSV. This is the whole scrape - one page load, one
 # loop, no per-npc navigation. Regex-matching displayId in the page HTML is
-# robust across wowhead layout changes.
+# robust across wowhead layout changes. Each line is npcId<TAB>displayId<TAB>name,
+# which update_season_key.py --displays reads as it is. For a patch still on the
+# PTR, open and fetch https://www.wowhead.com/ptr-2/npc=<id> instead.
+# mplus_trash_npcs.py lists a season's Mythic+ trash ids from the game files.
 BROWSER_JS = r"""
 (async function(){
   const ids = [/* PASTE comma-separated npcIds here */];
+  const sleep = ms => new Promise(res => setTimeout(res, ms));
   const out = [];
   for (const id of ids) {
-    try {
-      const r = await fetch(`https://www.wowhead.com/npc=${id}`, {credentials:'omit'});
-      const html = await r.text();
-      const m = html.match(/displayId["']?\s*[:=]\s*(\d+)/i);
-      out.push(`${id}\t${m ? m[1] : 'NULL'}`);
-    } catch(e) { out.push(`${id}\tERR`); }
-    await new Promise(res => setTimeout(res, 150)); // be polite
+    // The page's own session has to go with the request: without it Wowhead
+    // answers with an empty page. For a patch on the PTR use /ptr-2/npc=
+    const r = await fetch(`https://www.wowhead.com/npc=${id}`);
+    if (r.status !== 200) { out.push(`${id}\tSTOPPED ${r.status}`); break; }
+    const html = await r.text();
+    const m = html.match(/displayId["']?\s*[:=]\s*(\d+)/i);
+    const t = html.match(/<title>(.*?) - NPC/i);
+    out.push(`${id}\t${m ? m[1] : 'NULL'}\t${t ? t[1].replace(/&#0?39;|&apos;/g, "'").replace(/&amp;/g, '&') : ''}`);
+    // Wowhead refuses everything for a few minutes after some 50 pages at ten
+    // a second; one every 2.5 s goes through
+    await sleep(2500);
   }
+  return out.join('\n');
+})();
+"""
+
+# Every creature Wowhead knows in one instance, bosses included, as
+# npcId<TAB>name<TAB><journal instance id> lines for update_season_key.py --ids.
+# ZONE is Wowhead's zone id (the number in the instance's zone page address),
+# INSTANCE the journal instance id from tools/icon-culler/config.py. Run it on
+# an open Wowhead page, once per instance.
+LIST_JS = r"""
+(async function(){
+  const ZONE = 0, INSTANCE = 0;
+  const html = await (await fetch(`https://www.wowhead.com/npcs?filter=6;${ZONE};0`)).text();
+  const row = /"displayName":"((?:[^"\\]|\\.)*)"[^{}]*?"id":(\d+),"location":\[/g;
+  const out = [];
+  for (let m; (m = row.exec(html)); ) out.push(`${m[2]}\t${JSON.parse('"' + m[1] + '"')}\t${INSTANCE}`);
   return out.join('\n');
 })();
 """
@@ -75,18 +101,25 @@ def load_cache(path):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--db2", required=True)
+    ap.add_argument("--db2")
     ap.add_argument("--version", default=DEFAULT_VERSION)
     ap.add_argument("--npcs", help="comma-separated npcIds to resolve")
     ap.add_argument("--npc-file", help="file with one npcId (optionally <tab>name) per line")
     ap.add_argument("--cache", help="npcId<TAB>displayId TSV from the browser step")
     ap.add_argument("--print-js", action="store_true", help="print the per-page browser JS and exit")
+    ap.add_argument("--print-list-js", action="store_true",
+                    help="print the browser JS that lists one instance's creatures and exit")
     ap.add_argument("--out", help="write the resolved CSV here")
     args = ap.parse_args()
 
     if args.print_js:
         print(BROWSER_JS)
         return
+    if args.print_list_js:
+        print(LIST_JS)
+        return
+    if not args.db2:
+        ap.error("pass --db2")
 
     npcs = {}
     if args.npcs:

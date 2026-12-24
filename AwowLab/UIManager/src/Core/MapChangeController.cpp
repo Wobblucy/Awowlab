@@ -5,6 +5,7 @@
 #include "UI/EncounterTextureManager.h"
 #include "../../Database/OutputWriter.h"  // For MapChangeEvent
 #include "Core/CurrentEncounter.h"
+#include "AwlUI/Layout.h"
 #include <imgui.h>
 
 MapChangeController::MapChangeController() = default;
@@ -13,12 +14,56 @@ void MapChangeController::loadMapChangeEvents(const std::vector<MapChangeEvent>&
     mapChangeEvents_ = mapChanges;
     mapIdToData_.clear();
     currentMapId_ = 0;
+    hasEncounterFloor_ = false;
+    encounterFloorMapId_ = 0;
 
     // Build mapId -> full event data lookup (includes bounds for floor positioning)
     for (const auto& mapEvent : mapChanges) {
         if (mapIdToData_.find(static_cast<uint16_t>(mapEvent.map_id)) == mapIdToData_.end()) {
             mapIdToData_[static_cast<uint16_t>(mapEvent.map_id)] = mapEvent;
         }
+    }
+}
+
+bool MapChangeController::showEncounterFloor() {
+    if (currentEncounterId_ == 0 || !encounterTextureManager_ || !renderingCoordinator_) {
+        return false;
+    }
+    const MapWorldBounds bounds = encounterTextureManager_->setCurrentEncounter(currentEncounterId_);
+    if (!bounds.valid) {
+        return false;
+    }
+    auto [texWidth, texHeight] = encounterTextureManager_->getCurrentTextureDimensions();
+    renderingCoordinator_->setMapBoundsWithTexture(
+        bounds.minX, bounds.minY, bounds.maxX, bounds.maxY,
+        encounterTextureManager_->getCurrentImageView(),
+        encounterTextureManager_->getCurrentSampler(),
+        texWidth, texHeight);
+    // Pass encounter texture directly to minimap (syncMinimapWorldMap only checks WorldMapTextureManager)
+    renderingCoordinator_->setMinimapWorldMap(
+        bounds.minX, bounds.maxX, bounds.minY, bounds.maxY,
+        encounterTextureManager_->getCurrentImGuiTextureID());
+    return true;
+}
+
+void MapChangeController::switchMap(uint16_t mapId, const std::string& name,
+                                    float x1, float y1, float x2, float y2) {
+    const bool pictureIsUp = currentMapId_ == encounterFloorMapId_;
+    currentMapId_ = mapId;
+
+    // Snapshot export reads the resolved map ID from CurrentEncounter
+    CurrentEncounter::instance().setMapId(mapId);
+
+    if (isEncounterFloor(hasEncounterFloor_, encounterFloorMapId_, mapId)) {
+        encounterFloorMapId_ = mapId;
+        if (!pictureIsUp) {
+            showEncounterFloor();
+        }
+        return;
+    }
+    if (renderingCoordinator_) {
+        renderingCoordinator_->setMapBounds(mapId, name, x1, y1, x2, y2);
+        renderingCoordinator_->syncMinimapWorldMap();
     }
 }
 
@@ -29,28 +74,14 @@ void MapChangeController::setInitialMap(uint16_t mapId, float fallbackX, float f
 
     // An encounter-specific texture overrides mapId-based loading. It is keyed
     // by encounter id, so it works even when mapId == 0.
-    if (currentEncounterId_ > 0 && encounterTextureManager_ && renderingCoordinator_) {
-        MapWorldBounds encounterBounds = encounterTextureManager_->setCurrentEncounter(currentEncounterId_);
-        if (encounterBounds.valid) {
-            if (mapId != 0) {
-                currentMapId_ = mapId;
-                CurrentEncounter::instance().setMapId(mapId);
-            }
-
-            auto [texWidth, texHeight] = encounterTextureManager_->getCurrentTextureDimensions();
-            renderingCoordinator_->setMapBoundsWithTexture(
-                encounterBounds.minX, encounterBounds.minY,
-                encounterBounds.maxX, encounterBounds.maxY,
-                encounterTextureManager_->getCurrentImageView(),
-                encounterTextureManager_->getCurrentSampler(),
-                texWidth, texHeight);
-            // Pass encounter texture directly to minimap (syncMinimapWorldMap only checks WorldMapTextureManager)
-            renderingCoordinator_->setMinimapWorldMap(
-                encounterBounds.minX, encounterBounds.maxX,
-                encounterBounds.minY, encounterBounds.maxY,
-                encounterTextureManager_->getCurrentImGuiTextureID());
-            return;
+    if (showEncounterFloor()) {
+        hasEncounterFloor_ = true;
+        encounterFloorMapId_ = mapId;
+        if (mapId != 0) {
+            currentMapId_ = mapId;
+            CurrentEncounter::instance().setMapId(mapId);
         }
+        return;
     }
 
     if (mapId == 0) {
@@ -102,7 +133,7 @@ void MapChangeController::setInitialMap(uint16_t mapId, float fallbackX, float f
 }
 
 void MapChangeController::updateMapFromActorPositions() {
-    double currentTime = ImGui::GetTime();
+    double currentTime = awlui::Now();
 
     if (currentTime - lastCheckTime_ < 0.5) {
         return;
@@ -123,23 +154,17 @@ void MapChangeController::updateMapFromActorPositions() {
         return;
     }
 
-    currentMapId_ = actorMapId;
     lastMapChangeTime_ = currentTime;
 
-    CurrentEncounter::instance().setMapId(actorMapId);
-
-    if (renderingCoordinator_) {
-        // Actor position bounds, used for the fallback grid floor
-        float minX = 0, minY = 0, maxX = 0, maxY = 0;
-        if (frameDataProvider_ && frameDataProvider_->hasBounds()) {
-            minX = frameDataProvider_->getMinX();
-            minY = frameDataProvider_->getMinY();
-            maxX = frameDataProvider_->getMaxX();
-            maxY = frameDataProvider_->getMaxY();
-        }
-        renderingCoordinator_->setMapBounds(actorMapId, "", minX, minY, maxX, maxY);
-        renderingCoordinator_->syncMinimapWorldMap();
+    // Actor position bounds, used for the fallback grid floor
+    float minX = 0, minY = 0, maxX = 0, maxY = 0;
+    if (frameDataProvider_->hasBounds()) {
+        minX = frameDataProvider_->getMinX();
+        minY = frameDataProvider_->getMinY();
+        maxX = frameDataProvider_->getMaxX();
+        maxY = frameDataProvider_->getMaxY();
     }
+    switchMap(actorMapId, "", minX, minY, maxX, maxY);
 }
 
 void MapChangeController::preloadUpcomingMapTextures() {
@@ -162,20 +187,14 @@ void MapChangeController::preloadUpcomingMapTextures() {
         if (timeUntilEvent > 0 && timeUntilEvent <= SWITCH_WINDOW_MS) {
             if (mapEvent.map_id != currentMapId_) {
                 // Anti-flicker: don't switch if we just changed maps
-                double currentRealTime = ImGui::GetTime();
+                double currentRealTime = awlui::Now();
                 if (currentRealTime - lastMapChangeTime_ < MAP_STICKY_DURATION_S) {
                     break;
                 }
 
-                currentMapId_ = static_cast<uint16_t>(mapEvent.map_id);
                 lastMapChangeTime_ = currentRealTime;
-
-                CurrentEncounter::instance().setMapId(currentMapId_);
-
-                renderingCoordinator_->setMapBounds(mapEvent.map_id, mapEvent.map_name,
-                                                     mapEvent.x1, mapEvent.y1,
-                                                     mapEvent.x2, mapEvent.y2);
-                renderingCoordinator_->syncMinimapWorldMap();
+                switchMap(static_cast<uint16_t>(mapEvent.map_id), mapEvent.map_name,
+                          mapEvent.x1, mapEvent.y1, mapEvent.x2, mapEvent.y2);
             }
             break; // Only handle the first upcoming switch
         }
@@ -186,6 +205,8 @@ void MapChangeController::clear() {
     mapChangeEvents_.clear();
     mapIdToData_.clear();
     currentMapId_ = 0;
+    hasEncounterFloor_ = false;
+    encounterFloorMapId_ = 0;
     lastMapChangeTime_ = 0.0;
     lastCheckTime_ = 0.0;
 

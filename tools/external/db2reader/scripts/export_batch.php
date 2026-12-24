@@ -4,6 +4,12 @@
 // Changed from example.php in erorus/db2 (Apache License 2.0, see ../LICENSE):
 // it walks a folder of .db2 files and writes every record of each to a text
 // or CSV file instead of printing a sample.
+//
+// 12.2 retired the SpellName table and put the name first in Spell. A text row
+// joins its fields with commas and names contain commas, so the name cannot be
+// cut back out of spell.txt afterwards. When a folder holds that Spell and no
+// spellname.db2, this also writes the spellname export the tools read, from
+// the name field while it is still separate.
 
 if ($argc < 3) {
     echo "Usage: php export_batch.php <source_folder> <target_folder> [options]\n";
@@ -104,35 +110,47 @@ foreach ($db2Files as $db2File) {
 
         echo "Layout: ", dechex($reader->getLayoutHash()), "\n";
 
-        $recordCount = 0;
+        // Before 12.2 Spell held three text fields and the names had their own table
+        $deriveNames = !$exportAsCsv
+            && strtolower($filename) === 'spell.db2'
+            && $reader->getFieldCount() === 4
+            && !file_exists(dirname($db2File) . DIRECTORY_SEPARATOR . 'spellname.db2');
+        $names = $deriveNames ? [] : null;
+
+        // A table is stored in sections, each in id order, and the sections of
+        // content still under wraps follow the rest. Rows are written in id
+        // order over the whole table, which the tools that read text fields
+        // spanning several lines rely on to tell where a row starts.
+        $rows = [];
+        $sorted = true;
+        $lastId = -1;
         foreach ($reader->generateRecords() as $id => $record) {
-            if ($exportAsCsv) {
-                // CSV format with proper escaping
-                $row = [$id];
-                foreach ($record as $colName => $colVal) {
-                    if (is_array($colVal)) {
-                        $row[] = '"[' . implode(',', $colVal) . ']"';
-                    } else {
-                        $row[] = $colVal;
-                    }
-                }
-                echo implode(',', $row) . "\n";
-            } else {
-                // Text format (same as example.php)
-                echo $id . ": ";
-                $colNum = 0;
-                foreach ($record as $colName => $colVal) {
-                    if ($colNum++ > 0) echo ",";
-                    if (is_array($colVal)) {
-                        echo '[', implode(',', $colVal), ']';
-                    } else {
-                        echo $colVal;
-                    }
-                }
-                echo "\n";
+            if ($deriveNames) {
+                $names[] = [$id, $id . ": " . reset($record) . "\n"];
             }
-            $recordCount++;
+            $cols = [];
+            foreach ($record as $colName => $colVal) {
+                if (is_array($colVal)) {
+                    $cols[] = $exportAsCsv ? '"[' . implode(',', $colVal) . ']"' : '[' . implode(',', $colVal) . ']';
+                } else {
+                    $cols[] = $colVal;
+                }
+            }
+            // CSV: id,field,...   Text (as example.php): "id: field,..."
+            $rows[] = [$id, $id . ($exportAsCsv ? ',' : ': ') . implode(',', $cols) . "\n"];
+            if ($id < $lastId) $sorted = false;
+            $lastId = $id;
         }
+        $recordCount = count($rows);
+        $byId = function ($a, $b) { return $a[0] <=> $b[0]; };
+        if (!$sorted) {
+            usort($rows, $byId);   // stable, so rows sharing an id keep their order
+            if ($deriveNames) usort($names, $byId);
+        }
+        foreach ($rows as $row) {
+            echo $row[1];
+        }
+        unset($rows);
 
         $content = ob_get_clean();
         file_put_contents($outputPath, $content);
@@ -141,6 +159,13 @@ foreach ($db2Files as $db2File) {
         $fileSizeKB = number_format($fileSize / 1024, 2);
 
         echo "[SUCCESS] Size: {$fileSizeKB} KB, Records: $recordCount\n";
+
+        if ($deriveNames) {
+            $namesName = 'spellname' . ($keepName ? '' : '_export') . '.txt';
+            file_put_contents($targetFolder . DIRECTORY_SEPARATOR . $namesName,
+                "Layout: " . dechex($reader->getLayoutHash()) . "\n" . implode('', array_column($names, 1)));
+            echo "Also wrote $namesName: spell names from the first field of $filename\n";
+        }
         $success++;
 
     } catch (Exception $e) {

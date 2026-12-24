@@ -1,0 +1,9 @@
+{
+  "map_id": 3095,
+  "dungeon": "The Unbinding of Kith'ix",
+  "game_version": "12.2",
+  "note": "x and y are scene coordinates, scale is the camera's ortho scale, floor picks the storey where rooms stack. camera_z replaces floor when the height was picked directly.",
+  "arenas": {
+    "3513": { "label": "Kith'ix", "x": 3.0, "y": -1865.0, "scale": 250.0, "camera_z": 135.0 }
+  }
+}

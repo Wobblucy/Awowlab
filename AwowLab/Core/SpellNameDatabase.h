@@ -1,5 +1,6 @@
 #pragma once
 
+#include <filesystem>
 #include <string>
 #include <string_view>
 #include <unordered_map>
@@ -30,15 +31,24 @@ public:
     // Holds spell_names.csv.gz (en_US) and spell_names_{locale}.csv.gz
     void setDataDirectory(const std::string& dirPath);
 
-    // Clears the cache. A locale without a file falls back to en_US.
+    // Holds the same files made from the player's own game, which go first:
+    // they are of the player's patch. Not in data/, which an update replaces.
+    void setPlayerDirectory(const std::filesystem::path& dir) { playerDir_ = dir; }
+    std::filesystem::path playerFile(Locale locale) const;
+
+    // The file for a language was made or replaced: reads its names again
+    void localeFileChanged(Locale locale);
+
+    // Reads every name asked for so far again in the new language. A
+    // language without a file shows the English names.
     void setSpellNameLocale(Locale locale);
 
     Locale getSpellNameLocale() const { return currentLocale_; }
 
     bool hasLocaleFile(Locale locale) const;
 
-    // Parses the names of any ids not already cached. Returns how many were
-    // added.
+    // Parses the names of any ids not already cached, in English where the
+    // language's file has no name for one. Returns how many were added.
     size_t loadSpellIds(const std::unordered_set<uint32_t>& spellIds);
 
     // "Spell {id}" when the name is unknown
@@ -48,6 +58,10 @@ public:
 
     size_t size() const { return spellNames_.size(); }
 
+    // Goes up each time the names change language, for anything that keeps
+    // copies of them
+    uint32_t revision() const { return revision_; }
+
     void clearCache();
 
 private:
@@ -55,6 +69,11 @@ private:
 
     // The current locale's file, or the en_US one if it is missing
     std::string getEffectiveDataPath() const;
+    std::string englishDataPath() const;
+    std::string localeDataPath(Locale locale) const;
+
+    // Returns the number of names added from the file at path
+    size_t loadFromFile(const std::string& path, const std::unordered_set<uint32_t>& ids);
 
     static const char* getLocaleCode(Locale locale);
 
@@ -64,12 +83,16 @@ private:
     size_t parseCSVForIds(const std::string& content, const std::unordered_set<uint32_t>& targetIds);
 
     std::string dataDir_;
+    std::filesystem::path playerDir_;
     Locale currentLocale_{};
     std::unordered_map<uint32_t, std::string> spellNames_;
+    // Every id loadSpellIds was asked for, read again on a language change
+    std::unordered_set<uint32_t> requestedIds_;
+    uint32_t revision_ = 0;
 
     // Backing storage for the "Spell 12345" strings getSpellName hands out
     mutable std::unordered_map<uint32_t, std::string> fallbackCache_;
 };
 
-// Usage: ImGui::Text("%s", SPELL_NAME(spell.spell_id));
+// Usage: awlui::Label(SPELL_NAME(spell.spell_id));
 #define SPELL_NAME(id) SpellNameDatabase::instance().getSpellName(id)

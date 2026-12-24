@@ -49,6 +49,9 @@ public:
         std::string_view guid,
         const std::unordered_map<int32_t, uint32_t>& actorIdToNpcId);
 
+    // "Colossal Horror (3)", as an import names a spawn, without the number
+    static std::string nameWithoutSpawn(const std::string& name);
+
     // A value that changes whenever any weight does.
     //
     // Stored on a benchmark profile so a later weight change is detectable:

@@ -1,7 +1,9 @@
 #include "Vulkan/Textures/VulkanTextureManager.h"
 #include "Vulkan/Core/VulkanDebug.h"
 #include "Vulkan/Buffers/VulkanBufferUtils.h"
+#include "Core/ErrorLogger.h"
 #include <imgui_impl_vulkan.h>
+#include <atomic>
 #include <vector>
 #include <string>
 
@@ -25,6 +27,9 @@ bool VulkanTextureManager::initialize(VkDevice device, VkPhysicalDevice physical
 }
 
 namespace {
+
+// Sets taken from ImGui's pool, by every texture manager together
+std::atomic<uint32_t> gTextureSets{0};
 
 // Keeps the byte count of a texture well inside 32 bits
 constexpr int MAX_TEXTURE_DIMENSION = 16384;
@@ -137,6 +142,14 @@ std::optional<TextureHandle> VulkanTextureManager::createTexture(
         return fail();
     }
 
+    // ImGui writes to the set without checking that it got one, so an empty pool
+    // would crash the app. A few are left for its fonts and the effect views.
+    if (gTextureSets.load() + 100 >= kImGuiTextureSlots) {
+        static std::atomic<bool> told{false};
+        if (!told.exchange(true)) AWOW_LOG_ERROR("TEXTURE", "Out of texture slots, some pictures are left out");
+        return fail();
+    }
+    ++gTextureSets;
     texture.descriptorSet = ImGui_ImplVulkan_AddTexture(texture.sampler,
                                                          texture.imageView,
                                                          VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL);
@@ -306,6 +319,7 @@ void VulkanTextureManager::destroyTextureImmediate(TextureHandle& texture, bool 
         if (imguiBackendAlive) {
             ImGui_ImplVulkan_RemoveTexture(texture.descriptorSet);
         }
+        --gTextureSets;
         texture.descriptorSet = VK_NULL_HANDLE;
     }
     if (texture.sampler != VK_NULL_HANDLE) {

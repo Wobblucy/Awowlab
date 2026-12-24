@@ -112,9 +112,13 @@ FightInfo fightInfoFromSegment(const EncounterSegment& segment,
 
 std::string packageFileName(const PackageRequest& request,
                             const std::vector<FightData>& fights) {
-    // <type>_<spec>_<hero>_<date>.zip, skipping the parts we cannot fill in
-    // rather than writing the word "unknown" into a filename.
+    // <type>_<fight>_<spec>_<hero>_<date>.zip, skipping the parts we cannot
+    // fill in rather than writing the word "unknown" into a filename.
     std::string name = packageTypeName(request.type);
+    if (request.type == PackageType::ReviewEncounter && fights.size() == 1) {
+        const std::string fight = slugify(fights.front().info.encounterName);
+        if (!fight.empty()) name += "_" + fight;
+    }
 
     uint16_t specId = 0;
     for (const auto& f : fights) {
@@ -322,7 +326,14 @@ PackageResult buildPackageImpl(const std::string& outputDir,
         }
     }
 
-    const fs::path zipPath = pathFromUtf8(outputDir) / pathFromUtf8(packageFileName(request, fights));
+    // An earlier package of the day keeps its file
+    const fs::path named = pathFromUtf8(outputDir) / pathFromUtf8(packageFileName(request, fights));
+    fs::path zipPath = named;
+    std::error_code existsError;
+    for (int copy = 2; fs::exists(zipPath, existsError); ++copy) {
+        zipPath = named.parent_path() / named.stem();
+        zipPath += "_" + std::to_string(copy) + ".zip";
+    }
 
     // miniz takes a UTF-8 filename on Windows and opens it through the wide API
     mz_zip_archive zip{};

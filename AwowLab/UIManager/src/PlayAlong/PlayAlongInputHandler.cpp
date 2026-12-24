@@ -1,50 +1,51 @@
 #include "PlayAlong/PlayAlongInputHandler.h"
-#include <imgui.h>
+#include "AwlUI/Layout.h"
 
 namespace PlayAlong {
 
 CloneInputState PlayAlongInputHandler::processInput() {
     CloneInputState state;
-    ImGuiIO& io = ImGui::GetIO();
-
-    bool imguiWantsKeyboard = io.WantCaptureKeyboard;
-    bool imguiWantsMouse = io.WantCaptureMouse;
+    // Typing, not "the UI has the keyboard": that stays set while any of the
+    // replay's panels has focus
+    const bool typing = awlui::Typing();
+    const bool mouseOnUi = awlui::MouseOnUi();
 
     escapePressed_ = false;
     spacePressed_ = false;
     snapToPlayerPressed_ = false;
     cameraInput_ = CameraInput{};
 
-    // ESC should always work to exit, regardless of ImGui focus
-    escapePressed_ = ImGui::IsKeyPressed(ImGuiKey_Escape);
+    // Esc always works to exit, whatever has focus
+    escapePressed_ = awlui::SceneKeyPressed(ImGuiKey_Escape);
 
-    if (!imguiWantsKeyboard) {
+    if (!typing) {
         // WASD movement (relative to camera direction)
-        state.forward = ImGui::IsKeyDown(ImGuiKey_W);
-        state.backward = ImGui::IsKeyDown(ImGuiKey_S);
-        state.strafeLeft = ImGui::IsKeyDown(ImGuiKey_A);
-        state.strafeRight = ImGui::IsKeyDown(ImGuiKey_D);
+        state.forward = awlui::SceneKeyHeld(ImGuiKey_W);
+        state.backward = awlui::SceneKeyHeld(ImGuiKey_S);
+        state.strafeLeft = awlui::SceneKeyHeld(ImGuiKey_A);
+        state.strafeRight = awlui::SceneKeyHeld(ImGuiKey_D);
 
-        spacePressed_ = ImGui::IsKeyPressed(ImGuiKey_Space);
+        spacePressed_ = awlui::SceneKeyPressed(ImGuiKey_Space);
 
-        snapToPlayerPressed_ = ImGui::IsKeyPressed(ImGuiKey_RightShift);
+        snapToPlayerPressed_ = awlui::SceneKeyPressed(ImGuiKey_RightShift);
     }
 
-    if (!imguiWantsMouse) {
-        if (io.MouseDown[1]) {  // Right mouse button
+    if (!mouseOnUi) {
+        if (awlui::MouseDown(awlui::MouseButton::Right)) {
             if (!rightMouseDown_) {
                 rightMouseDown_ = true;
             }
             cameraInput_.isRotating = true;
-            cameraInput_.yawDelta = -io.MouseDelta.x * 0.005f;
-            cameraInput_.pitchDelta = io.MouseDelta.y * 0.005f;  // Inverted for natural feel
+            const ImVec2 moved = awlui::MouseMoved();
+            cameraInput_.yawDelta = -moved.x * 0.005f;
+            cameraInput_.pitchDelta = moved.y * 0.005f;  // Inverted for natural feel
         } else {
             rightMouseDown_ = false;
             cameraInput_.isRotating = false;
         }
 
-        if (io.MouseWheel != 0.0f) {
-            cameraInput_.zoomDelta = -io.MouseWheel * 5.0f;
+        if (const float wheel = awlui::MouseWheel(); wheel != 0.0f) {
+            cameraInput_.zoomDelta = -wheel * 5.0f;
         }
     }
 

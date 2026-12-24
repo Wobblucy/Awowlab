@@ -62,14 +62,14 @@ struct ActorEvent {
 struct ResourceEvent {
     std::string actor_guid;        // GUID of unit whose health changed
     // No name here; look it up from guidToNameMap
-    ActorType actor_type;          // From GUID prefix
-    UnitFlags flags;               // Parsed unit flags
-    int32_t timestamp_ms;          // Relative timestamp (negative = before encounter)
-    uint64_t current_health;       // Health after event (uint64 for raid bosses)
-    uint64_t max_health;           // Max health (uint64 for raid bosses)
-    uint32_t current_power;        // Primary power after event
-    uint32_t max_power;            // Max primary power
-    int8_t power_type;             // PowerType enum value
+    ActorType actor_type = ActorType::Unknown;  // From GUID prefix
+    UnitFlags flags{};             // Parsed unit flags
+    int32_t timestamp_ms = 0;      // Relative timestamp (negative = before encounter)
+    uint64_t current_health = 0;   // Health after event (uint64 for raid bosses)
+    uint64_t max_health = 0;       // Max health (uint64 for raid bosses)
+    uint32_t current_power = 0;    // Primary power after event
+    uint32_t max_power = 0;        // Max primary power
+    int8_t power_type = 0;         // PowerType enum value
 
     // Specs with more than one resource report all of them on the same event.
     // The three fields above stay as the primary so existing readers are
@@ -90,17 +90,17 @@ struct ResourceEvent {
 // snapshot pinned at max cannot tell you how much was thrown away.
 struct EnergizeEvent {
     std::string actor_guid;        // Who gained the resource
-    int32_t timestamp_ms;          // Relative timestamp (negative = before encounter)
-    uint32_t spell_id;             // Spell that granted it
-    int8_t power_type;             // PowerType enum value
-    double amount;                 // Resource granted (fractional for some specs)
-    double overflow;               // Portion wasted against the cap
+    int32_t timestamp_ms = 0;      // Relative timestamp (negative = before encounter)
+    uint32_t spell_id = 0;         // Spell that granted it
+    int8_t power_type = 0;         // PowerType enum value
+    double amount = 0.0;           // Resource granted (fractional for some specs)
+    double overflow = 0.0;         // Portion wasted against the cap
 };
 
 // COMBATANT_INFO event - provides player spec and talent information at encounter start
 struct CombatantInfoEvent {
     std::string player_guid;       // Player GUID
-    uint16_t spec_id;              // SpecializationID (e.g., 62=Arcane Mage, 250=Blood DK)
+    uint16_t spec_id = 0;          // SpecializationID (e.g., 62=Arcane Mage, 250=Blood DK)
     std::vector<parser::TalentEntry> talents;  // Talents from COMBATANT_INFO token 27+
     int32_t haste_melee = 0;       // Haste rating from imported combatant info (gear + buffs at fight start)
     int32_t haste_ranged = 0;      // Haste rating (ranged)
@@ -123,8 +123,8 @@ struct CombatantInfoEvent {
 
 // MAP_CHANGE event - provides map boundaries when entering a new area
 struct MapChangeEvent {
-    int32_t timestamp_ms;          // Relative timestamp (negative = before encounter)
-    uint32_t map_id;               // uiMapID (matches PNG filename)
+    int32_t timestamp_ms = 0;      // Relative timestamp (negative = before encounter)
+    uint32_t map_id = 0;           // uiMapID (matches PNG filename)
     std::string map_name;          // Display name (e.g., "Manaforge Omega")
     float x1, y1;                  // Top-left world bounds
     float x2, y2;                  // Bottom-right world bounds
@@ -134,17 +134,17 @@ struct MapChangeEvent {
 struct SummonEvent {
     std::string summoner_guid;     // Player/NPC who summoned
     std::string summoned_guid;     // Pet/Guardian/Creature that was summoned
-    int32_t timestamp_ms;          // Relative timestamp (negative = before encounter)
-    uint32_t spell_id;             // Summon spell ID
+    int32_t timestamp_ms = 0;      // Relative timestamp (negative = before encounter)
+    uint32_t spell_id = 0;         // Summon spell ID
 };
 
 // UNIT_DIED / UNIT_DESTROYED / SPELL_INSTAKILL - unit death event
 struct DeathEvent {
     std::string actor_guid;        // GUID of unit that died
     std::string actor_name;        // Display name
-    ActorType actor_type;          // From GUID prefix
-    int32_t timestamp_ms;          // Relative timestamp (negative = before encounter)
-    uint32_t killing_spell_id;     // Spell that killed (from SPELL_INSTAKILL, 0 otherwise)
+    ActorType actor_type = ActorType::Unknown;  // From GUID prefix
+    int32_t timestamp_ms = 0;      // Relative timestamp (negative = before encounter)
+    uint32_t killing_spell_id = 0; // Spell that killed (from SPELL_INSTAKILL, 0 otherwise)
     std::string killing_spell_name; // Name of killing spell (empty if not SPELL_INSTAKILL)
 };
 
@@ -152,8 +152,8 @@ struct DeathEvent {
 struct ResurrectEvent {
     std::string actor_guid;        // GUID of unit that was resurrected
     std::string actor_name;        // Display name
-    int32_t timestamp_ms;          // Relative timestamp (negative = before encounter)
-    uint32_t spell_id;             // Resurrect spell ID
+    int32_t timestamp_ms = 0;      // Relative timestamp (negative = before encounter)
+    uint32_t spell_id = 0;         // Resurrect spell ID
 };
 
 // SPELL_MISSED / SWING_MISSED - attack that didn't deal damage
@@ -162,15 +162,15 @@ struct MissedEvent {
     std::string source_name;
     std::string target_guid;       // Who was targeted
     std::string target_name;
-    uint32_t spell_id;             // Spell ID (0 for melee swing)
+    uint32_t spell_id = 0;         // Spell ID (0 for melee swing)
     std::string spell_name;
-    int32_t timestamp_ms;          // Relative timestamp (negative = before encounter)
-    MissType miss_type;            // DODGE, PARRY, MISS, ABSORB, etc.
-    int64_t amount_missed;         // Amount that was absorbed/blocked (0 for dodge/parry/miss)
-    int64_t blocked_amount;        // Blocked component for partial blocks
-    bool is_offhand;               // Off-hand weapon attack
-    bool is_critical;              // Would have been a crit
-    bool is_periodic;              // From a DOT/HOT
+    int32_t timestamp_ms = 0;      // Relative timestamp (negative = before encounter)
+    MissType miss_type{};          // DODGE, PARRY, MISS, ABSORB, etc.
+    int64_t amount_missed = 0;     // Amount that was absorbed/blocked (0 for dodge/parry/miss)
+    int64_t blocked_amount = 0;    // Blocked component for partial blocks
+    bool is_offhand = false;       // Off-hand weapon attack
+    bool is_critical = false;      // Would have been a crit
+    bool is_periodic = false;      // From a DOT/HOT
 };
 
 // SPELL_ABSORBED - damage absorbed by a shield
@@ -181,13 +181,13 @@ struct AbsorbEvent {
     std::string target_name;
     std::string absorber_guid;     // Who owns the shield (often same as target)
     std::string absorber_name;
-    uint32_t source_spell_id;      // Attack spell that was absorbed (0 for melee)
+    uint32_t source_spell_id = 0;  // Attack spell that was absorbed (0 for melee)
     std::string source_spell_name;
-    uint32_t absorb_spell_id;      // Shield spell that absorbed damage
+    uint32_t absorb_spell_id = 0;  // Shield spell that absorbed damage
     std::string absorb_spell_name;
-    int32_t timestamp_ms;          // Relative timestamp (negative = before encounter)
-    int64_t absorbed_amount;       // Amount absorbed by this shield
-    int64_t total_damage;          // Total damage of the attack (before absorb)
+    int32_t timestamp_ms = 0;      // Relative timestamp (negative = before encounter)
+    int64_t absorbed_amount = 0;   // Amount absorbed by this shield
+    int64_t total_damage = 0;      // Total damage of the attack (before absorb)
     std::string supporter_guid;    // For SPELL_ABSORBED_SUPPORT (Aug Evoker)
 };
 
@@ -197,16 +197,16 @@ struct DispelInterruptEvent {
     std::string source_name;
     std::string target_guid;       // Owner of the dispelled/interrupted aura
     std::string target_name;
-    int32_t timestamp_ms;          // Relative timestamp
+    int32_t timestamp_ms = 0;      // Relative timestamp
 
     // The dispel/interrupt ability used
-    uint32_t spell_id;             // Dispel/interrupt spell ID
+    uint32_t spell_id = 0;         // Dispel/interrupt spell ID
     std::string spell_name;
 
     // What was dispelled/interrupted
-    uint32_t extra_spell_id;       // Spell ID of dispelled/interrupted spell
+    uint32_t extra_spell_id = 0;   // Spell ID of dispelled/interrupted spell
     std::string extra_spell_name;
-    uint32_t extra_spell_school;
+    uint32_t extra_spell_school = 0;
 
     // Event classification
     enum class EventType : uint8_t {
@@ -215,28 +215,28 @@ struct DispelInterruptEvent {
         Stolen,          // SPELL_STOLEN - stole buff (e.g., Spellsteal)
         DispelFailed     // SPELL_DISPEL_FAILED - dispel attempt failed
     };
-    EventType event_type;
+    EventType event_type{};
 
-    AuraType aura_type;            // BUFF or DEBUFF (for dispels/stolen)
+    AuraType aura_type{};          // BUFF or DEBUFF (for dispels/stolen)
 };
 
 // Combat event - damage or healing event for metrics tracking
 // Extracted from SPELL_DAMAGE, SPELL_HEAL, SWING_DAMAGE_LANDED, etc.
 // Uses interned string IDs for memory efficiency
 struct CombatEvent {
-    uint32_t source_guid_id;       // Interned ID - Actor dealing damage/healing
-    uint32_t target_guid_id;       // Interned ID - Actor receiving damage/healing
-    uint32_t owner_guid_id;        // Interned ID - Owner GUID for pets/guardians (0 if not a pet)
-    int32_t timestamp_ms;          // Relative timestamp (negative = before encounter)
-    uint32_t spell_id;             // Spell ID (0 for melee auto-attack)
-    int64_t amount;                // Raw damage/heal amount
-    int64_t effective_amount;      // Amount - overkill/overheal
-    int64_t absorbed;              // Absorbed component
-    int64_t blocked;               // Blocked component
-    int64_t resisted;              // Resisted component
-    uint16_t flags;                // CombatEventFlags bitmask
-    uint8_t spell_school;          // SpellSchool bitmask
-    CombatEventType event_type;    // DamageDealt, HealingDone, etc.
+    uint32_t source_guid_id = 0;   // Interned ID - Actor dealing damage/healing
+    uint32_t target_guid_id = 0;   // Interned ID - Actor receiving damage/healing
+    uint32_t owner_guid_id = 0;    // Interned ID - Owner GUID for pets/guardians (0 if not a pet)
+    int32_t timestamp_ms = 0;      // Relative timestamp (negative = before encounter)
+    uint32_t spell_id = 0;         // Spell ID (0 for melee auto-attack)
+    int64_t amount = 0;            // Raw damage/heal amount
+    int64_t effective_amount = 0;  // Amount - overkill/overheal
+    int64_t absorbed = 0;          // Absorbed component
+    int64_t blocked = 0;           // Blocked component
+    int64_t resisted = 0;          // Resisted component
+    uint16_t flags = 0;            // CombatEventFlags bitmask
+    uint8_t spell_school = 0;      // SpellSchool bitmask
+    CombatEventType event_type{};  // DamageDealt, HealingDone, etc.
 };
 
 // Spells seen per class during encounter (for UI spell assignment config)
@@ -348,6 +348,18 @@ struct ExtractedData {
     std::vector<MapChangeEvent> mapChangeEvents;
     std::vector<CombatEvent> combatEvents;  // Damage and healing events
     std::vector<SummonEvent> summonEvents;  // Pet/guardian summon events
+    // Pet -> player owner, read off the pet's own advanced block (its casts).
+    // A hunter's pet gets a new guid each time it is called or revived and
+    // has no SPELL_SUMMON line, and its damage lines describe the target,
+    // so this is the only place the log names its owner.
+    std::unordered_map<std::string, std::string> petOwnerSightings;
+    // The bosses of the encounters in this segment, by the npc id in their
+    // guid (field 6; a WarcraftLogs import's actor id). A boss is a hostile
+    // unit the group hits during an encounter, at the highest level among
+    // them, with at least a tenth of the health of the biggest unit at that
+    // level: the game puts bosses a level or two above their trash, and the
+    // few adds that share the level are small.
+    std::unordered_set<uint32_t> bossNpcIds;
     std::vector<DeathEvent> deathEvents;    // Unit death events
     std::vector<ResurrectEvent> resurrectEvents;  // Resurrection events
     std::vector<AuraEvent> auraEvents;      // Buff/debuff events
@@ -477,11 +489,10 @@ struct ExtractedData {
     // Hostility keyed by creature id, which is what callers comparing against
     // damage or cast events need.
     //
-    // An import writes two GUIDs for one mob: its position and resource
-    // events carry the spawn instance ("Creature-0-0-0-0-16-3") while its
-    // damage and cast events do not ("Creature-0-0-0-0-16"). A set of the
-    // former never matches a lookup of the latter, so anything crossing
-    // between the two event families has to key on the id they share.
+    // An import gives each spawn of a mob its own GUID ("Creature-0-0-0-0-16-3",
+    // the first spawn plain "Creature-0-0-0-0-16"), so one kind of mob is
+    // several GUIDs. Anything asking about the kind rather than the spawn has
+    // to key on the id they share.
     std::unordered_set<uint32_t> hostileNpcIds() const {
         std::unordered_set<uint32_t> ids;
         for (std::string_view guid : hostileActorGuids()) {

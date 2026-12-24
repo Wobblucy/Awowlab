@@ -66,6 +66,22 @@ std::vector<EncounterSegment> EncounterScanner::scanForEncountersLightweight(
     const char* lineStart = data;
     const char* end = data + size;
 
+    // Pulls are placed by their time after the log's first line, which is
+    // what tells one pull from another and when each one happened
+    uint64_t logStart = 0;
+    {
+        const char* firstEnd = data;
+        while (firstEnd < end && *firstEnd != '\n') ++firstEnd;
+        auto first = tokenizer.tokenize(data, static_cast<size_t>(firstEnd - data));
+        if (!first.empty() && first[0].size() >= 2) {
+            logStart = parser::EventParser<void>::parse_timestamp_ms(first[0]);
+        }
+    }
+    const auto sinceLogStart = [&logStart](uint64_t timestamp) -> int32_t {
+        if (logStart == 0 || timestamp < logStart) return 0;
+        return static_cast<int32_t>(timestamp - logStart);
+    };
+
     // Close the open key as a dungeon segment ending just before the given
     // line. WoW often writes no CHALLENGE_MODE_END for a key that was left
     // or abandoned, so a raid pull, a zone change or the end of the log
@@ -89,12 +105,10 @@ std::vector<EncounterSegment> EncounterScanner::scanForEncountersLightweight(
         segment.challengeModeId = startData.challengeModeId;
         segment.affixIds = startData.affixIds;
 
-        // For encounter metadata, timestamps are relative to the encounter start
-        // (startTimestamp_ms = 0, endTimestamp_ms = duration)
-        // This is for display in the encounter selector list
-        segment.startTimestamp_ms = 0;
+        // Its place in the log; the length is end minus start
+        segment.startTimestamp_ms = sinceLogStart(startData.timestamp_ms);
         int64_t duration = static_cast<int64_t>(endTimestamp) - static_cast<int64_t>(startData.timestamp_ms);
-        segment.endTimestamp_ms = (duration > 0) ? static_cast<int32_t>(duration) : 0;
+        segment.endTimestamp_ms = segment.startTimestamp_ms + ((duration > 0) ? static_cast<int32_t>(duration) : 0);
 
         segment.isSuccess = success;
 
@@ -167,12 +181,10 @@ std::vector<EncounterSegment> EncounterScanner::scanForEncountersLightweight(
                             segment.difficultyId = startData.difficultyId;
                             segment.groupSize = startData.groupSize;
 
-                            // For encounter metadata, timestamps are relative to the encounter start
-                            // (startTimestamp_ms = 0, endTimestamp_ms = duration)
-                            // This is for display in the encounter selector list
-                            segment.startTimestamp_ms = 0;
+                            // Its place in the log; the length is end minus start
+                            segment.startTimestamp_ms = sinceLogStart(startData.timestamp_ms);
                             int64_t duration = static_cast<int64_t>(endData.timestamp_ms) - static_cast<int64_t>(startData.timestamp_ms);
-                            segment.endTimestamp_ms = (duration > 0) ? static_cast<int32_t>(duration) : 0;
+                            segment.endTimestamp_ms = segment.startTimestamp_ms + ((duration > 0) ? static_cast<int32_t>(duration) : 0);
 
                             segment.isSuccess = (endData.success == 1);
 

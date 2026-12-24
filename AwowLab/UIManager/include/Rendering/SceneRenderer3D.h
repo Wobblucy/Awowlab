@@ -34,6 +34,7 @@ struct Nameplate3D {
     std::string_view name;
     float screenX;
     float screenY;
+    float markerRadius;         // How far the marker reaches up from screenY, in pixels
     float healthPercent;        // 0.0 to 1.0
     bool hasHealth;             // True if health data is available
     bool visible;
@@ -99,6 +100,9 @@ public:
                 float animationTime = 0.0f);
 
     const std::vector<Nameplate3D>& getNameplates() const { return nameplates_; }
+    // The nameplates point into the fight's data, so they go with it. The
+    // next fight's first frame draws its overlay before render() refills them.
+    void clearNameplates() { nameplates_.clear(); }
 
     // Get camera UBO for sharing with other renderers (e.g., annotations)
     VkBuffer getCameraUBO() const;

@@ -1,7 +1,7 @@
 # Season Enemy Models
 
 The app draws each dungeon creature with its real model, from one baked pack:
-`AwowLab/data/season_models_12.1.awmp`. Building the pack takes three steps.
+`AwowLab/data/season_models_12.2.awmp`. Building the pack takes three steps.
 
 ## 1. The key
 
@@ -12,6 +12,41 @@ Two files in this folder say which model each creature uses:
 | `season_model_fdids.txt` | Every `.m2` model to export, one fileDataID per line |
 | `season_nameGroup_assignments.json` | Creature name to npcId and model (`model_<fdid>`) |
 
+For a new season, bring both up to date:
+
+```bash
+python update_season_key.py --reports <wcl_cache folder> [--ids ids.tsv] [--displays wh.tsv]
+```
+
+It adds the season's bosses and adds, taking each one's look from the Adventure
+Guide and its npc id from the actor list of any cached WarcraftLogs report of
+that raid or dungeon, and prints the ones no report has yet. Before a season
+has reports, Wowhead's creature list of each instance gives the ids:
+`python wowhead_displayids.py --print-list-js` prints a snippet to run in a
+browser on a Wowhead page, once per instance, and its lines go in `--ids`.
+
+Add `--season-only` to leave out the creatures of past seasons. The 12.2 pack
+is built that way: with last season's it was 48 MB, without them 24 MB, and
+every user downloads it. A replay of an older season then shows the plain
+markers. Without the option they stay, and one pack covers their replays too.
+
+Trash takes two steps, because the game files know which creatures a dungeon's
+trash is but not what they look like:
+
+```bash
+# 1. The npc ids of each dungeon's Mythic+ trash, from the game's own enemy
+#    forces count. The tables come from headless-tables.js (see its header).
+python mplus_trash_npcs.py <tables-folder> --out trash_npcs.txt
+
+# 2. Their display ids, from Wowhead, in a browser
+python wowhead_displayids.py --print-js
+```
+
+Paste the ids into that snippet, run it in the console of any Wowhead page, and
+save what it returns as `wh.tsv` for `--displays`. It asks for one page every
+2.5 s: faster, and Wowhead refuses everything for a few minutes. Trash outside the Mythic+
+count (and a raid's) still needs its ids from a log or report.
+
 ## 2. Export the models with wow.export
 
 Set up the patched wow.export from `tools/external/wow.export/README.md`, then
@@ -21,7 +56,7 @@ go:
 
 ```bash
 export WOWEXPORT_MMAP_NODE="C:/path/to/wow.export/mmap.node"
-node headless-extract.js "<wow-install>" <wow|wowt> \
+node headless-extract.js "<wow-install>" <wow|wowt|wowxptr> \
     /path/to/AwowLab/tools/model-extractor/season_model_fdids.txt \
     /path/to/AwowLab/tools/model-extractor/season_models
 ```
@@ -38,9 +73,9 @@ python bake_season_models.py
 ```
 
 Reads `season_models/` and the assignments, and writes
-`AwowLab/data/season_models_12.1.awmp`. The bake decimates each model to an
+`AwowLab/data/season_models_12.2.awmp`. The bake decimates each model to an
 actor-sized triangle budget, normalises it to a unit cube, and embeds the
 npcId-to-model table, so the app loads it without parsing. `--budget`,
 `--models`, `--assign` and `--out` override the defaults.
 
-Rebaking the committed 12.1 exports reproduces the shipped pack byte for byte.
+The same exports and key always give the same pack, byte for byte.

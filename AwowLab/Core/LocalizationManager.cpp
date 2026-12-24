@@ -353,6 +353,22 @@ void LocalizationManager::setLocale(Locale locale) {
 
 // Translation lookup
 
+const char* LocalizationManager::getEnglish(std::string_view key) const {
+    const auto it = translations_.find(std::string(key));
+    if (it == translations_.end()) return stableUntranslated(key);
+    const std::string& english = it->second[static_cast<size_t>(Locale::en_US)];
+    return english.empty() ? stableUntranslated(key) : english.c_str();
+}
+
+std::vector<std::string> LocalizationManager::localeTexts() const {
+    std::vector<std::string> texts;
+    for (const auto& [key, byLocale] : translations_) {
+        const std::string& text = byLocale[static_cast<size_t>(currentLocale_)];
+        if (!text.empty()) texts.push_back(text);
+    }
+    return texts;
+}
+
 const char* LocalizationManager::get(std::string_view key) const {
     // Thread-safe: translations_ is only written during loadTranslations()
     // which happens before UI rendering starts

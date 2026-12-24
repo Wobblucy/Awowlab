@@ -46,11 +46,13 @@ public:
     // Get all keybinds (for iteration)
     const std::unordered_map<uint32_t, Keybind>& getAllKeybinds() const { return keybinds_; }
 
-    // Ignore/unignore spells (excluded from GCD history and keybind assignment)
+    // Ignored spells aren't scored and take no key. They are the spells the
+    // replay's GCD history leaves out for this spec: one list, kept in the
+    // spell display settings. Changes here wait for save(), so cancelling
+    // the keybind setup drops them.
     void ignoreSpell(uint32_t spellId);
     void unignoreSpell(uint32_t spellId);
     bool isSpellIgnored(uint32_t spellId) const;
-    const std::unordered_set<uint32_t>& getIgnoredSpells() const { return ignoredSpellIds_; }
 
     // Used spells tracking (for disabling keybinds from previous encounters)
     void setUsedSpells(const std::unordered_set<uint32_t>& usedSpellIds);
@@ -73,11 +75,15 @@ public:
     // True if the value is a real ImGuiKey (named key range)
     static bool isValidImguiKey(int imguiKey);
 
+    // Keys are read and saved here instead of "User Settings/Playalong";
+    // for UI captures and tests, which must not touch the user's keys
+    static void setDirectoryForTesting(const std::string& directory);
+
 private:
     uint16_t specId_ = 0;
     std::string specName_;  // e.g., "balance", "frost-mage"
     std::unordered_map<uint32_t, Keybind> keybinds_;
-    std::unordered_set<uint32_t> ignoredSpellIds_;  // Spells excluded from GCD history
+    std::unordered_map<uint32_t, bool> ignoreChanges_;  // ignored or not, until saved
     std::unordered_set<uint32_t> usedSpellIds_;     // Spells used in current encounter
 
     // Static empty keybind for returning references

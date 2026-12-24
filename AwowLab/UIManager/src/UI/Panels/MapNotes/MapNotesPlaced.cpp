@@ -1,0 +1,573 @@
+// Map notes, Placed: the markers and shapes put down by hand, the selected
+// one open under its row with what can be changed about it.
+#include "UI/Panels/MapNotes/MapNotesPanel.h"
+#include "MapNotesShared.h"
+
+#include "AnnotationManager.h"
+#include "AwlUI/Components.h"
+#include "AwlUI/Fields.h"
+#include "AwlUI/Format.h"
+#include "AwlUI/Layout.h"
+#include "AwlUI/Ledger.h"
+#include "AwlUI/Text.h"
+#include "AwlUI/Widgets.h"
+#include "Core/LocalizationManager.h"
+
+#include <algorithm>
+#include <cmath>
+#include <cstdio>
+
+namespace {
+
+namespace T = awlui::theme;
+using awlui::TextRole;
+
+constexpr float kNoteRow = 32.0f;
+constexpr float kPropLabel = 74.0f;
+constexpr float kPropRow = 36.0f;
+constexpr float kNumberW = 76.0f;
+
+constexpr AnnotationVisualStyle kNoteStyles[] = {AnnotationVisualStyle::Solid, AnnotationVisualStyle::Striped,
+                                                 AnnotationVisualStyle::Hatched, AnnotationVisualStyle::RippleRings,
+                                                 AnnotationVisualStyle::Swirl};
+constexpr const char* kNoteStyleKeys[] = {"common.solid", "common.striped", "common.hatched",
+                                          "mapnotes.style.ripples", "mapnotes.style.swirl"};
+
+bool isMarker(const Annotation& note) {
+    return note.worldMarkerType != WorldMarkerType::None;
+}
+
+std::string noteName(const Annotation& note) {
+    if (isMarker(note)) return L(map_notes_ui::markerNameKey(note.worldMarkerType));
+    return L(map_notes_ui::shapeNameKey(note.shape));
+}
+
+// The size slots of a note's size sentence
+struct NoteSizeSlots {
+    Annotation* note = nullptr;
+    bool changed = false;
+};
+
+bool noteSizeSlot(std::string_view name, void* user) {
+    auto& ctx = *static_cast<NoteSizeSlots*>(user);
+    Annotation& note = *ctx.note;
+    const float s = awlui::Scale();
+    const auto number = [&](const char* id, float* value, int lo, int hi, const char* suffix) {
+        int32_t whole = static_cast<int32_t>(std::lround(*value));
+        awlui::NumberSpec spec;
+        spec.lo = lo;
+        spec.hi = hi;
+        spec.suffix = suffix;
+        awlui::SentenceSlot(kNumberW * s);
+        if (awlui::NumberField(id, &whole, spec, kNumberW * s)) {
+            *value = static_cast<float>(whole);
+            ctx.changed = true;
+        }
+        return true;
+    };
+    const char* yd = L("mapnotes.unit.yd");
+    const bool rect = note.shape == AnnotationShape::Rectangle;
+    if (name == "r") return number("##r", &note.dimensions[0], 1, 100, yd);
+    if (name == "hollow") return number("##hollow", &note.dimensions[1], 0, 100, yd);
+    if (name == "len") return number("##len", rect ? &note.dimensions[1] : &note.dimensions[0], 1, 200, yd);
+    if (name == "w") return number("##w", rect ? &note.dimensions[0] : &note.dimensions[1], 1, 100, yd);
+    if (name == "angle") return number("##angle", &note.dimensions[1], 5, 360, L("mapnotes.unit.deg"));
+    if (name == "points") {
+        float points = note.pointCount;
+        number("##points", &points, 3, 12, nullptr);
+        note.pointCount = static_cast<uint8_t>(std::clamp(static_cast<int>(std::lround(points)), 3, 12));
+        return true;
+    }
+    return false;
+}
+
+// "from {start} for {time}"
+struct NoteShowsSlots {
+    Annotation* note = nullptr;
+    int32_t pullStartMs = 0;
+    bool changed = false;
+};
+
+bool noteShowsSlot(std::string_view name, void* user) {
+    auto& ctx = *static_cast<NoteShowsSlots*>(user);
+    Annotation& note = *ctx.note;
+    const float s = awlui::Scale();
+    if (name == "start") {
+        int32_t at = note.creationTimestamp_ms - ctx.pullStartMs;
+        awlui::NumberSpec spec;
+        spec.lo = 0;
+        spec.hi = 60 * 60 * 1000;
+        spec.clock = true;
+        awlui::SentenceSlot(90.0f * s);
+        if (awlui::NumberField("##start", &at, spec, 90.0f * s)) {
+            note.creationTimestamp_ms = ctx.pullStartMs + at;
+            ctx.changed = true;
+        }
+        return true;
+    }
+    if (name == "time") {
+        int32_t seconds = std::max(1, (note.durationMs + 500) / 1000);
+        awlui::NumberSpec spec;
+        spec.lo = 1;
+        spec.hi = 600;
+        spec.suffix = L("mapnotes.unit.s");
+        awlui::SentenceSlot(kNumberW * s);
+        if (awlui::NumberField("##length", &seconds, spec, kNumberW * s)) {
+            note.durationMs = seconds * 1000;
+            ctx.changed = true;
+        }
+        return true;
+    }
+    return false;
+}
+
+}  // namespace
+
+void MapNotesPanel::renderPlaced(float x0, float top, float width, float bottom) {
+    (void)top;
+    const float s = awlui::Scale();
+    AnnotationManager* notes = owners_.notes;
+    if (!notes) return;
+
+    // A note picked on the map picks its row
+    const uint64_t onMap = notes->getSelectedAnnotationId();
+    if (onMap != 0 && onMap != selectedNote_) {
+        const Annotation* picked = notes->getAnnotation(onMap);
+        if (picked && !picked->isAutoGenerated) {
+            selectedNote_ = onMap;
+            scrollToNote_ = true;
+        }
+    }
+
+    std::vector<uint64_t> ids;
+    for (const Annotation& note : notes->getAnnotations()) {
+        if (!note.deleted && !note.isAutoGenerated) ids.push_back(note.id);
+    }
+    if (ids.empty()) {
+        const ImVec2 at = awlui::Cursor();
+        const ImVec2 max(at.x + width, std::max(at.y + 160.0f * s, bottom - 8.0f * s));
+        awlui::EmptyNote("##placed_empty", L("mapnotes.empty.placed"), L("mapnotes.empty.placed_hint"), nullptr, at,
+                         max);
+        awlui::MoveTo(ImVec2(at.x, max.y));
+        return;
+    }
+    for (const uint64_t id : ids) {
+        const Annotation* found = notes->getAnnotation(id);
+        if (!found) continue;
+        Annotation note = *found;
+        awlui::MoveTo(ImVec2(x0, awlui::Cursor().y));
+        renderNoteRow(note, x0, width);
+        if (note.id == selectedNote_ && notes->getAnnotation(id)) {
+            awlui::MoveTo(ImVec2(x0, awlui::Cursor().y));
+            renderNoteProperties(note, x0, width);
+        }
+    }
+}
+
+void MapNotesPanel::renderNoteRow(const Annotation& note, float x0, float width) {
+    (void)x0;
+    const float s = awlui::Scale();
+    char id[32];
+    std::snprintf(id, sizeof(id), "##note%llu", static_cast<unsigned long long>(note.id));
+    const bool selected = note.id == selectedNote_;
+    const awlui::RowState row = awlui::BeginRow(id, width, kNoteRow * s, selected);
+    if (selected && scrollToNote_) {
+        awlui::ScrollToCursor(0.3f);
+        scrollToNote_ = false;
+    }
+    awlui::PushId(id);
+    if (awlui::CellCheck(row, "##shown", 12.0f * s, note.visible, L("common.show_on_the_map")) && owners_.notes) {
+        Annotation changed = note;
+        changed.visible = !note.visible;
+        owners_.notes->updateAnnotation(note.id, changed);
+    }
+    awlui::PopId();
+    const float midY = (row.min.y + row.max.y) * 0.5f;
+    const ImVec2 glyphAt(row.min.x + 36.0f * s, midY);
+    if (isMarker(note)) {
+        const int kind = static_cast<int>(note.worldMarkerType) - 1;
+        awlui::DrawGlyph(awlui::MarkerGlyphFn, glyphAt, 16.0f * s, kind,
+                         awlui::ToU32(T::MarkerColour(static_cast<T::MarkerKind>(kind))));
+    } else {
+        ImVec4 colour = map_notes_ui::toColour(note.color);
+        colour.w = 1.0f;
+        awlui::DrawGlyph(awlui::ShapeGlyphFn, glyphAt, 16.0f * s, static_cast<int>(note.shape), awlui::ToU32(colour));
+    }
+
+    // Where it is drawn, and for how long
+    const int32_t pullStart = owners_.pullStartMs ? owners_.pullStartMs() : 0;
+    std::string span;
+    if (note.durationType == AnnotationDuration::Encounter) {
+        span = L("mapnotes.whole_pull");
+    } else {
+        const int32_t from = note.creationTimestamp_ms - pullStart;
+        span = awlui::format::formatDuration(from) + "\xE2\x80\x93" + awlui::format::formatDuration(from + note.durationMs);
+    }
+    const float spanW = awlui::TextWidth(TextRole::NumberSmall, span.c_str());
+    awlui::TextAt(ImVec2(row.max.x - 6.0f * s - spanW, midY - awlui::LineHeight(TextRole::NumberSmall) * 0.5f),
+                  TextRole::NumberSmall, span.c_str(), 0.0f, T::TextMuted);
+    const std::string name = noteName(note);
+    const float nameX = row.min.x + 52.0f * s;
+    const float room = row.max.x - 16.0f * s - spanW - nameX;
+    const float nameW = std::min(awlui::TextWidth(TextRole::Body, name.c_str()), room);
+    awlui::TextAt(ImVec2(nameX, midY - awlui::LineHeight(TextRole::Body) * 0.5f), TextRole::Body, name.c_str(), room,
+                  T::TextPrimary);
+    float x = nameX + nameW + 8.0f * s;
+    const bool follows = note.anchorMode == AnnotationAnchor::Actor && !note.actorGuid.empty();
+    const char* where = L(follows ? "mapnotes.follows" : "mapnotes.on_ground");
+    awlui::TextAt(ImVec2(x, midY - awlui::LineHeight(TextRole::Body) * 0.5f), TextRole::Body, where,
+                  std::max(row.max.x - 16.0f * s - spanW - x, 1.0f), T::TextMuted);
+    if (follows) {
+        x += awlui::TextWidth(TextRole::Body, where) + 6.0f * s;
+        const std::string unit = owners_.unitName ? owners_.unitName(note.actorGuid) : note.actorGuid;
+        const ImVec4 colour = owners_.unitColour ? owners_.unitColour(note.actorGuid) : T::TextSecondary;
+        awlui::TextAt(ImVec2(x, midY - awlui::LineHeight(TextRole::Body) * 0.5f), TextRole::Body, unit.c_str(),
+                      std::max(row.max.x - 16.0f * s - spanW - x, 1.0f), colour);
+    }
+    if (row.clicked) {
+        selectedNote_ = selected ? 0 : note.id;
+        confirmDeleteNote_ = 0;
+        if (owners_.notes) {
+            if (selectedNote_ != 0) owners_.notes->setSelectedAnnotation(selectedNote_);
+            else owners_.notes->clearSelection();
+        }
+    }
+    // Only while the panel has the keyboard: Space also plays the replay
+    if (row.cursor && awlui::WindowFocused() && awlui::KeysFree()) {
+        if (owners_.notes && awlui::RowKeyPressed(ImGuiKey_Space)) {
+            Annotation changed = note;
+            changed.visible = !note.visible;
+            owners_.notes->updateAnnotation(note.id, changed);
+        }
+        if (awlui::RowKeyPressed(ImGuiKey_Delete)) confirmDeleteNote_ = note.id;
+    }
+    awlui::EndRow();
+}
+
+void MapNotesPanel::renderNoteProperties(Annotation& note, float x0, float width) {
+    const float s = awlui::Scale();
+    const bool beginner = !owners_.free;
+    const ImVec2 start(x0, awlui::Cursor().y);
+    const float lastH = noteHeights_.count(note.id) ? noteHeights_[note.id] : 200.0f * s;
+    const ImVec2 blockMax(x0 + width, start.y + lastH);
+    awlui::FillRect(start, blockMax, T::InsetFill, 4.0f * s);
+    awlui::StrokeRect(start, blockMax, T::BorderSubtle, 4.0f * s);
+    awlui::FillRect(start, ImVec2(start.x + 2.0f * s, blockMax.y), T::Accent);
+    const float pad = 10.0f * s;
+    const float innerX = x0 + pad;
+    const float innerW = width - pad * 2.0f;
+    bool changed = false;
+    awlui::PushId("##note_props");
+    awlui::MoveTo(ImVec2(innerX, start.y + pad * 0.5f));
+
+    const auto row = [&](const char* label, float height = kPropRow) {
+        awlui::FormRowSpec spec;
+        spec.label = label;
+        spec.labelWidth = kPropLabel * s;
+        spec.height = height * s;
+        awlui::MoveTo(ImVec2(innerX, awlui::Cursor().y));
+        return awlui::FormRow(spec, innerW);
+    };
+
+    // Shape, or which marker
+    {
+        awlui::GlyphRowSpec glyphs;
+        glyphs.cell = 28.0f * s;
+        glyphs.nameCurrent = true;
+        glyphs.wrapWidth = innerW - kPropLabel * s;
+        if (isMarker(note)) {
+            const char* names[8];
+            for (int i = 0; i < 8; ++i) names[i] = L(map_notes_ui::markerNameKey(static_cast<WorldMarkerType>(i + 1)));
+            int current = static_cast<int>(note.worldMarkerType) - 1;
+            const awlui::FormRowFrame r = row(L("mapnotes.prop.marker"), 12.0f + awlui::GlyphRowHeight(glyphs, 8) / s);
+            awlui::BeginRowValue(r, awlui::GlyphRowHeight(glyphs, 8));
+            if (awlui::GlyphRow("##markers", awlui::MarkerGlyphFn, 8, names, &current, glyphs)) {
+                note.worldMarkerType = static_cast<WorldMarkerType>(current + 1);
+                changed = true;
+            }
+            awlui::EndRowValue();
+        } else {
+            // In the shapes' own order, as the glyphs draw them
+            const char* drawnNames[6];
+            for (int i = 0; i < 6; ++i) drawnNames[i] = L(map_notes_ui::shapeNameKey(static_cast<AnnotationShape>(i)));
+            int drawn = static_cast<int>(note.shape);
+            const awlui::FormRowFrame r = row(L("common.shape"), 12.0f + awlui::GlyphRowHeight(glyphs, 6) / s);
+            awlui::BeginRowValue(r, awlui::GlyphRowHeight(glyphs, 6));
+            if (awlui::GlyphRow("##shapes", awlui::ShapeGlyphFn, 6, drawnNames, &drawn, glyphs)) {
+                const float main = note.dimensions[0];
+                note.shape = static_cast<AnnotationShape>(drawn);
+                note.dimensions = map_notes::defaultDimensions(note.shape);
+                if (note.shape == AnnotationShape::Circle || note.shape == AnnotationShape::Donut ||
+                    note.shape == AnnotationShape::Star) {
+                    note.dimensions[0] = main;
+                }
+                changed = true;
+            }
+            awlui::EndRowValue();
+        }
+    }
+
+    // Size, as the shape says it
+    if (!isMarker(note)) {
+        const awlui::FormRowFrame r = row(L("common.size"));
+        awlui::BeginRowValue(r);
+        NoteSizeSlots slots;
+        slots.note = &note;
+        awlui::SentenceTemplate("##size", L(map_notes::sizeTemplateKey(note.shape)), innerW - kPropLabel * s,
+                                noteSizeSlot, &slots);
+        awlui::EndRowValue();
+        changed = changed || slots.changed;
+    } else if (!beginner) {
+        const awlui::FormRowFrame r = row(L("common.height"));
+        awlui::BeginRowValue(r);
+        awlui::SliderSpec spec;
+        spec.lo = 2.0f;
+        spec.hi = 20.0f;
+        spec.step = 0.5f;
+        spec.fmt = "%.1f yd";
+        if (awlui::SliderFloat("##height", &note.markerHeight, spec)) changed = true;
+        awlui::EndRowValue();
+    }
+
+    // Colour
+    if (!isMarker(note)) {
+        const awlui::FormRowFrame r = row(L("common.colour"));
+        awlui::BeginRowValue(r, T::SwatchSize * s);
+        ImVec4 colour = map_notes_ui::toColour(note.color);
+        const char* names[map_notes_ui::kNoteColourCount];
+        for (int i = 0; i < map_notes_ui::kNoteColourCount; ++i) names[i] = L(map_notes_ui::kNoteColourKeys[i]);
+        awlui::ColourPreset presets[1];
+        presets[0].label = L("common.notes");
+        presets[0].colours = map_notes_ui::kNoteColours;
+        presets[0].names = names;
+        presets[0].count = map_notes_ui::kNoteColourCount;
+        awlui::ColourSwatchSpec spec;
+        spec.presets = presets;
+        spec.presetCount = 1;
+        spec.alpha = true;
+        if (awlui::ColourSwatch("##colour", &colour, spec).changed) {
+            note.color = map_notes_ui::fromColour(colour);
+            changed = true;
+        }
+        awlui::EndRowValue();
+    }
+
+    // How long it shows
+    {
+        const int32_t pullStart = owners_.pullStartMs ? owners_.pullStartMs() : 0;
+        if (note.durationType == AnnotationDuration::Timed) {
+            // The sentence, as tall as it wrapped to, and the way to the whole pull under it
+            const float sentenceH = awlui::SentenceHeight("##shows") / s;
+            const awlui::FormRowFrame r = row(L("mapnotes.prop.shows"), std::max(kPropRow, sentenceH + 30.0f));
+            awlui::MoveTo(ImVec2(r.value.x, r.min.y + 4.0f * s));
+            NoteShowsSlots slots;
+            slots.note = &note;
+            slots.pullStartMs = pullStart;
+            awlui::SentenceTemplate("##shows", L("mapnotes.shows_tmpl"), innerW - kPropLabel * s, noteShowsSlot, &slots);
+            changed = changed || slots.changed;
+            awlui::MoveTo(ImVec2(r.value.x, r.min.y + 4.0f * s + sentenceH * s));
+            if (awlui::Button(L("common.whole_pull"), awlui::ButtonVariant::Link, awlui::ButtonSize::Sm)) {
+                note.durationType = AnnotationDuration::Encounter;
+                changed = true;
+            }
+            awlui::MoveTo(ImVec2(innerX, r.max.y));
+        } else {
+            const awlui::FormRowFrame r = row(L("mapnotes.prop.shows"));
+            awlui::BeginRowValue(r);
+            awlui::Text(TextRole::Body, "%s", L("mapnotes.whole_pull_shows"));
+            awlui::SameLine();
+            if (awlui::Button(L("mapnotes.only_while"), awlui::ButtonVariant::Link, awlui::ButtonSize::Sm)) {
+                note.durationType = AnnotationDuration::Timed;
+                if (owners_.nowMs) note.creationTimestamp_ms = owners_.nowMs();
+                if (note.durationMs <= 0) note.durationMs = 10000;
+                changed = true;
+            }
+            awlui::EndRowValue();
+        }
+    }
+
+    // Who it follows; markers stay on the ground
+    if (!isMarker(note)) {
+        const awlui::FormRowFrame r = row(L("mapnotes.prop.follows"));
+        awlui::BeginRowValue(r);
+        if (note.anchorMode == AnnotationAnchor::Actor && !note.actorGuid.empty()) {
+            const std::string unit = owners_.unitName ? owners_.unitName(note.actorGuid) : note.actorGuid;
+            const ImVec4 colour = owners_.unitColour ? owners_.unitColour(note.actorGuid) : T::TextSecondary;
+            awlui::TextIn(TextRole::Body, colour, unit.c_str());
+            awlui::SameLine();
+            if (awlui::Button(L("mapnotes.pin"), awlui::ButtonVariant::Link, awlui::ButtonSize::Sm)) {
+                note.anchorMode = AnnotationAnchor::World;
+                note.worldX = note.currentX;
+                note.worldY = note.currentY;
+                note.actorGuid.clear();
+                changed = true;
+            }
+        } else {
+            awlui::TextIn(TextRole::Body, T::TextSecondary, L("mapnotes.on_ground_cap"));
+        }
+        awlui::EndRowValue();
+    }
+
+    // Free: thickness, turning, style and edges
+    if (!beginner && !isMarker(note)) {
+        {
+            const awlui::FormRowFrame r = row(L("mapnotes.prop.thickness"));
+            awlui::BeginRowValue(r);
+            float* height = note.shape == AnnotationShape::Circle ? &note.dimensions[1] : &note.dimensions[2];
+            awlui::SliderSpec spec;
+            spec.lo = 0.1f;
+            spec.hi = 5.0f;
+            spec.step = 0.1f;
+            spec.fmt = "%.1f";
+            if (awlui::SliderFloat("##thickness", height, spec)) changed = true;
+            awlui::EndRowValue();
+        }
+        if (note.shape != AnnotationShape::Circle && note.shape != AnnotationShape::Donut) {
+            const awlui::FormRowFrame r = row(L("common.rotation"));
+            awlui::BeginRowValue(r);
+            float degrees = note.dimensions[3] * kAnnotationRadToDeg;
+            awlui::SliderSpec spec;
+            spec.lo = -180.0f;
+            spec.hi = 180.0f;
+            spec.step = 1.0f;
+            spec.fmt = "%.0f\xC2\xB0";
+            if (awlui::SliderFloat("##rotation", &degrees, spec)) {
+                note.dimensions[3] = degrees * kAnnotationDegToRad;
+                changed = true;
+            }
+            awlui::EndRowValue();
+        }
+        {
+            const awlui::FormRowFrame r = row(L("mapnotes.prop.style"));
+            awlui::BeginRowValue(r);
+            const char* items[std::size(kNoteStyles)];
+            int current = 0;
+            for (size_t i = 0; i < std::size(kNoteStyles); ++i) {
+                items[i] = L(kNoteStyleKeys[i]);
+                if (kNoteStyles[i] == note.visualStyle) current = static_cast<int>(i);
+            }
+            awlui::NextItemWidth(160.0f * s);
+            if (awlui::Combo("##style", &current, items, static_cast<int>(std::size(kNoteStyles)))) {
+                note.visualStyle = kNoteStyles[current];
+                changed = true;
+            }
+            awlui::EndRowValue();
+        }
+        if (note.visualStyle != AnnotationVisualStyle::Solid) {
+            const awlui::FormRowFrame r = row(L("mapnotes.free.stripe_spacing"));
+            awlui::BeginRowValue(r);
+            awlui::SliderSpec spec;
+            spec.lo = 0.5f;
+            spec.hi = 10.0f;
+            spec.step = 0.1f;
+            spec.fmt = "%.1f yd";
+            if (awlui::SliderFloat("##stripes", &note.stripeSpacing, spec)) changed = true;
+            awlui::EndRowValue();
+            if (note.visualStyle == AnnotationVisualStyle::RippleRings) {
+                const awlui::FormRowFrame r2 = row(L("mapnotes.free.ripple_speed"));
+                awlui::BeginRowValue(r2);
+                awlui::SliderSpec speed;
+                speed.lo = 1.0f;
+                speed.hi = 20.0f;
+                speed.step = 0.5f;
+                speed.fmt = "%.1f yd/s";
+                if (awlui::SliderFloat("##ripple_speed", &note.rippleSpeed, speed)) changed = true;
+                awlui::EndRowValue();
+                const awlui::FormRowFrame r3 = row(L("mapnotes.free.ripple_count"));
+                awlui::BeginRowValue(r3);
+                awlui::SliderSpec rings;
+                rings.lo = 1.0f;
+                rings.hi = 10.0f;
+                rings.step = 0.5f;
+                rings.fmt = "%.1f";
+                if (awlui::SliderFloat("##ripple_count", &note.rippleCount, rings)) changed = true;
+                awlui::EndRowValue();
+            }
+        }
+        {
+            const awlui::FormRowFrame r = row(L("mapnotes.prop.edges"));
+            awlui::BeginRowValue(r);
+            changed = awlui::Checkbox(L("mapnotes.edge.outline"), &note.enableOutline) || changed;
+            awlui::SameLine();
+            changed = awlui::Checkbox(L("mapnotes.edge.soft"), &note.enableEdgeFade) || changed;
+            awlui::EndRowValue();
+            const awlui::FormRowFrame r2 = row("");
+            awlui::BeginRowValue(r2);
+            changed = awlui::Checkbox(L("mapnotes.edge.glow"), &note.enableGlow) || changed;
+            awlui::SameLine();
+            changed = awlui::Checkbox(L("mapnotes.edge.shading"), &note.enableGradient) || changed;
+            awlui::EndRowValue();
+            const auto edgeWidth = [&](const char* label, const char* id, float* value, float lo, float hi) {
+                const awlui::FormRowFrame wr = row(label);
+                awlui::BeginRowValue(wr);
+                awlui::SliderSpec spec;
+                spec.lo = lo;
+                spec.hi = hi;
+                spec.step = 0.01f;
+                spec.fmt = "%.2f";
+                if (awlui::SliderFloat(id, value, spec)) changed = true;
+                awlui::EndRowValue();
+            };
+            if (note.enableOutline) {
+                edgeWidth(L("mapnotes.edge.outline_width"), "##outline", &note.outlineWidth, 0.01f, 0.2f);
+            }
+            if (note.enableEdgeFade) edgeWidth(L("mapnotes.edge.soft_width"), "##fade", &note.edgeFadeWidth, 0.01f, 0.4f);
+            if (note.enableGlow) edgeWidth(L("mapnotes.edge.glow_strength"), "##glow", &note.glowIntensity, 0.1f, 3.0f);
+        }
+    }
+
+    // Go to it, and delete it
+    {
+        const float lineY = awlui::Cursor().y + 4.0f * s;
+        const int32_t pullStart = owners_.pullStartMs ? owners_.pullStartMs() : 0;
+        if (confirmDeleteNote_ == note.id) {
+            const std::string question = LF("mapnotes.confirm.delete_note_fmt", awlui::format::lower(noteName(note)).c_str());
+            awlui::MoveTo(ImVec2(innerX, lineY));
+            const float h = awlui::InlineConfirmHeight(question.c_str(), L("common.delete"), L("btn.keep"), innerW);
+            const awlui::ConfirmResult answer =
+                awlui::InlineConfirm("##delete_note", question.c_str(), L("common.delete"), L("btn.keep"), innerW, h);
+            if (answer == awlui::ConfirmResult::Confirmed && owners_.notes) {
+                owners_.notes->deleteAnnotation(note.id);
+                selectedNote_ = 0;
+                changed = false;
+            }
+            if (answer != awlui::ConfirmResult::None) confirmDeleteNote_ = 0;
+            awlui::MoveTo(ImVec2(innerX, lineY + h + 4.0f * s));
+        } else {
+            awlui::MoveTo(ImVec2(innerX, lineY));
+            const std::string goTo = LF("mapnotes.go_to_fmt",
+                                        awlui::format::formatDuration(note.creationTimestamp_ms - pullStart).c_str());
+            if (note.durationType == AnnotationDuration::Timed) {
+                if (awlui::Button(goTo.c_str(), awlui::ButtonVariant::Link, awlui::ButtonSize::Sm) && owners_.seek) {
+                    owners_.seek(note.creationTimestamp_ms);
+                }
+                awlui::SameLine();
+            }
+            if (awlui::Button(L("common.show_on_the_map"), awlui::ButtonVariant::Link, awlui::ButtonSize::Sm) &&
+                owners_.lookAt) {
+                owners_.lookAt(note.positionValid ? note.currentX : note.worldX,
+                               note.positionValid ? note.currentY : note.worldY);
+            }
+            if (beginner) {
+                awlui::SameLine();
+                if (awlui::Button(L("mapnotes.more_free"), awlui::ButtonVariant::Link, awlui::ButtonSize::Sm) &&
+                    owners_.switchToFree) {
+                    owners_.switchToFree();
+                }
+                awlui::ItemTooltip(L("mapnotes.more_free_tip"));
+            }
+            const char* del = L("common.delete");
+            const float delW = awlui::ButtonWidth(del, awlui::ButtonSize::Sm, false, false, awlui::ButtonVariant::Link);
+            awlui::MoveTo(ImVec2(innerX + innerW - delW, lineY));
+            if (awlui::Button(del, awlui::ButtonVariant::Link, awlui::ButtonSize::Sm)) confirmDeleteNote_ = note.id;
+            awlui::MoveTo(ImVec2(innerX, lineY + 26.0f * s));
+        }
+    }
+
+    const float height = awlui::Cursor().y + pad * 0.5f - start.y;
+    noteHeights_[note.id] = height;
+    awlui::MoveTo(start);
+    awlui::Reserve(ImVec2(width, height));
+    awlui::PopId();
+    if (changed && owners_.notes && owners_.notes->getAnnotation(note.id)) owners_.notes->updateAnnotation(note.id, note);
+}

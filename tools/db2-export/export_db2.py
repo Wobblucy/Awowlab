@@ -92,6 +92,9 @@ def extract(args, list_path, raw_dir):
         entry = json.loads(line)
         if entry.get("done"):
             version = entry.get("version")
+            if entry.get("keys_loaded") is False:
+                print("  WARNING: the decryption key list could not be downloaded, so every "
+                      "encrypted block is blank. Run again when online.")
         else:
             results.append(entry)
     err = proc.stderr.read()
@@ -222,7 +225,10 @@ def main():
     converted = time.time()
     print(f"  {len(ok) - len(convert_failures)} converted in {converted - extracted:.0f}s")
 
-    names = [r["table"] for r in results if r["status"] != "absent"]
+    # A table the build no longer has may still get an export: export_batch.php
+    # writes spellname from spell once the game stopped shipping it separately.
+    derived = [r["table"] for r in absent if find_export(out_dir, r["table"]) is not None]
+    names = [r["table"] for r in results if r["status"] != "absent"] + derived
     layouts = check_layouts(out_dir, names, args.version)
 
     print()
@@ -233,10 +239,13 @@ def main():
         for r in from_cdn:
             print(f"  {r['table']}")
     if zeroed:
-        print(f"\nEncrypted rows left blank, as CASC Explorer does ({len(zeroed)}): "
-              + ", ".join(r["table"] for r in zeroed))
-    if absent:
-        print(f"\nListed but not in this build ({len(absent)}), skipped")
+        print(f"\nRows encrypted with a key nobody has published yet, left blank as "
+              f"CASC Explorer does ({len(zeroed)}): " + ", ".join(r["table"] for r in zeroed))
+    for name in derived:
+        print(f"\n{name} is not in this build; its export was written from another table")
+    skipped = [r["table"] for r in absent if r["table"] not in derived]
+    if skipped:
+        print(f"\nListed but not in this build ({len(skipped)}), skipped: " + ", ".join(skipped))
     if failed:
         print(f"\nCould not extract ({len(failed)}) - try CASC Explorer, see docs/CASC-EXTRACTION.md:")
         for r in failed:

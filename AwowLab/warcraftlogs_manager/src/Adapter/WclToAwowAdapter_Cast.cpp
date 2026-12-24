@@ -28,6 +28,19 @@ int32_t firstResourceCost(const rapidjson::Value& event) {
     return 0;
 }
 
+// The resource that first cost came from, or -1
+int8_t firstCostType(const rapidjson::Value& event) {
+    if (!event.HasMember("classResources") || !event["classResources"].IsArray()) {
+        return -1;
+    }
+    for (const auto& resource : event["classResources"].GetArray()) {
+        if (getInt(resource, "cost") > 0) {
+            return static_cast<int8_t>(getInt(resource, "type", -1));
+        }
+    }
+    return -1;
+}
+
 // The power type of the first classResources entry that names one, or -1.
 int8_t firstResourceType(const rapidjson::Value& event) {
     if (!event.HasMember("classResources") || !event["classResources"].IsArray()) {
@@ -113,8 +126,9 @@ void WclToAwowAdapter::processCombatantInfoEvent(
 
     // Gear, and the average item level over it. Reports carry every slot,
     // including the ones that do not contribute: an unfilled slot comes through
-    // with id 0, and a shirt or tabard as itemLevel 1. Averaging the raw array
-    // pulls a 317 ilvl character down to 264, so both are skipped.
+    // with id 0, and a shirt or tabard as itemLevel 1, or a little more for
+    // some tabards. Averaging the raw array pulls a 317 ilvl character down to
+    // 264, so all of them are skipped.
     if (event.HasMember("gear") && event["gear"].IsArray()) {
         const auto& gear = event["gear"];
         uint32_t levelSum = 0;
@@ -130,7 +144,9 @@ void WclToAwowAdapter::processCombatantInfoEvent(
             if (slot.item_id == 0) continue;           // empty slot
             infoEvent.gear.push_back(slot);
 
-            if (slot.item_level > 1) {                 // not a cosmetic
+            // By place in the list: the shirt is fourth, the tabard last of 18
+            const bool cosmetic = i == 3 || i == 17;
+            if (!cosmetic && slot.item_level > 1) {
                 levelSum += slot.item_level;
                 ++counted;
             }
@@ -156,10 +172,15 @@ void WclToAwowAdapter::processCastEvent(
     uint32_t spellId = static_cast<uint32_t>(getInt(event, "abilityGameID"));
     int32_t timestamp = convertTimestamp(getUint64(event, "timestamp"), fightStartTime);
 
+    const auto unit = std::make_pair(sourceId, sourceInstance);
+
     if (eventType == "begincast") {
-        // Held until the matching "cast" arrives.
-        auto key = std::make_pair(sourceId, spellId);
-        m_pendingCasts[key] = timestamp;
+        // Held until the matching "cast" arrives. A unit casts one thing at a
+        // time, so a cast it was still on was given up.
+        if (auto it = m_pendingCasts.find(unit); it != m_pendingCasts.end()) {
+            output.spellCastEvents.push_back(cancelledCast(unit, it->second, timestamp, metadata));
+        }
+        m_pendingCasts[unit] = PendingCast{spellId, timestamp};
         return;
     }
 
@@ -171,6 +192,7 @@ void WclToAwowAdapter::processCastEvent(
     castEvent.haste_permille = 0;
 
     castEvent.power_cost = firstResourceCost(event);
+    castEvent.power_type = castEvent.power_cost > 0 ? firstCostType(event) : -1;
     if (castEvent.power_cost > 0) {
         addResourceCooldownReductions(event, castEvent, timestamp, output);
     }
@@ -182,11 +204,12 @@ void WclToAwowAdapter::processCastEvent(
         castEvent.target_guid = getActorGuidWithInstance(targetId, targetInstance, metadata);
     }
 
-    auto key = std::make_pair(sourceId, spellId);
-    auto it = m_pendingCasts.find(key);
-    if (it != m_pendingCasts.end()) {
-        // A preceding begincast means a hard cast; otherwise it was instant.
-        castEvent.start_timestamp_ms = it->second;
+    // A begincast of this spell means a hard cast; otherwise it was instant,
+    // and a cast of something else (an off-GCD spell) leaves the hard cast
+    // running, as the local parser does.
+    auto it = m_pendingCasts.find(unit);
+    if (it != m_pendingCasts.end() && it->second.spellId == spellId) {
+        castEvent.start_timestamp_ms = it->second.startMs;
         m_pendingCasts.erase(it);
     } else {
         castEvent.start_timestamp_ms = timestamp;

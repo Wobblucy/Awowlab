@@ -1,16 +1,22 @@
 #include "UI/Panels/Combat/UIAvoidanceBreakdownPanel.h"
 #include "UI/Panels/Combat/MissTypeLabel.h"
 #include "UI/ISpellIconRenderer.h"
-#include "UI/AwlUI/Widgets.h"
-#include "Core/NumberFormatter.h"
+#include "AwlUI/Colour.h"
+#include "AwlUI/Components.h"
+#include "AwlUI/Format.h"
+#include "AwlUI/Layout.h"
+#include "AwlUI/Ledger.h"
+#include "AwlUI/Text.h"
+#include "AwlUI/Widgets.h"
 #include "Core/LocalizationManager.h"
-#include "imgui.h"
 #include <algorithm>
+
+namespace T = awlui::theme;
 
 namespace {
 
 // Same fallback pattern the meter panels use for spell names.
-const char* resolveSpellName(uint32_t spellId,
+const char* avoidedSpellName(uint32_t spellId,
                              const std::string& providedName,
                              const std::unordered_map<uint32_t, std::string>* fallback) {
     if (!providedName.empty()) return providedName.c_str();
@@ -21,6 +27,15 @@ const char* resolveSpellName(uint32_t spellId,
         }
     }
     return providedName.c_str();  // empty
+}
+
+// One side's figure columns: what was avoided, and how many attacks
+void avoidanceColumns(awlui::FigureColumn columns[2]) {
+    const float s = awlui::Scale();
+    columns[0] = {L("common.avoided"), 64.0f * s};
+    columns[1] = {L("avoidance.col_count"), 48.0f * s};
+    const char* samples[2] = {"999.9M", "9999"};
+    awlui::FitFigureColumns(columns, 2, samples);
 }
 
 }  // namespace
@@ -51,184 +66,169 @@ void UIAvoidanceBreakdownPanel::render(
     const std::unordered_map<std::string, std::string>* combatGuidToName,
     const std::unordered_map<uint32_t, std::string>* spellNameFallback
 ) {
-    (void)iconLoader;
-
     if (!isOpen_) return;
 
-    const char* title = "Avoidance Breakdown";
-    if (shouldOpenPopup_) {
-        ImGui::OpenPopup(title);
-        shouldOpenPopup_ = false;
-    }
+    const float s = awlui::Scale();
+    const bool focus = shouldOpenPopup_;
+    shouldOpenPopup_ = false;
 
-    ImVec2 center = ImGui::GetMainViewport()->GetCenter();
-    ImGui::SetNextWindowPos(center, ImGuiCond_Always, ImVec2(0.5f, 0.5f));
-    ImGui::SetNextWindowSize(ImVec2(900, 650), ImGuiCond_FirstUseEver);
+    ImVec2 min;
+    ImVec2 max;
+    if (awlui::BeginToolWindow(L("avoidance.title"), &isOpen_, ImVec2(900.0f * s, 650.0f * s), focus, &min, &max,
+                               "avoidance")) {
+        const float width = max.x - min.x;
+        awlui::MoveTo(min);
 
-    if (ImGui::BeginPopupModal(title, &isOpen_, ImGuiWindowFlags_NoCollapse)) {
-        // Header: target name + totals.
-        ImGui::PushStyleColor(ImGuiCol_Text, ImVec4(1.0f, 0.85f, 0.4f, 1.0f));
-        ImGui::Text("%s", targetName_.empty() ? targetGuid_.c_str() : targetName_.c_str());
-        ImGui::PopStyleColor();
+        // Header: who, then what they avoided over the window
+        const std::string& who = targetName_.empty() ? targetGuid_ : targetName_;
+        awlui::TextIn(awlui::TextRole::Label, T::TextPrimary, who.c_str());
+        awlui::Gap(4.0f * s);
+        const std::string amount = awlui::format::formatAmount(breakdown_.total_amount);
+        const std::string attacks = std::to_string(breakdown_.total_count);
+        const std::string window = awlui::format::formatDuration(static_cast<int32_t>(windowDuration_ms_));
+        const awlui::StatCell cells[3] = {{L("avoidance.damage_avoided"), amount.c_str()},
+                                          {L("avoidance.attacks_avoided"), attacks.c_str()},
+                                          {L("common.window"), window.c_str()}};
+        awlui::StatCells(cells, windowDuration_ms_ > 0 ? 3 : 2, width);
+        awlui::Gap(8.0f * s);
 
-        std::string totalAmountStr = ui::format::formatAmount(breakdown_.total_amount);
-        ImGui::Text("Damage avoided: %s   Attacks avoided: %u",
-                    totalAmountStr.c_str(), breakdown_.total_count);
-        if (windowDuration_ms_ > 0) {
-            ImGui::SameLine();
-            ImGui::TextColored(ImVec4(0.6f, 0.6f, 0.6f, 1.0f),
-                "   (%.1fs window)",
-                static_cast<float>(windowDuration_ms_) / 1000.0f);
-        }
-        ImGui::Separator();
+        // By enemy on the left, by spell on the right, each a ledger of bars
+        const float footerH = T::ControlHeight * s + 8.0f * s;
+        const float bodyH = std::max(max.y - footerH - awlui::Cursor().y, 120.0f * s);
+        awlui::BeginArea("##avoidance_body", ImVec2(width, bodyH));
+        awlui::PushSpacing(ImVec2(0.0f, 0.0f));
+        awlui::BeginSplitPane("##avoidance_split", (width - 16.0f * s) * 0.5f, true);
 
-        float childHeight = ImGui::GetContentRegionAvail().y - 40.0f;
-        if (childHeight < 200.0f) childHeight = 200.0f;
-        float halfWidth = ImGui::GetContentRegionAvail().x * 0.5f - 4.0f;
+        awlui::FigureColumn columns[2];
+        avoidanceColumns(columns);
+        const float lineH = 22.0f * s;
 
         // Left pane: enemies who attacked.
-        ImGui::BeginChild("##sources", ImVec2(halfWidth, childHeight), true);
-        ImGui::TextColored(ImVec4(0.8f, 0.9f, 1.0f, 1.0f), "By Enemy");
-        ImGui::Separator();
-
-        if (breakdown_.by_source.empty()) {
-            ImGui::TextDisabled("No attackers recorded.");
-        } else {
-            int64_t maxSourceAmount = std::max<int64_t>(1, breakdown_.by_source.front().amount);
-            uint32_t maxSourceCount = std::max<uint32_t>(1, breakdown_.by_source.front().count);
-            bool sourceUseAmount = breakdown_.by_source.front().amount > 0;
-
-            for (const auto& s : breakdown_.by_source) {
-                // Resolve display name via provided name first, then
-                // the guidToName fallback maps like the meter does.
-                std::string name = s.source_name;
-                if (name.empty()) {
-                    std::string_view gv(s.source_guid);
-                    auto it = guidToName.find(gv);
-                    if (it != guidToName.end()) name = std::string(it->second);
-                    else if (combatGuidToName) {
-                        auto it2 = combatGuidToName->find(s.source_guid);
-                        if (it2 != combatGuidToName->end()) name = it2->second;
-                    }
-                }
-                if (name.empty()) name = s.source_guid.substr(0, 16);
-
-                float availableWidth = ImGui::GetContentRegionAvail().x;
-                float ratio = sourceUseAmount
-                    ? static_cast<float>(s.amount) / static_cast<float>(maxSourceAmount)
-                    : static_cast<float>(s.count) / static_cast<float>(maxSourceCount);
-                float barWidth = (availableWidth - 120.0f) * ratio;
-                if (barWidth < 5.0f) barWidth = 5.0f;
-
-                ImVec2 cursorPos = ImGui::GetCursorPos();
-                ImVec2 screenPos = ImGui::GetCursorScreenPos();
-                ImGui::GetWindowDrawList()->AddRectFilled(
-                    screenPos,
-                    ImVec2(screenPos.x + barWidth, screenPos.y + 18.0f),
-                    ImGui::ColorConvertFloat4ToU32(ImVec4(0.75f, 0.35f, 0.35f, 0.7f))
-                );
-                ImGui::SetCursorPos(ImVec2(cursorPos.x + 4.0f, cursorPos.y + 2.0f));
-                ImGui::Text("%s", name.c_str());
-                ImGui::SetCursorPos(ImVec2(cursorPos.x + availableWidth - 110.0f,
-                                          cursorPos.y + 2.0f));
-                if (s.amount > 0) {
-                    std::string a = ui::format::formatAmount(s.amount);
-                    ImGui::Text("%s (%u)", a.c_str(), s.count);
-                } else {
-                    ImGui::Text("%u", s.count);
-                }
-                ImGui::SetCursorPos(ImVec2(cursorPos.x, cursorPos.y + 20.0f));
-            }
-        }
-        ImGui::EndChild();
-
-        ImGui::SameLine();
-
-        // Right pane: spells that were avoided.
-        ImGui::BeginChild("##spells", ImVec2(halfWidth, childHeight), true);
-        ImGui::TextColored(ImVec4(0.8f, 0.9f, 1.0f, 1.0f), "By Spell");
-        ImGui::Separator();
-
-        if (breakdown_.by_spell.empty()) {
-            ImGui::TextDisabled("No spells recorded.");
-        } else {
-            int64_t maxSpellAmount = std::max<int64_t>(1, breakdown_.by_spell.front().amount);
-            uint32_t maxSpellCount = std::max<uint32_t>(1, breakdown_.by_spell.front().count);
-            bool spellUseAmount = breakdown_.by_spell.front().amount > 0;
-
-            for (const auto& sp : breakdown_.by_spell) {
-                const char* name = resolveSpellName(sp.spell_id, sp.spell_name, spellNameFallback);
-                std::string nameStr;
-                if (!name || *name == '\0') {
-                    if (sp.spell_id == 0 || sp.spell_id == 1) nameStr = L("meter.melee");
-                    else nameStr = std::to_string(sp.spell_id);
-                    name = nameStr.c_str();
-                }
-
-                float availableWidth = ImGui::GetContentRegionAvail().x;
-                float ratio = spellUseAmount
-                    ? static_cast<float>(sp.amount) / static_cast<float>(maxSpellAmount)
-                    : static_cast<float>(sp.count) / static_cast<float>(maxSpellCount);
-                float barWidth = (availableWidth - 120.0f) * ratio;
-                if (barWidth < 5.0f) barWidth = 5.0f;
-
-                ImVec2 cursorPos = ImGui::GetCursorPos();
-                ImVec2 screenPos = ImGui::GetCursorScreenPos();
-                ImGui::GetWindowDrawList()->AddRectFilled(
-                    screenPos,
-                    ImVec2(screenPos.x + barWidth, screenPos.y + 18.0f),
-                    ImGui::ColorConvertFloat4ToU32(ImVec4(0.35f, 0.55f, 0.75f, 0.7f))
-                );
-                ImGui::SetCursorPos(ImVec2(cursorPos.x + 4.0f, cursorPos.y + 2.0f));
-                ImGui::Text("%s", name);
-                ImGui::SetCursorPos(ImVec2(cursorPos.x + availableWidth - 110.0f,
-                                          cursorPos.y + 2.0f));
-                if (sp.amount > 0) {
-                    std::string a = ui::format::formatAmount(sp.amount);
-                    ImGui::Text("%s (%u)", a.c_str(), sp.count);
-                } else {
-                    ImGui::Text("%u", sp.count);
-                }
-                // Hover shows per-type split (e.g. "12 dodged, 4 absorbed 1.2M").
-                // Each row needs a unique ID or ImGui warns about
-                // conflicting IDs since we render many rows with the
-                // same "##row" label.
-                ImGui::SetCursorPos(cursorPos);
-                ImGui::PushID(static_cast<int>(sp.spell_id));
-                ImGui::InvisibleButton("##row", ImVec2(availableWidth, 18.0f));
-                if (ImGui::IsItemHovered() && !sp.per_type.empty()) {
-                    ImGui::BeginTooltip();
-                    ImGui::Text("%s", name);
-                    ImGui::Separator();
-                    for (const auto& t : sp.per_type) {
-                        if (t.amount > 0) {
-                            std::string a = ui::format::formatAmount(t.amount);
-                            ImGui::Text("  %s: %u (%s)", missTypeLabel(t.type), t.count, a.c_str());
-                        } else {
-                            ImGui::Text("  %s: %u", missTypeLabel(t.type), t.count);
+        {
+            const float paneW = awlui::Available().x;
+            awlui::SectionCaption(L("avoidance.by_enemy"), nullptr, T::TextMuted, paneW);
+            if (breakdown_.by_source.empty()) {
+                awlui::Muted(L("avoidance.no_attackers"));
+            } else {
+                awlui::FigureLabels(nullptr, 0.0f, columns, 2, paneW, 20.0f * s);
+                const int64_t maxAmount = std::max<int64_t>(1, breakdown_.by_source.front().amount);
+                const uint32_t maxCount = std::max<uint32_t>(1, breakdown_.by_source.front().count);
+                const bool useAmount = breakdown_.by_source.front().amount > 0;
+                const ImU32 bar = awlui::MeterBarColour(T::DeltaWorse);
+                int index = 0;
+                for (const auto& source : breakdown_.by_source) {
+                    // Resolve display name via provided name first, then
+                    // the guidToName fallback maps like the meter does.
+                    std::string name = source.source_name;
+                    if (name.empty()) {
+                        auto it = guidToName.find(std::string_view(source.source_guid));
+                        if (it != guidToName.end()) name = std::string(it->second);
+                        else if (combatGuidToName) {
+                            auto it2 = combatGuidToName->find(source.source_guid);
+                            if (it2 != combatGuidToName->end()) name = it2->second;
                         }
                     }
-                    ImGui::EndTooltip();
+                    if (name.empty()) name = source.source_guid.substr(0, 16);
+
+                    const std::string sourceAmount =
+                        source.amount > 0 ? awlui::format::formatAmount(source.amount) : std::string();
+                    const std::string sourceCount = std::to_string(source.count);
+                    const char* figures[2] = {sourceAmount.c_str(), sourceCount.c_str()};
+                    awlui::LedgerLineSpec line;
+                    line.text = name.c_str();
+                    line.figures = figures;
+                    line.barFraction = useAmount
+                        ? static_cast<float>(source.amount) / static_cast<float>(maxAmount)
+                        : static_cast<float>(source.count) / static_cast<float>(maxCount);
+                    line.barColour = bar;
+                    awlui::PushId(index++);
+                    awlui::LedgerLine("##source", line, columns, 2, paneW, lineH);
+                    awlui::PopId();
                 }
-                ImGui::PopID();
-                ImGui::SetCursorPos(ImVec2(cursorPos.x, cursorPos.y + 20.0f));
             }
         }
-        ImGui::EndChild();
 
-        ImGui::Separator();
-        if (awlui::Button("Close", awlui::ButtonVariant::Primary,
-                          awlui::ButtonSize::Md, ImVec2(120, 0))) {
+        awlui::SplitPaneRight();
+
+        // Right pane: spells that were avoided.
+        {
+            const float paneW = awlui::Available().x;
+            awlui::SectionCaption(L("avoidance.by_spell"), nullptr, T::TextMuted, paneW);
+            if (breakdown_.by_spell.empty()) {
+                awlui::Muted(L("avoidance.no_spells"));
+            } else {
+                awlui::LedgerLineSpec probe;
+                probe.iconSize = 16.0f;
+                probe.icon = iconLoader ? ImTextureID{1} : ImTextureID{};
+                awlui::FigureLabels(nullptr, awlui::LedgerTextX(probe), columns, 2, paneW, 20.0f * s);
+                const int64_t maxAmount = std::max<int64_t>(1, breakdown_.by_spell.front().amount);
+                const uint32_t maxCount = std::max<uint32_t>(1, breakdown_.by_spell.front().count);
+                const bool useAmount = breakdown_.by_spell.front().amount > 0;
+                const ImU32 bar = awlui::MeterBarColour(T::Info);
+                int index = 0;
+                for (const auto& spell : breakdown_.by_spell) {
+                    const char* name = avoidedSpellName(spell.spell_id, spell.spell_name, spellNameFallback);
+                    std::string nameStr;
+                    if (!name || *name == '\0') {
+                        if (spell.spell_id == 0 || spell.spell_id == 1) nameStr = L("common.melee");
+                        else nameStr = std::to_string(spell.spell_id);
+                        name = nameStr.c_str();
+                    }
+
+                    const std::string spellAmount =
+                        spell.amount > 0 ? awlui::format::formatAmount(spell.amount) : std::string();
+                    const std::string spellCount = std::to_string(spell.count);
+                    const char* figures[2] = {spellAmount.c_str(), spellCount.c_str()};
+                    awlui::LedgerLineSpec line;
+                    line.iconSize = 16.0f;
+                    if (iconLoader && spell.spell_id > 1) line.icon = iconLoader->getSpellIcon(spell.spell_id);
+                    line.text = name;
+                    line.figures = figures;
+                    line.barFraction = useAmount
+                        ? static_cast<float>(spell.amount) / static_cast<float>(maxAmount)
+                        : static_cast<float>(spell.count) / static_cast<float>(maxCount);
+                    line.barColour = bar;
+                    line.ownTooltip = !spell.per_type.empty();
+                    awlui::PushId(index++);
+                    const awlui::LedgerLineResult row = awlui::LedgerLine("##spell", line, columns, 2, paneW, lineH);
+                    awlui::PopId();
+
+                    // Hover shows the split by how it was avoided
+                    if (row.hovered && !spell.per_type.empty() && awlui::BeginRichTooltipNow()) {
+                        awlui::Label(name);
+                        const awlui::MiniTableColumn split[2] = {{L("avoidance.col_count"), 180.0f * s},
+                                                                 {L("common.avoided"), 250.0f * s}};
+                        awlui::MiniTableHeader(split, 2, 20.0f * s);
+                        for (const auto& type : spell.per_type) {
+                            const std::string typeCount = std::to_string(type.count);
+                            const std::string typeAmount =
+                                type.amount > 0 ? awlui::format::formatAmount(type.amount) : std::string();
+                            const char* values[2] = {typeCount.c_str(), typeAmount.c_str()};
+                            awlui::MiniTableRow(missTypeLabel(type.type), values, split, 2, true, 20.0f * s);
+                        }
+                        awlui::EndRichTooltip();
+                    }
+                }
+            }
+        }
+
+        awlui::EndSplitPane();
+        awlui::PopSpacing();
+        awlui::EndArea();
+
+        awlui::MoveTo(ImVec2(min.x, max.y - T::ControlHeight * s));
+        awlui::StripButton closeButton;
+        closeButton.label = L("btn.close");
+        if (awlui::ButtonRow("##avoidance_footer", &closeButton, 1, width) == 0) {
             close();
-            ImGui::CloseCurrentPopup();
         }
         // Capture the actual laid-out size for OverlayApplication's
         // auto-grow.
-        lastMeasuredSize_ = ImGui::GetWindowSize();
-        ImGui::EndPopup();
+        lastMeasuredSize_ = awlui::ToolWindowSize();
     }
+    awlui::EndToolWindow();
 
-    // The user clicked the modal's [x] - keep close() in sync.
+    // The user clicked the window's [x] - keep close() in sync.
     if (!isOpen_) {
         close();
     }

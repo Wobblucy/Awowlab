@@ -1,0 +1,48 @@
+diff --git a/src/js/3D/writers/OBJWriter.js b/src/js/3D/writers/OBJWriter.js
+index a6c80c0..3ea868e 100644
+--- a/src/js/3D/writers/OBJWriter.js
++++ b/src/js/3D/writers/OBJWriter.js
+@@ -299,6 +299,18 @@ class OBJWriter {
+ 			let normalBase = 0;
+ 			let uvBase = 0;
+ 
++			// UV lines written per layer. Groups differ in how many layers they
++			// have, and the Blender addon pairs each layer with vertices purely by
++			// order, so a layer's gaps are zero-filled up to the current vertex.
++			const uvWritten = [];
++			const padUVLayer = async (layer, count) => {
++				const prefix = layer > 0 ? 'vt' + (layer + 1) : 'vt';
++				for (let i = uvWritten[layer] ?? 0; i < count; i++)
++					await writer.writeLine(prefix + ' 0 0');
++
++				uvWritten[layer] = count;
++			};
++
+ 			for await (const group of groups) {
+ 				const verts = group.verts;
+ 				const normals = group.normals;
+@@ -369,6 +381,11 @@ class OBJWriter {
+ 						if (uvIndex > 0)
+ 							prefix += (uvIndex + 1);
+ 
++						await padUVLayer(uvIndex, vertBase);
++						uvWritten[uvIndex] += vertMap.size;
++						if (uvIndex === 0)
++							uvBase = vertBase;
++
+ 						for (let i = 0, j = 0, u = 0, n = uv.length; i < n; j++, i += 2) {
+ 							if (usedIndices.has(j)) {
+ 								if (uvIndex === 0)
+@@ -413,9 +430,11 @@ class OBJWriter {
+ 				// for this group (vertMap/normalMap/uvMap all share usedIndices size).
+ 				vertBase += vertMap.size;
+ 				normalBase += normalMap.size;
+-				uvBase += uvMap.size;
+ 			}
+ 
++			for (let layer = 0; layer < uvWritten.length; layer++)
++				await padUVLayer(layer, vertBase);
++
+ 			// Emit the buffered vertex colours, zero-filling groups that had
+ 			// none, so vc count and order always line up with the vertices.
+ 			if (anyColors) {

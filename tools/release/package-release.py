@@ -4,7 +4,7 @@ Stage the files for an AwowLab release, reusing archives that have not changed.
 
 This script:
 1. Empties the release folder
-2. Copies AwowLab.exe, the updater (twice, see DIRECT_FILES) and awowlab.ico
+2. Copies AwowLab.exe, AwowLabOverlay.exe, the updater (twice, see DIRECT_FILES) and awowlab.ico
 3. Builds shaders.zip and data.zip, reusing the copy in release-cache/ when
    the source folder has not changed, and checks each holds its required files
 
@@ -74,6 +74,7 @@ ARCHIVE_SOURCES = {
 # have to be the same file.
 DIRECT_FILES = [
     ('build', 'AwowLab.exe', 'AwowLab.exe'),
+    ('build', 'AwowLabOverlay.exe', 'AwowLabOverlay.exe'),
     ('build', 'updater/AwowLabUpdater.exe', 'AwowLabUpdater.exe'),
     ('build', 'updater/AwowLabUpdater.exe', 'updater/AwowLabUpdater.exe'),
     ('repo', 'AwowLab/awowlab.ico', 'awowlab.ico'),

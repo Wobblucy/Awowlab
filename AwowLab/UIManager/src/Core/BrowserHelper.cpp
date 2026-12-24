@@ -12,6 +12,21 @@ void BrowserHelper::openUrl(const std::string& url) {
 #endif
 }
 
+void BrowserHelper::showInFolder(const std::string& path) {
+#ifdef _WIN32
+    // Explorer's /select takes the path in quotes; paths may hold any
+    // character, so it goes through as UTF-16
+    const std::string argument = "/select,\"" + path + "\"";
+    const int length = MultiByteToWideChar(CP_UTF8, 0, argument.c_str(), -1, nullptr, 0);
+    if (length <= 0) return;
+    std::wstring wide(static_cast<size_t>(length), L'\0');
+    MultiByteToWideChar(CP_UTF8, 0, argument.c_str(), -1, wide.data(), length);
+    ShellExecuteW(nullptr, L"open", L"explorer.exe", wide.c_str(), nullptr, SW_SHOWNORMAL);
+#else
+    (void)path;
+#endif
+}
+
 void BrowserHelper::openWowheadSpell(uint32_t spellId) {
     std::string url = "https://www.wowhead.com/spell=" + std::to_string(spellId);
     openUrl(url);

@@ -5,6 +5,8 @@ io_scene_wowobj addon. Keeping the lighting and material fixes in one place
 means a sweep shot looks exactly like the final render it is chosen for.
 """
 
+import re
+
 import bpy
 from mathutils import Vector
 
@@ -57,6 +59,33 @@ def flatten_liquids():
                 socket.default_value = value
 
         material.blend_method = "OPAQUE"
+
+
+def hide_see_through():
+    """Make light shafts, fog sheets and glow cards invisible.
+
+    The game blends them over the scene. Here they render as solid shapes lying
+    across the floor. The addon ends a material's name with its blend mode
+    (mat_1103315_B4): 0 and 1 are solid and cut-out, the rest are blended.
+    """
+    for material in bpy.data.materials:
+        mode = re.search(r"_B(\d+)(\.\d+)?$", material.name)
+        if not mode or int(mode.group(1)) < 2 or not material.use_nodes:
+            continue
+        tree = material.node_tree
+        tree.nodes.clear()
+        output = tree.nodes.new("ShaderNodeOutputMaterial")
+        clear = tree.nodes.new("ShaderNodeBsdfTransparent")
+        tree.links.new(clear.outputs["BSDF"], output.inputs["Surface"])
+
+
+def join_terrain_tiles():
+    """Stop each terrain tile's texture wrapping, which draws a line at its edge"""
+    for material in bpy.data.materials:
+        if material.name.startswith("tex_") and material.use_nodes:
+            for node in material.node_tree.nodes:
+                if node.type == "TEX_IMAGE":
+                    node.extension = "EXTEND"
 
 
 def light_scene(scene):
@@ -118,6 +147,8 @@ def prepare(resolution):
     scene = bpy.context.scene
     load_images()
     flatten_liquids()
+    hide_see_through()
+    join_terrain_tiles()
     light_scene(scene)
     camera = make_camera(scene)
 

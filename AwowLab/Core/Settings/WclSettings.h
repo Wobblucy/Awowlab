@@ -38,18 +38,27 @@ struct WclSettings {
 namespace awow {
 
 /**
- * Auth error message shared between the WCL dialog and the landing page.
- * Set when a query fails due to auth, cleared on successful auth.
- * Runtime-only - never persisted.
+ * Why the last WarcraftLogs load failed, set where it failed and read once by
+ * the home page, which reopens its report strip with the link put back.
+ * Runtime-only.
  */
-std::string& wclAuthError();
+enum class WclFailure { None, SignIn, Points, Report };
+struct WclLoadFailure {
+    WclFailure kind = WclFailure::None;
+    std::string url;       // the link or report code that was being loaded
+    std::string message;   // the points notice, or the server's own words
+};
+WclLoadFailure& wclLoadFailure();
 
 /**
- * A WarcraftLogs refusal that is not a sign-in problem, such as the user's
- * points for the hour being spent. The WCL dialog shows it; unlike
- * wclAuthError it leaves the token alone. Runtime-only.
+ * What a failed WarcraftLogs request's error says. Report queries carry
+ * @onlySpendUserPoints, so WarcraftLogs refuses them once the signed-in user's
+ * points for the hour are spent; a 429 from its per-second throttle looks the
+ * same, but on a report query spent points are far likelier. A sign-in error
+ * is a 401 or a refused token.
  */
-std::string& wclNotice();
+bool isUserPointsError(const std::string& error);
+bool isSignInError(const std::string& error);
 
 /**
  * Estimated user points to load a whole fight from WarcraftLogs, at least 1.

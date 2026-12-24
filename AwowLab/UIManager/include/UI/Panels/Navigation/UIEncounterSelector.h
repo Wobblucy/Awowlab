@@ -1,48 +1,39 @@
 #pragma once
-#include <vector>
-#include <functional>
+#include "UI/LandingPage/PullList.h"
 #include <cstdint>
+#include <string>
+#include <vector>
 
 struct EncounterSegment;
 
+// Picking a pull from a combat log, drawn as the home page's rows
 class UIEncounterSelector {
 public:
-    UIEncounterSelector();
+    UIEncounterSelector() = default;
 
-    // Set the list of encounters to display
-    void setEncounters(const std::vector<EncounterSegment>& encounters);
+    // The log's pulls as its scan found them; `logPath` names it, and the
+    // fight index supplies what it knows of each pull's group
+    void setEncounters(const std::vector<EncounterSegment>& encounters, const std::string& logPath = {});
 
-    // Render the encounter selection UI
-    // Returns true if an encounter was selected
+    // Draws the screen; returns true once a pull was chosen
     bool render();
 
-    // Get the index of the selected encounter (call after render() returns true)
+    // The chosen pull, as an index into the encounters given
     size_t getSelectedEncounterIndex() const { return selectedIndex_; }
 
-    // Check if user requested a refresh
     bool isRefreshRequested() const { return refreshRequested_; }
-
-    // Reset the refresh flag (call after handling the refresh)
     void clearRefreshRequest() { refreshRequested_ = false; }
-
-    // Check if user requested to return to home/landing page
     bool isReturnToHomeRequested() const { return returnToHomeRequested_; }
 
-    // Set file info to display (for showing progress/stats)
+    // Kept for callers; the rows say what the scan found
     void setFileInfo(size_t totalLines, size_t parsedBytes, size_t totalBytes);
 
 private:
     std::vector<EncounterSegment> encounters_;
-    size_t selectedIndex_;
-    bool encounterSelected_;
-    bool refreshRequested_;
-    bool returnToHomeRequested_;
-
-    // File info for display
-    size_t totalLines_;
-    size_t parsedBytes_;
-    size_t totalBytes_;
-
-    // Helper to get difficulty name from difficulty ID
-    static const char* getDifficultyName(uint32_t difficultyId);
+    std::string logName_;
+    PullList list_;
+    size_t selectedIndex_ = 0;
+    bool encounterSelected_ = false;
+    bool refreshRequested_ = false;
+    bool returnToHomeRequested_ = false;
 };

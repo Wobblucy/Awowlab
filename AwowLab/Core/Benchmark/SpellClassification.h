@@ -94,6 +94,15 @@ enum class SuggestionBasis : uint8_t {
     FasterThanGcd,   // Repeats faster than a global; a proc, tick or resource
                      // event the log reports as a cast, not a pressed ability
     AutoAttack,      // Melee swing, synthesized as a cast by the log
+    // Appended, not inserted: the values are saved
+    SpendsResource,  // Paid for with a builder resource (Holy Power, combo points...)
+    Rotational,      // Irregular but frequent: part of the rotation, not situational
+    OffGcdProc,      // Free and lands beside other presses, inside a global: a proc
+    DamageSpike,     // The player's damage rose after it: likely a cooldown
+    GameDefensive,   // The game groups it with the defensives
+    NotOnBar,        // A class spell this spec isn't taught: it fires on its own
+    GameUtility,     // On the spec's Utility bar in the game's Cooldown Manager
+    GameEssential,   // On the spec's Essential bar: part of the damage kit
 };
 
 struct SpellClass {
@@ -105,6 +114,11 @@ struct SpellClass {
     // comparison treats unconfirmed entries as unusable rather than guessing.
     bool confirmed = false;
 
+    // What the suggester last said, kept beside a ruling so the user's
+    // change is a difference from it: a later log refreshes this, never the
+    // ruling, and taking the ruling back restores it.
+    CastRole suggestedRole = CastRole::Unclassified;
+
     SuggestionBasis basis = SuggestionBasis::None;
     // 0..1, how well the observed cadence matched the suggested role. Only
     // used to put the weakest guesses first in the review queue; it never
@@ -115,6 +129,11 @@ struct SpellClass {
     float castsPerMinute = 0.0f;
     int32_t observedCasts = 0;
     int32_t medianGapMs = 0;
+    // The builder resource the casts paid (Holy Power, combo points...) and
+    // the usual amount; -1 when they paid none. Mana, energy and focus are
+    // not recorded: builders pay those too.
+    int8_t spendsPowerType = -1;
+    int32_t spendsCost = 0;
 
     // For MajorCooldown: the aura that marks its window, when there is one.
     // Lets the burst/filler split use real buff uptime instead of assuming the
@@ -236,6 +255,16 @@ public:
     void confirmSpell(uint16_t specId, uint32_t spellId, CastRole role);
     void confirmAura(uint16_t specId, uint32_t auraId, AuraRole role);
 
+    // A role the user gave a spell from somewhere other than the review
+    // (the breakdown's role menu). Creates the spec and the entry when the
+    // suggester never offered them, such as for a proc nobody casts.
+    void ruleSpell(uint16_t specId, const std::string& specName, uint32_t spellId, const std::string& spellName,
+                   CastRole role);
+
+    // Takes a ruling back: the spell goes back to the suggestion and to the
+    // review queue
+    void useSuggestion(uint16_t specId, uint32_t spellId);
+
     // Rule on an aura the suggester never offered.
     //
     // The review list only proposes auras the player applied to themselves,
@@ -268,6 +297,10 @@ public:
     std::string toJson() const;
     void fromJson(const std::string& json);
 
+    // Goes up whenever a role or a suggestion changes, so lists built from
+    // the roles can tell when to rebuild
+    uint32_t version() const { return version_; }
+
 private:
     ClassificationStore() = default;
 
@@ -282,6 +315,7 @@ private:
     // changed so the guard knows whether a write is owed at all.
     int batchDepth_ = 0;
     mutable bool savePending_ = false;
+    mutable uint32_t version_ = 1;
 };
 
 } // namespace benchmark

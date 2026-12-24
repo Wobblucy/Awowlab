@@ -1,0 +1,16 @@
+{
+  "map_id": 3051,
+  "dungeon": "The Worldcore",
+  "game_version": "12.2",
+  "note": "x and y are scene coordinates, scale is the camera's ortho scale, floor picks the storey where rooms stack. camera_z replaces floor when the height was picked directly.",
+  "arenas": {
+    "3540": { "label": "Azerite Elemental (Azhemoth in the journal)", "x": 1750.0, "y": 5268.0, "scale": 260.0, "camera_z": 270.0 },
+    "3541": { "label": "Keth'rezar, Oblivion's Grasp", "x": 1224.0, "y": 5889.0, "scale": 240.0, "camera_z": 100.0 },
+    "3542": { "label": "Forgewatcher Eccutus", "x": 772.0, "y": 6225.0, "scale": 300.0, "camera_z": 45.0 },
+    "3543": { "label": "Vixilath", "x": 770.0, "y": 5977.0, "scale": 200.0, "camera_z": 20.0 },
+    "3544": { "label": "The Oracle", "x": 627.0, "y": 5640.0, "scale": 300.0, "camera_z": 130.0 },
+    "3545": { "label": "Gemellus Prime", "x": 910.0, "y": 5640.0, "scale": 300.0, "camera_z": 130.0 },
+    "3546": { "label": "Echo of Archaedas", "x": 771.0, "y": 5641.0, "scale": 240.0, "camera_z": 117.0 },
+    "3547": { "label": "Xal'atath", "x": 405.0, "y": 5774.0, "scale": 270.0, "camera_z": 310.0 }
+  }
+}

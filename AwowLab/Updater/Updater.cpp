@@ -769,7 +769,20 @@ UpdateResult Updater::downloadOptionalPack(const std::string& packId,
         return result;
     }
 
-    if (!FileReplacer::atomicReplace(targetPath, tempPath, pack.sha256)) {
+    std::error_code ec;
+    if (!pack.extractTo.empty()) {
+        const std::string extractDir = PathValidator::validateAndCanonicalize(appDir_, pack.extractTo);
+        const bool extracted = !extractDir.empty() &&
+                               ZipExtractor::extractVerified(tempPath, pack.sha256, toWindowsPath(extractDir));
+        std::filesystem::remove(tempPath, ec);
+        if (!extracted) {
+            result.errorMessage = extractDir.empty() ? "Security: Invalid path in manifest: " + pack.extractTo
+                                                     : "Installation failed: " + ZipExtractor::getLastError();
+            return result;
+        }
+        // Updaters before 2.0.0 left the ZIP itself here, never unpacked
+        std::filesystem::remove(targetPath, ec);
+    } else if (!FileReplacer::atomicReplace(targetPath, tempPath, pack.sha256)) {
         result.errorMessage = "Installation failed: " + FileReplacer::getLastError();
         return result;
     }

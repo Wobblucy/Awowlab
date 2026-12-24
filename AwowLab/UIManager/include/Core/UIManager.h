@@ -1,8 +1,8 @@
 #pragma once
 #include "Core/WindowManager.h"
 #include "Vulkan/Rendering/VulkanRenderer.h"
+#include "Vulkan/Textures/VulkanTextureManager.h"
 #include "UI/Panels/Navigation/UILandingPage.h"
-#include "UI/Panels/Baseline/UISpecSelector.h"
 #include <memory>
 #include <vector>
 #include <string>
@@ -24,7 +24,9 @@ struct AutoAnnotationTrigger;
 struct CachedAnnotationEvent;
 
 // Callback type for snapshot export requests
-using ExportSnapshotCallback = std::function<void(
+#include "Core/SnapshotSaveResult.h"
+
+using ExportSnapshotCallback = std::function<SnapshotSaveResult(
     const ExtractedData* data,
     const std::vector<Annotation>& annotations,
     const std::vector<AutoAnnotationTrigger>& triggers,
@@ -137,6 +139,10 @@ public:
         std::function<bool()> refreshCallback
     );
 
+    // The combat log the next encounter selector is for, so it can name it
+    // and show what the fight index knows of its pulls
+    void setEncounterLogPath(const std::string& path) { encounterLogPath_ = path; }
+
     // Get the encounter selection result (call after showEncounterSelector returns true)
     size_t getSelectedEncounterIndex() const;
 
@@ -146,15 +152,17 @@ public:
     // Main render loop
     void run();
 
-    // Ask which spec, hero talent and content a baseline is for. Runs before
-    // any query, so cancelling costs nothing.
-    baseline_ui::SpecSelection pickBaselineSpec();
 
     // Ask which player to build a reference from. Runs before the fight's
     // events are fetched - the roster comes from report metadata, so
     // cancelling costs nothing.
+    // Before an uncached fight downloads from WarcraftLogs: says what it
+    // costs from the user's points and asks. True to download. Never asks
+    // once the user ticked "Don't ask again".
+    bool confirmPointsSpend(const std::string& fightName, int points);
+
     PlayAlong::PlayerSelection pickBenchmarkPlayer(
-        const std::vector<PlayAlong::PlayerInfo>& players);
+        const std::vector<PlayAlong::PlayerInfo>& players, const PlayAlong::PickContext& context = {});
 
     // Rule on what each of the reference's spells does. Runs after the events
     // are in and the profile is built. Neither step enters the replay:
@@ -177,12 +185,20 @@ public:
     // for the numbers to move.
     //
     // Runs until the user dismisses the card or closes the window.
-    void runLiveCompareReport(const std::function<std::string()>& onPoll);
+    // What the live watch is doing, for the strip over the card
+    struct LiveWatchState {
+        std::string status;
+        bool reading = false;   // a pull is being read right now
+    };
+    void runLiveCompareReport(const std::function<LiveWatchState()>& onPoll);
 
     // Show what a freshly prepared reference contains. Returns true when the
     // user asked to change a ruling, so the caller can reopen the review and
     // re-cut before showing this again.
     bool runMentorPreview(const std::unordered_map<uint32_t, std::string>& spellNames);
+
+    // The boss preview page, until the user goes back or closes the window
+    void runBossPreview();
 
     // Run the three prepare steps - spell roles, phases, mob weights - and
     // return true when the user confirmed. All three shape what the extractor
@@ -212,21 +228,25 @@ public:
 
     // Get auto-annotation trigger manager for direct access (e.g., snapshot import)
     AutoAnnotationTriggerManager* getAutoAnnotationTriggerManager();
+    // The hand-placed notes that came with a snapshot
+    void showSnapshotNotes(const std::vector<Annotation>& notes);
 
     // What the last package or season-list action did. Lives here rather than
     // on the landing page because that is rebuilt every time the menu opens,
     // so a message set during an action would be gone before it was read.
-    void setLandingStatus(const std::string& message, bool isError = false) {
-        landingStatus_ = message;
-        landingStatusIsError_ = isError;
-    }
+    // What a tool run ended with, shown on the home page when it next opens
+    void setLandingToolResult(const ToolResult& result) { landingToolResult_ = result; }
+
+
+    // Something that went wrong opening a fight, shown across the top of the
+    // home page the next time it shows
+    void setLandingNotice(const std::string& message) { landingNotice_ = message; }
 
     // Show landing page and wait for user choice
     // Returns the user's choice (LocalFile, WarcraftLogs, CachedFight, or Exit)
     // responseCache: optional cache for browsing previously loaded WarcraftLogs fights
-    // autoOpenWclDialog: if true, automatically opens the WCL URL dialog (e.g., after auth failure)
-    LandingPageResult showLandingPage(warcraftlogs::ResponseCache* responseCache = nullptr,
-                                       bool autoOpenWclDialog = false);
+    // A failed WarcraftLogs load (awow::wclLoadFailure) reopens the report strip
+    LandingPageResult showLandingPage(warcraftlogs::ResponseCache* responseCache = nullptr);
 
     // Show WarcraftLogs fight selector and wait for user selection
     // Returns the selected fight ID, or -1 if cancelled
@@ -241,22 +261,23 @@ public:
     // Single-frame progress update (for use with existing progress callbacks)
     void renderProgressFrame(const std::string& message, float progress);
 
-    // Run Play Along mode - practice encounter positioning
-    // Shows player selector, then runs PlayAlongVisualizer
-    void runPlayAlong(const EventDatabase* eventDb,
-                      const SpellCastDatabase* spellCastDb,
-                      const CombatDatabase* combatDb,
-                      const AuraDatabase* auraDb,
-                      const std::vector<CombatantInfoEvent>& combatantInfo,
-                      const std::vector<MapChangeEvent>& mapChanges,
-                      const std::vector<DeathEvent>& deathEvents,
-                      const std::vector<ResurrectEvent>& resurrectEvents,
-                      const std::unordered_map<uint32_t, std::string>* spellNameMap,
-                      const std::string& fightName);
+
+#if AWOWLAB_UI_CAPTURE
+    // The UI capture mode draws its own frames instead of running the loops above
+    VulkanRenderer* getRendererForCapture() { return vulkanRenderer.get(); }
+#endif
 
 private:
-    std::string landingStatus_;
-    bool landingStatusIsError_ = false;
+    std::string encounterLogPath_;
+    // Textures behind awlui::Image, freed when the app closes
+    std::unique_ptr<VulkanTextureManager> imageTextures_;
+    std::vector<TextureHandle> images_;
+
+    ToolResult landingToolResult_;
+    // The step the next prepare wizard opens on, set when Check sends the
+    // user back to fix something
+    int prepareStartStep_ = 0;
+    std::string landingNotice_;
 
     std::unique_ptr<WindowManager> windowManager;
     std::unique_ptr<VulkanRenderer> vulkanRenderer;

@@ -24,6 +24,6 @@ public:
 private:
     bool visible_ = false;
 
-    // Helper to render a shortcut row
-    void renderShortcutRow(const char* keys, const char* description);
+    // One shortcut: the key as a keycap, its description from `keyColumn`
+    void renderShortcutRow(const char* keys, const char* description, float keyColumn, float width, float height);
 };

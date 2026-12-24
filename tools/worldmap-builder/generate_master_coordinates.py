@@ -316,13 +316,19 @@ def main():
 
                     tile_files = []
                     for row, col, file_data_id in layer0_tiles:
+                        # The manifest stops naming files at some point (none of
+                        # 12.2's new map tiles are in it). A tile is extracted and
+                        # matched by its id, so a made-up name serves as well.
                         if file_data_id in manifest:
-                            tile_files.append({
-                                'row': row,
-                                'col': col,
-                                'fileDataID': file_data_id,
-                                'filename': manifest[file_data_id]['filename']
-                            })
+                            filename = manifest[file_data_id]['filename']
+                        else:
+                            filename = f"fdid_{file_data_id}.blp"
+                        tile_files.append({
+                            'row': row,
+                            'col': col,
+                            'fileDataID': file_data_id,
+                            'filename': filename
+                        })
                     entry['tiles'] = tile_files
 
         if uimap_id in uimapassignment:

@@ -40,6 +40,8 @@ set(UPDATER_HEADERS
 
 # WIN32: no console window.
 add_executable(AwowLabUpdater WIN32
+    ${CMAKE_SOURCE_DIR}/AwowLab/utf8.manifest
+    ${CMAKE_SOURCE_DIR}/AwowLab/AwowLab.rc
     ${UPDATER_SOURCES}
     ${UPDATER_HEADERS}
     miniz.c

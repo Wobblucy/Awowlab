@@ -39,7 +39,7 @@ void ActorPositionInterpolator::updateCachedPositions(const std::vector<ActorEve
         return;
     }
 
-    FRAME_PROFILE_SCOPE("Interpolate::Build");
+    FRAME_PROFILE_SCOPE("Build tracks");
 
     cachedPositions_.clear();
 
@@ -190,7 +190,7 @@ void ActorPositionInterpolator::interpolatePositionsInto(
     updateCachedPositions(windowEvents);
 
     {
-        FRAME_PROFILE_SCOPE("Interpolate::Lerp");
+        FRAME_PROFILE_SCOPE("Blend");
         for (const auto& [actor, positions] : cachedPositions_) {
             if (positions.empty()) {
                 continue;

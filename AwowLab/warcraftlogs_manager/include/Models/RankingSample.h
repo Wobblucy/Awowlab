@@ -17,7 +17,7 @@ struct RankedPull {
 
     double amount = 0.0;         // The ranking metric, dps by default
     int64_t durationMs = 0;
-    int32_t itemLevel = 0;       // bracketData
+    int32_t bracket = 0;         // a raid boss: the item level; a dungeon: the key's level
     std::string serverName;
     std::string serverRegion;
     std::string guildName;       // empty for an unguilded character

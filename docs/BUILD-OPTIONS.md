@@ -86,7 +86,8 @@ With the updater off:
 - `AwowLabUpdater.exe` is not built and not copied next to the app.
 - The landing page shows "Automatic updates are turned off in this build"
   where the Check for Updates button would be.
-- The language pack prompt (shown for Korean and Chinese) still appears but has no download button, since packs are installed by the
+- The language pack prompt (shown for Korean when the installed game doesn't have
+  it) still appears but has no download button, since packs are installed by the
   updater. If you need one, copy `data/spellnames/` from an official install
   that has the pack.
 - A staged updater in `updater/pending/` is not installed on startup.

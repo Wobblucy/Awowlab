@@ -1,6 +1,7 @@
 #include "Storage/ResponseCache.h"
 #include "Adapter/WclJsonHelpers.h"
 
+#include <chrono>
 #include <rapidjson/document.h>
 #include <rapidjson/prettywriter.h>
 #include <rapidjson/stringbuffer.h>
@@ -23,6 +24,9 @@
 namespace warcraftlogs {
 
 namespace {
+
+// An empty file beside a report's metadata, see markSampled()
+constexpr const char* kSampledMark = "sampled";
 
 std::filesystem::path getDefaultCacheDir() {
 #ifdef _WIN32
@@ -70,14 +74,15 @@ bool ResponseCache::hasCachedReport(const std::string& reportCode) const {
     return std::filesystem::exists(getReportMetaPath(reportCode));
 }
 
-bool ResponseCache::hasCachedFightEvents(const std::string& reportCode, int32_t fightId) const {
-    auto fightDir = getFightDir(reportCode, fightId);
+bool ResponseCache::hasCachedFightEvents(const std::string& reportCode, int32_t fightId,
+                                         int32_t onlyActorId) const {
+    auto fightDir = getFightDir(reportCode, fightId, onlyActorId);
     if (!std::filesystem::exists(fightDir)) {
         return false;
     }
 
     // A fight counts as cached once page 1 exists.
-    return std::filesystem::exists(getFightPagePath(reportCode, fightId, 1));
+    return std::filesystem::exists(getFightPagePath(reportCode, fightId, 1, onlyActorId));
 }
 
 bool ResponseCache::saveReport(const Report& report) {
@@ -103,6 +108,9 @@ bool ResponseCache::saveReport(const Report& report) {
         fightObj.AddMember("difficulty", fight.difficulty, allocator);
         fightObj.AddMember("keystoneLevel", fight.keystoneLevel, allocator);
         fightObj.AddMember("kill", fight.kill, allocator);
+        rapidjson::Value players(rapidjson::kArrayType);
+        for (int32_t id : fight.friendlyPlayers) players.PushBack(id, allocator);
+        fightObj.AddMember("friendlyPlayers", players, allocator);
         fightsArray.PushBack(fightObj, allocator);
     }
     doc.AddMember("fights", fightsArray, allocator);
@@ -189,6 +197,11 @@ std::optional<Report> ResponseCache::loadReport(const std::string& reportCode) c
             fight.difficulty = json::getInt(f, "difficulty");
             fight.keystoneLevel = json::getInt(f, "keystoneLevel");
             fight.kill = json::getBool(f, "kill");
+            if (f.HasMember("friendlyPlayers") && f["friendlyPlayers"].IsArray()) {
+                for (const auto& id : f["friendlyPlayers"].GetArray()) {
+                    if (id.IsInt()) fight.friendlyPlayers.push_back(id.GetInt());
+                }
+            }
             report.fights.push_back(fight);
         }
     }
@@ -227,20 +240,22 @@ bool ResponseCache::saveFightEventsPage(
     const std::string& reportCode,
     int32_t fightId,
     int32_t pageNumber,
-    const std::string& eventsJson
+    const std::string& eventsJson,
+    int32_t onlyActorId
 ) {
-    return writeFile(getFightPagePath(reportCode, fightId, pageNumber), eventsJson);
+    return writeFile(getFightPagePath(reportCode, fightId, pageNumber, onlyActorId), eventsJson);
 }
 
 std::vector<std::string> ResponseCache::loadFightEventsPages(
     const std::string& reportCode,
-    int32_t fightId
+    int32_t fightId,
+    int32_t onlyActorId
 ) const {
     std::vector<std::string> pages;
 
     int32_t pageNum = 1;
     while (true) {
-        auto content = readFile(getFightPagePath(reportCode, fightId, pageNum));
+        auto content = readFile(getFightPagePath(reportCode, fightId, pageNum, onlyActorId));
         if (!content) {
             break;
         }
@@ -249,6 +264,14 @@ std::vector<std::string> ResponseCache::loadFightEventsPages(
     }
 
     return pages;
+}
+
+std::optional<std::string> ResponseCache::loadFightEventsPage(
+    const std::string& reportCode,
+    int32_t fightId,
+    int32_t pageNumber
+) const {
+    return readFile(getFightPagePath(reportCode, fightId, pageNumber));
 }
 
 int32_t ResponseCache::getCachedPageCount(
@@ -331,15 +354,35 @@ std::vector<std::string> ResponseCache::getCachedReportCodes() const {
     return codes;
 }
 
+int64_t ResponseCache::reportCachedAtMs(const std::string& reportCode) const {
+    std::error_code ec;
+    const auto written = std::filesystem::last_write_time(getReportMetaPath(reportCode), ec);
+    if (ec) return 0;
+    const auto asSystem = std::chrono::clock_cast<std::chrono::system_clock>(written);
+    return std::chrono::duration_cast<std::chrono::milliseconds>(asSystem.time_since_epoch()).count();
+}
+
+bool ResponseCache::markSampled(const std::string& reportCode) const {
+    return hasCachedReport(reportCode) && writeFile(getReportDir(reportCode) / kSampledMark, "");
+}
+
+bool ResponseCache::isSampled(const std::string& reportCode) const {
+    std::error_code ec;
+    return std::filesystem::exists(getReportDir(reportCode) / kSampledMark, ec);
+}
+
 std::filesystem::path ResponseCache::getReportDir(const std::string& reportCode) const {
     return m_cacheDir / reportCode;
 }
 
 std::filesystem::path ResponseCache::getFightDir(
     const std::string& reportCode,
-    int32_t fightId
+    int32_t fightId,
+    int32_t onlyActorId
 ) const {
-    return getReportDir(reportCode) / ("fight" + std::to_string(fightId));
+    std::string name = "fight" + std::to_string(fightId);
+    if (onlyActorId >= 0) name += "-player" + std::to_string(onlyActorId);
+    return getReportDir(reportCode) / name;
 }
 
 std::filesystem::path ResponseCache::getReportMetaPath(const std::string& reportCode) const {
@@ -349,9 +392,10 @@ std::filesystem::path ResponseCache::getReportMetaPath(const std::string& report
 std::filesystem::path ResponseCache::getFightPagePath(
     const std::string& reportCode,
     int32_t fightId,
-    int32_t pageNumber
+    int32_t pageNumber,
+    int32_t onlyActorId
 ) const {
-    return getFightDir(reportCode, fightId) / ("page" + std::to_string(pageNumber) + ".json");
+    return getFightDir(reportCode, fightId, onlyActorId) / ("page" + std::to_string(pageNumber) + ".json");
 }
 
 bool ResponseCache::ensureDirectoryExists(const std::filesystem::path& path) const {

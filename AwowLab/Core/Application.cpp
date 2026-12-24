@@ -1,4 +1,8 @@
 #include "Application.h"
+#include "Core/CombatLogsFolder.h"
+#include "Core/Tools/ToolsFolder.h"
+#include "Core/FightIndex.h"
+#include "Core/FightIndexSources.h"
 #include "FileDialog.h"
 #include "AwowLabBuildOptions.h"
 #include "Database/AnalysisPackage/PackageBuilder.h"
@@ -16,8 +20,9 @@
 #include "CurrentEncounter.h"
 #include "EncounterDataLoader.h"
 #include "FileAssociation.h"
+#include "ReplayNavigation.h"
 #include "SingleInstance.h"
-#include "Overlay/OverlayApplication.h"
+#include "Core/Utils/ExecutablePath.h"
 #include "Overlay/LiveLogManager.h"
 #include "Overlay/PullSegment.h"
 #include "Benchmark/BenchmarkSession.h"
@@ -31,6 +36,7 @@
 #include <ctime>
 #include <fstream>
 #include <functional>
+#include <optional>
 #include "Settings/WclSettings.h"
 #include "Database/OutputWriter.h"
 #include "Database/HasteBuffData.h"
@@ -47,7 +53,7 @@
 #include "UIManager/include/UI/SpellLinkOpener.h"
 #include "UIManager/include/UI/UISettings.h"
 #include "UIManager/include/UI/Panels/Navigation/UILandingPage.h"
-#include "UIManager/include/UI/Panels/WarcraftLogs/UIWarcraftLogsUrlDialog.h"
+#include "UIManager/include/UI/Panels/WarcraftLogs/ReportStrip.h"
 #include "warcraftlogs_manager/include/Storage/ResponseCache.h"
 #include "Utils/ExecutablePath.h"
 #include <GLFW/glfw3.h>
@@ -78,6 +84,20 @@ void installPendingUpdater() {
 // Report data cached on disk, relative to the working directory
 constexpr const char* kWclCacheDir = "./wcl_cache";
 
+// Unix epoch milliseconds
+int64_t nowMs() {
+    return std::chrono::duration_cast<std::chrono::milliseconds>(
+        std::chrono::system_clock::now().time_since_epoch()).count();
+}
+
+// Home wins if more than one was asked for in the same frame
+awow::ReplayExit replayExitReason(const UIManager& ui) {
+    if (ui.shouldReturnToLandingPage()) return awow::ReplayExit::ReturnHome;
+    if (ui.shouldRefreshEncounters()) return awow::ReplayExit::Refresh;
+    if (ui.shouldReturnToEncounterSelector()) return awow::ReplayExit::ChangeEncounter;
+    return awow::ReplayExit::Closed;
+}
+
 // Used when nothing is saved and the monitor cannot be asked
 constexpr int kFallbackWindowWidth = 1280;
 constexpr int kFallbackWindowHeight = 720;
@@ -95,31 +115,34 @@ std::string storedWclAccessToken() {
     return WclSettings::readFrom(SettingsCache::instance().get()).accessToken;
 }
 
-// Report queries carry @onlySpendUserPoints, so WarcraftLogs refuses them
-// once the signed-in user's points for the hour are spent instead of
-// charging the app's own limit. A 429 from its per-second throttle looks
-// the same; on a report query the spent points are by far the likelier.
-bool isUserPointsError(const std::string& error) {
-    std::string lower = error;
-    std::transform(lower.begin(), lower.end(), lower.begin(),
-                   [](unsigned char ch) { return static_cast<char>(std::tolower(ch)); });
-    return lower.find("status 429") != std::string::npos ||
-           lower.find("user points") != std::string::npos ||
-           lower.find("onlyspenduserpoints") != std::string::npos;
-}
-
-// Tells the user their points ran out and when they come back, through the
-// WCL dialog. The sign-in stays valid. The reset time is the one the last
-// report request brought back, or failing that the stored estimate's.
-void noteUserPointsSpent(const warcraftlogs::WarcraftLogsSession& session) {
+// The points notice: they ran out, and when they come back. The reset time
+// is the one the last report request brought back, or failing that the
+// stored estimate's.
+std::string userPointsSpentText(const warcraftlogs::WarcraftLogsSession& session) {
     const int64_t now = static_cast<int64_t>(std::time(nullptr));
     int64_t resetAt = session.userPointsResetAt();
     if (resetAt <= now) {
         resetAt = awow::wclPointUsage(now).resetsAt;
     }
-    awow::wclNotice() = resetAt > now
-        ? LF("wcl.user_points_spent", static_cast<int>((resetAt - now + 59) / 60))
-        : std::string(L("wcl.user_points_spent_unknown"));
+    return resetAt > now ? LF("wcl.user_points_spent", static_cast<int>((resetAt - now + 59) / 60))
+                         : std::string(L("wcl.user_points_spent_unknown"));
+}
+
+// Keeps why a WarcraftLogs load failed for the home page's report strip.
+// Spent points leave the sign-in alone; a refused sign-in forgets the token.
+void noteWclFailure(const warcraftlogs::WarcraftLogsSession* session, const std::string& error) {
+    auto& failure = awow::wclLoadFailure();
+    if (session && awow::isUserPointsError(error)) {
+        failure.kind = awow::WclFailure::Points;
+        failure.message = userPointsSpentText(*session);
+    } else if (awow::isSignInError(error)) {
+        failure.kind = awow::WclFailure::SignIn;
+        failure.message.clear();
+        ReportStrip::forgetToken();
+    } else {
+        failure.kind = awow::WclFailure::Report;
+        failure.message = error;
+    }
 }
 
 // Adds a fight load to the running estimate of the user's WarcraftLogs
@@ -141,17 +164,6 @@ void noteFightPoints(const warcraftlogs::WarcraftLogsSession& session, int32_t f
         }
     }
     awow::addWclPointUsage(points, now);
-}
-
-// A failed query that looks like a rejected sign-in marks the stored token
-// invalid, so the dialog asks the user to sign in again.
-void persistIfAuthError(const std::string& error) {
-    if (error.find("401") != std::string::npos ||
-        error.find("Unauthorized") != std::string::npos ||
-        error.find("auth") != std::string::npos ||
-        error.find("token") != std::string::npos) {
-        UIWarcraftLogsUrlDialog::persistAuthError("Query failed: " + error);
-    }
 }
 
 // Global encounter info for a local log's encounter, read by trigger
@@ -182,25 +194,51 @@ std::function<std::string_view(uint32_t)> shippedSpellNameResolver() {
     };
 }
 
+// Where the snapshot save dialog opens: the folder used last time, at first
+// Documents\AwowLab\Snapshots (made if it isn't there yet)
+std::string& lastSnapshotFolder() {
+    static std::string folder;
+    return folder;
+}
+
+std::string snapshotFolder() {
+    std::string& folder = lastSnapshotFolder();
+    if (folder.empty()) folder = awow::snapshotsFolder();
+    return folder;
+}
+
 // Snapshot export, the same from every view that can save one
-void exportSnapshot(const ExtractedData* data,
-                    const std::vector<Annotation>& annotations,
-                    const std::vector<AutoAnnotationTrigger>& triggers,
-                    const std::vector<CachedAnnotationEvent>& cachedEvents,
-                    int32_t startTimeMs,
-                    int32_t endTimeMs) {
+SnapshotSaveResult exportSnapshot(const ExtractedData* data,
+                                  const std::vector<Annotation>& annotations,
+                                  const std::vector<AutoAnnotationTrigger>& triggers,
+                                  const std::vector<CachedAnnotationEvent>& cachedEvents,
+                                  int32_t startTimeMs,
+                                  int32_t endTimeMs) {
+    SnapshotSaveResult saved;
     if (!data) {
         AWOW_LOG_ERROR("EXPORT", "No data available for export");
-        return;
+        saved.outcome = SnapshotSaveResult::Outcome::Failed;
+        saved.error = "The pull isn't loaded.";
+        return saved;
     }
 
     const auto& encounter = CurrentEncounter::instance();
     std::string defaultFilename = encounter.generateSnapshotFilename(startTimeMs, endTimeMs);
+    const std::string folder = snapshotFolder();
+    if (!folder.empty()) {
+        const std::u8string full = (std::filesystem::path(std::u8string(reinterpret_cast<const char8_t*>(folder.c_str()))) / std::filesystem::path(std::u8string(reinterpret_cast<const char8_t*>(defaultFilename.c_str())))).u8string();
+        defaultFilename.assign(full.begin(), full.end());
+    }
 
     std::string outputPath = FileDialog::saveSnapshotFile(defaultFilename);
     if (outputPath.empty()) {
         AWOW_LOG_INFO("EXPORT", "Export cancelled by user.");
-        return;
+        saved.outcome = SnapshotSaveResult::Outcome::Cancelled;
+        return saved;
+    }
+    {
+        const std::u8string parent = std::filesystem::path(std::u8string(reinterpret_cast<const char8_t*>(outputPath.c_str()))).parent_path().u8string();
+        lastSnapshotFolder().assign(parent.begin(), parent.end());
     }
 
     snapshot::ExportOptions options;
@@ -215,13 +253,20 @@ void exportSnapshot(const ExtractedData* data,
     snapshot::SnapshotExporter exporter;
     auto result = exporter.exportSnapshot(*data, annotations, triggers, cachedEvents, options, outputPath);
 
+    saved.path = outputPath;
     if (result.success) {
         AWOW_LOG_INFO("EXPORT", "Snapshot exported successfully to: " + outputPath);
         AWOW_LOG_INFO("EXPORT", "  Uncompressed: " + std::to_string(result.uncompressedSize / 1024) + " KB");
         AWOW_LOG_INFO("EXPORT", "  Compressed: " + std::to_string(result.compressedSize / 1024) + " KB");
+        saved.outcome = SnapshotSaveResult::Outcome::Saved;
+        saved.bytes = result.compressedSize;
     } else {
-        AWOW_LOG_ERROR("EXPORT", "Snapshot export failed: " + result.errorMessage);
+        // Logged as a warning: the strip already says it wasn't saved
+        AWOW_LOG_WARNING("EXPORT", "Snapshot export failed: " + result.errorMessage);
+        saved.outcome = SnapshotSaveResult::Outcome::Failed;
+        saved.error = result.errorMessage;
     }
+    return saved;
 }
 
 } // anonymous namespace
@@ -265,6 +310,7 @@ Application::Application(int width, int height, const std::string& title)
     // Set spell name database directory and locale (lazy loading - names loaded on demand after parsing)
     auto& spellDb = SpellNameDatabase::instance();
     spellDb.setDataDirectory("data/spellnames");
+    spellDb.setPlayerDirectory(awow::getExecutableDirectoryPath() / "spellnames");
     spellDb.setSpellNameLocale(locMgr.getLocale());  // Match UI locale
 
     // Percentage haste buffs for the spell data version in use. Every log path
@@ -386,11 +432,54 @@ int Application::run() {
     // Create shared ResponseCache for WarcraftLogs (reused across flows)
     warcraftlogs::ResponseCache responseCache(kWclCacheDir);
 
-    // Set when a WarcraftLogs flow failed on sign-in, so the landing page
-    // reopens the sign-in dialog
-    bool autoOpenWclDialog = false;
-    const auto signInFailed = []() {
-        return !awow::wclAuthError().empty() || !awow::wclNotice().empty();
+    // Reports cached before the fight index existed (or by an older
+    // version) are indexed once from their saved metadata; no API calls
+    {
+        FightIndex index;
+        index.load();
+        bool changed = false;
+        for (const std::string& code : responseCache.getCachedReportCodes()) {
+            const IndexedSource* known = index.source(code);
+            if (known && known->version >= FightIndex::kReportVersion) continue;
+            if (!known && responseCache.isSampled(code)) continue;
+            if (const auto report = responseCache.loadReport(code)) {
+                index.recordReport(code, report->startTime, indexedPullsFromReport(*report),
+                                   responseCache.reportCachedAtMs(code));
+                changed = true;
+            }
+        }
+        // Pulls whose events are cached but whose group isn't known exactly:
+        // the first page of events names every player's spec
+        std::vector<std::pair<std::string, int32_t>> unknownGroups;
+        for (const IndexedSource& source : index.sources()) {
+            if (source.kind != IndexedSource::Kind::Report) continue;
+            for (const IndexedPull& pull : source.pulls) {
+                if (!pull.playersExact && responseCache.hasCachedFightEvents(source.id, pull.fightId)) {
+                    unknownGroups.emplace_back(source.id, pull.fightId);
+                }
+            }
+        }
+        for (const auto& [code, fightId] : unknownGroups) {
+            if (const auto page = responseCache.loadFightEventsPage(code, fightId, 1)) {
+                std::vector<IndexedPlayer> players = indexedPlayersFromEventsPage(*page);
+                // One player is a fetch of that player's events alone, which
+                // older versions cached in the fight's own place; it says
+                // nothing about the group. Recorded as looked at, so the page
+                // isn't read again.
+                if (players.size() <= 1) players.clear();
+                index.recordPlayers(IndexedSource::Kind::Report, code, fightId, std::move(players));
+                changed = true;
+            }
+        }
+        if (changed && !index.save()) {
+            AWOW_LOG_WARNING("APP", "Could not save the fight index");
+        }
+    }
+
+    // A failed WarcraftLogs load names its link, so the page can put it back
+    const auto noteFailedLink = [](const std::string& url) {
+        auto& failure = awow::wclLoadFailure();
+        if (failure.kind != awow::WclFailure::None) failure.url = url;
     };
 
     // Each pass starts at the landing page
@@ -399,42 +488,51 @@ int Application::run() {
             continue;  // Return to landing page after viewing
         }
 
-        LandingPageResult landingResult = uiManager_->showLandingPage(
-            &responseCache, autoOpenWclDialog);
-        autoOpenWclDialog = false;  // Reset flag after showing
+        LandingPageResult landingResult = uiManager_->showLandingPage(&responseCache);
 
         switch (landingResult.choice) {
             case LandingPageChoice::Exit:
                 AWOW_LOG_INFO("APP", "User exited from landing page.");
                 return 0;
 
-            case LandingPageChoice::LocalFile: {
-                AWOW_LOG_INFO("APP", "Opening file browser...");
-                std::string filepath = FileDialog::openCombatLogFile();
+            case LandingPageChoice::ChooseLogsFolder: {
+                // Saved where the overlay keeps it, which is where
+                // combatLogsFolder() looks first
+                const std::string picked = FileDialog::selectLogsFolder(L("home.choose_folder"),
+                                                                        awow::combatLogsFolder().string());
+                if (!picked.empty()) {
+                    auto& cache = SettingsCache::instance();
+                    cache.get().overlayLogsFolder = picked;
+                    cache.markDirty();
+                }
+                continue;  // Back to the landing page, which reads the install again
+            }
+
+            case LandingPageChoice::LocalFile:
+            case LandingPageChoice::RecentLog: {
+                // A recent log's row names its file; otherwise ask
+                std::string filepath = landingResult.localFilePath;
+                if (filepath.empty()) {
+                    AWOW_LOG_INFO("APP", "Opening file browser...");
+                    filepath = FileDialog::openCombatLogFile(awow::combatLogsFolder().string());
+                }
 
                 if (filepath.empty()) {
                     AWOW_LOG_INFO("APP", "No file selected. Returning to landing page.");
                     continue;  // Return to landing page
                 }
 
-                if (!loadCombatLog(filepath)) {
+                if (!loadCombatLog(filepath, landingResult.localPullStartMs != INT32_MIN)) {
                     AWOW_LOG_ERROR("APP", "Failed to load combat log: " + filepath);
                     continue;  // Return to landing page
                 }
 
+                pendingPullStartMs_ = landingResult.localPullStartMs;
                 if (!runEncounterLoop()) {
                     return -1;
                 }
 
                 clearCombatLog();
-                continue;
-            }
-
-            case LandingPageChoice::LocalPlayAgain: {
-                // Play Along against a local log
-                if (!runLocalPlayAgain()) {
-                    AWOW_LOG_ERROR("PLAYAGAIN", "Play Again mode failed");
-                }
                 continue;
             }
 
@@ -446,7 +544,7 @@ int Application::run() {
 
                 if (!runWarcraftLogsFlow(landingResult.warcraftLogsUrl, landingResult.accessToken)) {
                     AWOW_LOG_ERROR("WCL", "WarcraftLogs flow failed for URL: " + landingResult.warcraftLogsUrl);
-                    autoOpenWclDialog = signInFailed();
+                    noteFailedLink(landingResult.warcraftLogsUrl);
                 }
                 continue;
             }
@@ -459,19 +557,7 @@ int Application::run() {
                 if (!runWarcraftLogsFlowWithFight(landingResult.cachedReportCode,
                                                    landingResult.cachedFightId)) {
                     AWOW_LOG_ERROR("WCL", "Failed to load cached fight: " + landingResult.cachedReportCode + " fight " + std::to_string(landingResult.cachedFightId));
-                    autoOpenWclDialog = signInFailed();
-                }
-                continue;
-            }
-
-            case LandingPageChoice::PlayAlong: {
-                // Play Along: practise encounter positioning
-                AWOW_LOG_INFO("PLAYALONG", "Loading cached fight: " + landingResult.cachedReportCode
-                          + " fight " + std::to_string(landingResult.cachedFightId));
-
-                if (!runPlayAlongMode(landingResult.cachedReportCode, landingResult.cachedFightId)) {
-                    AWOW_LOG_ERROR("PLAYALONG", "Play Along mode failed for: " + landingResult.cachedReportCode + " fight " + std::to_string(landingResult.cachedFightId));
-                    autoOpenWclDialog = signInFailed();
+                    noteFailedLink(landingResult.cachedReportCode);
                 }
                 continue;
             }
@@ -498,8 +584,13 @@ int Application::run() {
             }
 
             case LandingPageChoice::OverlayMode: {
-                AWOW_LOG_INFO("APP", "Launching overlay mode");
-                runOverlayMode();
+                launchOverlay();
+                continue;
+            }
+
+            case LandingPageChoice::BossPreview: {
+                AWOW_LOG_INFO("APP", "Opening the boss preview");
+                uiManager_->runBossPreview();
                 continue;
             }
 
@@ -507,13 +598,17 @@ int Application::run() {
                 // Same as LocalFile, but flagged so the encounter loop stops
                 // at the player pick instead of opening the replay.
                 AWOW_LOG_INFO("BENCHMARK", "Preparing a reference from a local log");
-                std::string filepath = FileDialog::openCombatLogFile();
+                std::string filepath = landingResult.localFilePath;
+                if (filepath.empty()) {
+                    filepath = FileDialog::openCombatLogFile(awow::combatLogsFolder().string());
+                }
                 if (filepath.empty()) continue;
 
-                if (!loadCombatLog(filepath)) {
+                if (!loadCombatLog(filepath, landingResult.localPullStartMs != INT32_MIN)) {
                     AWOW_LOG_ERROR("BENCHMARK", "Failed to load combat log: " + filepath);
                     continue;
                 }
+                pendingPullStartMs_ = landingResult.localPullStartMs;
 
                 auto& prepSession = benchmark::BenchmarkSession::instance();
                 prepSession.setPrepareMentorPending(true);
@@ -560,6 +655,10 @@ int Application::run() {
                 // pull of that boss ended and the card's numbers should move.
                 // The overlay is its own mode and stays that way.
                 session.setLiveCompareArmed(true);
+                // No fight is open: the card is about the reference's boss
+                CurrentEncounter::instance().clear();
+                CurrentEncounter::instance().set(landingResult.benchmarkEncounter, landingResult.benchmarkEncounterId,
+                                                 0, 0, 0);
                 runLiveCompareMode();
                 session.setLiveCompareArmed(false);
                 continue;
@@ -585,31 +684,17 @@ int Application::run() {
             }
 
             case LandingPageChoice::PackageForAnalysis: {
-                if (!runPackageForAnalysis()) {
-                    AWOW_LOG_ERROR("PACKAGE", "Analysis package was not written");
+                // A pull picked from the recent list: from a log on disk, or
+                // through the WarcraftLogs flow for a report
+                bool ok = true;
+                if (!landingResult.localFilePath.empty()) {
+                    ok = runPackageForAnalysis(landingResult.localFilePath, landingResult.localPullStartMs);
+                } else {
+                    packageNext_ = true;
+                    ok = runWarcraftLogsFlowWithFight(landingResult.cachedReportCode, landingResult.cachedFightId);
+                    packageNext_ = false;
                 }
-                continue;
-            }
-
-            case LandingPageChoice::FetchRankingsDungeon:
-            case LandingPageChoice::FetchRankingsRaid: {
-                // Both land here now: the selector asks for content type along
-                // with spec and hero talent, so the card no longer needs to.
-                if (!runFetchRankings(
-                        baseline_ui::BaselineContent::Dungeon, false)) {
-                    AWOW_LOG_ERROR("RANKINGS", "Rankings were not fetched");
-                }
-                continue;
-            }
-
-            case LandingPageChoice::RebuildSeasonList: {
-                // Refetches the season list itself, not any boss's rankings.
-                // The content kind is unused on this path - the listing is one
-                // file covering every kind - so it passes the default.
-                if (!runFetchRankings(
-                        baseline_ui::BaselineContent::Dungeon, true)) {
-                    AWOW_LOG_ERROR("RANKINGS", "Season list was not rebuilt");
-                }
+                if (!ok) AWOW_LOG_ERROR("PACKAGE", "Analysis package was not written");
                 continue;
             }
 
@@ -621,21 +706,102 @@ int Application::run() {
     return 0;
 }
 
-bool Application::loadCombatLog(const std::string& filepath) {
+bool Application::loadCombatLog(const std::string& filepath, bool pullChosen) {
     AWOW_LOG_INFO("APP", "Selected file: " + filepath);
 
     // Remembered so any reference built from this log can be re-cut later
     // without asking the user where it came from.
     benchmark::BenchmarkSession::instance().setLoadedSource(std::string(), filepath, 0);
+    uiManager_->setEncounterLogPath(filepath);
+
+    // A log the index already knows needs no scan: its pulls and where they
+    // sit in the file are in the index. If WoW has written more since, that
+    // only matters when the user will pick from the list, so a log that has
+    // grown is scanned unless a pull was already chosen (refresh finds the
+    // rest either way).
+    {
+        FightIndex index;
+        index.load();
+        if (const IndexedSource* known = index.findCurrentLog(filepath)) {
+            std::error_code error;
+            const bool grown = std::filesystem::file_size(filepath, error) > known->size;
+            auto session = std::make_unique<LogSession>();
+            if ((!grown || pullChosen) &&
+                session->openKnown(filepath, FightIndex::segmentsOf(*known), static_cast<size_t>(known->size))) {
+                AWOW_LOG_INFO("APP", "Opened from the fight index, no scan: " +
+                                         std::to_string(known->pulls.size()) + " pulls");
+                logSession_ = std::move(session);
+                loadedLogPath_ = filepath;
+                index.markOpened(filepath, nowMs());
+                index.save();
+                return true;
+            }
+        }
+    }
 
     logSession_ = std::make_unique<LogSession>();
     if (!logSession_->open(filepath)) {
         AWOW_LOG_ERROR("APP", "Error opening combat log file: " + filepath);
         logSession_.reset();
+        // Said on the home page, where the user is taken back to
+        uiManager_->setLandingNotice(LF("home.load_failed",
+                                        std::filesystem::path(filepath).filename().string().c_str(),
+                                        L("home.reason_unreadable")));
         return false;
     }
 
+    // Listed on the home page from now on, with the pulls the scan found
+    loadedLogPath_ = filepath;
+    updateFightIndex([&](FightIndex& index) {
+        index.recordLog(filepath, logSession_->getEncounters(), nowMs());
+    });
+
     return true;
+}
+
+void Application::updateFightIndex(const std::function<void(FightIndex&)>& change) {
+    FightIndex index;
+    index.load();
+    change(index);
+    if (!index.save()) {
+        AWOW_LOG_WARNING("APP", "Could not save the fight index");
+    }
+}
+
+void Application::indexCachedReport(const warcraftlogs::ResponseCache& cache, const std::string& code,
+                                    bool opened) {
+    const auto report = cache.loadReport(code);
+    if (!report) return;
+    const int64_t openedAt = opened ? nowMs() : cache.reportCachedAtMs(code);
+    updateFightIndex([&](FightIndex& index) {
+        index.recordReport(code, report->startTime, indexedPullsFromReport(*report), openedAt);
+    });
+}
+
+void Application::indexParsedPlayers(bool fromReport, const std::string& source, int32_t pull,
+                                     const ExtractedData& data) {
+    std::vector<IndexedPlayer> players = indexedPlayersFromCombatants(data.combatantInfoEvents);
+    if (players.empty() || source.empty()) return;
+    // A report pull with one player was loaded from a slot older versions
+    // filled with that player's events alone: not the group
+    if (fromReport && players.size() <= 1) return;
+    updateFightIndex([&](FightIndex& index) {
+        index.recordPlayers(fromReport ? IndexedSource::Kind::Report : IndexedSource::Kind::Log, source, pull,
+                            std::move(players));
+    });
+}
+
+std::optional<size_t> Application::takePendingPull() {
+    const int32_t startMs = pendingPullStartMs_;
+    pendingPullStartMs_ = INT32_MIN;
+    if (startMs == INT32_MIN || !logSession_) return std::nullopt;
+    const auto& encounters = logSession_->getEncounters();
+    for (size_t i = 0; i < encounters.size(); ++i) {
+        if (encounters[i].startTimestamp_ms == startMs) return i;
+    }
+    // The log was rewritten since; the user picks the pull instead
+    AWOW_LOG_INFO("APP", "Pull starting at " + std::to_string(startMs) + " ms not found; showing the list");
+    return std::nullopt;
 }
 
 bool Application::runEncounterLoop() {
@@ -644,11 +810,11 @@ bool Application::runEncounterLoop() {
         return false;
     }
 
-    bool continueRunning = true;
-
-    while (continueRunning) {
+    while (true) {
         std::vector<std::vector<std::string_view>> linesToParse;
         std::string encounterName;
+        // The pull being parsed, by its start in the log, for the fight index
+        std::optional<int32_t> parsedPullStartMs;
 
         const auto& encounters = logSession_->getEncounters();
 
@@ -657,27 +823,32 @@ bool Application::runEncounterLoop() {
             // On-demand: tokenize the full file only when needed
             linesToParse = logSession_->getAllLines();
         } else {
-            bool selectionMade = uiManager_->showEncounterSelectorWithRefresh(
-                encounters,
-                logSession_->getTotalLines(),
-                logSession_->getScannedBytes(),
-                logSession_->getTotalBytes(),
-                [this]() -> bool {
-                    AWOW_LOG_INFO("APP", "Refreshing log...");
-                    bool hasNew = logSession_->refresh();
-                    if (hasNew) {
-                        AWOW_LOG_INFO("APP", "Found new content!");
+            // A pull picked on the home page opens directly, the first time
+            // round; going back from it shows the list as usual
+            const std::optional<size_t> preset = takePendingPull();
+            if (!preset) {
+                bool selectionMade = uiManager_->showEncounterSelectorWithRefresh(
+                    encounters,
+                    logSession_->getTotalLines(),
+                    logSession_->getScannedBytes(),
+                    logSession_->getTotalBytes(),
+                    [this]() -> bool {
+                        AWOW_LOG_INFO("APP", "Refreshing log...");
+                        bool hasNew = logSession_->refresh();
+                        if (hasNew) {
+                            AWOW_LOG_INFO("APP", "Found new content!");
+                        }
+                        return hasNew;
                     }
-                    return hasNew;
-                }
-            );
+                );
 
-            if (!selectionMade) {
-                AWOW_LOG_INFO("APP", "No selection made. Returning to landing page.");
-                return true;
+                if (!selectionMade) {
+                    AWOW_LOG_INFO("APP", "No selection made. Returning to landing page.");
+                    return true;
+                }
             }
 
-            size_t selectedIndex = uiManager_->getSelectedEncounterIndex();
+            size_t selectedIndex = preset ? *preset : uiManager_->getSelectedEncounterIndex();
 
             // Re-fetch encounters in case refresh happened
             const auto& currentEncounters = logSession_->getEncounters();
@@ -689,6 +860,11 @@ bool Application::runEncounterLoop() {
             const auto& selectedEncounter = currentEncounters[selectedIndex];
             AWOW_LOG_INFO("APP", "Loading encounter: " + selectedEncounter.encounterName);
             publishCurrentEncounter(selectedEncounter);
+            parsedPullStartMs = selectedEncounter.startTimestamp_ms;
+
+            // A long key takes seconds to parse, and the picker can't react
+            // to anything meanwhile
+            uiManager_->renderProgressFrame(LF("loading.fight", selectedEncounter.encounterName.c_str()), 0.1f);
 
             // On-demand: tokenize only the selected encounter's byte range
             linesToParse = logSession_->getEncounterLines(selectedIndex);
@@ -702,6 +878,9 @@ bool Application::runEncounterLoop() {
         {
             AWOW_PERF_SCOPE("OutputWriter::extractAllEvents");
             extractedData = OutputWriter::extractAllEvents(linesToParse);
+        }
+        if (parsedPullStartMs) {
+            indexParsedPlayers(false, loadedLogPath_, *parsedPullStartMs, extractedData);
         }
 
         AWOW_LOG_INFO("APP", "Parsed " + std::to_string(extractedData.actorEvents.size()) + " position events, "
@@ -757,7 +936,9 @@ bool Application::runEncounterLoop() {
 
             const auto picked = roster.empty()
                 ? PlayAlong::PlayerSelection{}
-                : uiManager_->pickBenchmarkPlayer(roster);
+                : uiManager_->pickBenchmarkPlayer(
+                      roster, {PlayAlong::PickFor::Reference, CurrentEncounter::instance().getName(),
+                               benchSession.selfPlayerName()});
 
             if (picked.selected) {
                 prepareMentorFrom(extractedData, picked.playerGuid,
@@ -788,32 +969,32 @@ bool Application::runEncounterLoop() {
 
         loader.loadIntoUI(uiManager_.get(), bundle, extractedData, CurrentEncounter::instance().getId());
 
+
         uiManager_->setExportCallback(exportSnapshot);
 
         uiManager_->resetNavigationFlags();
         uiManager_->run();
 
-        if (uiManager_->shouldReturnToLandingPage()) {
-            uiManager_->unloadDatabases();
-            AWOW_LOG_INFO("APP", "Returning to landing page...");
-            return true;  // Signal to go back to landing page
-        } else if (uiManager_->shouldRefreshEncounters()) {
-            // F5: refresh the log and go back to the encounter selector
-            uiManager_->unloadDatabases();
-            uiManager_->resetRefreshFlag();
-            AWOW_LOG_INFO("APP", "Refreshing encounters (F5)...");
-            logSession_->refresh();
-            AWOW_LOG_INFO("APP", "Found " + std::to_string(logSession_->getEncounters().size()) + " encounter(s).");
-        } else if (uiManager_->shouldReturnToEncounterSelector()) {
-            // Unload databases before they go out of scope
-            uiManager_->unloadDatabases();
-            AWOW_LOG_INFO("APP", "Returning to encounter selector...");
-        } else {
-            continueRunning = false;
+        switch (awow::nextAfterReplay(awow::ReplaySource::LocalLog,
+                                      replayExitReason(*uiManager_))) {
+            case awow::ReplayNext::RescanThenSelect:
+                uiManager_->unloadDatabases();
+                uiManager_->resetRefreshFlag();
+                AWOW_LOG_INFO("APP", "Refreshing encounters (F5)...");
+                logSession_->refresh();
+                AWOW_LOG_INFO("APP", "Found " + std::to_string(logSession_->getEncounters().size()) + " encounter(s).");
+                break;
+            case awow::ReplayNext::EncounterSelector:
+                // Unload databases before they go out of scope
+                uiManager_->unloadDatabases();
+                AWOW_LOG_INFO("APP", "Returning to encounter selector...");
+                break;
+            default:
+                uiManager_->unloadDatabases();
+                AWOW_LOG_INFO("APP", "Returning to landing page...");
+                return true;
         }
     }
-
-    return true;
 }
 
 void Application::clearCombatLog() {
@@ -860,64 +1041,98 @@ bool Application::runWarcraftLogsFlow(const std::string& urlOrCode, const std::s
     // No sign-in check up front. Auth happens only when a cache miss needs
     // the API, so cached fights load without it.
 
-    awow::wclNotice().clear();
+    awow::wclLoadFailure() = {};
     AWOW_LOG_INFO("WCL", "Fetching report metadata...");
     if (!wclSession_->fetchReport([this](const std::string& msg, float progress) {
         uiManager_->renderProgressFrame(msg, progress);
     })) {
         std::string error = wclSession_->getLastError();
         AWOW_LOG_ERROR("WCL", "Failed to fetch report for code '" + wclSession_->getReportCode() + "': " + error);
-        if (isUserPointsError(error)) {
-            noteUserPointsSpent(*wclSession_);
-        } else {
-            persistIfAuthError(error);
-        }
+        noteWclFailure(wclSession_.get(), error);
         wclSession_.reset();
         return false;
     }
+
+    // Fetching keeps the report in the cache; the index lists it as opened now
+    indexCachedReport(warcraftlogs::ResponseCache(kWclCacheDir), wclSession_->getReportCode(), true);
 
     const auto& fights = wclSession_->getFights();
     AWOW_LOG_INFO("WCL", "Found " + std::to_string(fights.size()) + " fights in report.");
 
     if (fights.empty()) {
         AWOW_LOG_ERROR("WCL", "No fights found in report: " + wclSession_->getReportCode());
+        noteWclFailure(nullptr, L("wcl.err_no_fights"));
         wclSession_.reset();
         return false;
     }
 
-    auto requestedFightId = wclSession_->getRequestedFightId();
-    int32_t selectedFightId = -1;
+    // A fight named in the URL (or picked from the cache list) opens straight
+    // away. Change Encounter and F5 come back to this report's fight list,
+    // which is already loaded, so going round again costs nothing.
+    std::optional<int32_t> requestedFightId = wclSession_->getRequestedFightId();
+    bool backFromReplay = false;
+    bool ok = true;
 
-    if (requestedFightId.has_value()) {
-        selectedFightId = requestedFightId.value();
-        AWOW_LOG_INFO("WCL", "Using fight from URL: " + std::to_string(selectedFightId));
-    } else {
-        selectedFightId = uiManager_->showFightSelector(wclSession_.get());
+    while (true) {
+        int32_t selectedFightId = -1;
+
+        if (requestedFightId.has_value()) {
+            selectedFightId = *requestedFightId;
+            requestedFightId.reset();
+            AWOW_LOG_INFO("WCL", "Using fight from URL: " + std::to_string(selectedFightId));
+        } else {
+            selectedFightId = uiManager_->showFightSelector(wclSession_.get());
+
+            if (selectedFightId < 0) {
+                AWOW_LOG_INFO("WCL", "Fight selection cancelled.");
+                // Backing out after a replay is just going home, not a failure
+                ok = backFromReplay;
+                break;
+            }
+        }
 
         if (selectedFightId < 0) {
-            AWOW_LOG_INFO("WCL", "Fight selection cancelled.");
-            wclSession_.reset();
-            return false;
+            AWOW_LOG_ERROR("WCL", "No fight selected for report: " + wclSession_->getReportCode());
+            ok = false;
+            break;
         }
+
+        bool pickAnother = false;
+        ok = playWarcraftLogsFight(selectedFightId, pickAnother);
+        if (!ok || !pickAnother) {
+            break;
+        }
+        backFromReplay = true;
+        AWOW_LOG_INFO("WCL", "Returning to fight selector...");
     }
 
-    if (selectedFightId < 0) {
-        AWOW_LOG_ERROR("WCL", "No fight selected for report: " + wclSession_->getReportCode());
-        wclSession_.reset();
-        return false;
+    wclSession_.reset();
+    if (ok) {
+        AWOW_LOG_INFO("WCL", "Returning to landing page...");
     }
+    return ok;
+}
+
+bool Application::playWarcraftLogsFight(int32_t selectedFightId, bool& pickAnother) {
+    const auto& fights = wclSession_->getFights();
 
     // Find fight info for window title and CurrentEncounter
     std::string fightName = "Unknown Fight";
     int32_t encounterId = 0;
     uint16_t difficulty = 0;
     int32_t durationMs = 0;
+    int32_t keystoneLevel = 0;
+    bool killed = false;
+    std::vector<int32_t> inFight;
     for (const auto& fight : fights) {
         if (fight.id == selectedFightId) {
+            killed = fight.kill;
+            inFight = fight.friendlyPlayers;
             fightName = fight.name;
             encounterId = fight.encounterID;
-            difficulty = static_cast<uint16_t>(fight.difficulty);
+            difficulty = static_cast<uint16_t>(warcraftlogs::wclDifficultyToWow(fight.difficulty));
             durationMs = static_cast<int32_t>(fight.duration());
+            keystoneLevel = fight.keystoneLevel;
             break;
         }
     }
@@ -931,6 +1146,10 @@ bool Application::runWarcraftLogsFlow(const std::string& urlOrCode, const std::s
         0,  // mapId will be derived from mapChangeEvents during export
         durationMs
     );
+    if (keystoneLevel > 0) {
+        CurrentEncounter::instance().setMythicPlusInfo(static_cast<uint32_t>(keystoneLevel));
+    }
+    if (encounterId > 0 || keystoneLevel > 0) CurrentEncounter::instance().setKill(killed);  // not for trash
 
     uiManager_->setWindowTitle("AwowLab - " + fightName + " (WarcraftLogs)");
 
@@ -943,7 +1162,7 @@ bool Application::runWarcraftLogsFlow(const std::string& urlOrCode, const std::s
     bool comparingAgainstReference = false;
 
     if (benchmark::BenchmarkSession::instance().isPrepareMentorPending() ||
-        benchmark::BenchmarkSession::instance().isReportComparePending()) {
+        benchmark::BenchmarkSession::instance().isReportComparePending() || packageNext_) {
 
         comparingAgainstReference =
             benchmark::BenchmarkSession::instance().isReportComparePending();
@@ -951,6 +1170,8 @@ bool Application::runWarcraftLogsFlow(const std::string& urlOrCode, const std::s
         if (const auto* metadata = wclSession_->getReportMetadata()) {
             for (const auto& actor : metadata->actors) {
                 if (actor.actorType != warcraftlogs::WclActorType::Player) continue;
+                // The report also lists players the log only saw nearby
+                if (!inFight.empty() && std::find(inFight.begin(), inFight.end(), actor.id) == inFight.end()) continue;
                 PlayAlong::PlayerInfo player;
                 player.guid = actor.guid;
                 player.name = actor.name.empty() ? actor.guid : actor.name;
@@ -1012,15 +1233,17 @@ bool Application::runWarcraftLogsFlow(const std::string& urlOrCode, const std::s
                     ? "Nobody in this report plays the reference's spec"
                     : "No players in this report's metadata");
             clearPending();
-            wclSession_.reset();
             return false;
         }
 
-        const auto picked = uiManager_->pickBenchmarkPlayer(roster);
+        const auto picked = uiManager_->pickBenchmarkPlayer(
+            roster, {packageNext_                ? PlayAlong::PickFor::Package
+                     : comparingAgainstReference ? PlayAlong::PickFor::Compare
+                                                 : PlayAlong::PickFor::Reference,
+                     fightName, benchSession.selfPlayerName()});
         if (!picked.selected) {
             AWOW_LOG_INFO("BENCHMARK", "Cancelled before loading the fight");
             clearPending();
-            wclSession_.reset();
             return true;
         }
 
@@ -1036,22 +1259,28 @@ bool Application::runWarcraftLogsFlow(const std::string& urlOrCode, const std::s
         wclSession_ ? wclSession_->getReportCode() : std::string(),
         std::string(), selectedFightId);
 
-    ExtractedData extractedData;
     const bool fightWasCached = wclSession_->isFightCached(selectedFightId);
+    // A download spends the user's points: say how many and ask first.
+    // Back returns to the report's fight list.
+    if (!fightWasCached &&
+        !uiManager_->confirmPointsSpend(fightName, awow::estimateFightPoints(durationMs, keystoneLevel > 0))) {
+        benchmark::BenchmarkSession::instance().setPrepareMentorPending(false);
+        benchmark::BenchmarkSession::instance().setReportComparePending(false);
+        pickAnother = true;
+        return true;
+    }
+
+    ExtractedData extractedData;
     try {
         extractedData = wclSession_->loadFight(selectedFightId, [this, &fightName](const std::string& /*msg*/, float progress) {
-            uiManager_->renderProgressFrame("Loading " + fightName, progress);
+            uiManager_->renderProgressFrame(LF("loading.fight", fightName.c_str()), progress);
         });
         noteFightPoints(*wclSession_, selectedFightId, fightWasCached, false);
+        indexParsedPlayers(true, wclSession_->getReportCode(), selectedFightId, extractedData);
     } catch (const std::exception& e) {
         std::string error = e.what();
         AWOW_LOG_ERROR("WCL", "Failed to load fight " + std::to_string(selectedFightId) + " from " + wclSession_->getReportCode() + ": " + error);
-        if (isUserPointsError(error)) {
-            noteUserPointsSpent(*wclSession_);
-        } else {
-            persistIfAuthError(error);
-        }
-        wclSession_.reset();
+        noteWclFailure(wclSession_.get(), error);
         return false;
     }
 
@@ -1063,6 +1292,32 @@ bool Application::runWarcraftLogsFlow(const std::string& urlOrCode, const std::s
     // databases and entering the render loop would be work nobody asked for,
     // and it drops the user into a 3D view when all they wanted was to pick a
     // player and classify some spells.
+    // Packaging a report's pull for AI: the picked player's tables, then home
+    if (!prepareGuid.empty() && packageNext_) {
+        namespace pkg = awow::analysis;
+        pkg::FightData fight;
+        fight.data = &extractedData;
+        fight.info.fightKey = "01_" + std::to_string(encounterId);
+        fight.info.sourceName = wclSession_->getReportCode();
+        fight.info.fightId = static_cast<uint32_t>(selectedFightId);
+        fight.info.encounterId = encounterId;
+        fight.info.encounterName = fightName;
+        fight.info.difficultyId = difficulty;
+        fight.info.keystoneLevel = static_cast<uint32_t>(std::max(keystoneLevel, 0));
+        fight.info.durationMs = durationMs;
+        fight.info.playerGuid = prepareGuid;
+        fight.info.playerName = prepareName;
+        fight.info.specId = prepareSpecId;
+        for (const auto& info : extractedData.combatantInfoEvents) {
+            if (info.player_guid == prepareGuid) fight.info.itemLevel = std::max<uint32_t>(fight.info.itemLevel, info.item_level);
+        }
+        for (const auto& candidate : wclSession_->getFights()) {
+            if (candidate.id == selectedFightId) fight.info.kill = candidate.kill;
+        }
+        writeAnalysisPackage(fight, pkg::PackageSource::Wcl, prepareName);
+        return true;
+    }
+
     if (!prepareGuid.empty()) {
         auto& benchSession = benchmark::BenchmarkSession::instance();
 
@@ -1103,7 +1358,6 @@ bool Application::runWarcraftLogsFlow(const std::string& urlOrCode, const std::s
             showBenchmarkReport();
 
             benchSession.setReportComparePending(false);
-            wclSession_.reset();
             return true;
         }
 
@@ -1114,7 +1368,6 @@ bool Application::runWarcraftLogsFlow(const std::string& urlOrCode, const std::s
         prepareMentorFrom(extractedData, prepareGuid, prepareName, prepareSpecId);
 
         benchSession.setPrepareMentorPending(false);
-        wclSession_.reset();
         return true;
     }
 
@@ -1127,11 +1380,11 @@ bool Application::runWarcraftLogsFlow(const std::string& urlOrCode, const std::s
 
     if (!bundle.isValid()) {
         AWOW_LOG_ERROR("WCL", "Failed to create database bundle");
-        wclSession_.reset();
         return false;
     }
 
     loader.loadIntoUI(uiManager_.get(), bundle, extractedData, CurrentEncounter::instance().getId());
+
 
     uiManager_->setExportCallback(exportSnapshot);
 
@@ -1139,9 +1392,9 @@ bool Application::runWarcraftLogsFlow(const std::string& urlOrCode, const std::s
     uiManager_->run();
 
     uiManager_->unloadDatabases();
-    wclSession_.reset();
-
-    AWOW_LOG_INFO("WCL", "Returning to landing page...");
+    pickAnother = awow::nextAfterReplay(awow::ReplaySource::WarcraftLogs,
+                                        replayExitReason(*uiManager_)) ==
+                  awow::ReplayNext::FightSelector;
     return true;
 }
 
@@ -1322,440 +1575,24 @@ bool Application::runWarcraftLogsFlowWithFight(const std::string& reportCode, in
     return runWarcraftLogsFlow(url, storedWclAccessToken());
 }
 
-namespace {
-
-// What a content choice means to the parts that do not know about the picker.
-//
-// Dummy is not a variant of the other two. Its configurations are separate
-// encounters with their own rankings, so it is a third source of samples, and
-// the difficulty it offers is Normal because a dummy has no difficulty to
-// speak of.
-warcraftlogs::ZoneKind zoneKindFor(baseline_ui::BaselineContent content) {
-    switch (content) {
-        case baseline_ui::BaselineContent::Raid:  return warcraftlogs::ZoneKind::Raid;
-        case baseline_ui::BaselineContent::Dummy: return warcraftlogs::ZoneKind::Dummy;
-        case baseline_ui::BaselineContent::Dungeon:
-        default:                                  return warcraftlogs::ZoneKind::Dungeon;
-    }
-}
-
-// WCL's difficulty ids: Mythic for raids, the single "Dungeon" for keystones,
-// Normal for a dummy zone, which offers nothing else.
-int32_t difficultyFor(baseline_ui::BaselineContent content) {
-    switch (content) {
-        case baseline_ui::BaselineContent::Raid:  return 5;
-        case baseline_ui::BaselineContent::Dummy: return 3;
-        case baseline_ui::BaselineContent::Dungeon:
-        default:                                  return 10;
-    }
-}
-
-// Recorded in the manifest so a reader knows which population the package was
-// drawn from. A dummy sample and an encounter sample answer different
-// questions and must not be pooled, so the stratum has to distinguish them.
-const char* contentStratum(baseline_ui::BaselineContent content) {
-    switch (content) {
-        case baseline_ui::BaselineContent::Raid:  return "raid";
-        case baseline_ui::BaselineContent::Dummy: return "dummy";
-        case baseline_ui::BaselineContent::Dungeon:
-        default:                                  return "dungeon";
-    }
-}
-
-// What the things pulled are called, for the status line.
-const char* contentUnit(baseline_ui::BaselineContent content) {
-    switch (content) {
-        case baseline_ui::BaselineContent::Raid:  return "bosses";
-        case baseline_ui::BaselineContent::Dummy: return "dummy configurations";
-        case baseline_ui::BaselineContent::Dungeon:
-        default:                                  return "dungeons";
-    }
-}
-
-} // namespace
-
-bool Application::buildBaselineFromSample(
-    const warcraftlogs::RankingSample& sample,
-    const baseline_ui::SpecSelection& picked,
-    const std::string& zoneName
-) {
-    // How many ranked pulls to actually fetch. Each one costs a query and the
-    // rankings hand back hundreds, so this takes the top few per encounter:
-    // enough to see how the spec is played, without spending an hour of the
-    // rate limit on evidence that repeats itself.
-    constexpr size_t kPullsPerEncounter = 3;
-
-    std::vector<const warcraftlogs::RankedPull*> chosen;
-    std::unordered_map<int32_t, size_t> takenPerEncounter;
-    for (const auto& pull : sample.pulls) {
-        auto& taken = takenPerEncounter[pull.encounterId];
-        if (taken >= kPullsPerEncounter) continue;
-        ++taken;
-        chosen.push_back(&pull);
-    }
-    if (chosen.empty()) return false;
-
-    const std::string outputDir = FileDialog::selectPackageFolder();
-    if (outputDir.empty()) {
-        AWOW_LOG_INFO("BASELINE", "No output folder chosen.");
-        return true;   // cancelled, not failed
-    }
-
-    namespace pkg = awow::analysis;
-    pkg::PackageRequest request;
-    request.type = pkg::PackageType::BaselineSample;
-    request.source = pkg::PackageSource::Wcl;
-    request.notes = picked.className + " " + picked.specName
-                  + (picked.heroTree.empty() ? "" : " / " + picked.heroTree)
-                  + " baseline from " + zoneName;
-
-    // The manifest records how the fights were picked, which is the only place
-    // that survives - the rankings themselves are a selection step, not part of
-    // the package.
-    request.sampling.present = true;
-    request.sampling.rankingMetric = "dps";
-    request.sampling.stratum = contentStratum(picked.content);
-
-    auto& spellDb = SpellNameDatabase::instance();
-    request.resolveSpellName = shippedSpellNameResolver();
-
-    // Each fight has to stay alive until the package is written, since FightData
-    // holds a pointer rather than a copy.
-    std::vector<ExtractedData> fetched;
-    fetched.reserve(chosen.size());
-    std::vector<pkg::FightData> fights;
-
-    size_t index = 0;
-    for (const auto* pull : chosen) {
-        ++index;
-        AWOW_LOG_INFO("BASELINE", "Fetching " + std::to_string(index) + " of "
-                                      + std::to_string(chosen.size()) + ": "
-                                      + pull->encounterName + " ("
-                                      + pull->playerName + ")");
-
-        if (!wclSession_ || !wclSession_->initialize(pull->reportCode)) {
-            AWOW_LOG_WARNING("BASELINE", "Could not open report " + pull->reportCode);
-            continue;
-        }
-        if (!wclSession_->fetchReport()) {
-            AWOW_LOG_WARNING("BASELINE", "Could not read report " + pull->reportCode);
-            continue;
-        }
-
-        // Find the ranked player among the report's actors so the fetch can be
-        // narrowed to them. Without this the whole raid comes back - around
-        // forty pages, one query each, to keep one player's events.
-        int32_t actorId = 0;
-        // The difficulty the fight was actually fought at. The rankings query
-        // asked for one, but the report says what it got, which is the value
-        // that belongs in the manifest - a package with difficulty 0 reads as
-        // though the tier were unknown.
-        //
-        // Translated here because WCL numbers difficulties its own way and the
-        // numbers overlap with WoW's: WCL's 5 is Mythic, WoW's 5 is 10-player
-        // Heroic. Converting at the boundary keeps one scale inside the app,
-        // which is what the rest of it assumes - getDifficultyName included.
-        uint32_t fightDifficulty = 0;
-        if (const auto* metadata = wclSession_->getReportMetadata()) {
-            for (const auto& actor : metadata->actors) {
-                if (actor.name == pull->playerName) { actorId = actor.id; break; }
-            }
-            for (const auto& fight : metadata->fights) {
-                if (fight.id == pull->fightId) {
-                    fightDifficulty =
-                        warcraftlogs::wclDifficultyToWow(fight.difficulty);
-                    break;
-                }
-            }
-        }
-        if (actorId == 0) {
-            AWOW_LOG_WARNING("BASELINE", pull->playerName
-                                             + " is not in that report; skipping");
-            continue;
-        }
-
-        const bool pullWasCached = wclSession_->isFightCached(pull->fightId);
-        ExtractedData data = wclSession_->loadFight(pull->fightId, nullptr, actorId);
-        noteFightPoints(*wclSession_, pull->fightId, pullWasCached, true);
-        if (data.combatEvents.empty()) {
-            AWOW_LOG_WARNING("BASELINE", "Fight " + std::to_string(pull->fightId)
-                                             + " had no events");
-            continue;
-        }
-
-        std::string playerGuid;
-        for (const auto& [guid, name] : data.guidToNameMap) {
-            if (name == pull->playerName) { playerGuid = guid; break; }
-        }
-
-        fetched.push_back(std::move(data));
-        const ExtractedData& stored = fetched.back();
-
-        spellDb.loadSpellIds(stored.collectAllSpellIds());
-
-        pkg::FightData fight;
-        fight.data = &stored;
-        fight.info.fightKey = std::to_string(index) + "_"
-                            + std::to_string(pull->encounterId);
-        fight.info.sourceName = pull->reportCode;
-        fight.info.fightId = static_cast<uint32_t>(pull->fightId);
-        fight.info.encounterId = static_cast<uint32_t>(pull->encounterId);
-        fight.info.encounterName = pull->encounterName;
-        fight.info.difficultyId = fightDifficulty;
-        fight.info.kill = true;          // a ranked pull is a kill by definition
-        fight.info.durationMs = static_cast<int32_t>(pull->durationMs);
-        fight.info.playerGuid = playerGuid;
-        fight.info.playerName = pull->playerName;
-        fight.info.specId = picked.specId;
-        fight.info.itemLevel = static_cast<uint32_t>(pull->itemLevel);
-        fights.push_back(std::move(fight));
-    }
-
-    if (fights.empty()) {
-        AWOW_LOG_ERROR("BASELINE", "No fights could be fetched");
-        if (uiManager_) uiManager_->setLandingStatus("No fights could be fetched", true);
-        return false;
-    }
-
-    const auto result = pkg::buildPackage(outputDir, request, fights);
-    if (!result.ok) {
-        AWOW_LOG_ERROR("BASELINE", "Package not written: " + result.error);
-        if (uiManager_) uiManager_->setLandingStatus(result.error, true);
-        return false;
-    }
-
-    const std::string done = "Baseline ready: " + std::to_string(fights.size())
-                           + " fights, " + std::to_string(result.fileCount)
-                           + " files";
-    AWOW_LOG_INFO("BASELINE", done + " -> " + result.zipPath);
-    if (uiManager_) uiManager_->setLandingStatus(done);
-    return true;
-}
-
-bool Application::runFetchRankings(baseline_ui::BaselineContent content,
-                                   bool rebuildOnly) {
-    // Hero talent names come from the shipped file; without them the picker
-    // cannot offer the choice at all. Loading is idempotent.
-    awow::HeroTalents::instance().load(awow::getExecutableDirectory() + "data");
-
-    baseline_ui::SpecSelection picked;
-    if (!rebuildOnly) {
-        // Spec first: it decides everything after it. Rankings are queried per
-        // class and spec, and which hero trees exist depends on the spec.
-        picked = uiManager_->pickBaselineSpec();
-        if (!picked.selected) {
-            AWOW_LOG_INFO("RANKINGS", "No spec picked. Returning to landing page.");
-            return true;
-        }
-        content = picked.content;
-        AWOW_LOG_INFO("RANKINGS", "Baseline for " + picked.className + " "
-                                      + picked.specName
-                                      + (picked.heroTree.empty()
-                                             ? " (every hero tree)"
-                                             : " / " + picked.heroTree));
-    }
-
-    // Rankings belong to the season, not to anything the user has logged, so
-    // this needs no combat log and no cached report.
-    if (!wclSession_) {
-        wclSession_ = std::make_unique<warcraftlogs::WarcraftLogsSession>();
-        wclSession_->setCacheEnabled(true, kWclCacheDir);
-    }
-
-    // The stored token, same as every other WCL path. Opening a browser sign-in
-    // on each click would be asking the user to re-authorise something they
-    // already authorised.
-    const std::string cachedToken = storedWclAccessToken();
-    if (!cachedToken.empty()) {
-        wclSession_->setUserAccessToken(cachedToken);
-    }
-
-    // Beside the report cache: same lifetime, same reason to survive a
-    // restart, and it is WCL data like everything else in there.
-    const auto cachePath =
-        std::filesystem::path("wcl_cache") / "season_zones.json";
-
-    std::string zonesJson;
-    bool wasFresh = false;
-    const std::string error = wclSession_->loadWorldZones(
-        cachePath.string(), rebuildOnly, zonesJson, &wasFresh);
-    if (!error.empty()) {
-        // An expired or missing token shows up here as a failed request rather
-        // than as a sign-in prompt, so say which one it was.
-        const bool authProblem =
-            error.find("401") != std::string::npos ||
-            error.find("Unauthorized") != std::string::npos ||
-            error.find("not signed in") != std::string::npos ||
-            error.find("token") != std::string::npos;
-
-        const std::string message =
-            authProblem ? "Sign in to WarcraftLogs first - use Fetch from URL once"
-                        : error;
-        AWOW_LOG_ERROR("RANKINGS", error);
-        if (uiManager_) uiManager_->setLandingStatus(message, true);
-        return false;
-    }
-
-    // The listing carries every expansion WCL has ever tracked, and several
-    // copies of each season - PTR, beta, and the frozen previous one - plus
-    // zones that are not bosses at all. Zones are sorted by shape rather than
-    // by name; see parseSeasonZones.
-    const auto zones = warcraftlogs::parseSeasonZones(zonesJson, zoneKindFor(content));
-
-    if (rebuildOnly) {
-        // Say it was skipped rather than claiming a fetch that did not happen.
-        // Someone who just changed patch needs to know the old list is still in
-        // use, not be told it was rebuilt.
-        const std::string message =
-            wasFresh
-                ? std::string("Season list is already up to date - rebuilt "
-                              "within the last day")
-                : "Season list rebuilt: "
-                      + std::to_string(
-                            warcraftlogs::parseAllSeasonZones(zonesJson).size())
-                      + " zones";
-        AWOW_LOG_INFO("RANKINGS", message + " (" + cachePath.string() + ")");
-        if (uiManager_) uiManager_->setLandingStatus(message);
-        return true;
-    }
-
-    if (zones.empty()) {
-        const std::string message =
-            std::string("No current ") + contentStratum(content)
-            + " season found in the listing";
-        AWOW_LOG_ERROR("RANKINGS", message);
-        if (uiManager_) uiManager_->setLandingStatus(message, true);
-        return false;
-    }
-
-    size_t encounterCount = 0;
-    for (const auto& zone : zones) encounterCount += zone.encounters.size();
-
-    // Kept beside the rest of the WCL cache rather than in a folder the user
-    // picks: a copy somewhere new each time would never be found again, and
-    // the whole point is that a second baseline costs no queries.
-    const auto rankingsDir = std::filesystem::path("wcl_cache") / "rankings";
-
-    // Named with the API spelling so the file and the query that filled it
-    // cannot disagree, and so the name carries no space.
-    const auto rankingsFileFor = [&](auto encounterId) {
-        return rankingsDir /
-            (std::to_string(encounterId) + "_" + picked.apiClassName + "_"
-             + picked.specName + ".json");
-    };
-
-    // Mythic for a raid and the single Dungeon difficulty for keystones, so a
-    // baseline is taken at the level people actually push. A dummy zone offers
-    // Normal and nothing else, which is why it is not a level at all.
-    const int32_t difficulty = difficultyFor(content);
-
-    size_t pulled = 0;
-    size_t fromCache = 0;
-    std::string firstError;
-    for (const auto& zone : zones) {
-        for (const auto& enc : zone.encounters) {
-            const auto path = rankingsFileFor(enc.id);
-
-            // Class and spec go to the server; the hero tree does not - the
-            // rankings query has no argument for it, so it filters the replies
-            // afterwards and is recorded here only so the caller knows which
-            // baseline these files belong to.
-            bool wasCached = false;
-            const std::string err = wclSession_->loadCharacterRankings(
-                enc.id, picked.apiClassName, picked.specName, difficulty,
-                path.string(), &wasCached);
-
-            if (err.empty()) {
-                ++pulled;
-                if (wasCached) ++fromCache;
-                AWOW_LOG_INFO("RANKINGS", std::string("  ") + enc.name
-                                              + (wasCached ? " (cached)" : "")
-                                              + " -> " + path.string());
-            } else {
-                AWOW_LOG_ERROR("RANKINGS", enc.name + ": " + err);
-                if (firstError.empty()) firstError = err;
-            }
-        }
-    }
-
-    // The files on disk are raw replies. This turns them into the thing a
-    // reader can actually work from: flat tables plus a handoff that says what
-    // the numbers are and how to use them beside an action priority list.
-    warcraftlogs::RankingSample sample;
-    for (const auto& zone : zones) {
-        for (const auto& enc : zone.encounters) {
-            std::ifstream in(rankingsFileFor(enc.id), std::ios::binary);
-            if (!in.is_open()) continue;
-
-            const std::string json((std::istreambuf_iterator<char>(in)),
-                                   std::istreambuf_iterator<char>());
-            const std::string parseError =
-                warcraftlogs::parseRankingReply(json, enc.id, sample);
-            if (!parseError.empty()) {
-                AWOW_LOG_WARNING("RANKINGS", enc.name + ": " + parseError);
-            }
-        }
-    }
-
-    if (!sample.pulls.empty() &&
-        buildBaselineFromSample(sample, picked, zones.front().name)) {
-        return true;
-    }
-
-    const std::string message =
-        pulled == encounterCount
-            ? "Ready: " + std::to_string(pulled) + " " + contentUnit(content)
-                  + (fromCache ? " (" + std::to_string(fromCache)
-                                     + " from cache)" : "")
-            : "Pulled " + std::to_string(pulled) + " of "
-                  + std::to_string(encounterCount) + " - " + firstError;
-
-    AWOW_LOG_INFO("RANKINGS", message);
-    if (uiManager_) uiManager_->setLandingStatus(message, pulled != encounterCount);
-    return pulled > 0;
-}
-
-bool Application::runPackageForAnalysis() {
-    AWOW_LOG_INFO("PACKAGE", "Opening file browser...");
-    const std::string filepath = FileDialog::openCombatLogFile();
-    if (filepath.empty()) {
-        AWOW_LOG_INFO("PACKAGE", "No file selected. Returning to landing page.");
-        return true;   // cancelled, not failed
-    }
-
-    if (!loadCombatLog(filepath)) {
+bool Application::runPackageForAnalysis(const std::string& filepath, int32_t pullStartMs) {
+    if (!loadCombatLog(filepath, true)) {
         AWOW_LOG_ERROR("PACKAGE", "Failed to load combat log: " + filepath);
+        uiManager_->setLandingToolResult({true, false, L("common.package_a_fight_for_ai"), {}, L("package.err_no_pulls"), {}});
         return false;
     }
 
-    const auto& encounters = logSession_->getEncounters();
-    if (encounters.empty()) {
-        AWOW_LOG_INFO("PACKAGE", "No encounters in this log; nothing to package.");
-        clearCombatLog();
-        return true;
-    }
-
-    const bool selectionMade = uiManager_->showEncounterSelectorWithRefresh(
-        encounters,
-        logSession_->getTotalLines(),
-        logSession_->getScannedBytes(),
-        logSession_->getTotalBytes(),
-        [this]() -> bool { return logSession_->refresh(); });
-
-    if (!selectionMade) {
-        AWOW_LOG_INFO("PACKAGE", "No encounter picked. Returning to landing page.");
-        clearCombatLog();
-        return true;
-    }
-
-    // Refresh may have reordered things while the selector was open
+    // The pull picked on the home page, found by where it starts
+    pendingPullStartMs_ = pullStartMs;
+    const std::optional<size_t> pickedPull = takePendingPull();
     const auto& current = logSession_->getEncounters();
-    const size_t index = uiManager_->getSelectedEncounterIndex();
-    if (index >= current.size()) {
-        AWOW_LOG_ERROR("PACKAGE", "Encounter index out of range after refresh");
+    if (!pickedPull || *pickedPull >= current.size()) {
+        AWOW_LOG_INFO("PACKAGE", "The picked pull is no longer in this log");
+        uiManager_->setLandingToolResult({true, false, L("common.package_a_fight_for_ai"), {}, L("package.err_no_pulls"), {}});
         clearCombatLog();
         return false;
     }
+    const size_t index = *pickedPull;
     const auto& segment = current[index];
 
     auto lines = logSession_->getEncounterLines(index);
@@ -1781,264 +1618,110 @@ bool Application::runPackageForAnalysis() {
     if (players.empty()) {
         AWOW_LOG_ERROR("PACKAGE",
                        "No COMBATANT_INFO in this encounter, so there is nobody to scope to");
+        uiManager_->setLandingToolResult({true, false, L("common.package_a_fight_for_ai"), {}, L("package.err_no_players"), {}});
         clearCombatLog();
         return false;
     }
 
-    const auto picked = uiManager_->pickBenchmarkPlayer(players);
+    const auto picked = uiManager_->pickBenchmarkPlayer(
+        players, {PlayAlong::PickFor::Package, segment.encounterName,
+                  benchmark::BenchmarkSession::instance().selfPlayerName()});
     if (!picked.selected) {
         AWOW_LOG_INFO("PACKAGE", "No character picked. Returning to landing page.");
         clearCombatLog();
         return true;
     }
 
-    const std::string outputDir = FileDialog::selectPackageFolder();
-    if (outputDir.empty()) {
-        AWOW_LOG_INFO("PACKAGE", "No output folder chosen. Returning to landing page.");
-        clearCombatLog();
-        return true;
-    }
-
     namespace pkg = awow::analysis;
-    pkg::PackageRequest request;
-    request.type = pkg::PackageType::ReviewEncounter;
-    request.source = pkg::PackageSource::LocalLog;
-
-    SpellNameDatabase::instance().loadSpellIds(data.collectAllSpellIds());
-    request.resolveSpellName = shippedSpellNameResolver();
-
     pkg::FightData fight;
     fight.data = &data;
     fight.info = pkg::fightInfoFromSegment(
         segment, data, picked.playerGuid, static_cast<uint32_t>(index + 1),
         std::filesystem::path(filepath).filename().string());
+    const bool written = writeAnalysisPackage(fight, pkg::PackageSource::LocalLog, picked.playerName);
+    clearCombatLog();
+    return written;
+}
+
+bool Application::writeAnalysisPackage(awow::analysis::FightData& fight, awow::analysis::PackageSource source,
+                                       const std::string& playerName) {
+    // The tools' folder, asked for once on the baselines page rather than
+    // every time
+    const std::string outputDir = awow::toolsFolder();
+    std::error_code folderError;
+    std::filesystem::create_directories(std::filesystem::path(reinterpret_cast<const char8_t*>(outputDir.c_str())),
+                                        folderError);
+
+    namespace pkg = awow::analysis;
+    pkg::PackageRequest request;
+    request.type = pkg::PackageType::ReviewEncounter;
+    request.source = source;
+
+    SpellNameDatabase::instance().loadSpellIds(fight.data->collectAllSpellIds());
+    request.resolveSpellName = shippedSpellNameResolver();
 
     const auto result = pkg::buildPackage(outputDir, request, {fight});
-    clearCombatLog();
 
+    ToolResult shown;
+    shown.open = true;
+    shown.caption = L("common.package_a_fight_for_ai");
+    shown.ok = result.ok;
     if (!result.ok) {
         AWOW_LOG_ERROR("PACKAGE", "Could not write the package: " + result.error);
+        shown.status = LF("tool.err_write", result.error.c_str());
+        uiManager_->setLandingToolResult(shown);
         return false;
     }
 
     AWOW_LOG_INFO("PACKAGE", "Wrote " + std::to_string(result.fileCount)
                                  + " files to " + result.zipPath);
+    shown.path = result.zipPath;
+    shown.file = std::filesystem::path(reinterpret_cast<const char8_t*>(result.zipPath.c_str())).filename().string();
+    char size[32];
+    std::snprintf(size, sizeof(size), "%.1f MB", static_cast<double>(result.zipBytes) / (1024.0 * 1024.0));
+    shown.status = LF("package.done", fight.info.encounterName.c_str(), playerName.c_str(),
+                      static_cast<int>(result.fileCount), size);
+    uiManager_->setLandingToolResult(shown);
     return true;
 }
 
-bool Application::runLocalPlayAgain() {
-    AWOW_LOG_INFO("PLAYAGAIN", "Opening file browser...");
-    std::string filepath = FileDialog::openCombatLogFile();
+void Application::launchOverlay() {
+    // The overlay is its own program, so this window stays usable while it
+    // runs. It reads the settings file when it starts; anything changed
+    // here since the last save goes to disk first.
+    SettingsCache::instance().flush();
 
-    if (filepath.empty()) {
-        AWOW_LOG_INFO("PLAYAGAIN", "No file selected. Returning to landing page.");
-        return true;  // Not an error, just cancelled
+    ToolResult shown;
+    shown.open = true;
+    shown.caption = L("home.launch_overlay");
+    const std::filesystem::path exe = awow::getExecutableDirectoryPath() / "AwowLabOverlay.exe";
+    std::error_code error;
+    if (!std::filesystem::is_regular_file(exe, error)) {
+        AWOW_LOG_ERROR("OVERLAY", "AwowLabOverlay.exe is missing next to AwowLab.exe");
+        shown.status = L("overlay.err_missing");
+        uiManager_->setLandingToolResult(shown);
+        return;
     }
-
-    if (!loadCombatLog(filepath)) {
-        AWOW_LOG_ERROR("PLAYAGAIN", "Failed to load combat log: " + filepath);
-        return false;
+#ifdef _WIN32
+    // A second launch while it runs brings the open overlay forward; the
+    // overlay sees to that itself
+    std::wstring commandLine = L"\"" + exe.wstring() + L"\"";
+    STARTUPINFOW startup{};
+    startup.cb = sizeof(startup);
+    PROCESS_INFORMATION process{};
+    const std::wstring folder = exe.parent_path().wstring();
+    if (!CreateProcessW(exe.c_str(), commandLine.data(), nullptr, nullptr, FALSE, 0, nullptr, folder.c_str(), &startup,
+                        &process)) {
+        const DWORD code = GetLastError();
+        AWOW_LOG_ERROR("OVERLAY", "Could not start the overlay, error " + std::to_string(code));
+        shown.status = LF("overlay.err_start", static_cast<int>(code));
+        uiManager_->setLandingToolResult(shown);
+        return;
     }
-
-    const auto& encounters = logSession_->getEncounters();
-
-    if (encounters.empty()) {
-        AWOW_LOG_INFO("PLAYAGAIN", "No encounters found in log. Cannot use Play Again mode.");
-        clearCombatLog();
-        return true;  // Not an error, just no encounters
-    }
-
-    bool selectionMade = uiManager_->showEncounterSelectorWithRefresh(
-        encounters,
-        logSession_->getTotalLines(),
-        logSession_->getScannedBytes(),
-        logSession_->getTotalBytes(),
-        [this]() -> bool {
-            AWOW_LOG_INFO("PLAYAGAIN", "Refreshing log...");
-            bool hasNew = logSession_->refresh();
-            if (hasNew) {
-                AWOW_LOG_INFO("PLAYAGAIN", "Found new content!");
-            }
-            return hasNew;
-        }
-    );
-
-    if (!selectionMade) {
-        AWOW_LOG_INFO("PLAYAGAIN", "No selection made. Returning to landing page.");
-        clearCombatLog();
-        return true;
-    }
-
-    size_t selectedIndex = uiManager_->getSelectedEncounterIndex();
-    const auto& currentEncounters = logSession_->getEncounters();
-
-    if (selectedIndex >= currentEncounters.size()) {
-        AWOW_LOG_ERROR("PLAYAGAIN", "Invalid encounter index: " + std::to_string(selectedIndex));
-        clearCombatLog();
-        return false;
-    }
-
-    const auto& selectedEncounter = currentEncounters[selectedIndex];
-    AWOW_LOG_INFO("PLAYAGAIN", "Loading encounter: " + selectedEncounter.encounterName);
-    publishCurrentEncounter(selectedEncounter);
-
-    // On-demand: tokenize only the selected encounter's byte range
-    auto linesToParse = logSession_->getEncounterLines(selectedIndex);
-    std::string encounterName = selectedEncounter.encounterName
-                              + " (" + getDifficultyName(selectedEncounter.difficultyId) + ")";
-
-    ExtractedData extractedData = OutputWriter::extractAllEvents(linesToParse);
-
-    AWOW_LOG_INFO("PLAYAGAIN", "Parsed " + std::to_string(extractedData.actorEvents.size()) + " position events, "
-              + std::to_string(extractedData.spellCastEvents.size()) + " spell cast events, "
-              + std::to_string(extractedData.combatantInfoEvents.size()) + " combatant info events");
-
-    EncounterDataLoader loader;
-    loader.setPerformanceMonitoring(false);  // Play Along is simpler, skip perf logging
-    DatabaseBundle bundle = loader.loadFromExtractedData(extractedData);
-
-    // Release mmap after strings are interned
-    linesToParse.clear();
-    logSession_->releaseFileMapping();
-
-    if (!bundle.isValid()) {
-        AWOW_LOG_ERROR("PLAYAGAIN", "Failed to create database bundle");
-        clearCombatLog();
-        return false;
-    }
-
-    // Load spell icon mappings for UI (spell names already loaded by loader)
-    auto spellIds = extractedData.collectAllSpellIds();
-    uiManager_->loadSpellDataForIds(spellIds);
-
-    uiManager_->runPlayAlong(bundle.eventDb.get(), bundle.spellCastDb.get(),
-                              bundle.combatDb.get(), bundle.auraDb.get(),
-                              extractedData.combatantInfoEvents,
-                              extractedData.mapChangeEvents, extractedData.deathEvents,
-                              extractedData.resurrectEvents, &extractedData.spellNameMap,
-                              encounterName);
-
-    clearCombatLog();
-
-    AWOW_LOG_INFO("PLAYAGAIN", "Play Again complete. Returning to landing page...");
-    return true;
-}
-
-bool Application::runPlayAlongMode(const std::string& reportCode, int32_t fightId) {
-    using namespace warcraftlogs;
-
-    const std::string url = reportFightUrl(reportCode, fightId);
-    const std::string cachedToken = storedWclAccessToken();
-
-    wclSession_ = std::make_unique<WarcraftLogsSession>();
-    wclSession_->setCacheEnabled(true, kWclCacheDir);
-
-    if (!wclSession_->initialize(url)) {
-        AWOW_LOG_ERROR("PLAYALONG", "Failed to parse URL '" + url + "': " + wclSession_->getLastError());
-        wclSession_.reset();
-        return false;
-    }
-
-    if (!cachedToken.empty()) {
-        wclSession_->setUserAccessToken(cachedToken);
-    }
-
-    if (!wclSession_->fetchReport([this](const std::string& msg, float progress) {
-        uiManager_->renderProgressFrame(msg, progress);
-    })) {
-        AWOW_LOG_ERROR("PLAYALONG", "Failed to fetch report '" + wclSession_->getReportCode() + "': " + wclSession_->getLastError());
-        wclSession_.reset();
-        return false;
-    }
-
-    std::string fightName = "Unknown Fight";
-    int32_t encounterId = 0;
-    int32_t difficulty = 0;
-    int32_t keystoneLevel = 0;
-    int64_t fightDurationMs = 0;
-    for (const auto& fight : wclSession_->getFights()) {
-        if (fight.id == fightId) {
-            fightName = fight.name;
-            encounterId = fight.encounterID;
-            difficulty = fight.difficulty;
-            keystoneLevel = fight.keystoneLevel;
-            fightDurationMs = fight.duration();
-            break;
-        }
-    }
-
-    // Global encounter info, read by map loading and trigger persistence
-    CurrentEncounter::instance().set(
-        fightName,
-        static_cast<uint32_t>(encounterId),
-        static_cast<uint16_t>(difficulty),
-        0,  // mapId will be derived from mapChangeEvents
-        static_cast<int32_t>(fightDurationMs)
-    );
-
-    if (keystoneLevel > 0) {
-        CurrentEncounter::instance().setMythicPlusInfo(keystoneLevel);
-    }
-
-    ExtractedData extractedData;
-    const bool fightWasCached = wclSession_->isFightCached(fightId);
-    try {
-        extractedData = wclSession_->loadFight(fightId, [this, &fightName](const std::string& /*msg*/, float progress) {
-            uiManager_->renderProgressFrame("Loading " + fightName, progress);
-        });
-        noteFightPoints(*wclSession_, fightId, fightWasCached, false);
-    } catch (const std::exception& e) {
-        AWOW_LOG_ERROR("PLAYALONG", "Failed to load fight " + std::to_string(fightId) + ": " + std::string(e.what()));
-        if (isUserPointsError(e.what())) {
-            noteUserPointsSpent(*wclSession_);
-        }
-        wclSession_.reset();
-        return false;
-    }
-
-    AWOW_LOG_INFO("PLAYALONG", "Loaded " + std::to_string(extractedData.actorEvents.size()) + " position events, "
-              + std::to_string(extractedData.combatantInfoEvents.size()) + " combatant info events");
-
-    EncounterDataLoader loader;
-    loader.setPerformanceMonitoring(false);  // Play Along is simpler, skip perf logging
-    DatabaseBundle bundle = loader.loadFromExtractedData(extractedData);
-
-    if (!bundle.isValid()) {
-        AWOW_LOG_ERROR("PLAYALONG", "Failed to create database bundle");
-        wclSession_.reset();
-        return false;
-    }
-
-    // Load spell icon mappings for UI (spell names already loaded by loader)
-    auto spellIds = extractedData.collectAllSpellIds();
-    uiManager_->loadSpellDataForIds(spellIds);
-
-    uiManager_->runPlayAlong(bundle.eventDb.get(), bundle.spellCastDb.get(),
-                              bundle.combatDb.get(), bundle.auraDb.get(),
-                              extractedData.combatantInfoEvents,
-                              extractedData.mapChangeEvents, extractedData.deathEvents,
-                              extractedData.resurrectEvents, &extractedData.spellNameMap,
-                              fightName);
-
-    wclSession_.reset();
-
-    AWOW_LOG_INFO("PLAYALONG", "Play Along complete. Returning to landing page...");
-    return true;
-}
-
-void Application::runOverlayMode() {
-    AWOW_LOG_INFO("OVERLAY", "Launching overlay mode");
-
-    try {
-        OverlayApplication overlay;
-        // No logs folder set - overlay will search common WoW paths
-        int result = overlay.run();
-        AWOW_LOG_INFO("OVERLAY", "Overlay mode exited with code: " + std::to_string(result));
-    } catch (const std::exception& e) {
-        AWOW_LOG_ERROR("OVERLAY", std::string("Overlay crashed with exception: ") + e.what());
-    } catch (...) {
-        AWOW_LOG_ERROR("OVERLAY", "Overlay crashed with unknown exception");
-    }
+    CloseHandle(process.hThread);
+    CloseHandle(process.hProcess);
+    AWOW_LOG_INFO("OVERLAY", "Started the overlay");
+#endif
 }
 
 void Application::runLiveCompareMode() {
@@ -2046,12 +1729,8 @@ void Application::runLiveCompareMode() {
 
     // Where WoW is writing. The overlay saved this the last time it ran, and
     // both modes watch the same folder, so there is nothing new to ask.
-    std::filesystem::path logsFolder =
-        SettingsCache::instance().get().overlayLogsFolder;
-    if (logsFolder.empty() || !std::filesystem::exists(logsFolder)) {
-        logsFolder = "C:/Program Files (x86)/World of Warcraft/_retail_/Logs";
-    }
-    if (!std::filesystem::exists(logsFolder)) {
+    const std::filesystem::path logsFolder = awow::combatLogsFolder();
+    if (logsFolder.empty()) {
         AWOW_LOG_ERROR("BENCHMARK",
             "No Logs folder to watch - run overlay mode once to pick one");
         return;
@@ -2072,7 +1751,12 @@ void Application::runLiveCompareMode() {
         size_t startOffset = 0;
         size_t endOffset = 0;
         uint32_t encounterId = 0;
+        int32_t durationMs = 0;
+        bool kill = false;
     };
+    // A new watch starts a new row of pulls
+    session.clearLivePulls();
+    session.clearComparison();
     PendingPull pending;
 
     LiveLogManager watcher;
@@ -2096,6 +1780,8 @@ void Application::runLiveCompareMode() {
             pending.startOffset = segment.startByteOffset;
             pending.endOffset = segment.endByteOffset;
             pending.encounterId = segment.encounterId;
+            pending.durationMs = segment.getDurationMs();
+            pending.kill = segment.success;
         }
         pullReady.store(true, std::memory_order_release);
     });
@@ -2114,34 +1800,50 @@ void Application::runLiveCompareMode() {
     // parse, which looked like a hang at exactly the moment the app was
     // supposed to be showing new numbers.
     std::future<bool> comparing;
+    PendingPull reading;
     std::string statusLine = LF("benchmark.live_waiting", session.mentorName().c_str());
     int pullsSeen = 0;
+    // A skipped pull says why for a while, then the strip goes back to waiting
+    std::chrono::steady_clock::time_point skippedAt{};
+    const auto skip = [&](const PendingPull& pull, const std::string& reason) {
+        session.recordSkippedLivePull(pullsSeen, pull.durationMs, pull.kill, reason);
+        statusLine = LF("benchmark.live_skipped", pullsSeen, reason.c_str());
+        skippedAt = std::chrono::steady_clock::now();
+    };
 
     // The card rebuilds its context every frame from the session, so swapping
     // in a new comparison behind it is all that "update the card" takes.
-    uiManager_->runLiveCompareReport([&]() -> std::string {
+    // What the strip over the card shows
+    const auto state = [&]() { return UIManager::LiveWatchState{statusLine, comparing.valid()}; };
+    uiManager_->runLiveCompareReport([&]() -> UIManager::LiveWatchState {
         // A parse already running. Nothing else can start until it lands,
         // because it is writing the session the card reads from.
         if (comparing.valid()) {
             if (comparing.wait_for(std::chrono::seconds(0)) !=
                 std::future_status::ready) {
-                return statusLine;
+                return state();
             }
 
             const bool ok = comparing.get();
             comparing = {};
             if (ok) {
-                AWOW_LOG_INFO("BENCHMARK", "Report card moved to the newest pull");
-                statusLine = LF("benchmark.live_showing", pullsSeen);
+                AWOW_LOG_INFO("BENCHMARK", "Pull " + std::to_string(pullsSeen) + " compared");
+                session.recordLivePull(pullsSeen, reading.durationMs, reading.kill);
+                statusLine = L("benchmark.live_waiting_next");
             } else {
                 AWOW_LOG_WARNING("BENCHMARK", "A pull ended but would not compare");
-                statusLine = L("benchmark.live_skipped");
+                skip(reading, session.liveSkipReason());
             }
-            return statusLine;
+            return state();
         }
 
         if (!pullReady.exchange(false, std::memory_order_acq_rel)) {
-            return statusLine;
+            if (skippedAt != std::chrono::steady_clock::time_point{} &&
+                std::chrono::steady_clock::now() - skippedAt > std::chrono::seconds(8)) {
+                skippedAt = {};
+                statusLine = L("benchmark.live_waiting_next");
+            }
+            return state();
         }
 
         PendingPull pull;
@@ -2162,21 +1864,24 @@ void Application::runLiveCompareMode() {
             if (roster.empty()) {
                 AWOW_LOG_WARNING("BENCHMARK",
                     "A pull ended but carried no roster to pick from");
-                statusLine = L("benchmark.live_skipped");
-                return statusLine;
+                skip(pull, L("benchmark.skip_no_roster"));
+                return state();
             }
 
             std::vector<PlayAlong::PlayerInfo> players;
             players.reserve(roster.size());
             for (const auto& entry : roster) {
-                players.push_back({entry.guid, entry.name, 0, {}});
+                players.push_back({entry.guid, entry.name, entry.specId,
+                                   entry.specId != 0 ? parser::wclClassName(entry.specId) : std::string()});
             }
 
-            const auto picked = uiManager_->pickBenchmarkPlayer(players);
+            PlayAlong::PickContext context;
+            context.purpose = PlayAlong::PickFor::Self;
+            const auto picked = uiManager_->pickBenchmarkPlayer(players, context);
             if (!picked.selected) {
                 AWOW_LOG_INFO("BENCHMARK", "No character picked; nothing to measure");
-                statusLine = L("benchmark.live_skipped");
-                return statusLine;
+                skip(pull, L("benchmark.skip_no_pick"));
+                return state();
             }
 
             session.setSelfPlayerName(picked.playerName);
@@ -2186,6 +1891,7 @@ void Application::runLiveCompareMode() {
 
         AWOW_LOG_INFO("BENCHMARK", "Reading pull " + std::to_string(pullsSeen));
         statusLine = LF("benchmark.live_reading", pullsSeen);
+        reading = pull;
 
         comparing = std::async(std::launch::async, [&session, pull, selfName]() {
             return session.compareLivePull(pull.logPath, pull.startOffset,
@@ -2193,7 +1899,7 @@ void Application::runLiveCompareMode() {
                                            selfName);
         });
 
-        return statusLine;
+        return state();
     });
 
     // The worker writes the session, which is about to go out of scope here.
@@ -2210,7 +1916,7 @@ bool Application::runSnapshotImport(const std::string& filepath) {
 
     snapshot::SnapshotImporter importer;
     auto result = importer.importSnapshot(filepath, [this](const std::string& phase, float progress) {
-        uiManager_->renderProgressFrame("Importing snapshot: " + phase, progress);
+        uiManager_->renderProgressFrame(LF("loading.snapshot", phase.c_str()), progress);
     });
 
     if (!result.success) {
@@ -2251,6 +1957,7 @@ bool Application::runSnapshotImport(const std::string& filepath) {
         AWOW_LOG_ERROR("SNAPSHOT", "Failed to create database bundle from snapshot data");
         return false;
     }
+    bundle.combatDb->setClipStart(result.windowStartMs);
 
     loader.loadIntoUI(uiManager_.get(), bundle, *result.data, result.encounterId);
 
@@ -2273,9 +1980,7 @@ bool Application::runSnapshotImport(const std::string& filepath) {
         }
     }
 
-    if (!result.annotations.empty()) {
-        AWOW_LOG_INFO("SNAPSHOT", "Snapshot contains " + std::to_string(result.annotations.size()) + " manual annotations.");
-    }
+    uiManager_->showSnapshotNotes(result.annotations);
 
     uiManager_->setExportCallback(exportSnapshot);
 

@@ -1,6 +1,8 @@
 #pragma once
 #include <imgui.h>
+#include <optional>
 #include <string>
+#include <vector>
 #include <fstream>
 #include <sstream>
 #include <filesystem>
@@ -130,7 +132,6 @@ struct WindowSizeSettings {
 struct UISettings {
     // Window states
     WindowState playbackControls;
-    WindowState creaturesPanel;
     WindowState filtersPanel;
     WindowState minimapWindow;
     WindowState actorSelector;
@@ -143,8 +144,13 @@ struct UISettings {
     WindowState upcomingBossCastsPanel;
     WindowState settingsHub;
 
-    // Menu bar visibility
+    // Off means auto-hide: the bar comes back at the top edge or with Alt
     bool showMenuBar = true;
+
+    // Which of the panels that hold their own visible flag are open, by the
+    // names UIWindowManager gives them. Not set in older files: each panel
+    // then starts the way it does on a new install.
+    std::optional<std::vector<std::string>> openPanels;
 
     // Default constructor sets default window positions using anchors
     UISettings() {
@@ -153,11 +159,6 @@ struct UISettings {
         playbackControls.offsetFromAnchor = ImVec2(10.0f, 30.0f);
         playbackControls.size = ImVec2(400.0f, 200.0f);
 
-        // Creatures Panel - Below playback controls (top-left) - Hidden by default
-        creaturesPanel.visible = false;
-        creaturesPanel.anchor = WindowAnchor::TopLeft;
-        creaturesPanel.offsetFromAnchor = ImVec2(10.0f, 250.0f);
-        creaturesPanel.size = ImVec2(300.0f, 400.0f);
 
         // Filters Panel - Top-left, to the right of playback
         filtersPanel.anchor = WindowAnchor::TopLeft;
@@ -212,7 +213,7 @@ struct UISettings {
         meterPanel3.size = ImVec2(400.0f, 400.0f);
 
         // Upcoming Boss Casts - Right edge, vertical bar
-        upcomingBossCastsPanel.visible = true;
+        upcomingBossCastsPanel.visible = false;
         upcomingBossCastsPanel.anchor = WindowAnchor::TopRight;
         upcomingBossCastsPanel.offsetFromAnchor = ImVec2(10.0f, 60.0f);
         upcomingBossCastsPanel.size = ImVec2(80.0f, 600.0f);
@@ -252,12 +253,6 @@ struct UISettings {
         ss << "anchor=" << anchorToString(playbackControls.anchor) << "\n";
         ss << "offset=" << playbackControls.offsetFromAnchor.x << "," << playbackControls.offsetFromAnchor.y << "\n";
         ss << "size=" << playbackControls.size.x << "," << playbackControls.size.y << "\n\n";
-
-        ss << "[CreaturesPanel]\n";
-        ss << "visible=" << creaturesPanel.visible << "\n";
-        ss << "anchor=" << anchorToString(creaturesPanel.anchor) << "\n";
-        ss << "offset=" << creaturesPanel.offsetFromAnchor.x << "," << creaturesPanel.offsetFromAnchor.y << "\n";
-        ss << "size=" << creaturesPanel.size.x << "," << creaturesPanel.size.y << "\n\n";
 
         ss << "[FiltersPanel]\n";
         ss << "visible=" << filtersPanel.visible << "\n";
@@ -325,6 +320,14 @@ struct UISettings {
         ss << "offset=" << settingsHub.offsetFromAnchor.x << "," << settingsHub.offsetFromAnchor.y << "\n";
         ss << "size=" << settingsHub.size.x << "," << settingsHub.size.y << "\n\n";
 
+        ss << "[Settings]\n";
+        ss << "showMenuBar=" << showMenuBar << "\n";
+        if (openPanels) {
+            ss << "openPanels=";
+            for (size_t i = 0; i < openPanels->size(); ++i) ss << (i ? "," : "") << (*openPanels)[i];
+            ss << "\n";
+        }
+
         return ss.str();
     }
 
@@ -354,7 +357,7 @@ struct UISettings {
             if (line == "[PlaybackControls]") {
                 currentWindow = &playbackControls;
             } else if (line == "[CreaturesPanel]") {
-                currentWindow = &creaturesPanel;
+                currentWindow = nullptr;  // older files: the enemy grid's Others tab took its place
             } else if (line == "[FiltersPanel]") {
                 currentWindow = &filtersPanel;
             } else if (line == "[MinimapWindow]") {
@@ -386,6 +389,12 @@ struct UISettings {
                 currentWindow = &settingsHub;
             } else if (line == "[Settings]") {
                 currentWindow = nullptr;  // Settings section
+            } else if (line.starts_with("showMenuBar=")) {
+                showMenuBar = (line.substr(12) == "1");
+            } else if (line.starts_with("openPanels=")) {
+                openPanels.emplace();
+                std::istringstream names(line.substr(11));
+                for (std::string name; std::getline(names, name, ',');) openPanels->push_back(name);
             } else if (currentWindow != nullptr) {
                 // Parse window properties
                 if (line.substr(0, 8) == "visible=") {

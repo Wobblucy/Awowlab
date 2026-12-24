@@ -7,10 +7,11 @@ namespace snapshot {
 
 constexpr char AWSNAP_MAGIC[8] = {'A', 'W', 'S', 'N', 'A', 'P', '\0', '\0'};
 constexpr uint16_t VERSION_MAJOR = 1;
-constexpr uint16_t VERSION_MINOR = 2;  // 1.2: talent ids stored as uint32
+constexpr uint16_t VERSION_MINOR = 4;  // 1.2: talent ids stored as uint32; 1.3: boss npc ids; 1.4: report npc ids, aura sources
 
 // Limits applied when reading, so a crafted file can't exhaust memory
 constexpr size_t MAX_UNCOMPRESSED_SIZE = 50 * 1024 * 1024;   // 50 MB (typical encounter ~3MB)
+constexpr int32_t UNIT_LOOKBACK_MS = 10000;                   // How long the replay shows a unit after it was last seen
 constexpr uint32_t MAX_POSITION_EVENTS = 1'000'000;          // ~20MB of position data
 constexpr uint32_t MAX_COMBAT_EVENTS = 1'000'000;            // ~28MB of combat data
 constexpr uint32_t MAX_SPELL_CAST_EVENTS = 500'000;
@@ -19,6 +20,8 @@ constexpr uint32_t MAX_RESOURCE_EVENTS = 1'000'000;
 constexpr uint32_t MAX_STRING_TABLE_SIZE = 10 * 1024 * 1024; // 10 MB
 constexpr uint32_t MAX_ANNOTATION_COUNT = 10'000;
 constexpr uint32_t MAX_TRIGGERS_JSON_SIZE = 5 * 1024 * 1024; // 5 MB
+constexpr uint32_t MAX_BOSS_NPC_IDS = 256;
+constexpr uint32_t MAX_REPORT_NPC_IDS = 65536;
 
 enum HeaderFlags : uint32_t {
     FLAG_COMPRESSED = 1 << 0,
@@ -368,6 +371,10 @@ struct ContextSectionHeader {
     uint32_t position_snapshot_count;
     uint32_t cached_event_count;    // Pre-computed trigger cache events
 };
+// The section can end with a uint32 size and that many bytes of JSON: the
+// hand-placed notes as the app's own notes file has them. CompactAnnotation
+// leaves out a marker's height, outlines, stripes and the like. Files saved
+// before 2.0.0 stop at the position snapshots.
 #pragma pack(pop)
 
 #pragma pack(push, 1)
@@ -392,6 +399,12 @@ struct MetadataSectionHeader {
     uint32_t combatant_count;   // CombatantInfo entries
     uint32_t map_change_count;  // Map change events
 };
+// From 1.3 the map changes are followed by a uint32 count and that many
+// uint32 boss npc ids. Older files have none; the importer works them out.
+// From 1.4 a uint32 count and that many ReportNpcId follow: the creature behind
+// each number in an imported report's guids. A local log has none. Then a uint32
+// count and that many string ids: who applied each of the section's aura events,
+// in their order. Raid frames show a debuff by who put it on.
 #pragma pack(pop)
 
 // GUID to Name mapping entry
@@ -399,6 +412,11 @@ struct MetadataSectionHeader {
 struct GuidNameEntry {
     uint32_t guid_id;           // String table index for GUID
     uint32_t name_id;           // String table index for Name
+};
+
+struct ReportNpcId {
+    int32_t actor_id;
+    uint32_t npc_id;
 };
 #pragma pack(pop)
 

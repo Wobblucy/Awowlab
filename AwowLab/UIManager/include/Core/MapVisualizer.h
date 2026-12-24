@@ -8,6 +8,8 @@
 #include <functional>
 #include <vulkan/vulkan.h>
 #include <imgui.h>
+#include "Core/SnapshotSaveResult.h"
+#include "UI/Replay/SubjectMenu.h"
 
 class EventDatabase;
 class SpellCastDatabase;
@@ -36,21 +38,23 @@ class ActorPositionInterpolator;
 class CameraController;
 class MouseRaycaster;
 class AnnotationManager;
-class UIAnnotationContextMenu;
-class UIAnnotationPropertiesPanel;
 class VulkanTextureManager;
-class UIAnnotationListPanel;
 class AutoAnnotationTriggerManager;
-class UIAutoAnnotationPanel;
+class MapNotesPanel;
 class MapChangeController;
 class EncounterTextureManager;
 struct HostileCreatureSpells;
 struct Annotation;
 struct AutoAnnotationTrigger;
 struct CachedAnnotationEvent;
+namespace PlayAlong {
+class PlayAlongLayer;
+class PlayAlongKeybindSettings;
+class PlayAlongSetup;
+}
 
 // Callback type for snapshot export requests
-using ExportSnapshotCallback = std::function<void(
+using ExportSnapshotCallback = std::function<SnapshotSaveResult(
     const ExtractedData* data,
     const std::vector<Annotation>& annotations,
     const std::vector<AutoAnnotationTrigger>& triggers,
@@ -69,7 +73,7 @@ public:
 
     // Initialize 3D rendering
     bool initialize3D(VkDevice device, VkPhysicalDevice physicalDevice, VkRenderPass renderPass,
-                      VkQueue graphicsQueue, VkCommandPool commandPool);
+                      VkQueue graphicsQueue, VkCommandPool commandPool, bool srgbTarget);
 
     // Initialize spell icon loader
     bool initializeSpellIcons(VkDevice device, VkPhysicalDevice physicalDevice,
@@ -78,6 +82,9 @@ public:
 
     // Cleanup 3D resources
     void cleanup3D(VkDevice device);
+
+    // Closes the encounter art file the notes play from, so it can be replaced
+    void letGoOfEffectArt();
 
     // Load event database reference
     void loadEventDatabase(const EventDatabase* db);
@@ -169,16 +176,69 @@ public:
     // Unload databases before switching encounters
     void unloadDatabases();
 
+    // Play Along over this pull as the given player. Opens at 0:00, paused,
+    // and stops at the end rather than looping. Esc and a yes go back to
+    // the plain replay.
+    void startPlayAlong(const std::string& playerGuid, const std::string& playerName,
+                        const PlayAlong::PlayAlongKeybindSettings& keybinds);
+    void stopPlayAlong();
+    bool isPlayingAlong() const { return playAlong_ != nullptr; }
+
+    // Play Along's setup (pick a player, then keys), drawn in place of the
+    // replay's view; backing out returns to the replay. `self` starts under
+    // the cursor; with `startWith` (a GUID) it opens on that player's keys.
+    // False when the pull has no players.
+    bool openPlayAlongSetup(const std::string& self, const std::string& where, const std::string& startWith = {});
+    bool isSettingUpPlayAlong() const { return playAlongSetup_ != nullptr; }
+
     // Get spell icon loader for external use (e.g., PlayAlong mode)
     class SpellIconLoader* getSpellIconLoader();
 
     // Get auto-annotation trigger manager for direct access (e.g., snapshot import)
     AutoAnnotationTriggerManager* getAutoAnnotationTriggerManager();
+    void showSnapshotNotes(const std::vector<Annotation>& notes);
 
     // Process deferred texture deletions - call once per frame
     void processTextureCleanup();
 
+#if AWOWLAB_UI_CAPTURE
+    UIWindowManager* getWindowManager() { return uiWindowManager_.get(); }
+    PlaybackController* getPlaybackController() { return playbackController_.get(); }
+
+    // Closes the map's own menus and panels and puts the window manager's
+    // panels back the way they were the first time this was called
+    void resetForCapture();
+
+    // Where a player is drawn on screen, the first by GUID that is in view
+    std::optional<ImVec2> playerScreenPosition() const;
+
+    // Puts a selected circle under that player, for screens that need an
+    // annotation picked. The next reset removes it.
+    void addAnnotationForCapture();
+    // A circle or a star marker on the ground under a screen point
+    void addNoteAtForCapture(ImVec2 screenPos, bool marker);
+    // The menu of the note just added, at its spot, as a right-click on it opens it
+    void openNoteMenuForCapture(ImVec2 screenPos);
+    void openPendingNoteMenuForCapture();
+    // Points the camera at the player playerScreenPosition picks, when none is in view
+    void lookAtPlayersForCapture();
+    void standOverForCapture(float x, float y, float distance);
+    MapNotesPanel* mapNotesForCapture() { return mapNotesPanel_.get(); }
+    // A shipped rules file (data/triggers/<name>.json) in place of the pull's
+    // rules, as a fight with them would load it. The next reset puts them back.
+    void loadShippedRulesForCapture(const std::string& encounterName);
+#endif
+
 private:
+#if AWOWLAB_UI_CAPTURE
+    std::shared_ptr<Camera3D> cameraForCapture_;
+    uint64_t captureAnnotationId_ = 0;
+    // The pull's rules as they were before the first screen, put back before each
+    std::optional<std::string> captureRules_;
+    // A note's menu to open on the next frame: menus open inside a frame
+    std::optional<ImVec2> captureNoteMenuAt_;
+#endif
+
     // Core subsystems
     std::unique_ptr<FrameDataProvider> frameDataProvider_;
     std::unique_ptr<RenderingCoordinator> renderingCoordinator_;
@@ -197,14 +257,26 @@ private:
 
     // Annotation system
     std::unique_ptr<AnnotationManager> annotationManager_;
-    std::unique_ptr<UIAnnotationContextMenu> annotationContextMenu_;
-    std::unique_ptr<UIAnnotationPropertiesPanel> annotationPropertiesPanel_;
-    std::unique_ptr<UIAnnotationListPanel> annotationListPanel_;
+    // What the replay's right-click menu reaches: the notes, the units, the panels
+    replay::SubjectMenuOwners subjectOwners_;
+    std::unique_ptr<MapNotesPanel> mapNotesPanel_;
 
     // Auto-annotation system
     std::unique_ptr<AutoAnnotationTriggerManager> autoAnnotationTriggerManager_;
-    std::unique_ptr<UIAutoAnnotationPanel> autoAnnotationPanel_;
+    // Automatic notes were drawn last frame (Map notes can hide them all)
+    bool automaticDrawn_ = true;
     std::vector<HostileCreatureSpells> hostileCreatureSpells_;
+
+    // Play Along, while it's on, and the camera as it was before
+    std::unique_ptr<PlayAlong::PlayAlongLayer> playAlong_;
+    std::unique_ptr<PlayAlong::PlayAlongSetup> playAlongSetup_;
+    // The pull's players and their specs, from COMBATANT_INFO, for the setup
+    std::vector<std::pair<std::string, uint16_t>> combatants_;
+    struct CameraBefore {
+        float yaw = 0.0f, pitch = 0.0f, distance = 0.0f, height = 0.0f;
+        bool chase = false;
+        bool orthographic = false;
+    } cameraBeforePlayAlong_;
 
     // Map change controller (handles map switching with anti-flicker)
     std::unique_ptr<MapChangeController> mapChangeController_;
@@ -254,7 +326,12 @@ private:
     void handleMouseInput();
     void handleKeyboardShortcuts();
     void selectActorAt(const ImVec2& screenPos);
+    // The right-click menu for what is under the mouse: a unit, a note, or the ground
     void openAnnotationMenuAt(const ImVec2& screenPos);
+    void setUpSubjectMenu();
+    // The subject of an open menu opened on the scene, drawn held
+    void drawHeldSubject();
+    std::optional<ImVec2> worldToScreenPoint(float worldX, float worldY) const;
     void renderMinimapWindow();
     void updateMinimapBounds();
     void centerCameraOnEncounter();
@@ -262,7 +339,8 @@ private:
     // Nearest actor whose screen position is within the pick radius. With
     // renderedActorsOnly, actors hidden by the visibility settings are skipped.
     std::optional<std::string> findNearestActorAtScreenPos(const ImVec2& screenPos,
-                                                           bool renderedActorsOnly) const;
+                                                           bool renderedActorsOnly,
+                                                           float maxDistance = 100.0f) const;
 
     // Build hostile creature spells from databases (for auto-annotation config)
     void buildHostileCreatureSpells();

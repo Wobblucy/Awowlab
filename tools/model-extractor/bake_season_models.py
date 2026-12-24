@@ -33,15 +33,17 @@ Format (little-endian, offsets absolute, blobs 4-byte aligned):
 
 Usage:
   python bake_season_models.py [--models season_models] [--assign season_nameGroup_assignments.json]
-                               [--out ../../AwowLab/data/season_models_12.1.awmp]
+                               [--out ../../AwowLab/data/season_models_12.2.awmp]
                                [--budget 6000]
 """
 
 import argparse
 import json
 import math
+import os
 import struct
 import sys
+from concurrent.futures import ProcessPoolExecutor
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
@@ -214,11 +216,31 @@ def smooth_normals(verts, faces):
     return out
 
 
+def bake_model(job):
+    """(name, vertex bytes, index bytes, vertices, indices, triangles read) or None"""
+    obj, budget = job
+    verts, faces = parse_obj(obj)
+    if not verts or not faces:
+        return None
+    read = len(faces)
+    verts = normalize(verts)
+    verts, faces = decimate(verts, faces, budget)
+    verts = normalize_footprint(verts)  # final sizing to match built-in shapes
+    normals = smooth_normals(verts, faces)
+    vb = bytearray()
+    for (px, py, pz), (nx, ny, nz) in zip(verts, normals):
+        vb += struct.pack("<11f", px, py, pz, nx, ny, nz, 1.0, 1.0, 1.0, 0.0, 0.0)
+    ib = bytearray()
+    for a, b, c in faces:
+        ib += struct.pack("<3I", a, b, c)
+    return obj.stem, bytes(vb), bytes(ib), len(verts), len(faces) * 3, read
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--models", default=str(HERE / "season_models"))
     ap.add_argument("--assign", default=str(HERE / "season_nameGroup_assignments.json"))
-    ap.add_argument("--out", default=str(HERE.parent.parent / "AwowLab" / "data" / "season_models_12.1.awmp"))
+    ap.add_argument("--out", default=str(HERE.parent.parent / "AwowLab" / "data" / "season_models_12.2.awmp"))
     ap.add_argument("--budget", type=int, default=6000)
     args = ap.parse_args()
 
@@ -229,28 +251,17 @@ def main():
 
     baked = []  # (name, vertsBytes, idxBytes, vertCount, idxCount)
     in_tris = out_tris = 0
-    for i, obj in enumerate(objs, 1):
-        name = obj.stem
-        verts, faces = parse_obj(obj)
-        if not verts or not faces:
-            print(f"  ! {name}: empty, skipped")
-            continue
-        in_tris += len(faces)
-        verts = normalize(verts)
-        verts, faces = decimate(verts, faces, args.budget)
-        verts = normalize_footprint(verts)  # final sizing to match built-in shapes
-        normals = smooth_normals(verts, faces)
-        out_tris += len(faces)
-
-        vb = bytearray()
-        for (px, py, pz), (nx, ny, nz) in zip(verts, normals):
-            vb += struct.pack("<11f", px, py, pz, nx, ny, nz, 1.0, 1.0, 1.0, 0.0, 0.0)
-        ib = bytearray()
-        for a, b, c in faces:
-            ib += struct.pack("<3I", a, b, c)
-        baked.append((name, bytes(vb), bytes(ib), len(verts), len(faces) * 3))
-        if i % 25 == 0:
-            print(f"  {i}/{len(objs)} baked...")
+    # Half the cores, in the files' order so the pack is the same every time
+    with ProcessPoolExecutor(max(1, (os.cpu_count() or 2) // 2)) as pool:
+        for i, (obj, model) in enumerate(zip(objs, pool.map(bake_model, [(o, args.budget) for o in objs])), 1):
+            if model is None:
+                print(f"  ! {obj.stem}: empty, skipped")
+                continue
+            baked.append(model[:5])
+            in_tris += model[5]
+            out_tris += model[4] // 3
+            if i % 25 == 0:
+                print(f"  {i}/{len(objs)} baked...", flush=True)
 
     # Assignments keyed by npcId (name is suffixed/localized at runtime).
     # Only keep entries whose model actually baked and that have a real npcId;

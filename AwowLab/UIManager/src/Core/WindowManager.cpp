@@ -1,11 +1,25 @@
 #include "Core/WindowManager.h"
+#include "Core/FramePacing.h"
 #include "Core/ErrorLogger.h"
 #include "UI/UISettings.h"
-#include "Core/Utils/ExecutablePath.h"
+#include "AwlUI/Colour.h"
+#include "AwlUI/Theme.h"
 #include <GLFW/glfw3.h>
 
-// For loading window icon (implementation in VulkanTextureManager.cpp)
-#include "stb_image.h"
+#ifdef _WIN32
+#ifndef WIN32_LEAN_AND_MEAN
+#define WIN32_LEAN_AND_MEAN
+#endif
+#ifndef NOMINMAX
+#define NOMINMAX
+#endif
+#include <windows.h>
+#include <dwmapi.h>
+#ifndef GLFW_EXPOSE_NATIVE_WIN32
+#define GLFW_EXPOSE_NATIVE_WIN32
+#endif
+#include <GLFW/glfw3native.h>
+#endif
 
 WindowManager::WindowManager(int width, int height, const std::string& title)
     : window(nullptr)
@@ -26,6 +40,23 @@ static void glfwErrorCallback(int error, const char* description) {
     AWOW_LOG_ERROR("GLFW", "Error " + std::to_string(error) + ": " + std::string(description));
 }
 
+// Windows draws the title bar, light by default. Dark, in the colour of the
+// app's own bar right below it, the two read as one.
+static void matchTitleBar(GLFWwindow* window) {
+#ifdef _WIN32
+    HWND hwnd = glfwGetWin32Window(window);
+    const BOOL dark = TRUE;
+    DwmSetWindowAttribute(hwnd, DWMWA_USE_IMMERSIVE_DARK_MODE, &dark, sizeof(dark));
+    // Windows 11 only. Windows 10 refuses it and keeps its own dark grey.
+    const ImU32 bar = awlui::ColourOnScreen(awlui::theme::Surface1);
+    const COLORREF caption = RGB((bar >> IM_COL32_R_SHIFT) & 0xFF, (bar >> IM_COL32_G_SHIFT) & 0xFF,
+                                 (bar >> IM_COL32_B_SHIFT) & 0xFF);
+    DwmSetWindowAttribute(hwnd, DWMWA_CAPTION_COLOR, &caption, sizeof(caption));
+#else
+    (void)window;
+#endif
+}
+
 bool WindowManager::initialize() {
     // Set before glfwInit so init failures are reported too
     glfwSetErrorCallback(glfwErrorCallback);
@@ -43,6 +74,7 @@ bool WindowManager::initialize() {
 
     glfwWindowHint(GLFW_CLIENT_API, GLFW_NO_API);  // Vulkan, so no OpenGL context
     glfwWindowHint(GLFW_RESIZABLE, GLFW_TRUE);
+    glfwWindowHint(GLFW_VISIBLE, GLFW_FALSE);  // Until its title bar is dark, or it flashes white
 
     window = glfwCreateWindow(width, height, title.c_str(), nullptr, nullptr);
     if (!window) {
@@ -53,7 +85,8 @@ bool WindowManager::initialize() {
 
     glfwSetWindowUserPointer(window, this);
     glfwSetFramebufferSizeCallback(window, framebufferResizeCallback);
-    loadWindowIcon();
+    matchTitleBar(window);
+    glfwShowWindow(window);
 
     return true;
 }
@@ -63,6 +96,32 @@ bool WindowManager::shouldClose() const {
 }
 
 void WindowManager::pollEvents() const {
+    glfwPollEvents();
+}
+
+void WindowManager::waitEvents(double timeoutSeconds) const {
+    glfwWaitEventsTimeout(timeoutSeconds);
+}
+
+void WindowManager::waitForNextFrame(bool playing) {
+    while (!shouldClose()) {
+        // Asked again after every event, so the click that brings the window
+        // back is not held up by the background rate
+        const bool inUse = glfwGetWindowAttrib(window, GLFW_FOCUSED) != 0 ||
+                           glfwGetWindowAttrib(window, GLFW_HOVERED) != 0;
+        // A minimised window draws nothing, so its loop only has to keep up
+        // with settings and pending files
+        int framebufferWidth = 0, framebufferHeight = 0;
+        glfwGetFramebufferSize(window, &framebufferWidth, &framebufferHeight);
+        const bool minimised = framebufferWidth == 0 || framebufferHeight == 0;
+        const double remaining = lastFrameTime_ +
+                                 frame_pacing::frameSeconds(inUse && !minimised, playing && !minimised) -
+                                 glfwGetTime();
+        if (remaining <= 0.0) break;
+        // Too short to sleep reliably
+        if (remaining > 0.001) glfwWaitEventsTimeout(remaining);
+    }
+    lastFrameTime_ = glfwGetTime();
     glfwPollEvents();
 }
 
@@ -106,26 +165,5 @@ void WindowManager::saveWindowSize() {
         settings.height = windowHeight;
         settings.maximized = isMaximized;
         settings.saveToFile();
-    }
-}
-
-void WindowManager::loadWindowIcon() {
-    if (!window) return;
-
-    std::string iconPath = awow::getExecutableDirectory() + "AwowLab_icon.png";
-
-    int iconWidth, iconHeight, channels;
-    unsigned char* pixels = stbi_load(iconPath.c_str(), &iconWidth, &iconHeight, &channels, 4);
-
-    if (pixels) {
-        GLFWimage icon;
-        icon.width = iconWidth;
-        icon.height = iconHeight;
-        icon.pixels = pixels;
-
-        glfwSetWindowIcon(window, 1, &icon);
-        stbi_image_free(pixels);
-    } else {
-        AWOW_LOG_WARNING("ICON", "Failed to load window icon from: " + iconPath + " - using default icon");
     }
 }

@@ -7,6 +7,7 @@
 #include <optional>
 #include <cstdint>
 #include <imgui.h>
+#include "AwlUI/Widgets.h"
 #include "Core/SpellStateComputer.h"
 
 class ActorColorGenerator;
@@ -71,6 +72,10 @@ public:
                 SpellIconLoader* iconLoader,
                 uint32_t currentTimeMs);
 
+    // The window height the grid would like, at 100% text size, from the
+    // last frame's rows: every player shown without scrolling
+    float preferredHeight() const;
+
     // Selection integration - returns GUID of clicked player (if any)
     std::optional<std::string> getClickedPlayer() const { return clickedPlayer_; }
     void clearClickedPlayer() { clickedPlayer_ = std::nullopt; }
@@ -78,6 +83,17 @@ public:
     // Clear selection request (from right-click context menu)
     bool isClearSelectionRequested() const { return clearSelectionRequested_; }
     void clearClearSelectionRequest() { clearSelectionRequested_ = false; }
+
+    // Drops the last fight's player order and cooldown states. Both caches
+    // are keyed on things the next fight can repeat (the actor count, a time
+    // near 0:00), so they are not trusted to notice the change.
+    void resetForNewFight() {
+        cachedPlayerOrder_.clear();
+        lastGuidToNameSize_ = SIZE_MAX;  // forces a rebuild on the next frame
+        cachedSpellStates_.clear();
+        spellStateCacheTime_ = 0;
+        clickedPlayer_.reset();
+    }
 
     // Configuration accessors
     RaidFrameConfig& getConfig() { return config_; }
@@ -87,6 +103,9 @@ private:
     RaidFrameConfig config_;
     std::optional<std::string> clickedPlayer_;
     bool clearSelectionRequested_ = false;
+    // Last frame's grid rows, and the window's title and padding at 100%
+    int gridRows_ = 5;
+    float frameChrome_ = 52.0f;
 
     // Cached sorted player order (GUIDs only)
     std::vector<std::string> cachedPlayerOrder_;
@@ -94,6 +113,10 @@ private:
 
     // Reusable buffer for frame data
     std::vector<RaidFramePlayer> playersBuffer_;
+
+    // The icons of the cell being drawn, and their spells
+    std::vector<awlui::SpellIconSpec> iconSpecs_;
+    std::vector<uint32_t> iconSpellIds_;
 
     // Spell state cache - avoids recomputing every frame
     std::unordered_map<std::string, std::vector<SpellStateResult>> cachedSpellStates_;
@@ -108,26 +131,18 @@ private:
 
     // Render a single player cell, returns true if clicked
     bool renderPlayerCell(const RaidFramePlayer& player, float cellWidth, float cellHeight,
-                          float healthBarHeight, float powerBarHeight,
                           const SpellCastDatabase* spellCastDb,
                           const AuraDatabase* auraDb,
                           SpellIconLoader* iconLoader,
                           uint32_t currentTimeMs);
 
-    // Class-coloured health bar, with an X over it for dead players
-    void renderHealthBar(float healthPercent, float r, float g, float b,
-                         float width, float height, bool isDead);
-
-    // Render spell icons in place of power bar
-    void renderSpellIcons(const RaidFramePlayer& player, float barWidth,
-                          const SpellCastDatabase* spellCastDb,
-                          const AuraDatabase* auraDb,
-                          SpellIconLoader* iconLoader,
-                          uint32_t currentTimeMs);
-
-    // Draw a single spell icon with its state (uses shared SpellStateResult)
-    void drawSpellIcon(ImDrawList* drawList, ImVec2 iconMin, ImVec2 iconMax,
-                       const SpellStateResult& spellState, SpellIconLoader* iconLoader);
+    // The spell icons shown in place of the power bar, into iconSpecs_ and
+    // iconSpellIds_, sized so they all fit across a cell `cellWidth` wide
+    void collectSpellIcons(const RaidFramePlayer& player, float cellWidth,
+                           const SpellCastDatabase* spellCastDb,
+                           const AuraDatabase* auraDb,
+                           SpellIconLoader* iconLoader,
+                           uint32_t currentTimeMs);
 
     // Get cached spell states or compute if cache is stale
     const std::vector<SpellStateResult>& getOrComputeSpellStates(

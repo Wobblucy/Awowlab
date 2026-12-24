@@ -91,7 +91,7 @@ tool fails on is often fine in another.
 
 ### Tables that matter
 
-Only 30 of the ~1100 tables are used:
+Only 37 of the ~1100 tables are used:
 
 | Purpose | Tables |
 |---|---|
@@ -100,7 +100,14 @@ Only 30 of the ~1100 tables are used:
 | Items | `itemeffect` |
 | Talents | `traitdefinition`, `traitnodeentry`, `traitsubtree` |
 | Encounters | `dungeonencounter`, `journalencounter`, `journalencountersection`, `journalinstance` |
+| Season | `mythicplusseasontrackedmap`, `mapchallengemode`, `journaltierxinstance` |
+| Circles on the ground | `spellvisualkitdecalattach`, `spellvisualevent`, `spellxspellvisual` |
 | Models | `creature`, `creaturedisplayinfo`, `creaturemodeldata`, `journalencountercreature` |
+
+From 12.2 the game has no `spellname` table: the name is the first field of
+`spell`. The export script still writes `spellname.txt`, from that field, and
+`build_cooldown_tables.py` uses it to take the name off each `spell` row. A
+`spell.txt` converted by hand needs `export_batch.php` for the same reason.
 
 ## Step 2 - Find out what changed
 
@@ -182,6 +189,11 @@ names them. If a pair there stops matching, the run stops and says which.
 # folder, or pass the file.
 python tools/spell-name-converter/convert_spellnames.py
 #    -> AwowLab/data/spellnames/spell_names.csv.gz
+#
+# The other languages are read by the app from the player's own game. When the
+# `spell` layout changes, change kLayout in AwowLab/GameFiles/SpellNames.cpp
+# with it, after running game_files_tests "[names]" with AWOWLAB_WOW_INSTALL and
+# AWOWLAB_SPELL_NAMES set. Until then those names stay as they were.
 
 # Icon table -> binary
 python tools/spell-icon-generator/generate_spell_icon_table.py "<exports>"
@@ -258,7 +270,7 @@ python tools/worldmap-builder/stitch_map_tiles.py         # -> output/{uimapId}.
 ```
 
 Copy only the PNGs from `output/`. The stitcher also writes its own
-`map_world_bounds.csv` there, without the reserved row described above; the one in
+`map_world_bounds.csv` there; the one in
 `AwowLab/PNG/Worldmaps/` comes from `extract_map_bounds.py` and must not be
 overwritten.
 
@@ -337,10 +349,182 @@ The whole flow, from export to the compressed images, is in
 
 ## Step 6c - Enemy models
 
-The creature model pack, `season_models_{version}.awmp`: export the listed models
-with wow.export and bake them. See `tools/model-extractor/SEASON_MODELS_README.md`.
-The bake currently writes `season_models_12.1.awmp`; pass `--out` for another
-version.
+The creature model pack, `season_models_{version}.awmp`: update the list of
+creatures, export their models with wow.export and bake them. See
+`tools/model-extractor/SEASON_MODELS_README.md`. The bake writes
+`season_models_12.2.awmp`; pass `--out` for another version. Delete the pack it
+replaces: the app loads every pack in the folder. The 12.2 pack holds only its
+own season's creatures (`update_season_key.py --season-only`), to keep the
+download small, so replays of older seasons show the plain markers.
+
+## Step 6c-2 - Encounter Preview recipes
+
+Encounter Preview plays the game's own spell effects, which AwowLab doesn't ship.
+What ships is a recipe per encounter in `AwowLab/data/encounter_previews/`: texts,
+timings, which game files to convert, and the checksum of what should come out. The
+player's app makes the art from their own install (`AwowLab/GameFiles/`).
+
+The tools read the game install directly, so install the version you're building for.
+They need numpy, Pillow and lupa. For each encounter, in a working folder outside
+the repository:
+
+```bash
+# 1. Trace the abilities and convert their art. --boss is the boss's display id;
+#    --phase-boss PHASE:DISPLAY if the model changes in a phase.
+python tools/ability-preview/build_preview.py work/2909 --build 12.2.0.71601 --encounter 2909 --boss 147740 --phase-boss 4:146537
+# 2. A finished pack, to look at. It holds game art: never commit or ship it.
+python tools/ability-preview/pack_preview.py work/2909 work/3547.awap
+# 3. The recipe
+python tools/ability-preview/write_recipe.py work/2909 work/3547.awrc --build 12.2.0.71601
+```
+
+`--encounter` takes the journal encounter id; the files are named after the
+encounter id in combat logs. Copy only the `.awrc` files to
+`AwowLab/data/encounter_previews/`.
+
+Then prove the app makes the same packs, at every quality. It takes a few
+minutes:
+
+```bash
+AWOWLAB_WOW_INSTALL="C:/Program Files (x86)/World of Warcraft" AWOWLAB_RECIPES="<recipe folder>" game_files_tests.exe "[install]"
+```
+
+A change to `ArtConverter.cpp` or to `prototype/export_scene.py` has to be made in
+both, and every recipe written again, or the checksums stop matching.
+
+## Step 6d - Boss map rules
+
+The shipped map notes in `AwowLab/data/triggers/` (one file per boss, named as
+the log names the encounter) are built from the Adventure Guide and the spell
+tables, for Mythic: 16 for the raid, and the journal's Mythic and Mythic
+Keystone (23 and 8) for dungeons. The bosses come from `TARGET_INSTANCES` in
+`tools/icon-culler/config.py`, so update that first.
+
+In one run, from the installed game to the finished notes:
+
+```bash
+python tools/spell-data-generator/season_notes.py --version <new> --product wow --out <staging>
+```
+
+It exports the tables (step 1), stops if the dungeons in the season list are not
+those of the game's newest Mythic+ season, lists the expansion's raids so you can
+see that the season's are in it, and builds the notes. That set is meant to ship
+as it is: measuring six Normal kills of The Worldcore changed what one note draws
+on. The steps on their own, and with a log:
+
+```bash
+# 1. From the game data alone, into a folder of its own
+python tools/spell-data-generator/build_boss_rules.py --version <new> --out <staging>
+
+# 2. Measure each boss in a local Mythic kill (once per log; it adds to the file)
+python tools/spell-data-generator/check_boss_rules_log.py "<staging>/<Boss>.json" "<combat log>"     --kills --measure-out <staging>/measured.json --out <staging>/log-check-<Boss>.md
+
+# 3. Build again with what the kills showed
+python tools/spell-data-generator/build_boss_rules.py --version <new> --out <staging>     --measured <staging>/measured.json
+```
+
+Instead of a combat log, step 2 also takes a report the app has saved from
+WarcraftLogs: its folder in `wcl_cache`. A Normal or Heroic kill is worth
+measuring when there is no Mythic one yet. It shows which events the log has for
+each spell; its damage isn't used, and an ability it never showed that may be
+Mythic only keeps its rule.
+
+Step 1 alone gives the full set, and is what ships at a season start. A log
+only refines it; where it has none, the data answers:
+
+- **Pools that don't matter.** With a log, ground damage whose median stand
+  costs under 10% of a player's health is left out (Caustic Residue on Sszorak,
+  4%). Without one, a pool is left out when its damage value is under a fifth of
+  the median of the boss's abilities (Caustic Residue: 5 against 90).
+- **Drop then touch.** A debuff that leaves a glob when it ends, which someone
+  then has to touch, gets a mark at the drop spot that goes when the touch puts
+  its debuff on someone within 8 yd of it. From the data alone the pair is kept
+  and marked unconfirmed in `skipped.md`; with a log it is kept when at least
+  three quarters of the touches had someone at a mark.
+- **Ahead of the hit.** A hit round a player who was marked for it first (a
+  short debuff that only marks them, such as Guillotine's "Targeted for
+  Guillotine!") is drawn on the mark while it lasts, at the hit's size. A soak
+  with no mark is drawn where it lands, shown from as long before as its cast
+  takes. With a log, a mark is kept when three quarters of the marks went
+  within 250 ms of the hit, and a soak's lead is the measured time from its
+  cast's start (`skipped.md`, "Hits drawn ahead").
+- **Which spell the log shows.** The data already moves a rule off a spell the
+  game keeps out of the log, off the instant hit of a cast, and off a cast aimed
+  at a spot (drawn where it lands). An instant spell that does the damage itself
+  logs no cast (37 of 40 in six Worldcore kills), so it is drawn on the players
+  its text says are marked for it (Alignment Blade), else when it hits (Energy
+  Beam). A log moves a rule whose event never
+  showed to another spell of the same ability that did, and notes the ones
+  nothing showed (`skipped.md`, "Rules moved to what the log shows").
+- **What adds do.** Much of it has no area in the spell tables, so the words
+  place it: a line from the add to the player it fixates on, tethers or channels
+  on; a small circle on players marked or linked to each other, and on an add
+  that carries a barrier; a cone where the text says "in front of". An ability
+  that has a place but neither a size nor such words gets no note.
+- **What the words add.** A description often borrows another spell's text, and is
+  read whole, with the numbers of the spell it came from. A shot at a player that
+  hits whoever is in the way is a line to that player, from the debuff that warns
+  them if there is one, else from the cast or the hit. "Within N yards of the
+  impact" is a size even where the spell only hands out a debuff. A debuff that
+  ends in another ability shows that one's circle while it lasts (Unstable Energy
+  shows Void Eruption's 5 yd). A leap is drawn where it lands.
+- **Lasting hits** are drawn once, where they land. The log counts every later
+  tick as a hit too (Cosmic Rip: 60 landed, 1257 ticks).
+- **Marks logged as buffs.** Almost every aura a boss puts on players is a debuff
+  in the log; the data does not tell the few that aren't, a log does.
+- **Sizes** come from the data; a glob mark is 3 yd and a pool with no size in
+  the data takes the app's pool size, 10 yd. The size of an area trigger stays on
+  the server, but the circle the game draws on the ground for it often has one
+  (`spellvisualkitdecalattach`), which agrees with the spell's own radius for 22
+  of the 26 spells that have both.
+
+Read `skipped.md` for what was left out and why, check the `log-check` reports
+for rules that never fired, and only then copy the rule files into
+`AwowLab/data/triggers/`, replacing the last season's. They ship in `data.zip`
+with the next app release; no assets release is needed. Shipped rules draw by
+default, and a user's own copy of a boss's file in `triggers/` wins.
+
+Copy `season_encounters.json` and `boss_spell_hints_<version>.json` from the same
+run into `AwowLab/data/` too. The first is the season's bosses and dungeons, for
+the home page (see "Season list"). Map notes' suggestions read the second: where the Adventure Guide gives an
+ability a role and a size, the suggestion uses them ("From the Adventure
+Guide: 9 yd") instead of what the pull measured. Its `abilities` list holds
+every journal spell of each boss and the spells each leads to, with what it is
+(debuff, buff, one target, whole raid, tank hit, server script). Map notes >
+Automatic lists the ones no rule draws, unticked, so leaving an ability out of
+the rules never hides it from the user.
+
+### Season start
+
+There are no Mythic logs of a new season before the rules have to ship, so:
+
+1. **When the PTR build lands**, export its tables (product `wowt`) and run
+   step 1 alone. That set ships.
+2. **When PTR fights are on WarcraftLogs**, check the set against them. PTR
+   content sits in zones of its own ("The Venomous Abyss (PTR)", "Mythic+
+   Season 2 (PTR)"); they have no rankings, so list them with
+   `reportData.reports(zoneID: ...)` and pick kills. The raid is rarely tested
+   on Mythic there, the dungeons are. Pull whole fights (every actor), not one
+   player's.
+3. **After release**, measure live Mythic kills, WarcraftLogs or local logs,
+   and build again with `--measured`.
+
+### Season list
+
+The home page's "This season" filter knows a season from two shipped files:
+
+- `AwowLab/data/season_encounters.json`, from the game data (step 6d): the
+  season's raid bosses by encounter id, its dungeons by challenge mode id, and
+  their names. It works from launch day, before WarcraftLogs has the season, and
+  in logs of any language.
+- `AwowLab/data/season_zones.json`, WarcraftLogs' zone listing. Its open zones
+  count too, and it says when a season is over: once the bosses above are only
+  in frozen zones, that file no longer counts. The season baselines need it.
+
+The app never asks WarcraftLogs for the listing by itself. Rebuild under Season
+baselines fetches it into `wcl_cache/season_zones.json`, which then wins over
+the shipped one. When WarcraftLogs opens the new season's zones, sign in, press
+Rebuild, and copy `wcl_cache/season_zones.json` over the shipped one.
 
 ## Step 7 - Verify
 
@@ -350,6 +534,12 @@ with 85 spells carrying stale cooldowns.
 
 - [ ] `python tools/db2_layouts.py --check "<exports>" --version <new>` passes
 - [ ] `python tools/spell-data-generator/test_skilllineability_columns.py` passes
+- [ ] `python tools/spell-data-generator/test_boss_rules.py "<12.1 exports>"` passes.
+  Run it on the 12.2 export too, for the Worldcore checks.
+  Its known spells are 12.1 bosses, each checked against Mythic pulls, so it
+  runs on the 12.1 export: on 12.2's, 5 of those checks fail only because those
+  bosses' numbers changed. Move it to the new season's bosses once there are
+  Mythic pulls to check them against
 - [ ] `python tools/db2_extractor/test_talent_mapping_preserves.py` passes
 - [ ] `python tools/db2_extractor/test_haste_buffs.py` passes
 - [ ] `haste_buffs_{version}.json` still has Bloodlust (2825) at 300, and its buff
@@ -359,8 +549,7 @@ with 85 spells carrying stale cooldowns.
 - [ ] Spot-check a few known spells' cooldowns against Wowhead. A column shift
       corrupts thousands of rows uniformly; real balance drift touches a handful
       in plausible directions
-- [ ] `map_world_bounds.csv` still has its reserved row, and a map loads in-app
-      rather than rendering as a blank grid
+- [ ] A map loads in-app rather than rendering as a blank grid
 - [ ] The app runs with `spellDataVersion` set to the new version
 
 The runtime picks the version from the `spellDataVersion` setting
@@ -392,8 +581,9 @@ that every static asset is published on the assets tag. `--stage-only` stops
 before signing, for checking the packaging without the key; that folder cannot
 be published.
 
-The app release carries the executables, `shaders.zip` and `data.zip`. Maps,
-icons, triggers and demo replays sit on a separate assets tag, recorded in
+The app release carries the executables, `shaders.zip` and `data.zip`, which
+holds the map rules, so new rules ship with the app. Maps, icons and demo
+replays sit on a separate assets tag, recorded in
 `tools/release/assets-hashes.json`; they change rarely and are large. When they
 change, put the complete set in one folder (never in `release/`) and cut a new
 tag rather than editing the old one - manifests published earlier still point at
@@ -488,6 +678,7 @@ Loaded at runtime:
 | `spellnames/spell_names.csv.gz` | `Core/SpellNameDatabase.cpp` |
 | `lang/*.csv`, `fonts/` | `Core/LocalizationManager.cpp`, `UIManager/src/Core/ImGuiManager.cpp` |
 | `triggers/` | `AnnotationManager/src/AnnotationManager.cpp` |
+| `encounter_previews/{encounterId}.awrc` | `GameFiles/ArtSetup.cpp` |
 | `PNG/Worldmaps/map_world_bounds.csv` | `UIManager/src/UI/WorldMapTextureManager.cpp` |
 | `PNG/Worldmaps/{mapId}.png` | `UIManager/src/UI/WorldMapTextureManager.cpp` |
 | `PNG/EncounterMaps/encounter_*.png` (assets release only, not in git) | `UIManager/src/UI/EncounterTextureManager.cpp` |

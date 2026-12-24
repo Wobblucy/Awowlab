@@ -4,263 +4,180 @@
 key,value
 
 # =============================================================================
+# Common labels (shared by many screens)
+# =============================================================================
+common.ability,Ability
+common.add,Add
+common.amount,Amount
+common.aura_debug,Aura Debug
+common.auto_attack,Auto-attack
+common.avoided,Avoided
+common.back,Back
+common.backup,Backup
+common.boss_casts_shown,Boss casts shown
+common.bosses,Bosses
+common.buffs,Buffs
+common.camera,Camera
+common.cancel,Cancel
+common.casts,Casts
+common.change_spell_roles,Change spell roles
+common.circle,Circle
+common.classes,Classes
+common.colour,Colour
+common.compare,Compare
+common.compare_a_pull,Compare a pull
+common.cone,Cone
+common.cooldown_windows,Cooldown windows
+common.cooldowns,Cooldowns
+common.copy_the_top_5_for_chat,Copy the top 5 for chat
+common.crit,Crit
+common.damage,Damage
+common.damage_per_second,Damage per second
+common.damage_taken,Damage taken
+common.death_analysis,Death Analysis
+common.deaths,Deaths
+common.debuffs,Debuffs
+common.defaults,Defaults
+common.delete,Delete
+common.difference,Difference
+common.dispels,Dispels
+common.download,Download
+common.downloads,Downloads
+common.dps,DPS
+common.dtps,DTPS
+common.edit,Edit
+common.enemy_grid,Enemy Grid
+common.every_spell_has_a_role,Every spell has a role
+common.facing_cone,Facing cone
+common.from_trash,From trash
+common.hatched,Hatched
+common.healer,Healer
+common.healers,Healers
+common.healing,Healing
+common.height,Height
+common.hits,Hits
+common.home,Home
+common.hps,HPS
+common.last_cast,Last cast
+common.length,Length
+common.lfr,LFR
+common.load,Load
+common.loading,Loading
+common.map_notes,Map notes
+common.melee,Melee
+common.meter_1,Meter 1
+common.meter_2,Meter 2
+common.meter_3,Meter 3
+common.mob_weights,Mob weights
+common.mob_weights_more,Mob weights…
+common.models_folder,Models folder
+common.more,More
+common.mythic_plus,Mythic+
+common.nameplates,Nameplates
+common.names,Names
+common.next,Next
+common.next_cast,Next cast
+common.not_casting,Not casting
+common.not_classified,Not classified
+common.not_in_this_pull,Not in this pull
+common.not_signed_in,Not signed in
+common.notes,Notes
+common.open_folder,Open folder
+common.overheal,Overheal
+common.package_a_fight_for_ai,Package a fight for AI
+common.pause,Pause
+common.per_min,Per min
+common.pet,Pet
+common.pets,Pets
+common.phase,Phase
+common.phases,Phases
+common.player,Player
+common.player_buffs,Player Buffs
+common.player_debuffs,Player Debuffs
+common.points,Points
+common.proc,Proc
+common.pulls,Pulls
+common.raid,Raid
+common.raid_cooldowns,Raid cooldowns
+common.raid_frames,Raid Frames
+common.ranged,Ranged
+common.rectangle,Rectangle
+common.role,Role
+common.rotation,Rotation
+common.save_a_reference,Save a reference
+common.settings,Settings
+common.shape,Shape
+common.share,Share
+common.show_in_folder,Show in folder
+common.show_on_the_map,Show on the map
+common.signed_in,Signed in
+common.size,Size
+common.snapshot,Snapshot
+common.solid,Solid
+common.space,Space
+common.speed,Speed
+common.spell,Spell
+common.spells,Spells
+common.star,Star
+common.start,Start
+common.striped,Striped
+common.suggested_from_this_pull,Suggested from this pull
+common.tank,Tank
+common.tanks,Tanks
+common.target,Target
+common.this_pull,This pull
+common.time,Time
+common.today,Today
+common.tools,Tools
+common.try_again,Try again
+common.units,Units
+common.use_as_reference,Use as reference
+common.use_default,Use default
+common.use_the_default,Use the default
+common.use_the_defaults,Use the defaults
+common.use_the_role,Use the role
+common.utility,Utility
+common.warcraftlogs,WarcraftLogs
+common.watch_live,Watch live
+common.whole_pull,Whole pull
+common.window,Window
+common.you,You
+
+# =============================================================================
 # Menu Bar - File Menu
 # =============================================================================
 menu.file,File
-menu.change_encounter,Change Encounter...
-menu.return_home,Return to Home
-menu.import_export_settings,Import/Export Settings...
 
 # =============================================================================
 # Menu Bar - View Menu
 # =============================================================================
-menu.view,View
-menu.playback_controls,Playback Controls
-menu.creatures_vehicles_pets,Creatures/Vehicles/Pets
-menu.raid_frames,Raid Frames
-menu.enemy_grid,Enemy Grid
-menu.filters,Filters
 menu.minimap_2d,2D Minimap
-menu.gcd_history,GCD History
-menu.upcoming_boss_casts,Upcoming Boss Casts
-menu.meter_1,Meter 1
-menu.meter_2,Meter 2
-menu.meter_3,Meter 3
-menu.deaths,Deaths
-menu.player_buffs,Player Buffs
-menu.player_debuffs,Player Debuffs
-menu.aura_debug,Aura Debug
-menu.cooldowns,Player Cooldowns
-menu.raid_cd1,Raid Cooldowns (Major)
-menu.raid_cd2,Raid Cooldowns (Minor)
-menu.raid_cd3,Raid Cooldowns (Utility)
-menu.enable_snapping,Enable Snapping
-menu.snap_threshold,Snap Threshold
-menu.ui_scale,UI Scale
 menu.reset_layout,Reset Layout
-menu.save_layout,Save Layout
-menu.customize_appearances,Customize Appearances
-
-# =============================================================================
-# Menu Bar - Tools Menu
-# =============================================================================
-menu.tools,Tools
-menu.export_snapshot,Export Replay Snapshot...
-
-# =============================================================================
-# Export Snapshot Modal
-# =============================================================================
-export.title,Export Replay Snapshot
-export.time_range,Time Range
-export.start_time,Start
-export.end_time,End
-export.duration,Duration
-export.export_button,Export
-export.cancel_button,Cancel
-
-# =============================================================================
-# Landing Page - Snapshot Import Card
-# =============================================================================
-landing.snapshot_title,Open Snapshot
-landing.snapshot_desc,Load a shared .awsnap replay clip
-landing.snapshot_browse,Browse
-
-# =============================================================================
-# Menu Bar - Settings Menu
-# =============================================================================
-menu.settings,Settings
-menu.actor_appearance,Actor Appearance...
-menu.camera_settings,Camera Settings
-menu.nameplate_settings,Nameplate Settings
-menu.raid_frame_settings,Raid Frame Settings
-menu.show_auras,Show Aura Icons
-menu.show_spell_icons,Show Spell Icons
-menu.aura_icon_size,Icon Size
-menu.icon_size,Icon Size
-menu.language,Language
-menu.help_improve_localization,Help Improve Localization
 
 # =============================================================================
 # Nameplate Settings Modal
 # =============================================================================
-nameplate.settings_title,Nameplate Settings
-nameplate.global_settings,Global Settings
-nameplate.tab_players,Players
-nameplate.tab_other,Other
-nameplate.font_scale,Font Scale
-nameplate.use_actor_color,Use Actor Color
-nameplate.text_color,Text Color
-nameplate.show_background,Show Background
-nameplate.background_opacity,Background Opacity
-nameplate.name_length,Name Length
-nameplate.show_last_cast,Show Last Cast
 nameplate.last_cast_icon_size,Last Cast Icon Size
-tooltip.nameplate_font_scale,Scale factor for nameplate text (0.5x - 2.0x)
-tooltip.nameplate_name_length,Maximum characters to show (0 = full name)
-tooltip.nameplate_use_actor_color,Color nameplate text using the actor's assigned color
-tooltip.nameplate_show_background,Show a semi-transparent background behind nameplate text
-tooltip.nameplate_background_opacity,Opacity of the nameplate text background
-tooltip.nameplate_icon_size,Size of aura icons on nameplates (16-48 pixels)
 
 # =============================================================================
 # Facing Indicator Settings
 # =============================================================================
-menu.facing_indicator,Facing Indicator
 facing.enabled,Show Facing
 facing.opacity,Opacity
-facing.size,Size
 facing.color,Color
-
-# =============================================================================
-# UI Scale Buttons
-# =============================================================================
-btn.scale_small,Small
-btn.scale_normal,Normal
-btn.scale_large,Large
-btn.scale_xl,XL
-
-# =============================================================================
-# Panel Titles
-# =============================================================================
-panel.filters,Filters
-panel.playback,Playback
-panel.creatures,Creatures/Vehicles/Pets
-panel.raid_frames,Raid Frames
-panel.enemy_grid,Enemy Grid
-panel.gcd_history,GCD History
-panel.meter_1,Meter 1
-panel.meter_2,Meter 2
-panel.meter_3,Meter 3
-panel.deaths,Deaths
-panel.player_buffs,Player Buffs
-panel.player_debuffs,Player Debuffs
-panel.aura_debug,Aura Debug
-panel.player_focus,Player Focus
-panel.actor_appearance,Actor Appearance
-panel.cooldowns,Selected Player Cooldowns
-
-# =============================================================================
-# Actor Selector Panel
-# =============================================================================
-selector.title,Select Player to Focus
-selector.load_hint,(Load a combat log file with SPELL_CAST events)
-
-# =============================================================================
-# GCD History Panel
-# =============================================================================
-gcd.no_player,No player selected
-gcd.select_hint,Select a player from the Raid Frames panel
-gcd.row_gcd,GCD
-gcd.row_ogcd,oGCD
-
-# =============================================================================
-# Cooldown Panel
-# =============================================================================
-cd.no_player,No player selected
-cd.select_hint,Select a player from the Raid Frames panel
-cd.no_data,No spell data available
-cd.no_spells,No spells configured for cooldown display
 
 # =============================================================================
 # Raid Cooldown Panel
 # =============================================================================
-panel.raid_cd1,Raid Cooldowns - Major
-panel.raid_cd2,Raid Cooldowns - Minor
-panel.raid_cd3,Raid Cooldowns - Utility
-raid_cd.no_data,No spell data available
-raid_cd.no_spells,No raid cooldowns configured
-raid_cd.config_hint,Configure spells in Settings > Spell Assignments
-
-# =============================================================================
-# Filters Panel
-# =============================================================================
-filter.actor_visibility,Actor Visibility Filters
-filter.friendly,Friendly
-filter.hostile,Hostile
-filter.neutral,Neutral
-filter.players,Players
-filter.creatures,Creatures
-filter.vehicles,Vehicles
-filter.pets,Pets
-filter.camera_options,Camera Options
-filter.display_options,Display Options
-filter.debug_options,Debug Options
-filter.camera_target,Camera Target: (%.1f, %.1f, %.1f)
-filter.reset_camera,Reset Camera View
-filter.show_nameplates,Show Nameplates
-filter.show_health_bars,Show Health Bars
-filter.dump_databases,Dump Databases to CSV
-filter.enable_camera_follow,Enable Camera Follow
-filter.follow,Follow
-filter.follow_speed,Follow Speed
-filter.pan_sensitivity,Pan Sensitivity
-
-# =============================================================================
-# Tooltips
-# =============================================================================
-tooltip.health_bars,Display health bars above actor nameplates in 3D view
-tooltip.show_auras,Display buff/debuff icons above nameplates (configure in Spell Assignments)
-tooltip.aura_icon_size,Size of buff/debuff icons above nameplates (16-48 pixels)
-tooltip.show_spell_icons,Display spell tracking icons on raid frames
-tooltip.raid_frame_icon_size,Size of spell icons on raid frames (12-32 pixels)
-tooltip.dump_databases,Export all database tables to CSV files in ./debug - db tables/
-tooltip.camera_follow,Camera automatically follows the centroid of actors
-tooltip.follow_speed,How quickly camera follows actors (lower = smoother, higher = snappier)
-tooltip.pan_sensitivity,Adjust camera panning sensitivity (LMB drag)
-tooltip.refresh_encounters,Check for new encounters in the log file\n(Press F5 to refresh)
+panel.raid_cd1,Raid cooldowns: Major
+panel.raid_cd2,Raid cooldowns: Minor
+panel.raid_cd3,Raid cooldowns: Utility
 
 # =============================================================================
 # Combat Meters
 # =============================================================================
-meter.damage_done,Damage Done
-meter.healing_done,Healing Done
-meter.damage_taken,Damage Taken
-meter.cumulative,Cumulative
-meter.full_encounter,Full Encounter
-meter.dps,DPS
-meter.hps,HPS
-meter.dtps,DTPS
-meter.melee,Melee
 meter.environment,Environment
-meter.blacklist,Blacklist
-meter.tab.damage,Damage
-meter.tab.healing,Healing
-meter.tab.taken,Taken
-meter.tab.taken_by,Taken By
-meter.tab.dispels,Dispels
-meter.tab.interrupts,Interrupts
-meter.tab.deaths,Deaths
-meter.tab.friendly_fire,Friendly Fire
-meter.tab.overhealing,Overhealing
-meter.tab.healing_taken,Healing Taken
-meter.tab.resurrections,Resurrections
-meter.tab.cc_breaks,CC Breaks
-meter.tab.avoidance,Avoidance
-meter.tab.absorbs,Absorbs
-meter.tab.enemy_damage,Enemy Damage
-meter.tab.enemy_healing,Enemy Healing
-meter.total_absorbed,Damage Prevented
-meter.event_count,Absorb Events
 meter.total,Total
-status.no_absorb_data,No absorb data available
-status.no_enemy_damage_data,No enemy damage data available
-status.no_enemy_healing_data,No enemy healing data available
-breakdown.hit_distribution,Hit Distribution
-breakdown.hit_normal,Normal
-breakdown.hit_crit,Crit
-breakdown.hit_glance,Glance
-breakdown.hit_resisted,Resisted
-breakdown.hit_blocked,Blocked
-breakdown.hit_absorbed,Absorbed
-meter.category.damage,Damage
-meter.category.healing,Healing
-meter.category.utility,Utility
-meter.category.survivability,Survivability
-meter.death_count,Deaths
-meter.resurrection_count,Resurrections
-meter.cc_break_count,CC Breaks
-meter.avoidance_count,Avoidances
-meter.avoidance_total,Total
 meter.avoidance_dodge,Dodge
 meter.avoidance_parry,Parry
 meter.avoidance_miss,Miss
@@ -271,48 +188,16 @@ meter.avoidance_resist,Resist
 meter.avoidance_reflect,Reflect
 meter.avoidance_absorb,Absorb
 meter.avoidance_other,Other
-meter.avoidance,Avoidance
-meter.cc_breaks,CC Breaks
-meter.total_cc_breaks,Total CC Breaks
-meter.total_deaths,Total Deaths
-meter.total_avoidance,Total Avoidances
-status.no_avoidance,No avoidance data recorded
-status.no_avoidance_data,No avoidance data available
-status.no_overhealing_data,No overhealing data available
-status.no_healing_taken_data,No healing received data available
-status.no_friendly_fire_data,No friendly fire data available
-status.no_cc_break_data,No CC break data available
-status.no_death_data,No death data available
-meter.select_target,Select a Target
-meter.select_target_hint,Click on an enemy in the Enemy Grid panel to see damage done to them.
-meter.damage_to,Damage to
-meter.dispel_count,Dispels
-meter.interrupt_count,Interrupts
-meter.stolen_count,Stolen
 
 # =============================================================================
 # Status Messages
 # =============================================================================
-status.no_combat_data,No combat data available
-status.no_dispel_data,No dispel data
-status.no_interrupt_data,No interrupt data
-status.no_damage_data,No damage data available
-status.no_healing_data,No healing data available
-status.no_damage_taken_data,No damage taken data for selected filter
-status.no_damage_to_target,No damage recorded for this target
 status.no_deaths,No deaths recorded
 status.no_player_deaths,No player deaths
-status.no_players,No players in combat log
 status.no_creatures,No creatures visible
 status.no_enemies,No enemies currently visible
 status.no_friendly_players,No friendly players in raid
-status.no_friendly_fire,No friendly fire damage recorded
-status.no_overhealing,No overhealing recorded
-status.no_healing_taken,No healing received data
-status.no_resurrections,No resurrections recorded
-status.no_cc_breaks,No crowd control breaks recorded
 status.not_visible,Not visible in current time window
-status.no_actor_data,No actor data loaded.
 status.dead,DEAD
 status.click_for_gcd,Click to select for GCD History
 
@@ -320,232 +205,59 @@ status.click_for_gcd,Click to select for GCD History
 # Format Strings
 # =============================================================================
 format.total_dps,Total: %s  |  DPS: %s
-format.total_hps,Total: %s  |  HPS: %s
-format.total_hps_overheal,Total: %s  |  HPS: %s  |  Overheal: %.1f%%
-format.total_dtps,Total: %s  |  DTPS: %s
 format.health_full,Health: %llu / %llu (%.0f%%)
 format.power_full,%s: %u / %u (%.0f%%)
 format.player_deaths,Player Deaths: %zu
 format.spell_id,Spell %u
-format.encounters_found,Found %zu segment(s) in combat log. Select one to replay:
 
 # =============================================================================
 # Buttons
 # =============================================================================
-btn.load_encounter,Load Selected Encounter
-btn.refresh_log,Refresh Log
-btn.return_home,Return to Home
-btn.browse_files,Browse Files
-btn.browse_cache,Browse Cache
-btn.clear_selection,Clear Selection
-btn.save_settings,Save Settings
-btn.load_settings,Load Settings
 btn.close,Close
-btn.cancel,Cancel
-btn.load,Load
-btn.load_report,Load Report
-btn.load_fight,Load Selected Fight
-btn.refresh,Refresh
-btn.authorize,Authorize Private Access
-btn.reauthorize,Re-authorize
-btn.play,Play
-btn.pause,Pause
-btn.fetch_url,Fetch from URL
-btn.play_along,Play Along
-btn.play_again,Play Again
-btn.open_snapshot,Open Snapshot
 
 # =============================================================================
 # Landing Page
 # =============================================================================
 landing.title,AwowLab
-landing.subtitle,World of Warcraft Combat Log Visualizer
-landing.choose_source,Choose your data source
-landing.local_file,Local File
-landing.local_file_desc,Load from your computer
-landing.local_file_hint,WoW_retail_\Logs\
-landing.warcraftlogs,WarcraftLogs
-landing.warcraftlogs_desc,Load from WarcraftLogs
-landing.press_esc,Press ESC to exit
 
 # =============================================================================
 # Updater / Updates
 # =============================================================================
-btn.check_updates,Check for Updates
-update.checking,Checking for updates...
-update.up_to_date,You're up to date!
-update.disabled_build,Automatic updates are turned off in this build
+btn.check_updates,Check for updates
+update.disabled_build,Updates are off in this build
 
 # Language Pack Download
-langpack.title,Language Pack Available
-langpack.desc,Download localized spell names and font for %s
+langpack.desc,Download spell names for %s
 langpack.size_hint,~%d MB download
 langpack.download,Download Pack
 langpack.no_thanks,No Thanks
+langpack.game_has,Your game has spell names in %s
+langpack.game_read,Read From Game
+langpack.game_reading,Reading spell names in %s from your game
+langpack.game_failed,"Spell names couldn't be read from your game, so they stay in English"
 langpack.disabled_build,Language packs are installed by the updater, which is turned off in this build
 
 # Social Links
 
 # =============================================================================
-# Landing Page - Overlay Mode
-# =============================================================================
-landing.overlay_mode,Overlay Mode
-landing.overlay_mode_desc,Real-time combat meters overlay
-btn.launch_overlay,Launch Overlay
-tooltip.landing_overlay,Live damage/healing meters for active combat
-
-# =============================================================================
 # Play Along Mode
 # =============================================================================
-playalong.select_player,Select Player to Practice
-playalong.select_player_desc,Choose which player's movements and abilities you want to replicate
-playalong.practicing_as,Practicing as
-playalong.your_position,Your Position
-playalong.target_position,Target Position
-playalong.distance,Distance
-playalong.move,Move
-playalong.camera,Camera
-playalong.snap,Snap to Target
-playalong.play_pause,Play/Pause
-playalong.back,Back
-playalong.past,Past
-playalong.upcoming,Next
-playalong.configure_keybinds,Configure Keybinds
-playalong.no_spells_found,No spells found for this player
-playalong.keybind_help,Click a keybind to change it. Press ESC to clear.
-playalong.click_to_set,Click to set
-playalong.press_key,Press any key combination...
-playalong.hold_modifiers,(Hold Ctrl/Shift/Alt + Key)
-playalong.esc_cancel,Press ESC to cancel
-playalong.your_inputs,Your Inputs
-playalong.expected_casts,Expected
-playalong.report_card,Report Card
-playalong.section,Section
-playalong.good,Good
-playalong.bad,Bad
-playalong.missed,Missed
-playalong.accuracy,Accuracy
-playalong.overall,Overall
-playalong.spell_queue_window,Spell Queue Window (ms)
-playalong.spell_queue_tooltip,How early you can press the next ability
-playalong.gcd_timeline,GCD Timeline
-playalong.stats,Stats
-playalong.last_15,Last 15
+playalong.last_15_s,Last 15 s
 playalong.streak,Streak
-playalong.best_streak,Best
-playalong.total,Total
-playalong.ignored,Ignored
-playalong.clear_all,Clear All
-playalong.countdown_starting,Starting in...
-playalong.snap_hint,Too far from target! Press Right Shift to skip to next ability
-playalong.audio_feedback,Sound
-playalong.show_annotations,Show Annotations
-playalong.unknown_spec,Unknown Spec
-playalong.show_spell,Show
-playalong.clear_keybind,Clear
-playalong.ignore_spell,Ignore
-playalong.return_home_confirm,Return to home?
-
-# =============================================================================
-# Buttons
-# =============================================================================
-btn.back,Back
-btn.done,Done
 
 # =============================================================================
 # WarcraftLogs Dialog
 # =============================================================================
-wcl.dialog_title,WarcraftLogs Report
-wcl.paste_url,Paste a WarcraftLogs report URL or code:
-wcl.url_hint,https://www.warcraftlogs.com/reports/abc123 or just abc123
-wcl.valid_code,Valid report code: %s
-wcl.example_hint,Example: j1N7Rf4d23FAmtMk or full URL
-wcl.private_logs,Private Logs
-wcl.authorizing,Authorizing...
-wcl.waiting_browser,Waiting for browser...
-wcl.authenticated,Authenticated
-wcl.public_only,Public logs only
 wcl.user_points_spent,"Your WarcraftLogs points for this hour are used up. They come back in %d min; fights you have opened before still load from the cache."
 wcl.user_points_spent_unknown,"Your WarcraftLogs points for this hour are used up. They come back within the hour; fights you have opened before still load from the cache."
-wcl.points_used_hour,"About %d WarcraftLogs points used this hour, resets in %d min"
 wcl.points_used_hint,"Estimated from the fights AwowLab loaded. WarcraftLogs does not say how many points you have left, and other sites you sign in to spend from the same points."
-wcl.col_points,Points
 wcl.points_intro,"Loading from WarcraftLogs spends your own WarcraftLogs points, which refill every hour. Fights you have opened before load from the cache for free."
-wcl.points_col_content,Content
 wcl.points_col_per_minute,Points per minute
-wcl.points_raid,Raid
-wcl.points_mplus,Mythic+
-wcl.points_col_tier,Subscription
 wcl.points_col_per_hour,Points per hour
 wcl.points_tier_none,None
 wcl.points_shared,"Your points are shared with every other site and app you sign in to with WarcraftLogs."
-wcl.points_estimate_note,"Estimated WarcraftLogs points to load this fight, from its length. Cached fights are free."
 wcl.points_third_party,Subscriptions are sold by Archon (WarcraftLogs). AwowLab is not affiliated with them and gets nothing from them.
 wcl.points_more,More points
-wcl.session_expired,Session expired - please re-authorize
-wcl.select_fight,Select Fight
-wcl.no_session,No session loaded
-wcl.report,Report: %s
-wcl.fights_count,(%zu fights)
-
-# =============================================================================
-# Cached Fights Panel
-# =============================================================================
-cache.title,Previously Loaded Fights
-cache.cached_count,(%zu cached)
-cache.yes,Yes
-cache.meta,Meta
-cache.no_fights,No cached fights found.
-cache.load_hint,Load a fight from WarcraftLogs to cache it for quick access.
-cache.double_click_hint,Double-click to load, or select and click 'Load Fight'
-cache.show_all,Show all fights
-cache.show_all_tooltip,Include fights with only metadata cached.\nThese will require fetching event data on load.
-cache.col_fight,Fight
-cache.col_report,Report
-cache.mythic_plus,Mythic+ Dungeons
-cache.raid_encounters,Raid Encounters
-cache.other,Other
-cache.report_tooltip,Report: %s\nFight ID: %d
-cache.meta_tooltip,Only metadata cached.\nEvent data will be fetched on load.
-cache.col_link,WCL
-cache.open_wcl_tooltip,Open in WarcraftLogs
-cache.col_date,Date
-cache.col_cached,Cached
-cache.col_actions,Actions
-cache.col_composition,Composition
-cache.sort_by,Sort
-cache.sort_date_newest,Date (Newest)
-cache.sort_date_oldest,Date (Oldest)
-cache.sort_name_az,Name (A-Z)
-cache.sort_name_za,Name (Z-A)
-cache.filter_difficulty,Difficulty
-cache.filter_all,All
-cache.open,Open
-cache.open_tooltip,Load this fight
-cache.delete,Delete
-cache.delete_confirm_title,Confirm Delete
-cache.delete_confirm_msg,Delete cached data for:
-cache.delete_warning,This action cannot be undone.
-
-# =============================================================================
-# Encounter Selector Columns
-# =============================================================================
-encounter.col_number,#
-encounter.col_name,Name
-encounter.col_difficulty,Difficulty
-encounter.col_size,Size
-encounter.col_duration,Duration
-encounter.col_fight,Fight
-encounter.col_result,Result
-encounter.parsed_info,Parsed: %zu lines (%.1f MB)
-
-# =============================================================================
-# Encounter Results
-# =============================================================================
-encounter.timed,Timed
-encounter.depleted,Depleted
-encounter.kill,Kill
-encounter.wipe,Wipe
 
 # =============================================================================
 # Full Difficulty Names (with raid size)
@@ -564,7 +276,6 @@ difficulty.unknown,Unknown
 # =============================================================================
 # Difficulty Names
 # =============================================================================
-difficulty.lfr,LFR
 difficulty.normal,Normal
 difficulty.heroic,Heroic
 difficulty.mythic,Mythic
@@ -577,7 +288,6 @@ power.rage,Rage
 power.focus,Focus
 power.energy,Energy
 power.combo_points,Combo Points
-power.runes,Runes
 power.runic_power,Runic Power
 power.soul_shards,Soul Shards
 power.lunar_power,Lunar Power
@@ -585,229 +295,44 @@ power.holy_power,Holy Power
 power.maelstrom,Maelstrom
 power.insanity,Insanity
 power.fury,Fury
-power.pain,Pain
 power.essence,Essence
 power.chi,Chi
+power.arcane_charges,Arcane Charges
 power.power,Power
-
-# =============================================================================
-# Actor Roles
-# =============================================================================
-role.unknown,Unknown
-role.tank,Tank
-role.healer,Healer
-role.melee_dps,Melee DPS
-role.ranged_dps,Ranged DPS
 
 # =============================================================================
 # Actor Appearance Panel
 # =============================================================================
-appearance.title,Actor Appearance Settings
-appearance.tab_role_defaults,Role Defaults
-appearance.tab_overrides,Overrides
-appearance.tab_individual,Individual Actors
-appearance.tab_enemies,Enemies
-appearance.role_defaults_desc,Configure default shapes assigned to actors based on their role. These can be overridden per-class, per-spec, or per-actor.
-appearance.auto_assign,Auto-assign role shapes to players
-appearance.auto_assign_tooltip,When enabled, players with known specializations will automatically get role-appropriate shapes (Shield for tanks, Cross for healers, etc.)
-appearance.player_shapes,Player Role Shapes:
-appearance.nonplayer_shapes,Non-Player Shapes:
-appearance.global_scale,Global Scale:
-appearance.default_scale,Default Scale
-appearance.role_overrides,Role Overrides
-appearance.class_overrides,Class Overrides
-appearance.overrides_desc,Set appearance overrides by role, class, or specialization. Higher specificity overrides take precedence.
-appearance.individual_desc,Override appearance for specific actors. Individual overrides have the highest priority.
-appearance.enemies_desc,Customize hostile and neutral actors grouped by name. All instances of the same creature share a color, shape, and scale. Expand to override specific actors.
-appearance.search_hint,Search by name...
-appearance.only_overridden,Only Overridden
-appearance.all_actors,All Actors:
-appearance.clear_override,Clear Override
 appearance.reset_default,Reset to Default
-appearance.selected_actor,Selected Actor:
-appearance.showing_actors,Showing %zu actors (%zu with overrides)
-appearance.showing_enemies,Showing %zu enemy types (%zu with overrides)
-appearance.no_enemies,No hostile/neutral actors found in current encounter.
-appearance.default_label,%s (Default)
-appearance.shape_tooltip,Override shape for all instances of this enemy type
-appearance.scale_tooltip,Override scale for all instances of this enemy type
-
-# =============================================================================
-# Actor Roles (for appearance settings)
-# =============================================================================
-role.tank_label,Tank
-role.healer_label,Healer
-role.melee_dps_label,Melee DPS
-role.ranged_dps_label,Ranged DPS
-role.unknown_label,Unknown Role
-
-# =============================================================================
-# Non-Player Types
-# =============================================================================
-nonplayer.creatures,Creatures/NPCs
-nonplayer.vehicles,Vehicles
-nonplayer.pets,Pets
 
 # =============================================================================
 # Shape Names
 # =============================================================================
-shape.default,(Default)
 shape.sphere,Sphere
 shape.cube,Cube
 shape.shield,Shield
-shape.medic_cross,Medic Cross
 shape.sword,Sword
 shape.bow,Bow
-shape.cone,Cone
 shape.cylinder,Cylinder
 shape.diamond,Diamond
 shape.pyramid,Pyramid
-shape.star,Star
-shape.classicon,Spec Icon
-shape.builtin_header,Built-in Shapes
-shape.custom_header,Custom Models
-shape.custom_load_failed,Failed to load
-shape.no_custom_models,No custom models found
-shape.tooltip.sphere,Default spherical shape - good for all actors
-shape.tooltip.cube,Box shape - useful for structures or NPCs
-shape.tooltip.shield,Shield icon - recommended for Tanks
-shape.tooltip.medic_cross,Medical cross - recommended for Healers
-shape.tooltip.sword,Sword icon - recommended for Melee DPS
-shape.tooltip.bow,Bow icon - recommended for Ranged DPS
-shape.tooltip.cone,Pointed cone shape
-shape.tooltip.cylinder,Barrel/pill shaped cylinder
-shape.tooltip.diamond,Double pyramid (octahedron) shape
-shape.tooltip.pyramid,Single pyramid pointing up
-shape.tooltip.star,3D star shape
-shape.tooltip.classicon,Flat disc with specialization icon texture
 appearance.tab_custom_models,Custom Models
-appearance.custom_models_desc,Adjust rotation for custom OBJ models. Models are loaded from the custom_models folder next to the executable.
-appearance.custom_models_tip,Tip: Align the model's forward direction with the facing indicator arrow.
-appearance.custom_models_workflow,The rotation controls set a baseline orientation. Once set, the model will rotate with the actor's facing direction instead of always facing the camera.
-appearance.custom_registry_not_available,Custom model registry not available
-appearance.models_folder,Models folder
-appearance.drop_obj_hint,Drop .obj files into the custom_models folder to use them as actor shapes.
-appearance.rotation_x,Rotation X
-appearance.rotation_y,Rotation Y
-appearance.rotation_z,Rotation Z
-appearance.z_offset,Z Offset
-appearance.load_errors,Load Errors
-appearance.search_hint_extended,Search by name, role, or class...
-appearance.search_results,%zu of %zu actors
-appearance.enemy_search_results,%zu of %zu enemy types
-appearance.override_trace,Override Resolution
 appearance.override_level_default,Default
-appearance.override_level_role,Role
-appearance.override_level_class,Class
-appearance.override_level_spec,Spec
-appearance.override_level_name,Name
-appearance.override_level_guid,GUID
-appearance.trace_level,Level
-appearance.trace_value,Value
-appearance.trace_shape,S
-appearance.trace_color,C
-appearance.trace_scale,X
 appearance.trace_system,System
-appearance.badge_guid,[G]
-appearance.badge_name,[N]
-appearance.badge_spec,[S]
-appearance.badge_class,[C]
-appearance.badge_role,[R]
-appearance.badge_guid_tooltip,Has GUID-specific override
-appearance.badge_name_tooltip,Has Name group override
-appearance.badge_spec_tooltip,Has Specialization override
-appearance.badge_class_tooltip,Has Class override
-appearance.badge_role_tooltip,Has Role override
-appearance.favorites,Favorites
-appearance.only_favorites,Favorites Only
-appearance.toggle_favorite,Toggle Favorite
-appearance.favorite_tooltip,Click to toggle favorite status
-appearance.starred_actors,Starred Actors:
-appearance.color_presets,Color Presets
-appearance.preset_classes,Classes
 appearance.preset_roles,Roles
 appearance.preset_custom,Custom
-appearance.preset_slot,Slot
-appearance.preset_empty,empty
-appearance.preset_clear_slot,Clear slot
 appearance.color_right_click_save,Right-click to save current color
-appearance.quick_reset_all,Reset All
-appearance.quick_reset_all_tooltip,Clear all overrides and reset to defaults
-appearance.confirm_reset,Are you sure you want to reset all appearance settings?
-appearance.quick_copy,Copy
-appearance.quick_copy_tooltip,Copy selected actor's appearance to clipboard
-appearance.quick_copy_no_selection,Select an actor to copy their appearance
-appearance.quick_paste,Paste
-appearance.quick_paste_tooltip,Apply clipboard appearance to selected actor
-appearance.quick_paste_no_clipboard,No appearance copied yet
-appearance.quick_paste_no_selection,Select an actor to paste appearance
-appearance.quick_apply_similar,Apply to...
-appearance.quick_apply_similar_tooltip,Apply clipboard appearance to all actors of same class/role
-appearance.apply_to_class,All
-appearance.apply_to_role,All
-appearance.context_copy,Copy Appearance
-appearance.context_paste,Paste Appearance
-appearance.context_clear,Clear All Overrides
-appearance.context_focus,Focus in 3D View
-appearance.context_apply_class,Apply to All %s
-appearance.context_apply_role,Apply to All %ss
-appearance.context_no_clipboard,Nothing copied yet
-btn.refresh,Refresh
-btn.reset,Reset
-btn.yes,Yes
-btn.no,No
-
-# =============================================================================
-# Actor Breakdown Panel
-# =============================================================================
-breakdown.title,Player Breakdown
-breakdown.spells,Spells
-breakdown.damage_done,Damage Done
-breakdown.healing_done,Healing Done
-breakdown.damage_taken,Damage Taken
-breakdown.total_stats,Total: %s  |  %s: %s  |  Hits: %u  |  Crit: %.1f%%
-breakdown.group_spells,+ Group Spells
-breakdown.group_tooltip,Drag spells onto group headers to group them.\nDouble-click header to rename.\nRight-click header to delete.
-breakdown.delete_group,Delete Group
-breakdown.rename,Rename
-breakdown.blacklist_spell,Blacklist Spell
-breakdown.unblacklist_spell,Unblacklist Spell
-breakdown.blacklisted_spells_title,Blacklisted Spells
-breakdown.dragging_melee,Dragging: Melee
-breakdown.dragging_spell,Dragging: Spell %u
-breakdown.click_to_see,Click a spell to see details
-breakdown.hits_format,Hits: %u
-breakdown.average,Average: %s
-breakdown.min,Min: %s
-breakdown.max,Max: %s
-breakdown.normal_hits,Normal Hits
-breakdown.critical_hits,Critical Hits
-breakdown.targets,Targets
-breakdown.pets_guardians,Pets & Guardians
-breakdown.no_data_graph,No %s data for graph
-breakdown.reset_selection,Reset Selection
-breakdown.drag_to_select_hint,(Drag on graph to select time range)
-breakdown.select_time_hint,Drag on graph to select a time range for analysis
-breakdown.selection_info,Selected: %u:%02u - %u:%02u (%u:%02u duration)
-breakdown.hover_tooltip,Time: %u:%02u\nClick and drag to select range
-breakdown.blacklisted_healing,Blacklisted Spells (excluded from healing reports)
-breakdown.blacklisted_damage,Blacklisted Spells (excluded from damage reports)
-breakdown.restore,Restore
-breakdown.more_targets,... and %zu more targets
 
 # =============================================================================
 # Aura Debug Panel
 # =============================================================================
 aura.filter_label,Filter by GUID or Name:
-aura.buffs,Buffs
-aura.debuffs,Debuffs
 aura.active_only,Active Only
 aura.targets_with_auras,Targets with auras: %zu
 aura.current_time,Current time: %s
 aura.no_data,No aura data available
 aura.no_target,No player selected
 aura.col_type,Type
-aura.col_spell,Spell
 aura.col_source,Source
 aura.col_stacks,Stacks
 aura.col_duration,Duration
@@ -819,121 +344,30 @@ aura.status_active,Active
 # =============================================================================
 # Deaths Panel
 # =============================================================================
-deaths.col_time,Time
-deaths.col_player,Player
-deaths.col_ability,Ability
-deaths.col_amount,Amount
 deaths.unknown,Unknown
 deaths.filter_threshold,Min Event %
 deaths.filter_tooltip,Hide events smaller than this percentage of max health
-deaths.filter_label,Event Filter
-deaths.click_for_recap,Click to open death recap
 deaths.right_click_hint,Right-click for detailed death analysis
-deaths.analysis_title,Death Analysis
-deaths.player,Player
 deaths.killing_ability,Killing Ability
 deaths.health_chart,Health Timeline
 deaths.no_health_data,No health data available
-deaths.last_events,Recent Events
 deaths.no_events,No damage/healing events recorded
-resurrections.spell,Resurrection Spell
-status.view_not_implemented,View not yet implemented
-
-# =============================================================================
-# Spell Display Locations
-# =============================================================================
-location.none,None
-location.cd_group_1,Major CDs
-location.cd_group_2,Minor CDs
-location.cd_group_3,Utility CDs
-location.raid_frame,Raid Frame
-location.hud_major_cd,HUD - Major CD
-location.hud_utility,HUD - Utility
-location.hud_defensive,HUD - Defensive
-location.gcd_tracker,GCD Tracker
-location.nameplate,Nameplate
-location.short.cd1,Major
-location.short.cd2,Minor
-location.short.cd3,Utility
-location.short.raid,Raid
-location.short.hud_cd,HUD
-location.short.hud_util,Util
-location.short.hud_def,Def
-location.short.gcd,GCD
-location.short.plate,Plate
-location.short.buffs,Buffs
-location.short.debuffs,Debuffs
-location.player_buffs,Player Buffs Panel
-location.player_debuffs,Player Debuffs Panel
-
-# =============================================================================
-# Spell Assignment Panel
-# =============================================================================
-menu.spell_assignments,Spell Display Settings...
-menu.auto_annotations,Auto Annotations...
-menu.annotation_list,Manual Annotations
-menu.raid_notes,Raid Notes
-assignment.panel_title,Spell Display Settings
-assignment.class_label,Class:
-assignment.select_class,Select a class...
-assignment.all_classes,All Classes
-assignment.spec_label,Spec:
-assignment.select_spec,Select a spec...
-assignment.all_specs,All Specs
-assignment.cooldowns,cooldowns
-assignment.buffs,buffs
-assignment.debuffs,debuffs
-assignment.encounter,Non-Player
-assignment.all,All
-assignment.search_hint,Search spells...
-assignment.no_spells_for_filter,No spells match the current filter
-assignment.col_type,Type
-assignment.col_spell,Spell
-assignment.col_id,ID
-assignment.col_cd1,Major
-assignment.col_cd2,Minor
-assignment.col_cd3,Utility
-assignment.col_raid,Raid
-assignment.col_hud_big,Big
-assignment.col_hud_util,Util
-assignment.col_hud_def,Def
-assignment.col_gcd,GCD
-assignment.col_name,Name
-assignment.icon_sizes,Icon Sizes
-assignment.raid_frames,Raid Frames
-assignment.nameplates,Nameplates
 
 # =============================================================================
 # Spell Data Version Selector
 # =============================================================================
-settings.spell_data_version,Spell Data
-settings.spell_data_12_0,12.0 (The War Within)
-settings.spell_data_11_2,11.2 (Dragonflight)
-settings.title,Settings
 settings.log_folder,Log folder
 settings.change_log_folder,Change...
 settings.language,Language
-
-# =============================================================================
-# Boss Timer / Playback Controls
-# =============================================================================
-playback.boss_timer,Boss Timer
-playback.boss_timer_tooltip,Show/hide the boss timer strip below the playback bar
-playback.ortho,2D
-playback.ortho_tooltip,Switch to orthographic (top-down) camera view
-menu.enemy_cast_filters,Enemy Cast Filters...
 
 # =============================================================================
 # Help Panel (Keyboard Shortcuts)
 # =============================================================================
 help.title,Keyboard Shortcuts
 help.playback,Playback
-help.camera,Camera
-help.speed,Speed
 help.other,Other
 
 # Key labels
-help.key_space,Space
 help.key_q,Q
 help.key_e,E
 help.key_1,1
@@ -968,108 +402,6 @@ help.f5,Refresh Encounters
 help.close_hint,Press F1 or ? to close
 
 # =============================================================================
-# Settings Export/Import Panel
-# =============================================================================
-Import/Export Settings,Import/Export Settings
-Export,Export
-Import,Import
-Select settings to export:,Select settings to export:
-Select settings to import:,Select settings to import:
-Select All,Select All
-Select None,Select None
-Select All Available,Select All Available
-Filename:,Filename:
-File path:,File path:
-Probe,Probe
-Export Selected,Export Selected
-Import Selected,Import Selected
-Files saved to: exported_settings/,Files saved to: exported_settings/
-Enter a file path and click Probe to see available settings.,Enter a file path and click Probe to see available settings.
-No valid settings found in file.,No valid settings found in file.
-
-# =============================================================================
-# Upcoming Boss Casts Panel
-# =============================================================================
-upcoming.no_casts,No upcoming boss casts in the next %.0f seconds
-upcoming.enable_spells,Enable spells in Enemy Cast Filters
-
-# =============================================================================
-# Raid Notes Panel
-# =============================================================================
-menu.raid_notes,Raid Notes
-raidnotes.title,Raid Notes
-raidnotes.ctx_add_title,Add to Raid Note
-raidnotes.ctx_spell_fmt,Spell: %s
-raidnotes.ctx_timestamp_fmt,Timestamp: %d:%02d
-raidnotes.ctx_add_to_note,Add to note:
-raidnotes.ctx_this_instance_fmt,Just this instance (%d:%02d)
-raidnotes.ctx_this_instance_none,Just this instance (no timestamp)
-raidnotes.ctx_all_instances_fmt,All instances (%zu found)
-raidnotes.ctx_all_instances_none,All instances (none found)
-raidnotes.ctx_custom_text,Custom text (optional):
-raidnotes.ctx_custom_text_hint,"e.g., Player name, assignment..."
-raidnotes.ctx_add_button,Add to Note
-raidnotes.phase_delay,Phase Delay:
-raidnotes.after,after
-raidnotes.by,by
-raidnotes.sec,sec
-raidnotes.add_delay,Add
-raidnotes.phase_delay_after_tooltip,Timestamp threshold (M:SS). Entries at or after this time will be shifted.
-raidnotes.phase_delay_tooltip,Delay timestamps after a phase transition. Applies cumulatively - add multiple delays if your team is late on multiple phases.
-raidnotes.options,Options
-raidnotes.opt_headers,Include Group Headers
-raidnotes.opt_spellnames,Include Spell Names
-raidnotes.opt_sort,Sort by Timestamp
-raidnotes.no_entries,No entries. Right-click spell icons to add.
-raidnotes.custom_text_hint,Assignment/note...
-raidnotes.add_manual,Add Manual Note:
-raidnotes.manual_hint,Type a note (e.g., Defensive, Soak)
-raidnotes.add,Add
-raidnotes.copy_clipboard,Copy to Clipboard
-raidnotes.copied,Copied!
-raidnotes.clear_all,Clear All
-raidnotes.clear_confirm,Are you sure you want to remove all entries?
-raidnotes.entry,entry
-raidnotes.entries,entries
-raidnotes.all_instances_tooltip,This entry will export multiple lines (one per instance)
-raidnotes.phase_delays,-- Phase Delays --
-raidnotes.load_preset,Load:
-raidnotes.select_preset,-- Select Preset --
-raidnotes.load,Load
-raidnotes.delete_preset,Delete
-raidnotes.save_as,Save as:
-raidnotes.preset_name_hint,Preset name...
-raidnotes.save,Save
-raidnotes.saved,Saved!
-raidnotes.save_failed,Could not save the preset
-raidnotes.delete_confirm,Delete this preset?
-common.yes,Yes
-common.no,No
-
-# =============================================================================
-# Auto Annotations - Anchor Types
-# =============================================================================
-At Caster,At Caster
-At Target,At Target
-At Caster (Facing),At Caster (Facing)
-At Target (Facing),At Target (Facing)
-Source -> Target,Source -> Target
-Use 'Facing' to orient shapes in the direction the player is looking,Use 'Facing' to orient shapes in the direction the player is looking
-Place annotation at caster's position,Place annotation at caster's position
-Place annotation at target's position,Place annotation at target's position
-Place at caster's position, rotate to match their facing direction,Place at caster's position, rotate to match their facing direction
-Place at target's position, rotate to match their facing direction,Place at target's position, rotate to match their facing direction
-Draw shape spanning from caster to target (beams, chains),Draw shape spanning from caster to target (beams, chains)
-
-# =============================================================================
-# Auto Annotations - Position Offset
-# =============================================================================
-Offset X (yards),Offset X (yards)
-Offset Y (yards),Offset Y (yards)
-Offset from anchor in world X axis (positive = East),Offset from anchor in world X axis (positive = East)
-Offset from anchor in world Y axis (positive = North),Offset from anchor in world Y axis (positive = North)
-
-# =============================================================================
 # Auto Annotations - Shapes
 # =============================================================================
 Circle,Circle
@@ -1078,489 +410,114 @@ Cone,Cone
 Line,Line
 Star,Star
 Donut,Donut
-Outer Radius (yards),Outer Radius (yards)
-Inner Radius (yards),Inner Radius (yards)
-
-# =============================================================================
-# Auto Annotations - Preview
-# =============================================================================
-Show Preview,Show Preview
-Show annotation preview on the 3D map at the first event position,Show annotation preview on the 3D map at the first event position
-Ignore Early Pull,Ignore Early Pull
-Skip casts in the first 500ms of the encounter (filters fake 0:00 boss casts),Skip casts in the first 500ms of the encounter (filters fake 0:00 boss casts)
 
 # =============================================================================
 # Auto Annotations - Motion
 # =============================================================================
-Motion,Motion
-Motion Type,Motion Type
-None,None
-Rotate,Rotate
-Projectile,Projectile
-Rotation Speed (deg/s),Rotation Speed (deg/s)
-End Offset X (yards),End Offset X (yards)
-End Offset Y (yards),End Offset Y (yards)
-Travel Time (sec),Travel Time (sec)
-Return to Origin,Return to Origin
-Projectile travels to destination and returns to starting position (splits travel time in half),Projectile travels to destination and returns to starting position (splits travel time in half)
-End Behavior,End Behavior
-Persist at End,Persist at End
-Disappear at End,Disappear at End
-End Position,End Position
-Manual,Manual
-To Target,To Target
-In Facing Direction,In Facing Direction
-Distance (yards),Distance (yards)
-Direction Offset (deg),Direction Offset (deg)
-Offset from caster's facing direction. 0=forward, 180=backward, 90=right, -90=left,Offset from caster's facing direction. 0=forward, 180=backward, 90=right, -90=left
-Fallback X (yards),Fallback X (yards)
-Fallback Y (yards),Fallback Y (yards)
-Projectile travels from caster to target,Projectile travels from caster to target
-Fallback offsets used if no valid target:,Fallback offsets used if no valid target:
-Fallback offsets used if facing unavailable:,Fallback offsets used if facing unavailable:
-How far the projectile travels in the caster's facing direction,How far the projectile travels in the caster's facing direction
-Use fixed X/Y offsets for end position,Use fixed X/Y offsets for end position
-Travel from caster to spell target position (snapshotted at cast time),Travel from caster to spell target position (snapshotted at cast time)
-Travel in caster's facing direction for configured distance,Travel in caster's facing direction for configured distance
-Annotation rotates continuously around its anchor point,Annotation rotates continuously around its anchor point
-Annotation moves from start position to end offset over travel time,Annotation moves from start position to end offset over travel time
-Raindrops,Raindrops
-Spawns small circles within annotation bounds (swirlie effect),Spawns small circles within annotation bounds (swirlie effect)
-Drops per Second,Drops per Second
-Drop Radius (yards),Drop Radius (yards)
-Drop Lifetime (sec),Drop Lifetime (sec)
-How many raindrops spawn each second,How many raindrops spawn each second
-Size of each raindrop circle,Size of each raindrop circle
-How long each drop remains visible before fading,How long each drop remains visible before fading
-Add World Marker,Add World Marker
-Star (Yellow),Star (Yellow)
-Circle (Orange),Circle (Orange)
-Diamond (Purple),Diamond (Purple)
-Triangle (Green),Triangle (Green)
-Moon (Silver),Moon (Silver)
-Square (Blue),Square (Blue)
-Cross (Red),Cross (Red)
-Skull (White),Skull (White)
-Symbol Height (yards),Symbol Height (yards)
-Height of floating symbol above ground,Height of floating symbol above ground
-World Marker Settings,World Marker Settings
+annotation.shape.line,Line
+annotation.menu.spell_display,Spell Display Settings
 
 # =============================================================================
 # Settings Hub
 # =============================================================================
-settings.hub.title,Settings
 settings.hub.display,Display
 settings.hub.appearance,Appearance
-settings.hub.camera,Camera
 settings.hub.import_export,Import/Export
 settings.hub.actors,Actors
-settings.hub.nameplates,Nameplates
 settings.hub.facing,Facing Indicator
-settings.hub.ui_scale,UI Scale
-settings.hub.layout,Layout
-settings.hub.reset_layout,Reset to Default
-settings.hub.save_layout,Save Current
-settings.hub.import_export_desc,Export or import your settings to share with others or restore from a backup.
-settings.hub.open_import_export,Open Import/Export...
-menu.show_menu_bar,Show Menu Bar
-camera.enable_follow,Enable Camera Follow
 camera.pan_sensitivity,Pan Sensitivity
-camera.follow_speed,Follow Speed
+camera.follow_speed,Follow speed
 camera.orthographic,Orthographic View (2D)
-camera.reset,Reset Camera
-actor.auto_assign_shapes,Auto-Assign Role Shapes
-actor.role_shapes,Role Shape Assignments
-actor.tank_shape,Tank
-actor.healer_shape,Healer
 actor.melee_dps_shape,Melee DPS
 actor.ranged_dps_shape,Ranged DPS
-actor.default_scale,Default Scale
-tooltip.auto_assign_shapes,Automatically assign shapes based on player role (Tank/Healer/DPS)
-tooltip.landing_local_file,Load a combat log file (.txt) from your computer
-tooltip.landing_warcraftlogs,Import fights from WarcraftLogs.com via URL or API
-tooltip.landing_recent,Browse previously loaded fights from cache
-tooltip.landing_playalong,Practice mode - replay your character's actions
-tooltip.camera_follow,Camera automatically follows selected actor
-tooltip.camera_pan,How fast the camera moves when dragging
-tooltip.camera_speed,How quickly camera catches up to moving actors
-tooltip.camera_ortho,Top-down 2D view (disables perspective)
-tooltip.camera_reset,Return camera to default position and zoom
-tooltip.ui_scale,Resize all UI elements
-tooltip.menu_bar,Toggle the File/View/Settings menu at top
-tooltip.reset_layout,Restore all panel positions to defaults
 
 # =============================================================================
 # Annotation Wizard
 # =============================================================================
-wizard.title,Annotation Wizard
-wizard.use_wizard,Use Wizard
-wizard.back,Back
-wizard.next,Next
-wizard.finish,Create
-wizard.cancel,Cancel
 
 # Wizard Step Indicator
-wizard.step.source,Source
-wizard.step.event,Event
-wizard.step.position,Position
-wizard.step.shape,Shape
 wizard.step.visual,Visual
-wizard.step.advanced,Advanced
 
 # Step 1: Trigger Source
-wizard.source.mode,Choose trigger source:
-wizard.source.spell,Spell Event
-wizard.source.actor,Actor Position
 wizard.source.select_spell,Select a spell to track:
-wizard.source.actor_name,Actor name to track:
-wizard.source.actor_hint,Enter the exact NPC name (e.g. Sikran)
-wizard.source.no_spells,No hostile creatures found in this encounter
-wizard.source.selected,Selected
-wizard.category.cast,Casts
-wizard.category.debuff,Debuffs
-wizard.category.buff,Buffs
-wizard.category.damage,Damage
-wizard.category.damage_taken,Damage Taken
 wizard.tooltip.damage_taken,Triggers on players who take damage from this spell
-wizard.category.actor,Actor
 
 # Step 2: Event Type
-wizard.event.timing,When should the annotation trigger?
-wizard.event.cast_info,Triggers when the spell cast completes
-wizard.event.damage_info,Triggers when the spell deals damage
 wizard.event.debuff_timing,Choose when to show the annotation:
-wizard.event.buff_timing,Choose when to show the annotation:
 wizard.event.on_applied,When applied
 wizard.event.while_active,While active (follows target)
 wizard.event.on_end,When removed
-wizard.event.actor_mode,Choose how to track the actor:
-wizard.event.actor_follow,Follow Actor
-wizard.event.actor_follow_desc,Annotation moves with actor
-wizard.event.actor_trail,Leave Trail
-wizard.event.actor_trail_desc,Drops markers at intervals
-wizard.event.actor_spawn,On Spawn
-wizard.event.actor_spawn_desc,Mark when actor appears
-wizard.event.actor_death,On Death
-wizard.event.actor_death_desc,Mark where actor dies
 wizard.event.trail_interval,Trail marker interval:
-wizard.event.death_behavior,When actor dies:
-wizard.event.death_disappear,Disappear immediately
-wizard.event.death_persist,Stay at death spot
-wizard.event.death_fade,Fade over time
 
 # Step 3: Positioning
-wizard.position.anchor,Where should the annotation appear?
-wizard.position.at_caster,At caster position
-wizard.position.at_caster_facing,At caster (using facing direction)
-wizard.position.at_target,At target position
-wizard.position.at_target_facing,At target (using facing direction)
 wizard.position.facing_hint,Using facing direction: only Cone and Rectangle shapes are available
-wizard.position.actor_hint,Actor-based triggers follow the actor's position automatically
-wizard.position.offset,Position offset from anchor:
 wizard.position.offset_x,X (East/West)
-wizard.position.offset_y,Y (North/South)
 wizard.position.offset_hint,Positive X = East. Positive Y = North.
 wizard.position.lead_time,Show annotation before event:
-wizard.position.lead_time_hint,Telegraph the mechanic before it happens
 
 # Step 4: Shape & Size
-wizard.shape.select,Choose annotation shape:
-wizard.shape.dimensions,Adjust dimensions:
-wizard.shape.circle,Circle
-wizard.shape.rectangle,Rectangle
-wizard.shape.cone,Cone
 wizard.shape.line,Line
-wizard.shape.star,Star
 wizard.shape.donut,Donut
 wizard.shape.radius,Radius
-wizard.shape.height,Height
-wizard.shape.width,Width
-wizard.shape.length,Length
-wizard.shape.rotation,Rotation
-wizard.shape.cone_length,Cone length
 wizard.shape.cone_angle,Cone angle
-wizard.shape.line_length,Line length
-wizard.shape.line_width,Line width
-wizard.shape.ray_length,Ray length
-wizard.shape.ray_width,Ray width
-wizard.shape.points,Number of rays
-wizard.shape.outer_radius,Outer radius
-wizard.shape.inner_radius,Inner radius
 
 # Step 5: Visual Style
-wizard.visual.color,Annotation color:
-wizard.visual.base_color,Base Color
 wizard.visual.pattern,Visual pattern:
-wizard.visual.solid,Solid
-wizard.visual.striped,Striped
-wizard.visual.hatched,Hatched
 wizard.visual.ripple,Ripple Rings
-wizard.visual.swirl,Swirl
-wizard.visual.stripe_spacing,Stripe spacing
-wizard.visual.ripple_speed,Ripple speed
 wizard.visual.ripple_count,Ripple cycles
-wizard.visual.motion,Motion type:
-wizard.visual.motion_none,None (static)
-wizard.visual.motion_rotate,Rotate
-wizard.visual.motion_projectile,Projectile
-wizard.visual.motion_raindrops,Raindrops
 wizard.visual.rotation_speed,Rotation speed
-wizard.visual.end_mode,End position mode:
-wizard.visual.end_manual,Manual offset
-wizard.visual.end_to_target,To spell target
-wizard.visual.end_in_facing,In facing direction
-wizard.visual.end_offset_x,End X offset
-wizard.visual.end_offset_y,End Y offset
-wizard.visual.projectile_distance,Travel distance
-wizard.visual.travel_time,Travel time
-wizard.visual.return_to_origin,Return to start
-wizard.visual.end_behavior,At destination:
-wizard.visual.end_persist,Stay visible
-wizard.visual.end_disappear,Disappear
-wizard.visual.drops_per_sec,Drops per second
-wizard.visual.drop_radius,Drop size
-wizard.visual.drop_lifetime,Drop lifetime
 
 # Step 6: Duration & Advanced
-wizard.advanced.duration,How long should annotation stay visible?
-wizard.advanced.duration_encounter,Entire encounter
-wizard.advanced.duration_encounter_desc,(visible whole fight)
-wizard.advanced.duration_timed,Timed
-wizard.advanced.duration_timed_desc,(disappears after duration)
-wizard.advanced.duration_sec,Duration
-wizard.advanced.stacks,Stack/Dose filtering (optional):
-wizard.advanced.min_stacks,Minimum stacks
-wizard.advanced.max_stacks,Maximum stacks
-wizard.advanced.stacks_hint,Leave at 0 for no filtering
-wizard.advanced.stack_colors,Color by stack count:
-wizard.advanced.color_count,Number of thresholds
-wizard.advanced.negation,Negation zone (clears other annotations):
-wizard.advanced.is_negation,Acts as negation zone
-wizard.advanced.negation_hint,Add spell IDs to clear when this triggers
-wizard.advanced.add_spell,Add
-wizard.advanced.summary,Summary:
-wizard.summary.spell,Spell
-wizard.summary.actor,Actor
-wizard.summary.timing,Timing
-wizard.summary.shape,Shape
-wizard.summary.duration,Duration
-wizard.summary.seconds,seconds
 
 # =============================================================================
 # Auto Annotations Panel - Trigger Config
 # =============================================================================
-Trigger When,Trigger When
-Trigger Mode,Trigger Mode
-On Applied,On Applied
-During Debuff,During Debuff
-During Buff,During Buff
-On End,On End
 Fixate,Fixate
 Tether,Tether
-On Cast Start,On Cast Start
-On Cast Success,On Cast Success
-During Cast,During Cast
-Pool Interval (sec),Pool Interval (sec)
-After Cast (sec),After Cast (sec)
-Follow Actor,Follow Actor
-Leave Trail,Leave Trail
-On Spawn,On Spawn
-On Death,On Death
-On Actor Death,On Actor Death
-Disappear Immediately,Disappear Immediately
-Persist at Death Spot,Persist at Death Spot
-Fade Over Time,Fade Over Time
-Trail Interval (sec),Trail Interval (sec)
-Single annotation when debuff is first applied,Single annotation when debuff is first applied
-Annotation follows the debuffed player while active,Annotation follows the debuffed player while active
-Single annotation at player's position when debuff ends,Single annotation at player's position when debuff ends
-Fixate Line,Fixate Line
-Line connecting source NPC to target player (updates every 250ms),Line connecting source NPC to target player (updates every 250ms)
-Anchor: Source NPC to Target Player,Anchor: Source NPC to Target Player
-Line automatically connects the debuff source (NPC) to the debuff target (player),Line automatically connects the debuff source (NPC) to the debuff target (player)
-Shape: Line (required for Fixate),Shape: Line (required for Fixate)
-Thickness of the fixate line,Thickness of the fixate line
-Single annotation when buff is first applied,Single annotation when buff is first applied
-Annotation follows the buffed enemy while active,Annotation follows the buffed enemy while active
-Single annotation at enemy's position when buff ends,Single annotation at enemy's position when buff ends
-Annotation appears at actor's position as timeline progresses,Annotation appears at actor's position as timeline progresses
-Leave persistent annotations at actor's position over time (void zone trail),Leave persistent annotations at actor's position over time (void zone trail)
-Single annotation when actor first appears,Single annotation when actor first appears
-Single annotation when actor dies,Single annotation when actor dies
-How often to leave a new annotation (in seconds),How often to leave a new annotation (in seconds)
-Annotation vanishes when actor dies,Annotation vanishes when actor dies
-Annotation stays at death location (uses duration setting),Annotation stays at death location (uses duration setting)
-Annotation fades out after actor dies,Annotation fades out after actor dies
 
 # Trigger Config - Headers and Preview
-Editing Actor: %s,Editing Actor: %s
-Configure Actor: %s,Configure Actor: %s
-Editing: %s,Editing: %s
-Configure: %s,Configure: %s
 
 # Trigger Config - Lead Time
-Lead Time (sec),Lead Time (sec)
-Fire annotation this many seconds BEFORE the cast completes,Fire annotation this many seconds BEFORE the cast completes
-Fire annotation this many seconds BEFORE the event occurs,Fire annotation this many seconds BEFORE the event occurs
 
 # Trigger Config - Anchor/Position
-Place at,Place at
-At Buffed Unit,At Buffed Unit
-At Buffed Unit (Facing),At Buffed Unit (Facing)
-Use 'Facing' to orient shapes in the direction the enemy is looking,Use 'Facing' to orient shapes in the direction the enemy is looking
 
 # Trigger Config - Trigger Types
-Trigger: On Cast Success,Trigger: On Cast Success
-Trigger: On Damage,Trigger: On Damage
-Trigger: On Damage Taken,Trigger: On Damage Taken
 
 # Trigger Config - Cast Timing Tooltips
-Single annotation when cast begins (interruptible casts only),Single annotation when cast begins (interruptible casts only)
-Single annotation when spell cast completes,Single annotation when spell cast completes
-Spawn pool annotations at caster position at intervals during cast,Spawn pool annotations at caster position at intervals during cast
 
 # Trigger Config - Dimensions
-Radius (yards),Radius (yards)
-Width (yards),Width (yards)
-Length (yards),Length (yards)
-Height,Height
-Angle (deg),Angle (deg)
-Rotation (deg),Rotation (deg)
-Ray Length (yards),Ray Length (yards)
-Ray Width (yards),Ray Width (yards)
 Points,Points
 
 # Trigger Config - Stack Filtering
-Stack Filtering,Stack Filtering
-Min Stacks,Min Stacks
-Max Stacks,Max Stacks
-No min,No min
-No max,No max
-Only show annotation when aura has at least this many stacks (0 = no minimum),Only show annotation when aura has at least this many stacks (0 = no minimum)
-Only show annotation when aura has at most this many stacks (0 = no maximum),Only show annotation when aura has at most this many stacks (0 = no maximum)
-Stack Colors,Stack Colors
-Change annotation color based on stack count. Higher thresholds take priority.,Change annotation color based on stack count. Higher thresholds take priority.
-Color Thresholds,Color Thresholds
-Number of stack-based color changes (0 = use base color only),Number of stack-based color changes (0 = use base color only)
-At %d+ stacks,At %d+ stacks
-at %d+ stacks,at %d+ stacks
-Higher thresholds take priority over lower ones,Higher thresholds take priority over lower ones
 
 # Trigger Config - Visual Styles
-Default solid fill,Default solid fill
-Diagonal stripes (uncertainty indicator),Diagonal stripes (uncertainty indicator)
-Cross-hatch pattern (uncertainty indicator),Cross-hatch pattern (uncertainty indicator)
-Animated ripples expanding outward (projectile/wave effect),Animated ripples expanding outward (projectile/wave effect)
-Spiral pattern from center (saturation shift),Spiral pattern from center (saturation shift)
-Stripe Spacing,Stripe Spacing
-Distance between stripes/hatches in yards,Distance between stripes/hatches in yards
-Ring Speed,Ring Speed
-How fast rings expand outward,How fast rings expand outward
-Ring Count,Ring Count
-Number of visible ring cycles,Number of visible ring cycles
 
 # Trigger Config - Motion
-Static annotation (no motion),Static annotation (no motion)
-Annotation rotates around its center point,Annotation rotates around its center point
-Annotation moves from start to end position over time,Annotation moves from start to end position over time
-Spawns small circles within annotation bounds (swirlie effect),Spawns small circles within annotation bounds (swirlie effect)
-Positive = clockwise, Negative = counter-clockwise,Positive = clockwise, Negative = counter-clockwise
-Horizontal distance to travel (positive = East),Horizontal distance to travel (positive = East)
-Vertical distance to travel (positive = North),Vertical distance to travel (positive = North)
-How long it takes to reach the destination,How long it takes to reach the destination
-Annotation stays at final position after reaching destination,Annotation stays at final position after reaching destination
-Annotation disappears when it reaches the destination,Annotation disappears when it reaches the destination
 
 # Trigger Config - Negation
-Negation,Negation
-Acts as Negation Zone,Acts as Negation Zone
-When this annotation fires, it permanently removes matching annotations within its radius,When this annotation fires, it permanently removes matching annotations within its radius
-Spells to Negate:,Spells to Negate:
-Enter spell ID of annotations to clear when this fires,Enter spell ID of annotations to clear when this fires
-No spells configured - add spell IDs to negate,No spells configured - add spell IDs to negate
 
 # Trigger Config - Buttons
-Update Trigger,Update Trigger
-Create Trigger,Create Trigger
-Select a spell or actor to configure,Select a spell or actor to configure
-Annotation follows the buffed unit while active,Annotation follows the buffed unit while active
-Single annotation at unit's position when buff ends,Single annotation at unit's position when buff ends
 
 # Shared
-Color,Color
 Shape,Shape
-%.0f deg,%.0f deg
-%.1f yards,%.1f yards
-%.1f yards/s,%.1f yards/s
-Adds a bright glow effect at edges,Adds a bright glow effect at edges
-Adds a darker border around the shape,Adds a darker border around the shape
-Angle,Angle
-Annotation Properties,Annotation Properties
-Color gradient from center to edge,Color gradient from center to edge
 Delete,Delete
-Duration (sec),Duration (sec)
-Duration,Duration
-Edge Fade,Edge Fade
-Edge Glow,Edge Glow
 Encounter,Encounter
-Fade Width,Fade Width
-Glow Intensity,Glow Intensity
-Gradient,Gradient
-Hatched,Hatched
-No annotation selected,No annotation selected
-Outline Width,Outline Width
-Outline,Outline
-Ripple Rings,Ripple Rings
-Rotation,Rotation
-Soft alpha fade at edges for a smoother look,Soft alpha fade at edges for a smoother look
-Solid,Solid
 Striped,Striped
-Swirl,Swirl
 Timed,Timed
-Visual Polish,Visual Polish
-Visual Style,Visual Style
 Add,Add
 
 # Facing Offset
-Facing Offset (deg),Facing Offset (deg)
-Rotate the shape from the actor's facing direction. 0=forward, 90=right, -90=left, 180=backward,Rotate the shape from the actor's facing direction. 0=forward, 90=right, -90=left, 180=backward
 
 # Spell Context Menu
 context_menu.open_wowhead,Open on Wowhead
-context_menu.open_spell_settings,Open Spell Settings
-context_menu.open_auto_annotations,Open in Auto Annotations
-context_menu.add_to_raid_note,Add to Raid Note
 
 # CJK Font Settings
-settings.enable_cjk_fonts,Enable CJK Fonts (Chinese/Korean)
-tooltip.cjk_fonts,Enable support for Chinese and Korean text. Disabling saves ~100MB RAM.
-settings.requires_restart,requires restart
 
 # =============================================================================
 # Overlay View Modes
 # =============================================================================
-overlay.view_mode.current_pull,Current Pull
-overlay.view_mode.dungeon,Dungeon
-overlay.view_mode.trash_overall,All Trash
-overlay.view_mode.session,Session
 
 # Meter tooltip and breakdown strings
-breakdown.raw_tooltip,Pre-mitigation damage/healing
-breakdown.raw_tooltip_crit1,"For critical hits, we estimate raw damage"
-breakdown.raw_tooltip_crit2,by assuming a 200% crit multiplier.
-format.effective_total_overheal,Effective: %s  |  Total: %s (%.1f%% overheal)
-format.total_persec,Total: %s  |  %s: %s
-format.hits_crits,Hits: %u (Crits: %u)
-meter.click_hint,"Left-click to select, Right-click to expand"
-meter.click_hint_select,Left-click to select
-meter.show_who_damaged_fmt,Show who damaged %s
-meter.damage_avoided_fmt,Damage avoided: %s
-meter.click_breakdown_fmt,Click for %s's damage breakdown
-meter.tip_total_fmt,Total: %s
-meter.tip_effective_fmt,Effective: %s
-meter.tip_hits_fmt,Hits: %u
-meter.tip_crits_fmt,Crits: %u (%.1f%%)
-meter.tip_max_hit_fmt,Max Hit: %s
 
 # Settings import/export status messages
 settings_export.exported_fmt,Exported %zu categories to %s
@@ -1575,22 +532,12 @@ settings_export.invalid_filename,Use a plain file name with no folders or specia
 settings_export.file_exists_fmt,%s already exists - choose another name
 
 # Playback shortcut hints
-playback.tooltip.play_pause,Play/Pause (Space)
-playback.tooltip.skip_back,Back 5 seconds (Q)
-playback.tooltip.skip_forward,Forward 5 seconds (E)
-playback.tooltip.speed,Playback speed (keys 1-5 for presets)
 
 # Raid notes crash recovery and empty-state hints
-raidnotes.recovered_notes,Unsaved notes from your last session were recovered
-raidnotes.restore,Restore
-raidnotes.discard,Discard
 empty.select_encounter_hint,Pick an encounter or wait for combat
-empty.scrub_hint,Nothing recorded in this time window yet
 
 # Death recap window
-death_recap.title,Death Analysis
 death_recap.count_fmt,%zu deaths
-death_recap.deaths,Deaths
 death_recap.no_deaths,No deaths recorded.
 death_recap.select_death,Select a death to analyze.
 death_recap.died_at_fmt,Died at %s
@@ -1600,13 +547,9 @@ death_recap.max_hp_fmt,%.0f%% max HP
 death_recap.hide_hits_tooltip,Filters the event list below. Small ticks that don't matter for post-mortem analysis are hidden when their damage is under this percentage of the player's max HP.
 death_recap.hp_timeline,HP timeline (30s window)
 death_recap.no_hp_data,No HP data recorded in this window.
-death_recap.axis_death,Death
 death_recap.events_fmt,Events  (%zu)
 death_recap.events_filtered_fmt,Events  (%zu of %zu shown)
 death_recap.no_events,No damage/healing events in the last 30 seconds.
-death_recap.col_time,Time
-death_recap.col_ability,Ability
-death_recap.col_amount,Amount
 
 # Landing page extras toggle
 
@@ -1616,77 +559,46 @@ landing.releases,Releases
 landing.translate_hint,Edit your language's file in AwowLab/data/lang and open a pull request
 
 # Mob weighting panel
-mobweight.title,Mob Weighting
-mobweight.enabled,Enable mob weighting
-mobweight.explainer,Damage done to weighted mobs counts at that fraction in the meters
-mobweight.active_hint,Mob weighting active
-mobweight.reset_all,Reset all weights
-mobweight.not_in_encounter,Saved weights not in this encounter
-mobweight.refresh,Refresh
+mobweight.explainer,Optional. Damage to a mob counts at its weight. A weight belongs to the mob: meters and every comparison use it too.
+mobweight.reset_confirm_msg,"Every saved mob weight is cleared, including ones from other encounters. Damage to those mobs counts in full again."
 mobweight.hits_fmt,%zu hits
 
 # Boss phase tracking and meter report
 context_menu.set_phase_trigger,Starts a new phase here
-context_menu.remove_phase_trigger,Remove phase trigger
 meter.phase_all,All phases
-meter.report,Report
-meter.report_tooltip,Copy a one-line summary for pasting into chat
-meter.report_copied,Copied!
 
 # Boss phase editor
-phases.title,Boss Phases
+phases.title,Boss phases
 phases.kind_cast,First cast of
 phases.kind_time,At
 phases.kind_emote,Emote
-phases.not_this_pull,not reached this pull
-phases.add_time,Add time split
+phases.not_this_pull,not in this pull
 phases.time_hint,m:ss
-phases.emotes_header,Emotes this pull
 phases.split_here,Split here
-phases.no_emotes,No emotes in this pull
-phases.no_rules,No phase rules for this encounter yet
-phases.casts_header,Boss casts this pull
-phases.offset_label,shift
 meter.class_colors,Color bars by class
 defensives.title,Defensives (last 10s)
-defensives.pressed_fmt,pressed %ds before death
-defensives.active_at_death,active at death
 defensives.none,not used
+defensives.used_at_fmt,Used at %s
+defensives.ready,Ready
+defensives.on_cooldown,On cooldown
 settings.tracked_defensives,Tracked defensives
 settings.tracked_defensives_hint,Spell IDs to check in the death recap
 settings.add_spell_id,Add spell ID
-settings.add,Add
-settings.remove,Remove
 
 # =============================================================================
 # BENCHMARK - comparing a pull against a reference log
 # =============================================================================
-benchmark.title,Report Card
-benchmark.headline,%s vs %s
 benchmark.window_died,Cut at %s - %s died
 benchmark.window_survived,Full pull - %s
-benchmark.stat.dps,Damage per second
 benchmark.stat.cpm,Casts per minute
 benchmark.stat.burst,Cooldown DPS
 benchmark.stat.filler,Filler DPS
-benchmark.attribution.burst,Most of the gap is inside cooldowns - %s behind over this window.
-benchmark.attribution.filler,Most of the gap is outside cooldowns - %s behind over this window.
 benchmark.tab.findings,Differences
-benchmark.tab.cooldowns,Cooldowns
-benchmark.tab.throughput,Throughput
-benchmark.tab.timeline,Timeline
 benchmark.weight.major,Large
 benchmark.weight.notable,Notable
 benchmark.weight.info,Minor
-benchmark.later,later
-benchmark.earlier,earlier
 benchmark.no_findings,No meaningful differences
-benchmark.no_findings_hint,Your pull tracked the reference closely over this window.
-benchmark.no_cooldowns,No cooldown uses were recorded for either pull.
-benchmark.cd_row,%s (use %d)
-benchmark.section.burst,While cooldowns were up
-benchmark.section.filler,Between cooldowns
-benchmark.throughput_hint,Share of each pull, by spell.
+benchmark.no_cooldowns,Neither pull used a major cooldown.
 benchmark.unknown_spell,Spell %u
 benchmark.unknown_npc,Enemy %u
 benchmark.finding.cd_delayed,%s went out %.1fs %s than the reference
@@ -1701,218 +613,60 @@ benchmark.finding.target,%s took %.0f%% of your damage - the reference put %.0f%
 benchmark.finding.proc_wasted,%s expired without being used %d time(s)
 benchmark.finding.uptime,%s was up %.0f%% of the time - the reference held %.0f%%
 benchmark.finding.resource_capped,You sat at maximum resource for %.0f seconds
-benchmark.finding.uncomparable,This phase could not be compared
 benchmark.blocked.generic,This comparison cannot run yet
-benchmark.blocked.unconfirmed,Some spells still need classifying
 benchmark.blocked.unconfirmed_hint,The comparison uses your classifications to know what counts as a cooldown. It will not guess.
-benchmark.blocked.spec,Different specialisations
 benchmark.blocked.spec_hint,Two specs press different buttons for different reasons, so a comparison would not mean anything.
-benchmark.blocked.encounter,Different encounters
-benchmark.blocked.phases,Phase splits have changed
 benchmark.blocked.phases_hint,The reference was cut with different phase rules. Rebuild it to compare against your current splits.
-benchmark.blocked.no_overlap,No comparable window
-benchmark.blocked.pending_count,%d spell(s) waiting on you
-benchmark.action.open_replay,Open replay
-benchmark.action.change_mentor,Change reference
-benchmark.action.review,Review classifications
-benchmark.action.dismiss,Dismiss
 
 # =============================================================================
 # BENCHMARK - spell classification review
 # =============================================================================
-classify.title,Classify Spells
-classify.subtitle,Spells used by this %s
-classify.pending,%d still need your confirmation
-classify.all_done,All confirmed
-classify.explainer,The comparison uses these to know what counts as a cooldown and what counts as filler. Suggestions are based on how often each spell was cast - correct anything that looks wrong, then confirm.
-classify.tab.spells,Casts
-classify.tab.auras,Buffs
-classify.show_confirmed,Show already confirmed
+classify.title,Spell roles
 classify.confirm,Confirm
-classify.confirmed,Confirmed
-classify.accept_all,Accept all suggestions
-classify.close,Close
-classify.empty,Nothing to classify yet
-classify.empty_hint,Load a reference log first and its spells will appear here.
-classify.no_pending_spells,No casts waiting
-classify.no_pending_auras,No buffs waiting
-classify.no_pending_hint,Tick 'Show already confirmed' to revisit earlier decisions.
-classify.evidence.cadence,%d casts - %.1f per minute, about %.0fs apart
-classify.evidence.irregular,%d casts, with no regular spacing
-classify.evidence.single,Cast once - too few to judge a pattern
-classify.evidence.plain,%d casts
-classify.evidence.aura,Applied %d time(s) - up %.0f%% of the pull, about %.1fs each
+classify.empty,Nothing to rule yet. Save a reference first; its spells are listed here.
 classify.role.filler,Filler
 classify.role.proc,Proc consumer
 classify.role.spender,Resource spender
 classify.role.major,Major cooldown
 classify.role.minor,Minor cooldown
 classify.role.defensive,Defensive
-classify.role.utility,Utility
 classify.role.ignored,Ignore this spell
-classify.role.none,Not classified
-classify.aura.proc,Proc
 classify.aura.maintenance,Keep it up
 classify.aura.cdbuff,Cooldown buff
 classify.aura.unimportant,Not important
-classify.aura.none,Not classified
 
 # =============================================================================
 # LANDING - compare pulls
 # =============================================================================
-btn.compare_live,Watch live
-settings.self_character,Your character name
-settings.self_character_hint,Needed so pull comparisons know which player is you.
-overlay.benchmark_result,vs %s: %+.0f damage per second
-overlay.benchmark_findings,%d difference(s) - open the report card for detail
-btn.save,Save
-landing.compare,Compare Pulls
-landing.compare_desc,Measure a pull against a player you are trying to replicate
-tooltip.landing_compare,Pick two cached logs to compare, or watch your log live and get a report card after each wipe.
-btn.prepare_mentor,Prepare
-btn.compare_report,Report
-btn.back,Back
-btn.cancel,Cancel
-tooltip.needs_mentor,Prepare a reference first - pick a log and the player you want to replicate.
-mentorpicker.title,Compare Pulls
-mentorpicker.step_encounter,Which encounter?
-mentorpicker.step_mentor,Which reference for %s?
-mentorpicker.step_fight,Which pull should be measured against %s?
-mentorpicker.mentor_detail,%s - from %s
-mentorpicker.none_prepared,No references prepared yet
-mentorpicker.none_prepared_hint,Use Prepare to pick a log and the player you want to replicate.
-mentorpicker.no_fights,No cached pulls for this encounter
-mentorpicker.no_fights_hint,Load a log of this boss first and it will appear here.
 mentorpicker.unknown_encounter,Encounter %u
-benchmark.prepare_prompt,Pick the player you want to replicate
-benchmark.prepare_pick_player,Select a player in the actor list, then confirm here.
-benchmark.prepare_use,Use %s as the reference
-prepare.title,Prepare a Reference
 prepare.subtitle,%s - %s
-prepare.explainer,Pick the player you want to replicate. Their casts become the reference every later pull is measured against.
-prepare.no_players,No players found in this log
-prepare.no_players_hint,The log may not include combatant information.
-prepare.unknown_spec,Unknown specialisation
-classify.unknown_spec,Unknown specialisation
-mentorpicker.needs_download,not downloaded yet
-prepare.source_cache,From a cached report
-prepare.source_local,From a local combat log
-benchmark.cd_window_detail,%s over %d globals
-benchmark.strip.globals,Globals pressed per window
-benchmark.strip.dps,Damage per second per window
+prepare.source_local,From a log file…
 classify.filter_hint,Search spells
-benchmark.action.review_classes,Change spell roles
-preview.action.reopen_prepare,Change prepared log
 benchmark.stale_rulings,Spell roles changed since this comparison was built. Rebuild it to see current numbers.
 benchmark.live_waiting,Watching the log for a pull against %s
-benchmark.live_reading,Reading pull %d...
-benchmark.live_showing,Showing pull %d
-benchmark.live_skipped,That pull could not be compared - watching for the next one
+benchmark.live_reading,Reading pull %d…
+benchmark.live_skipped,Pull %d couldn't be compared: %s
 classify.role.trinket,On-use trinket
 classify.role.cantrip,Off-global (cantrip)
-classify.role.melee,Auto-attack
 benchmark.action.rebuild,Rebuild now
-benchmark.cd_show_buffs,Show buffs active in each window
-benchmark.cd_window,(%s - %s)
-benchmark.cd_output,%s damage (%s DPS) over %d globals
-benchmark.cd_buff,%s (%.0fs)
-benchmark.melee,Melee
-classify.evidence.faster_than_gcd,%d casts about %.2fs apart - too fast to be pressed
-classify.evidence.auto_attack,%d auto-attack swings
 classify.spell_id,(#%d)
-classify.section.casts,Casts
-classify.section.buffs,Buffs
-preview.title,Reference prepared
-preview.hint,This is what the comparison will measure against. If a number here looks wrong, a spell is probably ruled the wrong way.
-preview.tab.summary,Summary
-preview.tab.cooldowns,Cooldown windows
-preview.tab.spells,Casts
-preview.player,Player
-preview.encounter,Encounter
-preview.duration,Pull length
-preview.damage,Damage done
-preview.dps,Damage per second
-preview.taken,Damage taken
-preview.globals,Globals pressed
-preview.globals_per_min,Globals per minute
-preview.per_minute,%.1f
-preview.major_cooldowns,Major cooldowns
-preview.cd_uses,Cooldown windows
 preview.ignored,Spells ignored
-preview.off_global,Off-global spells
-preview.no_cooldowns_warning,No spell is ruled a major cooldown, so the whole pull counts as filler. Set one under Change spell roles for a burst breakdown.
-preview.unresolved_phases,Phase rules that never fired: %s
-preview.cd_hint,Each window the comparison will line up against yours, in order.
-preview.cd_detail,%s - %s  |  %s damage (%s DPS) over %d globals
-preview.no_cd_uses,No cooldown windows
-preview.no_cd_uses_hint,Nothing ruled a major cooldown was cast in this pull.
-preview.no_spells,No casts recorded
-preview.spell_row,%d casts (%.1f/min)
-preview.action.accept,Looks right
-classify.window_pair,Grants a buff of the same name - its window runs until that buff drops
-classify.window_pair_idle,Also grants a buff of the same name. Rule this a cooldown to use that buff as its window.
-classify.window_pair_buff,Granted by the cast of the same name - this buff marks that window
+preview.off_global,Off the global cooldown
+preview.no_cooldowns_warning,"None ruled, so the whole pull counts as filler."
+preview.action.accept,Done
+classify.window_pair,Buff is window
+classify.window_pair_idle,Has a buff
+classify.window_pair_buff,From a cast
 classify.aura.major,Major cooldown (no cast in log)
-benchmark.tab.breakdown,Breakdown
-benchmark.breakdown_hint,Yours over the reference.
-benchmark.section.targets,Damage by target
-benchmark.section.execution,Damage per press
-benchmark.section.time,Where the time went
-benchmark.execution_hint,Damage per press.
-benchmark.col.target,Target
-benchmark.col.spell,Spell
-benchmark.col.spent,Time spent
-benchmark.col.delta,Difference
-benchmark.row.idle,Idle (no cast, no GCD)
-benchmark.timeline_hint,DPS over the previous 30s.
-benchmark.timeline_worst,Biggest single drop at %s - %s behind over that stretch
-benchmark.cast_time_suffix, (%.1fs cast)
-benchmark.burst_hint,Cooldowns pressed together count as one window, matched in order.
-benchmark.burst_row,Window %d - %s
-benchmark.strip.gap,Total damage behind
-benchmark.source_share,%s  (%.0f%%)
+benchmark.section.targets,By target
 benchmark.no_sources,No damage sources recorded
-benchmark.no_sources_hint,Rebuild the reference to capture per-spell damage.
-benchmark.window.all,Whole pull
-benchmark.window.entry,Window %d - %s
-benchmark.window.casts_heading,Casts in this window
-benchmark.window.cast_count,%s x%d
-benchmark.window.no_casts,Nothing cast in this window
-benchmark.cd_show_blacklisted,Include blacklisted
-mentorpicker.delete_hint,Delete this reference
-mentorpicker.delete_confirm,Delete this prepared reference? The spell classifications for this spec are kept.
-mentorpicker.delete_yes,Delete
-benchmark.differences_hint,Yours on top, reference below.
-benchmark.diff.output,Output
-benchmark.diff.weighted,Damage (weighted)
-benchmark.diff.raw,Damage (raw)
-benchmark.diff.burst,Burst DPS
-benchmark.diff.filler,Filler DPS
-benchmark.diff.cooldowns,Cooldown usage
-benchmark.diff.cd_count,Windows used
-benchmark.diff.cd_uptime,Total cooldown time
-benchmark.diff.survival,Survival
-benchmark.diff.taken,Damage taken
-benchmark.diff.defensives,Defensives pressed
-benchmark.diff.mitigated,Damage met by a defensive
-benchmark.diff.casts,Casts by spell
-benchmark.section.taken_by_spell,Damage taken by ability
-benchmark.section.downtime,Downtime
-benchmark.row.downtime,Time doing nothing
-benchmark.row.downtime_burst,Downtime in cooldowns
-benchmark.row.downtime_filler,Downtime outside cooldowns
-benchmark.downtime_value,%s (%.0f%%)
-benchmark.weight_suffix,  x%.0f%%
-benchmark.window_target,%s %s
+benchmark.section.taken_by_spell,"Damage taken, by ability"
 benchmark.tab.movement,Movement
 benchmark.movement_hint,Relative mode centres the boss.
 benchmark.movement_relative,Relative to boss
-benchmark.movement_distance,Distance travelled
-benchmark.movement_yards,%.0f yd
 benchmark.no_positions,No position data
 benchmark.no_positions_hint,Rebuild the reference to capture movement.
 benchmark.movie.play,Play
-benchmark.movie.pause,Pause
 benchmark.movie.restart,Restart
 benchmark.movie.speed,%.0fx
 benchmark.trail.full,Full path
@@ -1920,132 +674,1422 @@ benchmark.trail.5s,Last 5s
 benchmark.trail.10s,Last 10s
 benchmark.trail.20s,Last 20s
 benchmark.trail.30s,Last 30s
-benchmark.composition.other,Everything else
-benchmark.composition.shares,%.0f%% / %.0f%%
-benchmark.downtime_hint,Gaps with no cast going out. Causes are named only where the log shows one.
-benchmark.downtime_count,%s across %d gaps
-benchmark.downtime_worst,Longest gaps for %s
-benchmark.downtime_gap,%s  -  %.1fs
-benchmark.downtime_in_cd,inside a cooldown
 benchmark.downtime_cancelled,cancelled %s
 benchmark.downtime_none,No gaps worth reporting
-benchmark.composition.header,%s / %s
-benchmark.gap_seconds,%.1fs
 classify.aura.channel,Channel (still casting)
-benchmark.tab.damage,Damage
-benchmark.strip.cumulative,Cumulative damage
 benchmark.downtime_caveat,Channels show as downtime unless their buff is ruled a Channel. Abilities that take a global without logging a cast always will.
 benchmark.section.phases,By phase
-benchmark.phase_index,Phase %d
-benchmark.phases_unresolved,Some phase rules never fired; those phases are not compared.
 benchmark.window_mentor_end,Full pull - %s, capped by the reference
-benchmark.verdict_behind,%.1f%% behind %s over the compared window
-benchmark.verdict_ahead,%.1f%% ahead of %s over the compared window
-benchmark.shortfall_heading,Where the missing damage came from
+benchmark.verdict_behind,%.1f%% behind %s
+benchmark.verdict_ahead,%.1f%% ahead of %s
 benchmark.shortfall_burst,%s inside cooldown windows
 benchmark.shortfall_filler,%s between cooldowns
-benchmark.section.damage_taken,Damage taken
 benchmark.not_used,not used
-benchmark.vs,vs %s
-prepare.step.spells,Spells
-prepare.step.phases,Phases
-prepare.step.weights,Mob weights
-prepare.spells_state,%d ruled, %d pending
-prepare.spells_review,Review spells
-prepare.spells_change,Review spell roles
-prepare.spells_blocked,Every spell needs a role before a reference can be cut.
-prepare.phases_state,%d phase rules
-prepare.weights_state,%d mobs weighted
-prepare.next,Next
-prepare.back,Back
-prepare.finish,Prepare
+prepare.finish,Build reference
 
 # Auto-annotation wizard: source filter
-wizard.source.filter_label,Source Filter
-wizard.source.filter_any,Any Source
-wizard.source.filter_creature,Specific Creature
-wizard.source.filter_environment,Environment Only
-wizard.source.filter_any_debuff_tip,Match debuffs from any source (default)
-wizard.source.filter_creature_debuff_tip,Match debuffs only from the selected creature
-wizard.source.filter_environment_debuff_tip,Match debuffs from environment sources only (no specific caster)
-wizard.source.filter_any_buff_tip,Match buffs from any source (default)
-wizard.source.filter_creature_buff_tip,Match buffs only from the selected creature
-wizard.source.filter_environment_buff_tip,Match buffs from environment sources only (no specific caster)
 
 # Auto-annotation wizard: tether shapes
-wizard.shape.tether_dynamic_tip,Shape connecting source NPC to target player (updates every 250ms)
-wizard.shape.tether_static_tip,Shape from static NPC position (at debuff start) to target player (updates every 250ms)
-wizard.shape.tether_direction_tip,Line draws from NPC to player. Cone draws at NPC pointing toward player.
-wizard.shape.tether_thickness_tip,Thickness of the tether line
 
 # Auto-annotation wizard: anchoring
-wizard.position.anchor_source_to_target,Anchor: Source NPC to Target Player
-wizard.position.anchor_source_to_target_tip,Shape automatically connects the debuff source (NPC) to the debuff target (player)
-wizard.position.anchor_static_to_target,Anchor: Static Source to Target Player
-wizard.position.anchor_static_to_target_tip,Shape from NPC position at debuff start (static) to the debuff target (player)
-wizard.position.anchor_at_caster,Anchor: At Caster
-wizard.position.anchor_at_caster_tip,Pools spawn at the caster's position during the cast
-wizard.position.rotation_auto,Rotation: auto (toward target)
 
 # Auto-annotation wizard: pool spawning
-wizard.advanced.pool_interval_tip,How often to spawn a new pool during the cast (in seconds)
-wizard.advanced.pool_lead_tip,Start spawning pools this many seconds BEFORE the cast begins
-wizard.advanced.pool_trail_tip,Continue spawning pools this many seconds AFTER the cast ends
 
 # Auto-annotation wizard: visual polish
-wizard.visual.polish,Visual Polish
-wizard.visual.edge_fade,Edge Fade
-wizard.visual.edge_fade_tip,Soft alpha fade at edges for a smoother look
-wizard.visual.fade_width,Fade Width
-wizard.visual.outline,Outline
-wizard.visual.outline_tip,Adds a darker border around the shape
-wizard.visual.outline_width,Outline Width
-wizard.visual.edge_glow,Edge Glow
-wizard.visual.edge_glow_tip,Adds a bright glow effect at edges
-wizard.visual.glow_intensity,Glow Intensity
-wizard.visual.gradient,Gradient
-wizard.visual.gradient_tip,Color gradient from center to edge
-wizard.visual.dual_colors,Dual Colors
-wizard.visual.use_secondary_color,Use Secondary Color
-wizard.visual.use_secondary_color_tip,Use a custom color for gradients, outlines, and patterns instead of auto-derived
-wizard.visual.secondary_color,Secondary Color
-wizard.visual.use_inner_zone_color,Use Inner Zone Color
-wizard.visual.use_inner_zone_color_tip,Different color for the center region (e.g., safe zone in soak mechanics)
-wizard.visual.inner_zone_color,Inner Zone Color
 
 # Landing page: package a fight for AI analysis
-landing.package,Package for AI
-landing.package_desc,Export a fight as a zip an AI can read and review
-tooltip.landing_package,Writes one fight out as CSV tables plus a manifest, zipped, for handing to an AI.
-btn.package_export,Choose a fight
-btn.package_rankings,Pull rankings
-tooltip.package_rankings,Fetches the top ranked players for a boss and saves the reply. Costs one API query.
 btn.baseline_dungeon,Dungeons
-btn.baseline_raid,Raid
 btn.baseline_dummy,Target dummies
-btn.baseline_rebuild,Rebuild
 tooltip.baseline_dungeon,Pick a dungeon from this season and pull its top runs.
 tooltip.baseline_raid,Pick a raid boss from this season and pull its top kills.
 tooltip.baseline_dummy,Pull the top logs for each target dummy configuration. Each target count is sampled separately.
 tooltip.baseline_rebuild,Refetch the season list. Only needed after a patch changes the dungeons or raid.
 
 # Baseline: spec, hero talent and content picker
-baseline.pick_title,Build a baseline
-baseline.pick_desc,Pick the spec to measure against. Hero talent changes rotation and cooldown use, so a baseline that mixes two averages playstyles nobody uses.
 baseline.class,Class
 baseline.spec,Specialization
 baseline.hero,Hero talent
 baseline.hero_any,Every tree
 baseline.hero_unknown,No hero talents listed for this spec. The shipped talent data may be older than the game.
 baseline.content,Content
-btn.baseline_start,Pull rankings
 error.gpu_lost_title,Graphics device lost
 error.gpu_lost_message,The graphics driver stopped responding and AwowLab has to close. Updating your GPU driver may help.
-warnings.title,Parse Warnings
-warnings.heading,Warning: Issues detected
-warnings.intro,Some issues were detected during operation. Check the details below for more information.
-warnings.details_fmt,Details (%zu warning(s)):
-warnings.log_saved_fmt,Log file saved to: %s
-warnings.report_hint,If this keeps happening, please report it and attach the log file.
-warnings.clear,Clear Warnings
-btn.ok,OK
+home.open_log,Open combat log
+home.open_snapshot,Open a snapshot (.awsnap)
+home.filter_other,Other
+home.open_shortcut,Ctrl+O
+home.wcl_hint,Paste a WarcraftLogs report link
+home.open_snapshot_short,Open snapshot
+home.tab_all,All
+home.col_fight,Fight
+home.col_group,Group
+home.col_result,Result
+home.col_played,Played
+home.kills,%d kills
+home.kill_one,1 kill
+home.refs,References
+home.refs_saved,%d saved
+home.refs_empty,"Save a player's pull as a reference, then compare your own pulls against it."
+home.section_preview,Bosses
+home.preview_desc,See what each ability looks like before you pull
+home.section_overlay,Overlay
+home.launch_overlay,Launch the overlay
+home.section_export,Export
+home.start_title,Start with a combat log
+home.start_sub,WoW writes a log while you play. This is what AwowLab found on this PC.
+home.step_acl,Advanced Combat Logging
+home.step_acl_where,Options › Network › Advanced Combat Logging
+home.step_slash,Logging in game
+home.step_slash_detail,Type %s before the pull. It stays on until you log out.
+home.step_folder,Logs folder
+home.step_newest,Newest log
+home.state_on,On
+home.state_off,Off
+home.state_unknown,Couldn't check
+home.state_found,Found
+home.state_not_found,Not found
+home.change,Change
+home.choose_folder,Choose folder
+home.size_mb,%d MB
+home.open_this_log,Open this log
+home.no_logs_yet,No logs in this folder yet.
+home.or_paste,Or paste a WarcraftLogs report link in the box at the top.
+home.filter_difficulty_any,Any difficulty
+home.filter_key_any,Any level
+home.filter_key_min,+%d and up
+home.filter_date_any,Any time
+home.filter_date_days,Past %d days
+home.filter_date_tip,When the fight was played
+home.filter_clear_all,Back to defaults
+home.filter_empty,No fights match these filters.
+home.season_empty,No fights from this season yet.
+home.season_older,Show older fights
+home.group_counts,Tanks %d · Healers %d · Melee %d · Ranged %d
+home.group_unknown_specs,%d played more than one spec
+home.group_which,"Group of the kill, or of the latest pull"
+home.group_unknown,Classes show here once a pull of this fight is opened.
+home.yesterday,Yesterday
+home.days_ago,%d days ago
+home.date_format,%m/%d/%Y
+home.date_short,%m/%d
+home.time_format,%#I:%M %p
+home.pulls,%d pulls
+home.pull_one,1 pull
+home.runs,%d runs
+home.run_one,1 run
+home.keystone,Mythic+ %d
+home.kill,Kill
+home.wipe,Wipe
+home.completed,Completed
+home.abandoned,Abandoned
+home.pull_tip,Pull %d
+home.pull_click,Click to replay this pull
+home.replays_kill,Replays the kill
+home.replays_latest,Replays the latest pull
+home.replays_completed,Replays the completed run
+home.replays_latest_run,Replays the latest run
+home.downloads_first,Downloads the fight from WarcraftLogs first.
+home.file_missing,File moved or deleted
+home.replay,Replay
+menu.compare_with_reference,Compare with a reference
+menu.open_on_wcl,Open on WarcraftLogs
+menu.locate_file,Locate file…
+menu.remove_from_list,Remove from list
+badge.normal,N
+badge.heroic,H
+badge.mythic,M
+home.add_reference,Add another
+home.needs_reference,Prepare a reference first.
+home.overlay_desc,"Meters and timers drawn over WoW, read from the combat log as you play."
+home.package_desc,One fight as CSV tables in a zip
+home.baselines_title,Season baselines
+home.baselines_desc,Top WarcraftLogs runs to compare against
+home.quit,Quit
+home.help_translate,Help translate
+home.load_failed,Couldn't open %s: %s
+home.dismiss,Dismiss
+home.reason_unreadable,the file couldn't be read
+loading.starting,Getting ready
+loading.wait,Please wait
+loading.fight,Loading %s
+loading.snapshot,Importing snapshot: %s
+wcl.progress_cache_report,Loading the report from the cache
+wcl.progress_cached_report,Report loaded from the cache
+wcl.progress_metadata,Fetching the report
+wcl.progress_query,Asking WarcraftLogs
+wcl.progress_parse,Reading the reply
+wcl.progress_report_done,Report loaded
+wcl.progress_cache_fight,Loading the fight from the cache
+wcl.progress_convert,Reading cached events
+wcl.progress_cached_fight,Fight loaded from the cache
+wcl.progress_page,Downloading page %d
+wcl.progress_events,Processing events
+wcl.progress_fight_done,Fight loaded
+menu.compare_needs_ref,No reference for this boss yet
+home.order,Order
+home.order_date,By date
+home.order_encounter,By encounter
+home.kind_dungeon,Dungeon
+home.kind_other,Other
+home.fights,%d fights
+home.fight_one,1 fight
+home.completed_n,%d completed
+home.best_key,best %s
+home.col_when,When
+pick.reference,Save a reference:
+pick.how,"pick a fight. Click a row for its best pull, or a bar for one pull."
+pick.bar_reference,Click to use this pull as a reference
+prepare.source_list,From a fight in the list
+home.filter_date_season,This season
+home.section_cleanup,Cleanup
+cleanup.sizes,%s · logs %s
+cleanup.dead_logs,Remove moved or deleted logs
+cleanup.dead_done,Removed %d entries
+cleanup.dead_none,Every log is where it was.
+cleanup.purge,Delete reports you haven't used
+cleanup.src_logs,Local logs
+cleanup.src_both,Both
+cleanup.not_modified,Not modified in
+cleanup.days,%d days
+cleanup.col_reports,Reports
+cleanup.col_logs,Logs
+cleanup.mixed,Mixed
+cleanup.mixed_note,"Mixed logs hold raid and Mythic+; only All takes them."
+cleanup.what,"Reports are deleted for good; paste a link to get one back. Logs go to the Recycle Bin. Their rows leave the list."
+cleanup.what_wcl,"Reports are deleted for good; paste a link to get one back. Their rows leave the list."
+cleanup.what_logs,Logs go to the Recycle Bin. Their rows leave the list.
+cleanup.delete_reports,Delete %d reports
+cleanup.delete_logs,%d logs
+cleanup.nothing,Nothing to delete
+cleanup.deleting,Deleting…
+cleanup.done_reports,Deleted %d reports (%s)
+cleanup.done_logs,%d logs to the Recycle Bin (%s)
+cleanup.partial,"%d logs couldn't be moved and were kept."
+home.keep,Keep
+compare.watch_live,Watch live against %s
+compare.pulls_of,Pulls of %s
+compare.bar_tip,Click to compare this pull with %s
+compare.no_pulls,No pulls of %s yet. Open a log or paste a report link with this boss in it.
+compare.delete_ref,Delete this reference
+compare.delete_ref_confirm,Delete this reference?
+compare.needs_report,"Comparing reads a WarcraftLogs report; this pull is from a combat log."
+compare.no_class,Nobody in this group plays %s's class.
+wcl.strip_label,WarcraftLogs report
+wcl.fight_n, · fight %d
+wcl.signed_out,"Not signed in. Public reports load without it; private reports need it."
+wcl.ready,Signed in. Press Enter to load it.
+wcl.load,Load report
+wcl.load_public,Load without signing in
+wcl.load_anyway,Load anyway
+wcl.sign_in,Sign in
+wcl.sign_out,Sign out
+wcl.sign_in_again,Sign in again
+wcl.waiting,Approve AwowLab in the browser window that just opened.
+wcl.stop_waiting,Stop waiting
+wcl.err_sign_in,WarcraftLogs didn't accept your sign-in. Sign in again to load this report.
+wcl.err_sign_in_failed,Sign-in didn't finish: %s
+wcl.err_sign_in_timeout,Sign-in timed out after 2 minutes.
+wcl.err_report,WarcraftLogs couldn't load this report: “%s”
+wcl.err_no_fights,This report has no fights in it.
+wcl.err_no_report,That link has no report in it. Copy the address of a report page.
+wcl.err_short,"The report code is %d characters; WarcraftLogs codes have 16. Check the link was copied whole."
+wcl.err_long,"The report code is %d characters; WarcraftLogs codes have 16."
+wcl.err_char,The report code has a character WarcraftLogs codes don't use: %s
+wcl.footer_waiting,Signing in
+wcl.points_short,~%d points this hour
+baseline.lead,"Downloads the top 3 ranked pulls per boss or dungeon for one spec, and saves them as one zip."
+baseline.sec_spec,Spec
+baseline.sec_run,This run
+baseline.season,Season
+baseline.season_value,%s · %d encounters
+baseline.season_one,%s · 1 encounter
+baseline.no_list,No season list yet. Rebuild it to start.
+baseline.rebuild,Rebuild
+baseline.rebuilding,Rebuilding the list…
+baseline.rebuilt,rebuilt just now
+baseline.rebuild_failed,couldn't rebuild: “%s”
+baseline.rebuild_sign_in,sign in to rebuild
+baseline.downloads_value,"%d ranking lists, then %d pulls"
+baseline.downloads_one_list,"1 ranking list, then %d pulls"
+baseline.saved_part, · %d saved already
+baseline.points_value,about %d of your WarcraftLogs points
+baseline.points_none,none: everything is saved already
+baseline.points_used, · you've used about %d this hour
+baseline.needs_sign_in,Downloading pulls needs a WarcraftLogs sign-in.
+baseline.spec_class,%s %s
+baseline.step_season,Season list
+baseline.step_rankings,Ranking lists
+baseline.step_zip,Write the zip
+baseline.rankings_done,"%d saved already, %d downloaded"
+baseline.pulls_done,"%d saved already, %d downloaded, %d skipped"
+baseline.skip_rankings,no ranking list
+baseline.skip_report,the report couldn't be opened
+baseline.skip_not_in_report,isn't in that report any more
+baseline.skip_empty,the download came back empty
+baseline.skip_failed,the download failed
+baseline.done,Saved %d pulls · %s
+baseline.stopped,"Stopped at pull %d of %d. What was downloaded is kept; starting again skips it."
+baseline.err_sign_in,"WarcraftLogs didn't accept your sign-in. Sign in again, then start again."
+baseline.err_no_dungeon,WarcraftLogs lists no current Mythic+ season.
+baseline.err_no_raid,WarcraftLogs lists no current raid tier.
+baseline.err_no_dummy,WarcraftLogs lists no target dummy zone.
+baseline.err_no_rankings,No ranked pulls came back for this spec.
+baseline.err_points,Your WarcraftLogs points for this hour ran out at pull %d of %d. What was downloaded is kept.
+baseline.err_no_fights,None of the %d pulls could be downloaded.
+baseline.change_choices,Change the choices
+tool.save_to,Save to
+tool.choose_folder,Where should the tools save their files?
+tool.stop,Stop
+tool.stopping,Stopping…
+tool.stop_note_before,"You can stop at any time; what was downloaded is kept."
+tool.stop_note,"Stopping keeps what was downloaded; starting again skips it."
+tool.running,Running
+tool.saved_copy, · saved copy
+tool.n_files,%d files
+tool.skipped,Skipped
+tool.start_again,Start again
+tool.err_network,WarcraftLogs didn't answer: “%s”
+tool.err_write,Couldn't write the zip: “%s”
+pick.role_unknown,Role not known
+pick.pick_player,Pick a player
+pick.key_choose,Choose
+pick.nobody,Nobody in this pull has player details.
+pick.for_package,Package for AI
+pick.for_play_along,Play Along
+pick.ask_reference,pick the player whose pull your own pulls are measured against.
+pick.ask_compare,pick the player to compare with the reference.
+pick.ask_package,pick the player the package is about.
+pick.ask_self,which one is you? Each pull you finish is compared for this player.
+pick.ask_play_along,pick the player whose moves you want to follow.
+pick.act_package,Package
+pick.act_self,This is me
+pick.act_play_along,Play as
+pick.combat_log,Combat log
+pick.pick_pull,Pick a pull
+pick.key_read_again,Look for new pulls
+pick.for_open,Open a log
+pick.ask_pull,"pick a pull. A row takes its best pull, a bar that pull."
+pick.act_pull,Open
+pick.no_pulls,No boss or dungeon pulls in this log yet. F5 looks again.
+pick.pick_fight,Pick a fight
+pick.for_report,Open a report
+pick.ask_fight,"pick a fight. A row takes its best pull, a bar that pull; hollow bars download first."
+pick.costs_points,Not saved yet: downloading costs about %d of your WarcraftLogs points.
+benchmark.crumb_against,against %s
+benchmark.verdict_even,Level with %s
+benchmark.missing,Missing %s
+benchmark.col_at,At
+benchmark.who_ref,Reference
+benchmark.live_caption,Watching live
+benchmark.stale_caption,Spell roles changed
+benchmark.needs_caption,What a comparison needs
+benchmark.need_spec,Both players play the same spec
+benchmark.need_boss,Both pulls are the same boss
+benchmark.need_boss_hint,A reference only measures pulls of the boss it was saved from.
+benchmark.need_phases,The phase rules are the ones the reference was cut with
+benchmark.need_overlap,The pulls overlap in time
+benchmark.need_overlap_hint,Your pull ended before the reference did anything to compare.
+benchmark.spells_waiting,%d spells are waiting for a role.
+benchmark.fix_spells,Rule the spells
+benchmark.fix_other_reference,Go back and pick a reference saved for this spec and boss.
+classify.show,Show
+classify.tab_waiting,Waiting
+classify.tab_ruled,Ruled
+classify.tab_all,All
+classify.confirm_n,Confirm %d suggestions
+classify.col.why,Why
+classify.col.apart,Cadence
+classify.col.spends,Spends
+classify.spends_amount,%d %s
+classify.col.applied,Applied
+classify.col.up,Up
+classify.col.each,Each
+classify.suggested,suggested
+classify.ruled,Ruled
+classify.irregular,irregular
+classify.note.single,Cast once
+classify.note.fast,Too fast
+classify.group.other,Other
+classify.scope,"Ruled once per spec, and used by every reference and comparison for it."
+classify.no_match,No spell matches “%s”.
+classify.none_waiting,Nothing is waiting for a role.
+classify.none_ruled,Nothing has been ruled yet.
+classify.key_role,Set the role
+classify.n_of_m,%d of %d
+prepare.step.check,Check
+prepare.step_n,%d  %s
+prepare.state_waiting,%d waiting
+prepare.next_phases,Next: Phases
+prepare.next_weights,Next: Mob weights
+prepare.build_disabled,Give every spell a role first.
+prepare.explain_phases,"Optional. A split starts a new phase; each phase is compared on its own."
+package.done,"Saved %s, %s's view · %d files · %s"
+package.err_no_pulls,That log has no boss or dungeon pulls to package.
+package.err_no_players,That pull has no player details. Advanced Combat Logging was off when it was logged.
+overlay.err_missing,AwowLabOverlay.exe isn't next to AwowLab. Run the updater to put it back.
+overlay.err_start,The overlay didn't start (Windows error %d).
+preview.pull_caption,"%s's pull, as the comparison will see it"
+preview.lane_phases_sum,%d of %d splits fired
+preview.lane_windows_sum,%d windows · %s
+preview.lane_damage_sum,peak %s
+preview.lane_idle_sum,%d gaps · %s
+preview.checks,Checks
+preview.checks_state,%d fine · %d to look at
+preview.checks_all_fine,all fine
+preview.fix_step,Step %d
+preview.check_major,Major cooldowns
+preview.windows_ok,Every major cooldown opened one
+preview.windows_missing,%s opened none
+preview.check_phases,Phase splits
+preview.phases_none,"No splits; the pull is one phase"
+preview.phases_fired,All %d fired
+preview.phases_unfired,"%s never fired, so it has no phase here"
+preview.check_gpm,Globals per minute
+preview.gpm_ok,"Under 60, as expected"
+preview.gpm_high,"Over 60 usually means an off-global spell is counted. Most cast: %s, %s a minute."
+preview.weights_detail,Counts %s of %s
+preview.weights_none,None set
+preview.check_idle,Time not casting
+preview.idle_detail,"%d gaps, the longest %s at %s"
+preview.none,None
+preview.col_opened,Opened
+preview.col_globals,Globals
+preview.window_tip,"Window %d, %s to %s"
+preview.window_buffs,Buffs up: %s
+preview.no_windows,No windows: no spell is ruled a major cooldown.
+preview.gaps,Gaps without a cast
+preview.gaps_state,%d · longest first
+preview.col_at,At
+preview.col_between,Between
+preview.col_why,Why
+preview.gap_debuff,%s on you
+preview.gap_cancelled,Cancelled %s
+preview.gap_window,In a cooldown window
+preview.casts_state,%d spells · %d casts
+preview.lane_phases_none,no splits
+phases.add_at,Add a split at
+phases.time_bad,"Use m:ss, like 1:30"
+phases.time_exists,Already a split
+phases.col_starts_on,Starts on
+phases.col_shift,Shift
+phases.col_starts,Starts
+phases.pull_start,Pull start
+phases.state,%d phases · %d splits
+phases.state_unfired,", %d not in this pull"
+phases.state_none,1 phase · no splits
+phases.remove,Remove
+phases.remove_tip,Remove this split
+phases.remove_q,Remove the split at %s? It applies to every pull of this boss.
+phases.same_time,same time as %s
+phases.abilities_caption,Boss abilities and emotes in this pull
+phases.abilities_state,a split starts at the first cast
+phases.col_first,First
+phases.emotes,Emotes
+phases.starts_phase,Starts %s
+phases.tick_first,"%s, first cast at %s"
+phases.tick_first_detail,"Split here: a phase starts at this ability's first cast in every pull, %s in this one."
+phases.tick_nth,"%s, cast %d of %d at %s"
+phases.tick_nth_detail,"A split uses the first cast; use Shift to move it."
+phases.nothing_to_split,No boss casts or emotes in this pull. Split at a time instead.
+phases.shift_tip,"Moves the split before or after what it starts on. Drag, or click and use the arrow keys."
+mobweight.weighting,Weighting
+mobweight.on,On
+mobweight.off,Off
+mobweight.caption,Mobs %s hit
+mobweight.caption_all,Mobs in this fight
+mobweight.state,counts %s of %s (%d%%)
+mobweight.state_off,Off: every mob counts in full
+mobweight.col_mob,Mob
+mobweight.col_weight,Weight
+mobweight.col_counts,Counts
+mobweight.cell_tip,Drag to set it. Arrow keys change it by 5%.
+mobweight.cell_tip_keys,"0 ignores the mob; Delete counts it in full."
+mobweight.spawns,%d spawns
+mobweight.not_in_pull,Saved weights for mobs not in this fight
+mobweight.no_name,No name in this log
+mobweight.no_mobs,No enemies took damage from %s in this pull.
+benchmark.tab.over_time,Over time
+benchmark.damage_order,Biggest loss first
+benchmark.cd_when,When
+benchmark.cd_totals,Windows · time up
+benchmark.col_you_opened,You opened
+benchmark.col_later_by,Later by
+benchmark.col_your_damage,Your damage
+benchmark.cd_casts,%d casts
+benchmark.cd_fewer,Fewer
+benchmark.cd_same_casts,Same casts as the reference
+benchmark.cd_buff_only_ref,", reference only"
+benchmark.cd_buff_only_you,", yours only"
+benchmark.cd_defensives,Defensives
+benchmark.cd_defensives_state,Damage taken while up
+benchmark.col_your_uses,Your uses
+benchmark.col_you_took,You took
+benchmark.cd_no_defensives,Neither of you used a defensive.
+benchmark.damage_counting,Counting %s of the %s you dealt: %s.
+benchmark.damage_weight_part,%s counts at %d%%
+benchmark.section.by_spell,By spell
+benchmark.damage_total,%s in all · the top three %s
+benchmark.col_your_casts,Your casts
+benchmark.col_your_hits,Your hits
+benchmark.col_your_length,Your length
+benchmark.col_your_dps,Your DPS
+benchmark.col_lost,Lost
+benchmark.col_gained,Gained
+benchmark.col_less,Less
+benchmark.damage_spell_you,"You: %d casts, %s each"
+benchmark.damage_spell_ref,"%s: %d casts, %s each"
+benchmark.damage_cast_fewer_one,One cast fewer: about %s
+benchmark.damage_cast_fewer,%d casts fewer: about %s
+benchmark.phase_not_reached,not reached
+benchmark.gap_fastest,"The gap grew fastest from %s to %s: %s, while %s."
+benchmark.gap_fastest_plain,The gap grew fastest from %s to %s: %s.
+benchmark.gap_why_ref_cd,%s's %s was up and yours was not
+benchmark.gap_why_idle,you were not casting for %s of it
+benchmark.gap_why_moving,you were moving for %s of it
+benchmark.gap_ahead,You stayed ahead from %s to the end.
+benchmark.gap_level,The gap never passed %s either way.
+benchmark.gap_caption,Damage gap
+benchmark.gap_sub,you minus %s
+benchmark.gap_end,at the end
+benchmark.lane_moving,Moving
+benchmark.lane_no_data,no position data
+benchmark.moving_tip,"Moved %d yd; %s of %s moving; on average %.0f yd from the boss"
+benchmark.hair_behind,%s behind
+benchmark.hair_ahead,%s ahead
+benchmark.hair_up_since,%s: %s up since %s
+benchmark.hair_moving,You were moving
+benchmark.hair_idle,You were not casting
+benchmark.section.gaps,"Gaps in casting, longest first"
+benchmark.gaps_totals,You %s in %d · %s %s in %d
+benchmark.col_where,Where
+benchmark.col_on_you,On you
+benchmark.gap_in_cd,in a cooldown
+benchmark.gap_between,between
+benchmark.order_hint,Larger differences first
+benchmark.later,later
+benchmark.earlier,earlier
+benchmark.finding.uncomparable,This phase couldn't be compared: a split didn't happen in one of the pulls.
+benchmark.live_pull,Pull %d
+benchmark.live_gap_behind,%.1f%% behind %s
+benchmark.live_gap_ahead,%.1f%% ahead of %s
+benchmark.live_closer,%.1f points closer than pull %d
+benchmark.live_further,%.1f points further than pull %d
+benchmark.live_best,"Best: pull %d, %s"
+benchmark.live_tip_result,Wipe at %s
+benchmark.live_tip_kill,"Kill, %s"
+benchmark.live_tip_click,Click to show this pull
+benchmark.live_waiting_next,Waiting for the next pull
+benchmark.live_no_pull,No pull yet
+benchmark.live_no_pull_hint,"When a pull of %s ends, it is compared here."
+benchmark.window_live,"Pull %d, %s"
+benchmark.skip_no_reference,no reference is active.
+benchmark.skip_other_boss,it was a different boss from the reference's.
+benchmark.skip_unreadable,the log couldn't be read back for that pull.
+benchmark.skip_not_in_pull,%s wasn't in that pull.
+benchmark.skip_no_roster,the log had no players for that pull.
+benchmark.skip_no_pick,no character was picked.
+classify.note.spike,Damage rises
+playalong.step_keys,Keys
+playalong.next_keys,Next: Keys
+playalong.explain_player,Your presses are scored against this player's casts.
+menu.play_along,Play along
+menu.play_along_as,Play along as %s
+menu.play_along_stop,Stop Play Along
+wcl.spend_title,Download this fight?
+wcl.spend_body,%s isn't saved on this PC yet. Downloading it uses about %d of your WarcraftLogs points for this hour.
+wcl.spend_used,"About %d used this hour so far, by this app."
+wcl.spend_dont_ask,Don't ask again
+pick.bar_package,Click to package this pull
+baseline.encounter,Encounter
+baseline.encounter_all,All this season
+baseline.paused,Paused at pull %d of %d to keep your WarcraftLogs points for this hour. Everything downloaded is saved.
+baseline.continue,Continue now
+baseline.resumes_in,"Carries on by itself in about %d min, while this page is open."
+home.refs_all,All references
+home.settings_tip,"Settings (Ctrl+,)"
+settings.lead,Changes are saved as you make them.
+settings.sec_logs,Combat logs
+settings.logs_newest,"Newest: %s, %s %s"
+settings.logs_empty,No combat logs in this folder yet
+settings.logs_gone,This folder is gone. Pick the Logs folder inside your WoW install.
+settings.acl,Advanced logging
+settings.on,On
+settings.off,Off
+settings.acl_where,In WoW: Options › Network › Advanced Combat Logging
+settings.acl_off,In your newest log. Turn it on in WoW: Options › Network
+settings.sec_display,Display
+settings.text_size,Text size
+settings.sec_files,Files
+settings.tool_files,Save tool files to
+settings.tool_files_detail,Packages for AI and season baselines
+settings.account,Account
+settings.account_hint,Public reports load without it
+settings.ask_points_detail,Ask before spending points on a fight
+settings.points,Points this hour
+settings.points_detail,Estimated from the fights AwowLab loaded
+settings.sec_about,About
+settings.version,Version
+settings.text_size_reset,Ctrl+0 resets
+home.state_no_log,After your first log
+settings.acl_on_detail,In your newest log
+settings.acl_no_log,Shown once there's a log in this folder
+classify.note.game_defensive,Marked defensive
+classify.note.not_on_bar,Not on a bar
+classify.note.game_utility,Utility bar
+classify.note.game_essential,Essential bar
+playalong.start,Start Play Along
+playalong.key_tip,"Click, then press the key. Backspace clears it."
+playalong.press_a_key,Press a key
+playalong.set_a_key,Set a key
+playalong.key_reserved,Play Along uses %s
+playalong.col_key,Key
+playalong.keys_left,%d left
+playalong.start_blocked,"Set a key for the %d spells cast in this pull, or rule them Ignored."
+playalong.keys_saved,Keys are saved for %s.
+key.right_mouse,Right mouse
+key.right_shift,Right Shift
+playalong.at,at %s
+playalong.best,best %d
+playalong.counts,%d on time · %d wrong · %d missed
+playalong.first_up,First: %s
+playalong.keep_playing,Keep playing
+playalong.key_move,Move
+playalong.key_stop,Back to replay
+playalong.key_turn,Turn
+playalong.ms_early,"%s, %d ms early"
+playalong.ms_late,"%s, %d ms late"
+playalong.not_needed_detail,"Pressed %s; nothing on that key was due"
+playalong.on_player,On the player
+playalong.on_time,on time
+playalong.paused,Paused
+playalong.playing,Playing
+playalong.res_missed,Missed
+playalong.res_not_needed,Not needed
+playalong.res_on_time,On time
+playalong.return_q,Return to the replay? It stays at %s.
+playalong.return_yes,Return to replay
+playalong.sound,Sound
+playalong.space_cancels,Space cancels
+playalong.space_starts,"Space or Start: 3-2-1, then on from here."
+playalong.starting,Starting
+playalong.too_far,%d yd away · Right Shift puts you back
+playalong.yd_away,%d yd away
+layout.locked_tip,Panels stay in place in the Beginner layout. Choose Free at the top to move them.
+playback.back_tip,Back 5 s (Q)
+playback.forward_tip,Forward 5 s (E)
+playback.play_tip,Play (Space)
+playback.pause_tip,Pause (Space)
+playback.replay_tip,Play again from the start
+playback.follow,Follow
+playback.follow_tip,The camera follows the selected player (R)
+playback.topdown,Top-down
+playback.topdown_tip,Look straight down at the map (T)
+playback.casts_at,%d casts: %s
+playback.watch_from,Click to watch from %s
+playback.casts_between,%d casts from %s to %s
+playback.died_at,%s died at %s
+playback.no_boss_casts,"No boss casts picked. Choose them under Boss casts shown, in the menu on the right."
+replay.keys_tip,Keys and shortcuts (F1)
+replay.tools_fight,This fight
+replay.panels_n,Panels %d
+replay.panels_fight,The fight
+replay.panels_raid,The raid
+replay.panels_player,The selected player
+replay.panels_meters,Meters
+layout.label,Layout
+layout.beginner,Beginner
+layout.free,Free
+layout.mode_tip,Beginner keeps every panel in its place. Free lets you move and resize them.
+layout.reset_beginner_q,"Reset the layout? Meter 1 and the raid frames open in their places, and every other panel closes."
+layout.reset_free_q,Reset the Free layout? Every panel goes back to its Beginner place and size.
+layout.reset,Reset layout
+btn.keep,Keep
+help.t,Look straight down at the map
+help.h,"Show the scene only; H again brings the bar, panels and Playback back"
+help.ctrl_numbers,"Meter 1, Raid frames, Deaths, Upcoming boss casts, GCD history"
+meter.view.damage_done,Damage done
+meter.view.damage_taken_by_spell,Damage taken by spell
+meter.view.damage_to_target,Damage to a target
+meter.view.friendly_fire,Friendly fire
+meter.view.enemy_damage,Enemy damage
+meter.view.healing_done,Healing done
+meter.view.overhealing,Overhealing
+meter.view.healing_taken,Healing taken
+meter.view.absorbs,Absorbs
+meter.view.enemy_healing,Enemy healing
+meter.view.interrupts,Interrupts
+meter.view.cc_breaks,Crowd control breaks
+meter.view.avoidance,Avoidance
+meter.category.survival,Survival
+meter.time.up_to_now,Up to now
+meter.time.no_phases,No phases in this pull
+meter.time.edit_phases,Edit phases…
+meter.col.share,%
+meter.col.kicks,Kicks
+meter.col.breaks,Breaks
+meter.col.first_at,First at
+meter.col.prevented,Prevented
+meter.col.over_share,Over %
+meter.footer.dps,%s DPS
+meter.footer.hps,%s HPS
+meter.footer.dtps,%s DTPS
+meter.footer.prevented,%s prevented
+meter.copied_tip,Copied: %s
+meter.menu.realms,Show realms
+meter.row.tip_most,Most: %s
+meter.row.tip_hint,Click for the breakdown · right-click for more
+meter.empty.nothing_yet,Nothing yet at %s.
+meter.empty.adds_up,Figures add up here as the pull plays.
+meter.empty.show_whole,Show the whole pull
+meter.empty.no_damage,No damage in this pull.
+meter.empty.no_healing,No healing in this pull.
+meter.empty.no_damage_taken,No damage taken in this pull.
+meter.empty.no_dispels,No dispels in this pull.
+meter.empty.no_interrupts,No interrupts in this pull.
+meter.empty.no_cc_breaks,No crowd control breaks in this pull.
+meter.empty.no_deaths,No deaths in this pull.
+meter.empty.no_avoidance,No avoided hits in this pull.
+meter.empty.no_absorbs,No absorbs in this pull.
+meter.empty.no_overhealing,No overhealing in this pull.
+meter.empty.no_healing_taken,No healing taken in this pull.
+meter.empty.no_friendly_fire,No friendly fire in this pull.
+meter.empty.no_enemy_damage,No enemy damage in this pull.
+meter.empty.no_enemy_healing,No enemy healing in this pull.
+meter.empty.no_damage_to_target,No damage to this enemy.
+meter.empty.no_enemies,No enemies took damage in this pull.
+meter.target.pick,Pick an enemy to see who damaged it.
+meter.target.chosen,Damage to %s
+meter.target.change,Change
+meter.mobweights.note,Damage to weighted mobs is scaled.
+# Breakdown beside the meter
+breakdown.title_fmt,Breakdown · %s
+breakdown.stat.taken,Taken
+breakdown.tab.targets,Targets
+breakdown.list,List
+breakdown.by_role,By role
+breakdown.col.share,%
+breakdown.col.mitigated,Mitigated
+breakdown.hit.type,Hit type
+breakdown.hit.min,Min
+breakdown.hit.average,Average
+breakdown.hit.max,Max
+breakdown.hit.normal,Normal
+breakdown.hit.critical,Critical
+breakdown.hit.glancing,Glancing
+breakdown.hit.blocked,Blocked
+breakdown.hit.resisted,Resisted
+breakdown.hit.absorbed,Absorbed
+breakdown.graph_tip,Click to watch from here · drag to pick a range
+breakdown.graph_value_fmt,%s · %s per second
+breakdown.range,Range
+breakdown.range_fmt,%s–%s · %d s
+breakdown.clear_range,Clear range
+breakdown.yours,Yours
+breakdown.group.items,Trinkets and items
+breakdown.group.passive,Passive and procs
+breakdown.group.pet_fmt,Pet: %s
+breakdown.group.other,Other
+breakdown.role_from_fmt,From roles: %s
+breakdown.leave_out,Leave out of the meter
+breakdown.put_back,Put back
+breakdown.left_out,Left out of the meter
+breakdown.empty_window_fmt,%s has nothing here yet.
+breakdown.empty_range_fmt,Nothing in %s.
+ctx.open_breakdown,Open the breakdown
+ctx.select,Select in the scene
+ctx.follow,Follow with the camera
+ctx.watch_death,Watch their death
+ctx.reason.no_death,Didn't die
+ctx.reason.no_death_tip,%s didn't die in this pull.
+ctx.play_along_fmt,Play along as %s…
+ctx.reason.no_spell_list,No spell list
+ctx.reason.no_spell_list_tip,Play Along has no spell list for %s yet.
+ctx.reason.offline,Not in the overlay
+ctx.copy_line,Copy this line
+ctx.add_to_map,Add to map
+ctx.at_time_fmt,at %s
+ctx.from_time_fmt,from %s
+ctx.follows_fmt,Follows %s
+ctx.at_their_spot,At their spot
+ctx.map_notes,Map notes…
+ctx.boss,Boss
+ctx.edit,Edit…
+ctx.delete_note_q,Delete this note?
+ctx.hide_on_timeline,Hide on the timeline
+ctx.hide_on_timeline_back_tip,"Bring it back under Boss casts shown, in the playback menu."
+ctx.marker.star,Star marker
+ctx.marker.circle,Circle marker
+ctx.marker.diamond,Diamond marker
+ctx.marker.triangle,Triangle marker
+ctx.marker.moon,Moon marker
+ctx.marker.square,Square marker
+ctx.marker.cross,Cross marker
+ctx.marker.skull,Skull marker
+warnings.header,Warnings
+warnings.caption,Warning
+warnings.count_one,1 warning
+warnings.count_fmt,%d warnings
+warnings.details,Details
+warnings.hide_tip,Hide. The bar keeps the count.
+warnings.chip_tip_fmt,%d warnings. Click for the details.
+warnings.kept_fmt,Kept in %s
+warnings.kept_tip,"If this keeps happening, attach this file to a bug report."
+warnings.copy_all,Copy all
+warnings.clear_list,Clear the list
+warnings.cat.parser,Reading the log
+warnings.cat.icons,Spell icons
+warnings.cat.maps,Maps
+warnings.cat.other,Other
+snapshot.menu,Save a snapshot…
+snapshot.hint,Drag on the timeline to change the range
+snapshot.save,Save snapshot…
+snapshot.saved,Snapshot saved
+snapshot.in_folder_fmt,in %s
+snapshot.not_saved,Not saved
+help.key_shift_drag,Shift+Drag
+help.shift_drag,Pick a snapshot range
+help.brackets,Snapshot range: start or end at the playhead
+help.shift_f10,The menu for the selected player
+help.del_note,Delete the selected map note
+death_recap.col_hp,HP
+deaths.last_events_fmt,Recent Events (%zu)
+deaths.last_events_filtered_fmt,Recent Events (%zu of %zu)
+avoidance.title,Avoidance Breakdown
+avoidance.damage_avoided,Damage avoided
+avoidance.attacks_avoided,Attacks avoided
+avoidance.by_enemy,By Enemy
+avoidance.by_spell,By Spell
+avoidance.no_attackers,No attackers recorded.
+avoidance.no_spells,No spells recorded.
+avoidance.col_count,Attacks
+overlay.close,Close Overlay
+overlay.segment_current,Current
+overlay.segment_live,Current (Live)
+overlay.scanning,Scanning log...
+overlay.scanning_found_fmt,Scanning... (%zu found)
+overlay.no_log_writes,No log writes
+overlay.parsing,Parsing...
+overlay.select_segment,Select a segment to view data
+overlay.wait_for_events,or wait for new combat events
+overlay.waiting_for_log,Waiting for combat log...
+# Round 9: spells and the fight's data
+menu.spells,Spells…
+panel.player,Selected player
+panels.player_cds,Cooldowns and casts
+raidcd.tab_major,Major
+raidcd.tab_minor,Minor
+raidcd.dead,Dead
+raidcd.nobody_major,Nobody here has a major cooldown.
+raidcd.nobody_minor,Nobody here has a minor cooldown.
+raidcd.nobody_utility,Nobody here has a defensive or utility spell.
+raidcd.pick,Pick spells…
+raidcd.split,"Open Major, Minor and Utility side by side"
+raidcd.join,Put back in one panel
+raidcd.spec_unknown_fmt,Players whose spec isn't in this log: %d
+raidcd.tip_ready_used_fmt,"Ready · used %d times, last at %s"
+raidcd.tip_ready_once_fmt,"Ready · used once, at %s"
+raidcd.tip_ready_unused,Ready · not used yet
+raidcd.tip_cooling_fmt,Ready in %s · last used at %s
+raidcd.tip_active_fmt,Up for %d more seconds
+raidcd.tip_from_roles_fmt,"%s, from roles"
+raidcd.tip_yours_fmt,"%s, yours"
+raidcd.tip_click,Click to watch its last use · right-click for more
+raidcd.tip_not_used,Not used yet · right-click for more
+player.recent,Recent casts
+player.recent_window_fmt,last %d s
+player.show_last,Show the last
+player.nobody,Nobody selected
+player.nobody_hint,"Click a name here, on the meter, on the raid frames or in the scene."
+player.not_player,Not a player
+player.roles_players_only,Roles are only kept for players.
+player.dead_at_fmt,Dead at %s
+player.no_casts_yet,No casts yet
+player.cast_tip_fmt,"%s · %.1f s ago, at %s"
+spells.where_this,Where this spell shows…
+spells.use_roles_all,Use roles for all
+spells.nothing_yours,Nothing here is yours yet.
+spells.reset_confirm_fmt,Put every spell for %s back to its role? Changes lost: %d.
+spells.keep,Keep
+spells.search,Find a spell
+spells.place_raidcds,Raid CDs
+spells.place_recent,Recent
+spells.place_raidframes,Raid frames
+spells.place_raidcds_tip,"Raid cooldowns, under Major, Minor or Utility by the spell's role."
+spells.place_cooldowns_tip,The selected player's cooldowns.
+spells.place_recent_tip,The selected player's recent casts.
+spells.place_raidframes_tip,"The icons on a raid frame, while the aura is up."
+spells.place_nameplates_tip,"The icons above a unit in the scene, while the aura is up."
+spells.place_buffs_tip,The Buffs panel for the selected player.
+spells.place_debuffs_tip,The Debuffs panel for the selected player.
+spells.raidcds_disabled,"Only cooldowns, defensives and utility can show in Raid cooldowns. Change the role first."
+spells.group_defutil,Defensive and utility
+spells.group_hidden,Not shown
+spells.group_cdbuffs,Cooldown buffs
+spells.group_procs,Procs and upkeep
+spells.group_from_bosses,From bosses
+spells.group_from_players,From players
+spells.from_unit_fmt,From %s
+spells.from_player,From a player
+spells.source_roles,From roles
+spells.source_yours,Yours
+spells.suggested,Suggested
+spells.put_back,Put back the suggestion
+spells.casts_tip_fmt,"%d in this pull, by %s"
+spells.footer,Roles are shared with the breakdown and the benchmark.
+spells.footer_debuffs,Debuffs from bosses show on the raid frames until you change them.
+spells.no_match_fmt,"No spell here matches ""%s""."
+spells.clear_search,Clear the search
+spells.nothing_here,Nothing of this kind in this pull.
+band.next_secs_fmt,%.0fs
+band.next_tenths_fmt,%.1fs
+band.next_none_fmt,No boss casts in the next %d s
+band.next_none_picked,No boss casts picked
+band.pick,Pick
+band.next_tip_in_fmt,"In %.1f s, at %s"
+band.on_timeline,On the timeline
+band.boss_casts,Boss casts
+band.boss_casts_shown,Boss casts shown…
+band.group_within,Group casts within
+band.next_within,Next casts within
+band.seconds_fmt,%d s
+bosscasts.note,On the band and in Next. Bosses are on and trash is off until you change them.
+bosscasts.search,Find an enemy or a spell
+bosscasts.trash,Trash
+bosscasts.shown_fmt,%d of %d shown
+bosscasts.of_fmt,%d of %d
+bosscasts.casts_fmt,%d casts
+bosscasts.reset_confirm_fmt,"Put every enemy back to bosses on, trash off? Changes lost: %d."
+mobweight.explainer_short,Weights change what the meter counts.
+mobweight.tab_all,All
+mobweight.tab_changed,Changed
+mobweight.search,Find a mob
+mobweight.source_default,Default
+mobweight.use_defaults_all,Use defaults for all
+mobweight.no_match_fmt,"No mob here matches ""%s""."
+mobweight.none_changed,No weight here is changed yet.
+player.ago_fmt,-%d s
+player.now,now
+# Settings: Display, Nameplates and Backup; the Shape and colour sheet
+settings.tab_display,Display
+settings.changed_fmt,%d changed
+settings.use_defaults_none_tip,Nothing on this tab differs from its default.
+settings.reset_q_fmt,Put this tab's settings back to their defaults? Your %d changes are lost.
+settings.yours,Yours
+settings.sec_text,Text
+settings.free_more,"Free layout also shows shapes for enemies and pets, class colours and custom models."
+settings.switch_free,Switch to Free
+look.players_as,Players show as
+look.role_shapes,Role shapes
+look.spec_icons,Spec icons
+look.players_as_hint,"Shape shows the role, colour shows the class."
+look.unit_size,Unit size
+look.unit_size_help,Every player and enemy. Enemies also grow or shrink with their health.
+camera.pan_speed,Pan speed
+camera.follow_speed_hint,How fast the camera catches up while Follow is on.
+look.sec_others,Enemies and pets
+look.enemies,Enemies and NPCs
+look.vehicles,Vehicles
+look.sec_class_colours,Class colours
+look.sec_models,Custom models
+look.models_count_fmt,%d models · put .obj files here
+look.sec_changed,Changed one by one
+look.older_fmt,"Older changes by role, class or spec: %d"
+look.clear_them,Clear them
+look.clear_them_q_fmt,Clear %d older changes? Those units go back to their defaults.
+look.preset_saved,Saved
+look.preset_saved_tip,Right-click to save the current colour here
+nameplates.sec_over,Over each unit
+nameplates.health,Health bars
+nameplates.auras,Buffs and debuffs
+nameplates.auras_hint,Spells (in Tools) decides which ones show.
+nameplates.icon_size,Icon size
+nameplates.player_names,Player names
+nameplates.other_names,Other names
+nameplates.name_length,Name length
+nameplates.full,Full
+nameplates.letters,letters
+facing.hint,A cone in front of the selected unit shows which way it faces.
+backup.sec_save,Save
+backup.home_lead,"Your replay settings in one file, to keep or to send to someone."
+backup.cat_shapes,Shapes and colours
+backup.cat_layout,Panel layout
+backup.change_one,1 change
+backup.changes_fmt,%d changes
+backup.layout_fmt,"%s, %d panels"
+backup.save,Save to a file…
+backup.save_hint,Everything ticked goes in one file.
+backup.save_none_tip,Tick at least one.
+backup.saved,Saved
+backup.file_name_fmt,AwowLab settings %s
+backup.date_format,%d %b %Y
+backup.choose,Choose a file…
+backup.choose_hint,"A file you saved, or one someone sent you."
+backup.choose_another,Choose another…
+backup.file_detail_fmt,Saved %s · %d of the %d are in it
+backup.not_in_file,Not in this file
+backup.replaces,Replaces your changes
+backup.load_one,Load 1 setting
+backup.load_fmt,Load %d settings
+backup.load_q_fmt,Loading replaces %d of your changes.
+backup.keep_mine,Keep mine
+backup.loaded_fmt,Loaded %d settings from %s.
+backup.err_not_settings,This isn't an AwowLab settings file.
+backup.err_newer_fmt,Saved by a newer AwowLab (%s). Update to load it.
+backup.err_part_fmt,"%s couldn't be read; the rest loaded."
+backup.err_save_fmt,Couldn't save there: %s
+ctx.shape_colour,Shape and colour…
+ctx.reset_camera,Reset the camera
+look.title,Shape and colour
+look.model,Model
+look.applies,Applies to
+look.every_fmt,Every %s
+look.only_this,Only this one
+look.role_default_fmt,Default for %s: %s
+look.role_unknown,No role yet
+look.enemy_count_fmt,Enemy · %d in this pull
+look.class_colour_fmt,%s class colour
+look.class_colour_yours,Class colour you set
+look.enemy_colour,Enemy colour
+look.size_all_fmt,Unit size for everyone: %s
+look.size_health_fmt,By health: %s next to a player
+look.model_none,None
+look.model_game,Game model
+look.built_in,Built in
+look.shape_unused,"A model is chosen, so the shape isn't used."
+look.shape_game_model,Shown as its game model.
+look.turn_pitch,Turn up/down
+look.turn_yaw,Turn left/right
+look.tilt,Tilt
+look.model_rows_fmt,These four change %s for every unit that uses it.
+look.every_fight_fmt,Changes apply to %s in every fight.
+look.not_in_scene,Not in the scene now
+look.own_look_free,"This one has its own look, set in Free layout."
+look.use_kind,Use the kind's look
+look.what_shape,shape
+look.what_model,model
+look.what_colour,colour
+look.what_size,size
+look.what_turn,turn
+shape.cross,Cross
+shape.spec_icon,Spec icon
+# Map notes: markers and shapes placed on the map, and rules that draw a boss ability's effects
+mapnotes.tab.placed,Placed
+mapnotes.tab.automatic,Automatic
+mapnotes.menu.on_map,On the map
+mapnotes.menu.placed,Placed notes
+mapnotes.menu.automatic,Automatic notes
+mapnotes.menu.all_off,Turn every rule off
+mapnotes.menu.all_on,Turn every rule on
+mapnotes.menu.dismissed,Show dismissed suggestions
+mapnotes.menu.none,None
+mapnotes.menu.save_placed,Save placed notes to a file
+mapnotes.menu.save_placed_tip,"Writes the notes on the ground to the manual_annotations folder, to share or keep."
+mapnotes.menu.load_placed,Load placed notes from a file
+mapnotes.menu.load_placed_tip,Adds the notes saved for this fight in the manual_annotations folder.
+mapnotes.menu.clear_placed,Clear placed notes…
+mapnotes.confirm.clear_placed_fmt,Delete all %d placed notes?
+mapnotes.on_ground,on the ground
+mapnotes.on_ground_cap,On the ground
+mapnotes.follows,follows
+mapnotes.whole_pull,whole pull
+mapnotes.whole_pull_shows,the whole pull
+mapnotes.only_while,Only for a while
+mapnotes.shows_tmpl,from {start} for {time}
+mapnotes.pin,Pin to the ground
+mapnotes.go_to_fmt,Go to %s
+mapnotes.confirm.delete_note_fmt,Delete this %s?
+mapnotes.place_hint,Right-click the map to place one.
+mapnotes.empty.placed,No notes on the map
+mapnotes.empty.placed_hint,Right-click the map to place a marker or a shape.
+mapnotes.prop.marker,Marker
+mapnotes.prop.shows,Shows
+mapnotes.prop.follows,Follows
+mapnotes.prop.style,Style
+mapnotes.prop.edges,Edges
+mapnotes.prop.thickness,Thickness
+mapnotes.prop.thickness_tip,How tall the shape stands off the ground
+mapnotes.name.ring,Ring
+mapnotes.name.line,Line
+mapnotes.colour.red,Red
+mapnotes.colour.orange,Orange
+mapnotes.colour.yellow,Yellow
+mapnotes.colour.green,Green
+mapnotes.colour.blue,Blue
+mapnotes.colour.purple,Purple
+mapnotes.colour.white,White
+mapnotes.style.ripples,Ripples
+mapnotes.style.swirl,Swirl
+mapnotes.edge.outline,Outline
+mapnotes.edge.soft,Soft edge
+mapnotes.edge.glow,Glow
+mapnotes.edge.shading,Shading
+mapnotes.edge.outline_width,Outline width
+mapnotes.edge.soft_width,Soft edge width
+mapnotes.edge.glow_strength,Glow strength
+mapnotes.more_free,More in Free
+mapnotes.more_free_tip,"Offset, lead time, stacks, style and edges are in Free."
+mapnotes.also_uses_fmt,Also uses: %s
+mapnotes.uses.offset,an offset
+mapnotes.uses.lead_fmt,lead time %s
+mapnotes.uses.stacks,stacks
+mapnotes.uses.edges,edges
+mapnotes.uses.colours,second colours
+mapnotes.uses.motion,motion
+mapnotes.uses.skips_early,skips casts at the pull
+mapnotes.uses.clears,clears other notes
+mapnotes.uses.rotation,rotation
+mapnotes.uses.extend,keeps drawing after the cast
+mapnotes.uses.until,goes when a later event happens
+mapnotes.empty.auto,No automatic notes
+mapnotes.empty.auto_hint,"Right-click a boss cast on the timeline and pick a look, or add a rule here."
+mapnotes.no_rules,"No rules yet. Add one above, or right-click a boss cast."
+mapnotes.add_all,Add all
+mapnotes.dismiss_tip,Not for me. It won't be suggested again for this boss.
+mapnotes.dismissed,Dismissed suggestions
+mapnotes.bring_back,Suggest again
+mapnotes.evidence.soak_fmt,"Hit %d players standing together, %d times"
+mapnotes.evidence.spread_fmt,"On %d players at once, %d times"
+mapnotes.evidence.frontal_fmt,"Hit %d players in front of %s, %d times"
+mapnotes.evidence.journal_cone_fmt,"From the Adventure Guide: %d yd, %d degrees"
+mapnotes.evidence.journal_fmt,From the Adventure Guide: %d yd
+mapnotes.evidence.pool_fmt,Hit players %d times where it landed
+mapnotes.no_positions,Turn on advanced combat logging in game to get size suggestions.
+mapnotes.reading,Reading the pull…
+mapnotes.rules_fmt,%d rules
+mapnotes.rules_one,1 rule
+mapnotes.any_enemy,Any enemy
+mapnotes.count_fmt,%d×
+mapnotes.count_tip_fmt,Draws %d times in this pull
+mapnotes.draw_tip,Draw it
+mapnotes.look,Look
+mapnotes.look.soak,Soak
+mapnotes.look.spread,Spread
+mapnotes.look.frontal,Frontal
+mapnotes.look.pool,Pool
+mapnotes.look.beam,Beam
+mapnotes.look.tether,Tether
+mapnotes.look.yours,Your own
+mapnotes.draw_as,Draw as
+mapnotes.draw_as.shape,Shape
+mapnotes.draw_as.effect,In-game effect
+mapnotes.draw_as.effect_detail,"The spell as it looks in the game, from your own game files"
+mapnotes.draw_as.both,Both
+mapnotes.draw_as.both_detail,"The effect, with the shape showing the size"
+mapnotes.look.soak_detail,"A circle of 8 yd on the target, 6 s"
+mapnotes.look.spread_detail,"A circle of 6 yd on each player with the debuff, while it lasts"
+mapnotes.look.frontal_detail,"A cone of 30 yd, 90° wide, in front of the caster, 3 s"
+mapnotes.look.pool_detail,"A circle of 10 yd where it hits, 20 s"
+mapnotes.look.beam_detail,"A line from the caster to the target, 4 s"
+mapnotes.look.tether_detail,"A line from the caster to each player with the debuff, while it lasts"
+mapnotes.figure.circle,circle
+mapnotes.figure.cone,cone
+mapnotes.figure.line,line
+mapnotes.watch_next,Watch the next one
+mapnotes.delete_rule,Delete rule
+mapnotes.confirm.delete_rule_fmt,Delete this rule? It draws %d notes.
+mapnotes.add_rule,Add a rule
+mapnotes.new_rule,New rule
+mapnotes.add_rule_button,Add rule
+mapnotes.pick_ability,Pick an ability
+mapnotes.pick_ability_first,Pick an ability first
+mapnotes.find_ability,Find an ability
+mapnotes.others,Others
+mapnotes.casts_fmt,%d casts
+mapnotes.casts_one,1 cast
+mapnotes.first_seen,In the order first seen in this pull
+mapnotes.spells.title,Other spells in this fight
+mapnotes.spells.hint,"Nothing draws these. Tick one to draw it, or click it to choose how."
+mapnotes.spells.find,Find a spell or id
+mapnotes.spells.no_match,No spells match
+mapnotes.spells.debuff,Debuff on players
+mapnotes.spells.buff,Buff on enemies
+mapnotes.spells.raid,Hits the whole raid
+mapnotes.spells.tank,Tank hit
+mapnotes.spells.target,One target
+mapnotes.spells.script,"Server script, the log may show it as another spell"
+mapnotes.spells.cast,Cast
+mapnotes.spells.hit,Hits players
+mapnotes.spells.from_fmt,From %s
+mapnotes.spells.not_logged,Not in the combat log
+mapnotes.spells.not_logged_tip,"The game keeps this spell out of the combat log, so it can't be drawn."
+mapnotes.kept_for_fmt,"Kept for %s, every pull"
+mapnotes.from_snapshot,Came with this snapshot. Save a new one to keep changes.
+mapnotes.save_failed,Couldn't save the rules. They work until you close the app.
+mapnotes.rule_menu.turn_off,Turn off
+mapnotes.rule_menu.turn_on,Turn on
+mapnotes.rule_menu.duplicate,Duplicate
+mapnotes.rule_menu.delete,Delete…
+# A rule read as a sentence. Translators: reorder freely; keep every {name}.
+mapnotes.rule.casts,"When {who} casts {spell}, draw {shape} {size} {place} for {time}."
+mapnotes.rule.starts,"When {who} starts casting {spell}, draw {shape} {size} {place} for {time}."
+mapnotes.rule.during_cast,"While {who} casts {spell}, leave {shape} {size} where it stands every {interval}, each for {time}."
+mapnotes.rule.hits,"When {who} hits someone with {spell}, draw {shape} {size} {place} for {time}."
+mapnotes.rule.takes,"When someone takes damage from {spell}, draw {shape} {size} where they are for {time}."
+mapnotes.rule.puts_on_once,"When {who} puts {spell} on someone, draw {shape} {size} {place} for {time}."
+mapnotes.rule.puts_on,"When {who} puts {spell} on someone, draw {shape} {size} on each player with it while it lasts."
+mapnotes.rule.ends,"When {spell} ends on someone, draw {shape} {size} where they are for {time}."
+mapnotes.rule.fixates,"While {who} fixates someone with {spell}, draw {shape} {size} from {who} to them."
+mapnotes.rule.tethers,"While {who} tethers someone with {spell}, draw {shape} {size} from {who} to them."
+mapnotes.rule.gains_once,"When {who} gains {spell}, draw {shape} {size} {place} for {time}."
+mapnotes.rule.gains,"When {who} gains {spell}, draw {shape} {size} on it while it lasts."
+mapnotes.rule.loses,"When {who} loses {spell}, draw {shape} {size} where it is for {time}."
+mapnotes.rule.follow,Follow every {actor} with {shape} {size}.
+mapnotes.rule.trail,"Leave {shape} {size} every {interval} where {actor} walks, each for {time}."
+mapnotes.rule.appears,"When {actor} appears, draw {shape} {size} where it is for {time}."
+mapnotes.rule.dies,"When {actor} dies, draw {shape} {size} where it died for {time}."
+mapnotes.rule.casts_until,"When {who} casts {spell}, draw {shape} {size} {place} until {until}, at most {time}."
+mapnotes.rule.starts_until,"When {who} starts casting {spell}, draw {shape} {size} {place} until {until}, at most {time}."
+mapnotes.rule.hits_until,"When {who} hits someone with {spell}, draw {shape} {size} {place} until {until}, at most {time}."
+mapnotes.rule.takes_until,"When someone takes damage from {spell}, draw {shape} {size} where they are until {until}, at most {time}."
+mapnotes.rule.puts_on_once_until,"When {who} puts {spell} on someone, draw {shape} {size} {place} until {until}, at most {time}."
+mapnotes.rule.ends_until,"When {spell} ends on someone, draw {shape} {size} where they are until {until}, at most {time}."
+mapnotes.rule.gains_once_until,"When {who} gains {spell}, draw {shape} {size} {place} until {until}, at most {time}."
+mapnotes.rule.loses_until,"When {who} loses {spell}, draw {shape} {size} where it is until {until}, at most {time}."
+mapnotes.rule.appears_until,"When {actor} appears, draw {shape} {size} where it is until {until}, at most {time}."
+mapnotes.rule.dies_until,"When {actor} dies, draw {shape} {size} where it died until {until}, at most {time}."
+mapnotes.until.hit_near,someone touches it
+mapnotes.until.hit_same,{spell} hits them
+mapnotes.until.aura_near,{spell} lands on someone near it
+mapnotes.until.aura_same,{spell} lands on them
+mapnotes.until.cast_near,{spell} is cast near it
+mapnotes.until.cast_same,they cast {spell}
+mapnotes.until.hit_oldest,"the next {spell} hit, oldest first"
+mapnotes.until.aura_oldest,"the next {spell} lands, oldest first"
+mapnotes.until.cast_oldest,"the next {spell} cast, oldest first"
+mapnotes.suggest.casts,Draw {shape} {size} {place} for {time}.
+mapnotes.suggest.hits,Draw {shape} {size} {place} for {time}.
+mapnotes.suggest.puts_on,Draw {shape} {size} on each player with it while it lasts.
+mapnotes.suggest.takes,Draw {shape} {size} where it hits for {time}.
+mapnotes.suggest.tethers,Draw {shape} from the caster to each player with it while it lasts.
+mapnotes.shape.circle,a circle
+mapnotes.shape.ring,a ring
+mapnotes.shape.cone,a cone
+mapnotes.shape.rect,a rectangle
+mapnotes.shape.line,a line
+mapnotes.shape.star,a star
+mapnotes.size.circle,of {r}
+mapnotes.size.ring,"of {r}, {hollow} hollow"
+mapnotes.size.cone,"of {len}, {angle} wide"
+mapnotes.size.rect,{w} by {len}
+mapnotes.size.line,"{len} long, {w} wide"
+mapnotes.size.star,"of {r}, {points} points"
+mapnotes.place.target,on the target
+mapnotes.place.caster,on the caster
+mapnotes.place.caster_facing,in front of the caster
+mapnotes.place.target_facing,in front of the target
+mapnotes.place.source_to_target,from the caster to the target
+mapnotes.who.any,any enemy
+mapnotes.who.environment,the environment
+mapnotes.who.its_caster,its caster
+mapnotes.actor.any,unit
+mapnotes.actor.every,Any unit
+mapnotes.whole_pull_time,the whole pull
+mapnotes.unit.yd_fmt,%s yd
+mapnotes.unit.s_fmt,%s s
+mapnotes.unit.deg_fmt,%s°
+mapnotes.unit.yd,yd
+mapnotes.unit.s,s
+mapnotes.unit.deg,°
+# The rule editor: the same sentence with its words as controls
+mapnotes.edit.spell,"When {who} {event} {spell}, draw {shape} {size} {place} {time}."
+mapnotes.edit.actor,"When {actor} {event}, draw {shape} {size} {time}."
+mapnotes.event.casts,casts
+mapnotes.event.starts,starts casting
+mapnotes.event.debuffs,debuffs someone with
+mapnotes.event.hits,hits someone with
+mapnotes.event.keeps_casting,keeps casting
+mapnotes.event.hurts,hurts a player with
+mapnotes.event.debuff_ends,ends the debuff
+mapnotes.event.fixates,fixates someone with
+mapnotes.event.tethers,tethers someone with
+mapnotes.event.gains,gains
+mapnotes.event.loses,loses
+mapnotes.event.abilities,Abilities
+mapnotes.event.is_around,is around
+mapnotes.event.walks,walks
+mapnotes.event.appears,appears
+mapnotes.event.dies,dies
+mapnotes.time.for,for
+mapnotes.time.lasts,while it lasts
+mapnotes.time.whole,for the whole pull
+mapnotes.free.source,Only from
+mapnotes.free.source_tip,Which casters' auras draw it
+mapnotes.free.source_any,Any source
+mapnotes.free.source_creature,This creature
+mapnotes.free.source_environment,The environment
+mapnotes.free.offset_east,East of it
+mapnotes.free.offset_north,North of it
+mapnotes.free.offset_tip,Moves the note from where it would be drawn
+mapnotes.free.lead,Draw it before
+mapnotes.free.lead_tip,Shows the note this long before the event
+mapnotes.free.every,Every
+mapnotes.free.every_tip,How often a new mark is left
+mapnotes.free.extend,Keep drawing for
+mapnotes.free.extend_tip,Goes on leaving marks this long after the cast ends
+mapnotes.free.when_it_dies,When it dies
+mapnotes.free.dies_goes,It goes at once
+mapnotes.free.dies_stays,It stays where it died
+mapnotes.free.dies_fades,It fades out
+mapnotes.free.stacks,Only at stacks
+mapnotes.free.stacks_tip,Draws only while the aura has this many stacks
+mapnotes.free.no_limit,Any
+mapnotes.free.to,to
+mapnotes.free.stack_colours,Colour by stacks
+mapnotes.free.stacks_suffix,stacks
+mapnotes.free.remove_colour,Remove this colour
+mapnotes.free.add_colour,Add a colour for more stacks
+mapnotes.free.stripe_spacing,Stripe spacing
+mapnotes.free.ripple_speed,Ripple speed
+mapnotes.free.ripple_count,Ripple rings
+mapnotes.free.second_colour,Second colour
+mapnotes.free.second_colour_tip,"For the outline, the stripes and the shading"
+mapnotes.free.inner_colour,Inner colour
+mapnotes.free.inner_colour_tip,"A safe spot in the middle, in its own colour"
+mapnotes.free.motion,Motion
+mapnotes.free.early,At the pull
+mapnotes.free.skip_early,Skip casts in the first half second
+mapnotes.free.clears,Clears notes
+mapnotes.free.clears_tip,"When this draws, it removes the notes of these abilities inside it"
+mapnotes.free.clears_on,Clears other notes inside it
+mapnotes.free.clears_hint,Spell id
+mapnotes.free.clears_none,None yet
+mapnotes.free.until,Goes early
+mapnotes.free.until_tip,"Takes each note away when a later event happens, instead of waiting out its time. Its time is then the longest it stays."
+mapnotes.free.until_on,When a later event happens
+mapnotes.free.until_spell_tip,The id of the spell whose event takes the note away
+mapnotes.free.until_event,Event
+mapnotes.free.until_event_hit,It hits a player
+mapnotes.free.until_event_aura,Its aura lands on someone
+mapnotes.free.until_event_cast,Someone casts it
+mapnotes.free.until_match,Which note
+mapnotes.free.until_match_near,The nearest one
+mapnotes.free.until_match_same,The one on the same player
+mapnotes.free.until_match_oldest,"The oldest one, once per moment"
+mapnotes.free.until_radius,Within
+mapnotes.free.until_radius_tip,How near the event has to be to the note
+mapnotes.motion.none,None
+mapnotes.motion.rotate,Turns
+mapnotes.motion.projectile,Travels
+mapnotes.motion.raindrops,Raindrops
+mapnotes.motion.turn_speed,Turn speed
+mapnotes.motion.turn_speed_tip,"Clockwise; below zero, the other way"
+mapnotes.motion.ends,Travels to
+mapnotes.motion.end_offset,A set distance
+mapnotes.motion.end_target,The target
+mapnotes.motion.end_facing,Where the caster faces
+mapnotes.motion.distance,Distance
+mapnotes.motion.facing_offset,Turned from facing
+mapnotes.motion.facing_offset_tip,"0 is straight ahead, 90 to the right, -90 to the left"
+mapnotes.motion.end_east,East
+mapnotes.motion.end_north,North
+mapnotes.motion.fallback_east,East without a target
+mapnotes.motion.fallback_north,North without a target
+mapnotes.motion.travel,Takes
+mapnotes.motion.at_end,At the end
+mapnotes.motion.stays,It stays
+mapnotes.motion.goes,It goes
+mapnotes.motion.comes_back,Comes back
+mapnotes.motion.drops,Drops
+mapnotes.motion.drop_size,Drop size
+mapnotes.motion.drop_lasts,Each drop lasts
+# Making a note from a boss cast's menu
+ctx.draw_on_map,Draw on the map when cast
+ctx.draw.looks,Looks
+ctx.draw.other_looks,Other looks
+ctx.draw.drawn_now,Drawn now
+ctx.draw.setup,Set it up in Map notes…
+ctx.draw.edit,Edit in Map notes…
+ctx.draw.stop,Stop drawing it
+ctx.draw.again,Draw it again
+strip.mapnote_added,Map note added
+strip.mapnote_changed,Map note changed
+strip.undo,Undo
+overlay.log_fresh,Fresh
+overlay.log_slightly_behind,Slightly behind
+overlay.log_stale,Stale
+overlay.log_very_stale,Very stale
+overlay.log_flush_note,"WoW writes the combat log to disk roughly every 2 minutes outside boss combat, and only once - at the end - during boss combat. The time shown is how long since the last write."
+overlay.locked,Locked
+overlay.unlocked,Unlocked
+overlay.locked_tip,"Click to unlock. When locked, clicks pass through to the game everywhere except this button."
+overlay.unlocked_tip,The overlay takes the mouse. Click to lock it and let clicks pass through. Ctrl+Left/Right cycles meter views.
+enemygrid.tab_enemies,Enemies
+enemygrid.tab_others,Others
+enemygrid.unnamed,Unnamed
+preview.title,Encounter Preview
+preview.mythic_only,Mythic only
+preview.heroic_up,Heroic+
+preview.damage_note,"Damage is LFR/Normal/Heroic/Mythic, estimated before armor and defensives. Shared hits show the total."
+preview.mark_deadly,Deadly
+preview.mark_important,Important
+preview.mark_interrupt,Can be interrupted
+preview.mark_tanks,Tanks
+preview.mark_healers,Healers
+preview.mark_damage,Damage dealers
+preview.fact_mind_control,Mind control
+preview.fact_absorbs_healing,Absorbs healing
+preview.fact_cuts_healing,Reduces healing
+preview.fact_stuns,Stuns
+preview.fact_silences,Silences
+preview.fact_roots,Roots
+preview.fact_fears,Fears
+preview.fact_slows,Slows
+preview.fact_knocks_back,Knocks back
+preview.fact_pulls_in,Pulls in
+preview.fact_kills,Kills outright
+preview.fact_magic,Magic
+preview.fact_curse,Curse
+preview.fact_disease,Disease
+preview.fact_poison,Poison
+preview.fact_shields_caster,Shields the caster
+preview.adds,Creatures: %s
+preview.key_play,Play or pause
+preview.key_choose,Next ability
+preview.play,Play (Space)
+preview.pause,Pause (Space)
+preview.restart,Play from the start
+preview.name_match,Matched on name
+preview.name_match_note,"Matched on name: the game files don't link this effect to the ability, but their names match."
+preview.text_only,Text only
+preview.text_only_note,The game files hold no visual effect for this one.
+preview.no_renderer,"Previews can't be drawn on this graphics card, or part of the program is missing."
+preview.setup_crumb,Set up
+preview.setup_title,Get the animations from your game
+preview.setup_body,"Encounter Preview plays each boss ability with the game's own effects. AwowLab can't include those, so it makes its own copies from your World of Warcraft folder. Nothing in that folder is changed."
+preview.setup_folder,Game folder
+preview.setup_no_folder,Not found yet
+preview.setup_choose,Choose...
+preview.setup_pick_title,Choose your World of Warcraft folder
+preview.setup_not_the_game,That folder isn't part of a World of Warcraft install.
+preview.setup_version,Game version
+preview.setup_live,Live
+preview.setup_ptr,Public test realm
+preview.setup_ptr2,Public test realm 2
+preview.setup_beta,Beta
+preview.setup_no_version,This folder has no version of the game that can have these encounters.
+preview.setup_other_version,"These encounters were prepared from %s, so another version may look a little different or not have them yet."
+preview.setup_quality,Quality
+preview.setup_standard,Standard
+preview.setup_high,High
+preview.setup_full,Full
+preview.setup_room,Takes about %s. Higher quality has sharper textures.
+preview.setup_start,Get the animations
+preview.setup_again,Get them again
+preview.setup_working,Copying from your game
+preview.setup_reading,Reading the game folder
+preview.setup_progress,"%s: file %d of %d"
+preview.setup_stop,Stop
+preview.setup_open,Open the previews
+preview.setup_done,%u encounters are ready.
+preview.setup_stopped,Stopped. %u of %d encounters are ready.
+preview.setup_not_in_game,"This version of the game doesn't have %u of the encounters yet. If you have another version installed, try that one."
+preview.setup_some_missing,"%u files weren't in the game folder, so some effects may look plainer than they should."
+preview.setup_damaged,"%u files in the game folder are damaged. Run Scan and Repair in the Battle.net app, then get them again."
+preview.setup_wrong,"%u encounters didn't come out as expected, so they weren't kept. Try again."
+preview.setup_no_room,There isn't enough room on the drive. This needs about %s.
+preview.setup_unreadable,"The game folder couldn't be read. If the game is updating, wait for it to finish. Otherwise run Scan and Repair in the Battle.net app."
+preview.setup_cant_save,AwowLab couldn't save to %s.
+preview.setup_get_missing,Get %d missing encounters
+preview.setup_change,Change quality
+preview.none_title,No encounter previews yet
+preview.none_hint,Preview files go in the PNG\BossPreviews folder next to AwowLab.

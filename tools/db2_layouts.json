@@ -45,7 +45,12 @@
       "journalencountersection": "cb88312b",
       "traitsubtree": "716ff6fb",
       "spellauraoptions": "95f4d5e1",
-      "itemeffect": "4ca77678"
+      "itemeffect": "4ca77678",
+      "journalinstance": "6c5ed7f2",
+      "journalencountercreature": "81a3c769",
+      "spellradius": "f9a913ee",
+      "spellduration": "a931bd2b",
+      "spelltargetrestrictions": "1eab753e"
     },
     "12.1": {
       "uimap": "db51d55f",
@@ -72,13 +77,65 @@
       "journalencountersection": "cb88312b",
       "traitsubtree": "716ff6fb",
       "spellauraoptions": "95f4d5e1",
-      "itemeffect": "4ca77678"
+      "itemeffect": "4ca77678",
+      "journalinstance": "6c5ed7f2",
+      "journalencountercreature": "81a3c769",
+      "spellradius": "f9a913ee",
+      "spellduration": "a931bd2b",
+      "spelltargetrestrictions": "1eab753e",
+      "journalsectionxdifficulty": "9a12141a"
+    },
+    "12.2": {
+      "journalsectionxdifficulty": "9a12141a",
+      "uimap": "db51d55f",
+      "uimapxmapart": "eae7da2a",
+      "uimaparttile": "2da5b77b",
+      "manifestinterfacedata": "618ad009",
+      "uimapassignment": "c9cc8dfb",
+      "spellname": "af96561f",
+      "spellcooldowns": "dc945b8c",
+      "spellcasttimes": "a8faab20",
+      "spellmisc": "434b3607",
+      "skilllineability": "224f7ea0",
+      "spellcategory": "b79b78e1",
+      "spellcategories": "679ef94c",
+      "spellclassoptions": "1f8e4fd7",
+      "spelleffect": "5362e3d4",
+      "spelllabel": "2b9f0138",
+      "spellpower": "61ad223f",
+      "spell": "af96561f",
+      "traitdefinition": "060a9f4c",
+      "traitnodeentry": "733b015d",
+      "dungeonencounter": "35863dc4",
+      "journalencounter": "b88d11cc",
+      "journalencountersection": "cb88312b",
+      "traitsubtree": "716ff6fb",
+      "spellauraoptions": "95f4d5e1",
+      "itemeffect": "4ca77678",
+      "journalinstance": "6c5ed7f2",
+      "journalencountercreature": "81a3c769",
+      "spellradius": "f9a913ee",
+      "spellduration": "4fdf0951",
+      "spelltargetrestrictions": "1eab753e",
+      "spellvisualkitdecalattach": "30408167",
+      "spellvisualevent": "865f512e",
+      "spellxspellvisual": "7994a890",
+      "mythicplusseasontrackedmap": "03958f0d",
+      "mapchallengemode": "aac13a73",
+      "journaltierxinstance": "bfcbf1f0"
     }
   },
   "_changed_in_12_1": [
     "skilllineability  c070825e -> f98aa48e",
     "spellclassoptions dfe6b427 -> 1f8e4fd7"
   ],
+  "_changed_in_12_2": [
+    "spellcasttimes   75b6bd3a -> a8faab20  a column added between Base and Minimum, 0 in every row",
+    "skilllineability f98aa48e -> 224f7ea0  a second [x,y] array added before the last field; SkillLine and Spell did not move",
+    "spell            e3d134fb -> af96561f  the spell name added as the first field",
+    "spellname        782ee721 -> af96561f  the table is gone; export_batch.php writes its export from spell, under spell's hash"
+  ],
   "_comment_traitsubtree": "traitsubtree names the hero talent trees; build_hero_talents.py reads it",
-  "_comment_haste": "spellauraoptions and itemeffect are read by build_haste_buffs.py, for stacking and for item buffs"
+  "_comment_haste": "spellauraoptions and itemeffect are read by build_haste_buffs.py, for stacking and for item buffs",
+  "_comment_boss_rules": "journalinstance, journalencountercreature, journalsectionxdifficulty, spellradius, spellduration, spelltargetrestrictions, spellvisualkitdecalattach, spellvisualevent, spellxspellvisual, mythicplusseasontrackedmap, mapchallengemode and journaltierxinstance are read by spell-data-generator/build_boss_rules.py"
 }
