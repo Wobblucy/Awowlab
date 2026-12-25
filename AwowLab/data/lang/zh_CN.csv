@@ -4,64 +4,146 @@
 # Lines starting with # are comments
 key,value
 
+
 # =============================================================================
 # Common labels (shared by many screens)
 # =============================================================================
-common.ability,能力
+common.ability,技能
 common.add,添加
-common.amount,金额
-common.aura_debug,Aura 调试
-common.auto_attack,普通攻击
+common.amount,数量
+common.aura_debug,光环调试
+common.auto_attack,自动攻击
+common.avoided,已避开
 common.back,返回
+common.backup,备份
+common.boss_casts_shown,显示的首领施法
+common.bosses,首领
+common.buffs,增益效果
+common.camera,摄像头
 common.cancel,取消
-common.casts,演员表
-common.change_spell_roles,更改法术角色
-common.circle,圆
-common.classes,课程
-common.cooldowns,冷却时间
-common.damage,损坏
+common.casts,施法
+common.change_spell_roles,更改法术类型
+common.circle,圆形
+common.classes,职业
+common.colour,颜色
+common.compare,比较
+common.compare_a_pull,比较一次尝试
+common.cone,锥形
+common.cooldown_windows,爆发窗口
+common.cooldowns,冷却技能
+common.copy_the_top_5_for_chat,复制前5项到聊天频道
+common.crit,暴击
+common.damage,伤害
 common.damage_per_second,每秒伤害
+common.damage_taken,承受伤害
 common.death_analysis,死亡分析
-common.deaths,死亡人数
-common.debuffs,眩晕
+common.deaths,死亡
+common.debuffs,减益效果
+common.defaults,默认设置
+common.delete,删除
+common.difference,差异
+common.dispels,驱散
+common.download,下载
+common.downloads,下载
+common.dps,DPS
+common.dtps,DTPS
+common.edit,编辑
 common.enemy_grid,敌人网格
-common.every_spell_has_a_role,全部已确认
-common.hatched,孵化
-common.healer,治疗师
-common.healing,治愈
+common.every_spell_has_a_role,每个法术都有类型
+common.facing_cone,朝向锥形
+common.from_trash,来自小怪
+common.hatched,斜线网纹
+common.healer,治疗者
+common.healers,治疗者
+common.healing,治疗
+common.height,高度
+common.hits,命中
+common.home,主页
+common.hps,HPS
+common.last_cast,上次施放
+common.length,时长
 common.lfr,LFR
+common.load,加载
+common.loading,加载中
+common.map_notes,地图标注
 common.melee,近战
-common.meter_1,计量表 1
-common.meter_2,计量表 2
-common.meter_3,计量表 3
-common.mob_weights,暴民体重
-common.models_folder,“Models”文件夹
-common.mythic_plus,神话+
-common.nameplates,铭牌
-common.next,下一页
+common.meter_1,统计窗口 1
+common.meter_2,统计窗口 2
+common.meter_3,统计窗口 3
+common.mob_weights,怪物权重
+common.mob_weights_more,怪物权重…
+common.models_folder,模型文件夹
+common.more,更多
+common.mythic_plus,史诗钥石
+common.nameplates,姓名板
+common.names,名称
+common.next,下一个
+common.next_cast,下次施放
+common.not_casting,未施法
 common.not_classified,未分类
+common.not_in_this_pull,不在本次尝试中
+common.not_signed_in,未登录
+common.notes,标注
+common.open_folder,打开文件夹
+common.overheal,过量治疗
+common.package_a_fight_for_ai,为 AI 打包一场战斗
 common.pause,暂停
+common.per_min,每分钟
+common.pet,宠物
+common.pets,宠物
+common.phase,阶段
 common.phases,阶段
-common.player_buffs,玩家缓冲
-common.player_debuffs,玩家眩晕
-common.proc,Proc
-common.raid,突袭
-common.raid_frames,突袭框架
+common.player,玩家
+common.player_buffs,玩家增益效果
+common.player_debuffs,玩家减益效果
+common.points,积分
+common.proc,触发
+common.pulls,尝试
+common.raid,团队
+common.raid_cooldowns,团队减伤
+common.raid_frames,团队框架
+common.ranged,远程
 common.rectangle,矩形
+common.role,角色
+common.rotation,循环
+common.save_a_reference,保存参考
 common.settings,设置
 common.shape,形状
-common.size,尺寸
-common.solid,实心
-common.space,空间
+common.share,占比
+common.show_in_folder,在文件夹中显示
+common.show_on_the_map,在地图上显示
+common.signed_in,已登录
+common.size,大小
+common.snapshot,片段
+common.solid,纯色
+common.space,空格键
 common.speed,速度
-common.spell,咒语
+common.spell,法术
 common.spells,法术
+common.star,星标
+common.start,开始
 common.striped,条纹
+common.suggested_from_this_pull,由本次尝试推荐
 common.tank,坦克
+common.tanks,坦克
+common.target,目标
+common.this_pull,本次尝试
 common.time,时间
+common.today,今日
 common.tools,工具
-common.utility,实用工具
-common.watch_live,观看直播
+common.try_again,重试
+common.units,单位
+common.use_as_reference,用作参考
+common.use_default,使用默认值
+common.use_the_default,使用默认设置
+common.use_the_defaults,使用默认设置
+common.use_the_role,使用类型
+common.utility,辅助技能
+common.warcraftlogs,WarcraftLogs
+common.watch_live,实时观看
+common.whole_pull,整场战斗
+common.window,窗口
+common.you,你
 
 # =============================================================================
 # Menu Bar - File Menu
@@ -71,64 +153,64 @@ menu.file,文件
 # =============================================================================
 # Menu Bar - View Menu
 # =============================================================================
-menu.minimap_2d,二维小地图
+menu.minimap_2d,2D 小地图
 menu.reset_layout,重置布局
 
 # =============================================================================
 # Nameplate Settings Modal
 # =============================================================================
-nameplate.last_cast_icon_size,最后投下的图标大小
+nameplate.last_cast_icon_size,上次施放图标大小
 
 # =============================================================================
 # Facing Indicator Settings
 # =============================================================================
-facing.enabled,显示界面
+facing.enabled,显示朝向
 facing.opacity,不透明度
 facing.color,颜色
 
 # =============================================================================
 # Raid Cooldown Panel
 # =============================================================================
-panel.raid_cd1,突袭冷却时间 - 主要
-panel.raid_cd2,突袭冷却时间 - 初级
-panel.raid_cd3,突袭冷却时间 - 实用工具
+panel.raid_cd1,团队减伤：大技能
+panel.raid_cd2,团队减伤：小技能
+panel.raid_cd3,团队减伤：辅助技能
 
 # =============================================================================
 # Combat Meters
 # =============================================================================
 meter.environment,环境
 meter.total,总计
-meter.avoidance_dodge,道奇
-meter.avoidance_parry,帕里
-meter.avoidance_miss,小姐
-meter.avoidance_block,块
+meter.avoidance_dodge,躲闪
+meter.avoidance_parry,招架
+meter.avoidance_miss,未命中
+meter.avoidance_block,格挡
 meter.avoidance_deflect,偏转
 meter.avoidance_immune,免疫
 meter.avoidance_resist,抵抗
-meter.avoidance_reflect,反思
+meter.avoidance_reflect,反射
 meter.avoidance_absorb,吸收
 meter.avoidance_other,其他
 
 # =============================================================================
 # Status Messages
 # =============================================================================
-status.no_deaths,无死亡记录
-status.no_player_deaths,无玩家死亡
+status.no_deaths,没有死亡记录
+status.no_player_deaths,没有玩家死亡
 status.no_creatures,看不到生物
 status.no_enemies,目前看不到敌人
-status.no_friendly_players,突袭中没有友好玩家
+status.no_friendly_players,团队中没有友方玩家
 status.not_visible,在当前时间窗口中不可见
-status.dead,已死亡
-status.click_for_gcd,点击选择 GCD 历史
+status.dead,死亡
+status.click_for_gcd,点击以显示公共冷却记录
 
 # =============================================================================
 # Format Strings
 # =============================================================================
-format.total_dps,总计：  %s |  每秒伤害： %s
-format.health_full,健康：  %llu/  %llu(%.0f%%)
+format.total_dps,总计：%s  |  DPS：%s
+format.health_full,生命值：%llu / %llu (%.0f%%)
 format.power_full,%s: %u / %u (%.0f%%)
 format.player_deaths,玩家死亡：%zu
-format.spell_id,拼写 %u
+format.spell_id,法术 %u
 
 # =============================================================================
 # Buttons
@@ -144,75 +226,80 @@ landing.title,AwowLab
 # Updater / Updates
 # =============================================================================
 btn.check_updates,检查更新
-update.disabled_build,此版本中已关闭自动更新功能
+update.disabled_build,此版本已关闭更新
 
-# Language Pack Download
-langpack.desc,下载 %s 的本地化法术名称和字体
-langpack.size_hint,~%d MB 下载
-langpack.download,下载包
+# Spell names from the player's own game
 langpack.no_thanks,不用了，谢谢
-langpack.disabled_build,语言包由更新程序安装，而该更新程序在此版本中已被禁用
+langpack.game_has,你的游戏在%s中包含法术名称
+langpack.game_read,从游戏中读取
+langpack.game_where,%s中的法术名称来自你自己的游戏。它在哪里？
+langpack.game_no_language,你的游戏未安装在 %s 中。请在 Battle.net 中添加该语言，或选择另一个游戏文件夹。
+langpack.game_choose,选择文件夹
+langpack.game_reading,正在从你的游戏中读取%s中的法术名称
+langpack.game_failed,无法从你的游戏中读取法术名称，因此保持原样
 
 # Social Links
 
 # =============================================================================
 # Play Along Mode
 # =============================================================================
-playalong.streak,连续
+playalong.last_15_s,最后 15 秒
+playalong.streak,连击
 
 # =============================================================================
 # WarcraftLogs Dialog
 # =============================================================================
-wcl.user_points_spent,您本小时的《魔兽世界日志》积分已用完。积分将在 %d 分钟后恢复；您之前打开过的战斗记录仍会从缓存中加载。
-wcl.user_points_spent_unknown,您本小时的 WarcraftLogs 积分已用完。一小时内积分将自动恢复；此前已开启的战斗仍会从缓存中加载。
-wcl.points_used_hint,该数值是根据 AwowLab 导入的战斗记录估算得出的。WarcraftLogs 不会显示你还剩多少积分，而其他网站则需要你登录后才能使用这些积分。
-wcl.points_intro,从 WarcraftLogs 加载内容会消耗您自己的 WarcraftLogs 积分，这些积分每小时会自动恢复。您之前打开过的战斗将从缓存中免费加载。
-wcl.points_col_per_minute,每分钟得分
+wcl.user_points_spent,你这一小时的 WarcraftLogs 积分已用完，%d 分钟后恢复；以前打开过的战斗仍会从缓存加载。
+wcl.user_points_spent_unknown,你这一小时的 WarcraftLogs 积分已用完，一小时内恢复；以前打开过的战斗仍会从缓存加载。
+wcl.points_used_hint,根据 AwowLab 加载的战斗估算。WarcraftLogs 不会告知你还剩多少积分，而你登录的其他网站也会消耗同样的积分。
+wcl.points_intro,从 WarcraftLogs 加载会消耗你自己的 WarcraftLogs 积分，积分每小时恢复一次。以前打开过的战斗会从缓存免费加载。
+wcl.points_col_per_minute,每分钟积分
 wcl.points_col_per_hour,每小时积分
 wcl.points_tier_none,无
-wcl.points_shared,您的积分会同步到您使用 WarcraftLogs 登录的每个其他网站和应用中。
-wcl.points_third_party,订阅服务由 Archon（WarcraftLogs）提供。AwowLab 与该公司无任何关联，也未从中获得任何收益。
+wcl.points_shared,你的积分由你用 WarcraftLogs 登录的所有其他网站和应用共用。
+wcl.points_third_party,订阅由 Archon（WarcraftLogs）销售。AwowLab 与其没有关联，也不会从中获得任何收益。
 wcl.points_more,更多积分
 
 # =============================================================================
 # Full Difficulty Names (with raid size)
 # =============================================================================
-difficulty.10_player,10 名球员
-difficulty.25_player,25 名球员
-difficulty.10_heroic,10 英雄
-difficulty.25_heroic,25 英雄
-difficulty.40_player,40 球员
-difficulty.heroic_scenario,英雄场景
-difficulty.normal_scenario,正常情况
-difficulty.mythic_keystone,神话钥石
-difficulty.timewalking,时间漫步
+difficulty.10_player,10人
+difficulty.25_player,25人
+difficulty.10_heroic,10人英雄
+difficulty.25_heroic,25人英雄
+difficulty.40_player,40人
+difficulty.heroic_scenario,英雄场景战役
+difficulty.normal_scenario,普通场景战役
+difficulty.mythic_keystone,史诗钥石
+difficulty.timewalking,时空漫游
 difficulty.unknown,未知
 
 # =============================================================================
 # Difficulty Names
 # =============================================================================
-difficulty.normal,正常
+difficulty.normal,普通
 difficulty.heroic,英雄
-difficulty.mythic,神话
+difficulty.mythic,史诗
 
 # =============================================================================
 # Power Types
 # =============================================================================
-power.mana,玛娜
-power.rage,愤怒
-power.focus,聚焦
-power.energy,能源
-power.combo_points,组合积分
-power.runic_power,符文之力
+power.mana,法力值
+power.rage,怒气
+power.focus,集中值
+power.energy,能量
+power.combo_points,连击点数
+power.runic_power,符文能量
 power.soul_shards,灵魂碎片
-power.lunar_power,月球力量
-power.holy_power,神圣的力量
-power.maelstrom,漩涡
-power.insanity,精神错乱
-power.fury,愤怒
+power.lunar_power,星界能量
+power.holy_power,神圣能量
+power.maelstrom,漩涡值
+power.insanity,狂乱值
+power.fury,恶魔之怒
 power.essence,精华
-power.chi,池
-power.power,电源
+power.chi,真气
+power.arcane_charges,奥术充能
+power.power,能量
 
 # =============================================================================
 # Actor Appearance Panel
@@ -224,16 +311,16 @@ appearance.reset_default,重置为默认值
 # =============================================================================
 shape.sphere,球体
 shape.cube,立方体
-shape.shield,防护罩
+shape.shield,盾牌
 shape.sword,剑
 shape.bow,弓
-shape.cylinder,气缸
-shape.diamond,钻石
-shape.pyramid,金字塔
-appearance.tab_custom_models,定制模型
+shape.cylinder,圆柱体
+shape.diamond,菱形
+shape.pyramid,棱锥
+appearance.tab_custom_models,自定义模型
 appearance.override_level_default,默认
 appearance.trace_system,系统
-appearance.preset_roles,角色
+appearance.preset_roles,职责
 appearance.preset_custom,自定义
 appearance.color_right_click_save,右键单击以保存当前颜色
 
@@ -241,31 +328,31 @@ appearance.color_right_click_save,右键单击以保存当前颜色
 # Aura Debug Panel
 # =============================================================================
 aura.filter_label,按 GUID 或名称筛选：
-aura.active_only,仅活动
+aura.active_only,仅生效中
 aura.targets_with_auras,有光环的目标：%zu
-aura.current_time,当前时间：%s当前时间
-aura.no_data,无先兆数据
-aura.no_target,没有球员入选
+aura.current_time,当前时间：%s
+aura.no_data,没有光环数据
+aura.no_target,未选择玩家
 aura.col_type,类型
-aura.col_source,资料来源
-aura.col_stacks,堆栈
+aura.col_source,来源
+aura.col_stacks,层数
 aura.col_duration,持续时间
-aura.col_applied,应用
-aura.type_buff,BUFF
-aura.type_debuff,德布夫
-aura.status_active,活跃
+aura.col_applied,施加
+aura.type_buff,增益效果
+aura.type_debuff,减益
+aura.status_active,生效中
 
 # =============================================================================
 # Deaths Panel
 # =============================================================================
 deaths.unknown,未知
 deaths.filter_threshold,最小事件 %
-deaths.filter_tooltip,隐藏小于此最大健康值百分比的事件
+deaths.filter_tooltip,隐藏低于最大生命值此百分比的事件
 deaths.right_click_hint,右键单击以查看详细的死亡分析
-deaths.killing_ability,杀伤能力
-deaths.health_chart,健康时间轴
-deaths.no_health_data,无健康数据
-deaths.no_events,未记录任何伤害/治疗事件
+deaths.killing_ability,致死技能
+deaths.health_chart,生命值变化
+deaths.no_health_data,没有生命值数据
+deaths.no_events,没有伤害或治疗记录
 
 # =============================================================================
 # Spell Data Version Selector
@@ -291,51 +378,57 @@ help.key_4,4
 help.key_5,5
 help.key_wasd,W/A/S/D
 help.key_r,R
-help.key_lmb,LMB 拖动
-help.key_rmb,人民币拖动
-help.key_scroll,卷轴
+help.key_lmb,左键拖动
+help.key_rmb,右键拖动
+help.key_scroll,滚轮
 help.key_f1,F1 / ?
 help.key_f5,F5
 
 # Descriptions
-help.space,切换播放/暂停
-help.q,跳回 5 秒
-help.e,向前跳 5 秒
+help.space,播放/暂停
+help.q,后退 5 秒
+help.e,前进 5 秒
 help.speed_1,速度 0.25 倍
 help.speed_2,速度 0.5 倍
-help.speed_3,速度 1x
-help.speed_4,速度 2x
-help.speed_5,速度 4x
-help.wasd,移动摄像机
-help.r,切换自动跟踪
-help.lmb,摇镜头
-help.rmb,旋转摄像头
+help.speed_3,速度 1 倍
+help.speed_4,速度 2 倍
+help.speed_5,速度 4 倍
+help.wasd,移动镜头
+help.r,开关自动跟随
+help.lmb,平移镜头
+help.rmb,旋转镜头
 help.scroll,放大/缩小
-help.f1,切换此面板
-help.f5,刷新邂逅
+help.f1,显示/隐藏此面板
+help.f5,刷新首领战
 help.close_hint,按 F1 或 ? 关闭
 
 # =============================================================================
 # Auto Annotations - Shapes
 # =============================================================================
-Circle,圆
+Circle,圆形
 Rectangle,矩形
-Cone,圆锥
-Line,行
+Cone,锥形
+Line,直线
 Star,星
-Donut,甜甜圈
+Donut,环形
+
+# =============================================================================
+# Auto Annotations - Motion
+# =============================================================================
+annotation.shape.line,直线
+annotation.menu.spell_display,法术显示设置
 
 # =============================================================================
 # Settings Hub
 # =============================================================================
 settings.hub.display,显示
 settings.hub.appearance,外观
-settings.hub.import_export,进出口
-settings.hub.actors,演员
-settings.hub.facing,朝向指示器
-camera.pan_sensitivity,全景灵敏度
-camera.follow_speed,关注Speed
-camera.orthographic,正投影图（2D）
+settings.hub.import_export,导入/导出
+settings.hub.actors,角色
+settings.hub.facing,朝向指示
+camera.pan_sensitivity,平移灵敏度
+camera.follow_speed,跟随速度
+camera.orthographic,正交视图（2D）
 actor.melee_dps_shape,近战输出
 actor.ranged_dps_shape,远程输出
 
@@ -344,44 +437,44 @@ actor.ranged_dps_shape,远程输出
 # =============================================================================
 
 # Wizard Step Indicator
-wizard.step.visual,视觉
+wizard.step.visual,外观
 
 # Step 1: Trigger Source
 wizard.source.select_spell,选择一个法术进行追踪：
-wizard.tooltip.damage_taken,当玩家受到此法术伤害时触发的触发效果
+wizard.tooltip.damage_taken,当玩家受到此法术伤害时触发
 
 # Step 2: Event Type
 wizard.event.debuff_timing,选择何时显示注释：
-wizard.event.on_applied,应用时
-wizard.event.while_active,处于活动状态时（追踪目标）
-wizard.event.on_end,移除后
-wizard.event.trail_interval,路标间距：
+wizard.event.on_applied,施加时
+wizard.event.while_active,生效期间（跟随目标）
+wizard.event.on_end,移除时
+wizard.event.trail_interval,轨迹标记间隔：
 
 # Step 3: Positioning
-wizard.position.facing_hint,使用朝向：仅支持“圆锥”和“矩形”形状
+wizard.position.facing_hint,使用朝向时，只能选择锥形和矩形
 wizard.position.offset_x,X（东/西）
 wizard.position.offset_hint,X轴正方向为东。Y轴正方向为北。
 wizard.position.lead_time,在事件开始前显示注释：
 
 # Step 4: Shape & Size
-wizard.shape.line,行
-wizard.shape.donut,甜甜圈
+wizard.shape.line,直线
+wizard.shape.donut,环形
 wizard.shape.radius,半径
 wizard.shape.cone_angle,锥角
 
 # Step 5: Visual Style
-wizard.visual.pattern,视觉模式：
-wizard.visual.ripple,涟漪圈
-wizard.visual.ripple_count,涟漪周期
-wizard.visual.rotation_speed,转速
+wizard.visual.pattern,图案：
+wizard.visual.ripple,波纹圆环
+wizard.visual.ripple_count,波纹次数
+wizard.visual.rotation_speed,旋转速度
 
 # Step 6: Duration & Advanced
 
 # =============================================================================
 # Auto Annotations Panel - Trigger Config
 # =============================================================================
-Fixate,凝视
-Tether,Tether
+Fixate,锁定
+Tether,连线
 
 # Trigger Config - Headers and Preview
 
@@ -394,7 +487,7 @@ Tether,Tether
 # Trigger Config - Cast Timing Tooltips
 
 # Trigger Config - Dimensions
-Points,要点
+Points,角数
 
 # Trigger Config - Stack Filtering
 
@@ -409,7 +502,7 @@ Points,要点
 # Shared
 Shape,形状
 Delete,删除
-Encounter,相遇
+Encounter,首领战
 Striped,条纹
 Timed,定时
 Add,添加
@@ -446,27 +539,29 @@ empty.select_encounter_hint,选择一场战斗或等待战斗开始
 
 # Death recap window
 death_recap.count_fmt,%zu 次死亡
-death_recap.no_deaths,未记录死亡病例。
-death_recap.select_death,选择一个死亡案例进行分析。
-death_recap.died_at_fmt,逝于 %s
+death_recap.no_deaths,没有死亡记录。
+death_recap.select_death,选择一次死亡进行分析。
+death_recap.died_at_fmt,死亡时间：%s
 death_recap.killing_blow,致命一击：
-death_recap.hide_hits_under,将点击数隐藏在
+death_recap.hide_hits_under,隐藏低于此值的命中
 death_recap.max_hp_fmt,%.0f%% 最大生命值
 death_recap.hide_hits_tooltip,过滤下方的事件列表。当伤害低于玩家最大生命值的该百分比时，对事后分析无关紧要的小伤害将被隐藏。
-death_recap.hp_timeline,惠普时间轴（30秒窗口）
-death_recap.no_hp_data,此窗口中未记录任何HP数据。简体中文（大陆）
-death_recap.events_fmt,活动  (%zu)
-death_recap.events_filtered_fmt,事件  （显示 %zu 中的 %zu）
-death_recap.no_events,过去30秒内未发生任何伤害/治疗事件。
+death_recap.hp_timeline,生命值变化（30 秒）
+death_recap.no_hp_data,此时间段没有生命值数据。
+death_recap.events_fmt,事件  (%zu)
+death_recap.events_filtered_fmt,事件  （显示 %zu / %zu）
+death_recap.no_events,最近 30 秒内没有伤害或治疗。
 
 # Landing page extras toggle
 
 # Landing page links to the project page (project_url in awowlab.config.json)
 landing.report_issue,报告问题
-landing.releases,新闻稿
-landing.translate_hint,在 AwowLab/data/lang 目录下编辑您所选语言的语言文件，并提交拉取请求
+landing.releases,版本发布
+landing.translate_hint,编辑 AwowLab/data/lang 中你所用语言的文件，并提交拉取请求
 
 # Mob weighting panel
+mobweight.explainer,可选。对怪物的伤害按其权重计入。权重属于该怪物：伤害计量表和所有比较操作均使用该权重。
+mobweight.reset_confirm_msg,所有已保存的怪物权重均被清除，包括来自其他首领战的权重。对这些怪物的伤害将再次按全额计入。
 mobweight.hits_fmt,%zu 次命中
 
 # Boss phase tracking and meter report
@@ -474,109 +569,124 @@ context_menu.set_phase_trigger,从此处开始新阶段
 meter.phase_all,全部阶段
 
 # Boss phase editor
-phases.kind_cast,首次施放
-phases.kind_time,在
-phases.kind_emote,表情
+phases.title,首领阶段
+phases.kind_cast,首次施放：
+phases.kind_time,时间
+phases.kind_emote,首领喊话
+phases.not_this_pull,不在本次尝试中
 phases.time_hint,分:秒
 phases.split_here,在此分段
 meter.class_colors,按职业为条形着色
-defensives.title,防守型股票（过去10秒）
+defensives.title,防御技能（最近 10 秒）
 defensives.none,未使用
-settings.tracked_defensives,跟踪型防御型股票
-settings.tracked_defensives_hint,死亡总结中需要检查的法术ID
+defensives.used_at_fmt,于%s使用
+defensives.ready,就绪
+defensives.on_cooldown,冷却时间
+settings.tracked_defensives,追踪的防御技能
+settings.tracked_defensives_hint,死亡回顾中要检查的法术 ID
 settings.add_spell_id,添加法术ID
 
 # =============================================================================
 # BENCHMARK - comparing a pull against a reference log
 # =============================================================================
-benchmark.window_died,在 %s - %s 处截断
-benchmark.window_survived,完全拉出 - %s
-benchmark.stat.cpm,每分钟浇铸次数
-benchmark.stat.burst,冷却时间 DPS
-benchmark.stat.filler,填充型DPS
+benchmark.window_died,截至 %s - %s 死亡
+benchmark.window_survived,整场战斗 - %s
+benchmark.stat.cpm,每分钟施法次数
+benchmark.stat.burst,爆发 DPS
+benchmark.stat.filler,间隔期 DPS
 benchmark.tab.findings,差异
 benchmark.weight.major,大
-benchmark.weight.notable,值得注意的
+benchmark.weight.notable,明显
 benchmark.weight.info,次要的
-benchmark.no_findings,无显著差异
+benchmark.no_findings,没有明显差异
+benchmark.no_cooldowns,双方在尝试拉怪时均未使用主要冷却时间。
 benchmark.unknown_spell,法术 %u
 benchmark.unknown_npc,敌人 %u
-benchmark.finding.cd_delayed,%s的%.1f比参考值%s高
-benchmark.finding.cd_weaker,%s 在它还在%s的时候做了——那个引用确实做了 %s
-benchmark.finding.cd_unused,所引用的 %s %d 时间；您的拉取操作未
-benchmark.finding.cd_fewer,%s被使用了%d次——该参考文献中使用了它%d
-benchmark.finding.filler_dps,在冷却时间之间，你的输出为每秒 %s——而参考值是 %s
-benchmark.finding.filler_idle,在冷却时间之间的%.0f%%时段内没有施放任何法术——参考点位于%.0f%%
-benchmark.finding.cast_rate,%s 每分钟施放 %.1f 次——参考值是 %.1f 次
-benchmark.finding.damage_taken,你从 %s 取出了 %s——该引用取出了 %s
-benchmark.finding.target,%s 承受了你造成的 %.0f%% 伤害——该引用将 %.0f%% 放在了那里
-benchmark.finding.proc_wasted,%s 在未使用的情况下过期 %d 次
-benchmark.finding.uptime,%s在%.0f%%的时间里一直处于——该参考值保持在%.0f%%
-benchmark.finding.resource_capped,您以最大资源状态运行了 %.0f 秒
+benchmark.finding.cd_delayed,%s 与参考相差 %.1f 秒（%s）
+benchmark.finding.cd_weaker,%s 生效期间你造成 %s，参考为 %s
+benchmark.finding.cd_unused,参考使用了 %s %d 次；你这次没有使用
+benchmark.finding.cd_fewer,%s 使用了 %d 次，参考为 %d 次
+benchmark.finding.filler_dps,冷却技能之间你每秒造成 %s，参考为 %s
+benchmark.finding.filler_idle,冷却技能之间有 %.0f%% 的时间没有施法，参考为 %.0f%%
+benchmark.finding.cast_rate,%s 每分钟施放 %.1f 次，参考为 %.1f 次
+benchmark.finding.damage_taken,你受到 %s 伤害（%s），参考为 %s
+benchmark.finding.target,%s 承受了你 %.0f%% 的伤害，参考为 %.0f%%
+benchmark.finding.proc_wasted,%s 有 %d 次未使用就消失了
+benchmark.finding.uptime,%s 覆盖了 %.0f%% 的时间，参考为 %.0f%%
+benchmark.finding.resource_capped,你的资源有 %.0f 秒处于满值
 benchmark.blocked.generic,该比较目前还无法运行
-benchmark.blocked.unconfirmed_hint,该比较功能会根据您的分类来判断哪些情况属于冷却时间，不会进行猜测。
-benchmark.blocked.spec_hint,这两款机型出于不同原因采用了不同的按键设计，因此进行比较也没有意义。
-benchmark.blocked.phases_hint,该参考文件是根据不同的相位规则生成的。请重新生成它，以便与您当前的分段进行比较。
+benchmark.blocked.unconfirmed_hint,比较会根据你设定的法术类型判断哪些算冷却技能，不会自行猜测。
+benchmark.blocked.spec_hint,两种专精出于不同原因按不同的技能，比较没有意义。
+benchmark.blocked.phases_hint,参考是按不同的阶段规则划分的。请重新生成，以便与当前分段比较。
 
 # =============================================================================
 # BENCHMARK - spell classification review
 # =============================================================================
-classify.title,法术分类
+classify.title,法术类型
 classify.confirm,确认
-classify.empty,目前尚无内容可分类
-classify.role.filler,填充物
-classify.role.proc,Proc consumer
-classify.role.spender,资源消耗者
-classify.role.major,主要冷却时间
-classify.role.minor,较短的冷却时间
-classify.role.defensive,防守型
+classify.empty,还没有可确定的内容。请先保存一个参考，它的法术会显示在这里。
+classify.role.filler,填充技能
+classify.role.proc,消耗触发
+classify.role.spender,消耗资源
+classify.role.major,主要冷却技能
+classify.role.minor,次要冷却技能
+classify.role.defensive,防御技能
 classify.role.ignored,忽略这个法术
-classify.aura.maintenance,继续加油
-classify.aura.cdbuff,冷却时间增益
+classify.aura.maintenance,需要保持
+classify.aura.cdbuff,冷却技能增益
 classify.aura.unimportant,不重要
 
 # =============================================================================
 # LANDING - compare pulls
 # =============================================================================
-mentorpicker.unknown_encounter,遭遇 %u
+mentorpicker.unknown_encounter,首领战 %u
 prepare.subtitle,%s - %s
-prepare.source_local,摘自一份本地战斗日志
-classify.filter_hint,搜索咒语
-benchmark.stale_rulings,自此比较生成以来，法术角色已发生变化。请重新生成以查看当前数据。
-benchmark.live_waiting,查看针对 %s 的拉取日志
-classify.role.trinket,使用型饰品
-classify.role.cantrip,非全球性（小法术）
+prepare.source_local,从日志文件…
+classify.filter_hint,搜索法术
+benchmark.stale_rulings,创建此比较后，法术类型已更改。请重新生成以查看最新数据。
+benchmark.live_waiting,正在监视日志，等待对 %s 的尝试
+benchmark.live_reading,正在读取第%d次尝试…
+benchmark.live_skipped,无法比较第%d次尝试：%s
+classify.role.trinket,主动饰品
+classify.role.cantrip,无公共冷却
 benchmark.action.rebuild,立即重建
 classify.spell_id,(#%d)
 preview.ignored,被忽略的法术
-preview.action.accept,看起来没错
-classify.aura.major,主要冷却时间（日志中无施法记录）
-benchmark.no_sources,未记录任何损伤来源
-benchmark.tab.movement,运动
+preview.off_global,不占用公共冷却
+preview.no_cooldowns_warning,未指定任何大技能，整场战斗都算作填充。
+preview.action.accept,完成
+classify.window_pair,增益即窗口
+classify.window_pair_idle,拥有增益效果
+classify.window_pair_buff,来自施法
+classify.aura.major,主要冷却技能（记录中无施法）
+benchmark.section.targets,按目标
+benchmark.no_sources,没有伤害来源记录
+benchmark.section.taken_by_spell,按技能分类的承受伤害
+benchmark.tab.movement,移动
 benchmark.movement_hint,相对模式会将BOSS置于画面中央。
-benchmark.movement_relative,与老板相比
+benchmark.movement_relative,相对于首领
 benchmark.no_positions,无位置数据
-benchmark.no_positions_hint,重建该引用以捕捉运动。
+benchmark.no_positions_hint,重新生成参考以记录移动。
 benchmark.movie.play,播放
-benchmark.movie.restart,重新启动
+benchmark.movie.restart,重新播放
 benchmark.movie.speed,%.0f×
 benchmark.trail.full,完整路径
-benchmark.trail.5s,最后5秒
+benchmark.trail.5s,最近 5 秒
 benchmark.trail.10s,最近10秒
-benchmark.trail.20s,20多岁末期
-benchmark.trail.30s,最后30秒
-benchmark.downtime_cancelled,已取消 %s
-benchmark.downtime_none,没有值得报告的差距
-classify.aura.channel,频道（仍在招募中）
-benchmark.downtime_caveat,除非其增益效果被判定为“蓄力”，否则蓄力效果将显示为“停机时间”。那些消耗全局冷却时间但未记录施法过程的技能，始终会被如此显示。
+benchmark.trail.20s,最近 20 秒
+benchmark.trail.30s,最近 30 秒
+benchmark.downtime_cancelled,取消 %s
+benchmark.downtime_none,没有值得一提的空档
+classify.aura.channel,引导（仍在施法）
+benchmark.downtime_caveat,引导法术会显示为空档，除非其增益被定为“引导”。触发公共冷却但不记录施法的技能始终显示为空档。
 benchmark.section.phases,按阶段
-benchmark.window_mentor_end,完整提取 - %s，以参考值为上限
-benchmark.verdict_behind,%.1f%% 位于 %s 后面，在被比较的窗口上方
-benchmark.verdict_ahead,%.1f%% 在所比较的窗口内领先于 %s
-benchmark.shortfall_burst,%s 在冷却时间内
-benchmark.shortfall_filler,%s 冷却时间之间
+benchmark.window_mentor_end,整场战斗 - %s，以参考的长度为限
+benchmark.verdict_behind,以 %.1f%% 之差落后于 %s
+benchmark.verdict_ahead,以 %.1f%% 的优势领先 %s
+benchmark.shortfall_burst,%s 在爆发窗口内
+benchmark.shortfall_filler,%s 在爆发窗口之间
 benchmark.not_used,未使用
-prepare.finish,准备
+prepare.finish,生成参考
 
 # Auto-annotation wizard: source filter
 
@@ -589,19 +699,1498 @@ prepare.finish,准备
 # Auto-annotation wizard: visual polish
 
 # Landing page: package a fight for AI analysis
-btn.baseline_dungeon,地牢
-btn.baseline_dummy,靶标模型
-tooltip.baseline_dungeon,从本赛季中选择一个地下城，并提取其最佳通关记录。
-tooltip.baseline_raid,从本赛季中选择一个团队副本首领，并列出其最高击杀次数。
-tooltip.baseline_dummy,提取每个目标模拟配置的顶部日志。每个目标的计数均单独进行采样。
+btn.baseline_dungeon,地下城
+btn.baseline_dummy,训练假人
+tooltip.baseline_dungeon,选择本赛季的一个地下城，下载其最佳记录。
+tooltip.baseline_raid,选择本赛季的一个团队首领，下载其最佳击杀记录。
+tooltip.baseline_dummy,下载每种训练假人配置的最佳日志。每种目标数量分别取样。
 tooltip.baseline_rebuild,重新加载赛季列表。仅在补丁更改了地下城或团队副本后才需要执行此操作。
 
 # Baseline: spec, hero talent and content picker
-baseline.class,班级
-baseline.spec,专业方向
+baseline.class,职业
+baseline.spec,专精
 baseline.hero,英雄天赋
-baseline.hero_any,每一棵树
-baseline.hero_unknown,该专精未列出英雄天赋。已发布的天赋数据可能比游戏版本更早。
+baseline.hero_any,所有天赋树
+baseline.hero_unknown,此专精没有列出英雄天赋。随附的天赋数据可能比游戏旧。
 baseline.content,内容
 error.gpu_lost_title,图形设备丢失
-error.gpu_lost_message,图形驱动程序已停止响应，AwowLab 必须关闭。更新您的 GPU 驱动程序可能会有所帮助。
+error.gpu_lost_message,图形驱动程序已停止响应，AwowLab 必须关闭。更新显卡驱动程序可能会有帮助。
+home.open_log,打开战斗记录
+home.open_snapshot,打开片段（.awsnap）
+home.filter_other,其他
+home.open_shortcut,Ctrl+O
+home.wcl_hint,粘贴一个WarcraftLogs报告链接
+home.open_snapshot_short,打开片段
+home.tab_all,全部
+home.col_fight,战斗
+home.col_group,队伍
+home.col_result,结果
+home.col_played,时间
+home.kills,%d次击杀
+home.kill_one,1次击杀
+home.refs,参考
+home.refs_saved,已保存 %d
+home.refs_empty,将某位玩家的拉怪过程保存为参考，然后将你自己的拉怪过程与之进行对比。
+home.section_preview,首领
+home.preview_desc,在尝试拉怪前查看每个技能的效果
+home.section_overlay,悬浮窗
+home.launch_overlay,启动悬浮窗
+home.section_export,导出
+home.start_title,从战斗记录开始
+home.start_sub,WoW会在你游戏时生成日志。以下是 AwowLab 在这台电脑上发现的内容。
+home.step_acl,高级战斗记录
+home.step_acl_where,选项 › 网络 › 高级战斗记录
+home.step_slash,游戏内日志记录
+home.step_slash_detail,在开怪前输入%s。该效果将持续至你下线。
+home.step_folder,日志文件夹
+home.step_newest,最新日志
+home.state_on,开
+home.state_off,关
+home.state_unknown,无法检查
+home.state_found,已找到
+home.state_not_found,未找到
+home.change,更改
+home.choose_folder,选择文件夹
+home.size_mb,%dMB
+home.open_this_log,打开此日志
+home.no_logs_yet,该文件夹中尚无日志。
+home.or_paste,或者将WarcraftLogs报告链接粘贴到顶部的输入框中。
+home.filter_difficulty_any,任意难度
+home.filter_key_any,任意层数
+home.filter_key_min,+%d及以上
+home.filter_date_any,任何时间
+home.filter_date_days,过去%d天
+home.filter_date_tip,战斗发生时间
+home.filter_clear_all,恢复默认设置
+home.filter_empty,没有战斗符合这些筛选条件。
+home.season_empty,本赛季尚无战斗记录。
+home.season_older,显示更早的战斗
+home.group_counts,坦克%d · 治疗%d · 近战%d · 远程%d
+home.group_unknown_specs,%d名玩家使用了多个专精
+home.group_which,击杀时的团队，或最近一次尝试拉怪时的团队
+home.group_unknown,打开该战斗的本次尝试后，职业列表将在此处显示。
+home.yesterday,昨天
+home.days_ago,%d天前
+home.date_format,%Y/%m/%d
+home.date_short,%m/%d
+home.time_format,%H:%M
+home.pulls,%d次尝试
+home.pull_one,1次尝试
+home.runs,%d次通关
+home.run_one,1次通关
+home.keystone,史诗+ %d
+home.kill,击杀
+home.wipe,灭团
+home.completed,已完成
+home.abandoned,已放弃
+home.pull_tip,第%d次尝试
+home.pull_click,点击回放本次尝试
+home.replays_kill,回放击杀的那次尝试
+home.replays_latest,回放最近一次尝试
+home.replays_completed,回放已完成的那次
+home.replays_latest_run,回放最近一次
+home.downloads_first,首先从 WarcraftLogs 下载该战斗记录。
+home.file_missing,文件已移动或删除
+home.replay,回放
+menu.compare_with_reference,与参考数据对比
+menu.open_on_wcl,在WarcraftLogs中打开
+menu.locate_file,定位文件……
+menu.remove_from_list,从列表中移除
+badge.normal,普
+badge.heroic,英
+badge.mythic,史
+home.add_reference,添加另一个
+home.needs_reference,请先准备一份参考资料。
+home.overlay_desc,在WoW画面上叠加显示的统计窗口和计时器，在游戏过程中实时读取自战斗记录。
+home.package_desc,一场战斗的 CSV 表格（压缩包内）
+home.baselines_title,赛季基准
+home.baselines_desc,用于对比的顶级WarcraftLogs战绩
+home.quit,退出
+home.help_translate,协助翻译
+home.load_failed,无法打开 %s：%s
+home.dismiss,关闭
+home.reason_unreadable,无法读取该文件
+loading.starting,正在准备
+loading.wait,请稍候
+loading.fight,正在加载%s
+loading.snapshot,正在导入片段：%s
+wcl.progress_cache_report,正在从缓存中加载报告
+wcl.progress_cached_report,报告已从缓存中加载
+wcl.progress_metadata,正在获取报告
+wcl.progress_query,正在请求WarcraftLogs
+wcl.progress_parse,正在读取响应
+wcl.progress_report_done,报告已加载
+wcl.progress_cache_fight,正在从缓存中加载战斗记录
+wcl.progress_convert,正在读取缓存的事件
+wcl.progress_cached_fight,战斗记录已从缓存中加载
+wcl.progress_page,正在下载第%d页
+wcl.progress_events,正在处理事件
+wcl.progress_fight_done,战斗已加载
+menu.compare_needs_ref,此首领尚无参考记录
+home.order,排序
+home.order_date,按日期
+home.order_encounter,按首领战
+home.kind_dungeon,地下城
+home.kind_other,其他
+home.fights,%d场战斗
+home.fight_one,1 场战斗
+home.completed_n,%d次完成
+home.best_key,最佳%s
+home.col_when,时间
+pick.reference,保存参考：
+pick.how,选择一场战斗。点击一行以获取其最佳尝试记录，或点击一个条形图以获取单次尝试记录。
+pick.bar_reference,点击将此尝试用作参考
+prepare.source_list,来自列表中的战斗
+home.filter_date_season,本赛季
+home.section_cleanup,清理
+cleanup.sizes,%s · 日志 %s
+cleanup.dead_logs,移除已移动或已删除的日志
+cleanup.dead_done,已移除%d个条目
+cleanup.dead_none,每个日志都保留在原处。
+cleanup.purge,删除未使用的报告
+cleanup.src_logs,本地日志
+cleanup.src_both,两者
+cleanup.not_modified,未修改时间
+cleanup.days,%d天
+cleanup.col_reports,报告
+cleanup.col_logs,日志
+cleanup.mixed,混合
+cleanup.mixed_note,混合日志包含团队副本和史诗+内容；仅“全部”选项会包含它们。
+cleanup.what,报告将被永久删除；粘贴链接可恢复。日志将移至回收站。其行将从列表中移除。
+cleanup.what_wcl,报告将被永久删除；粘贴链接可恢复。其行将从列表中移除。
+cleanup.what_logs,日志将移至回收站。其行将从列表中移除。
+cleanup.delete_reports,删除%d个报告
+cleanup.delete_logs,%d个日志
+cleanup.nothing,无内容可删除
+cleanup.deleting,正在删除……
+cleanup.done_reports,已删除 %d 个报告 (%s)
+cleanup.done_logs,%d条日志已移至回收站（%s）
+cleanup.partial,%d个日志无法移动，已保留。
+home.keep,保留
+compare.watch_live,与%s实时比较
+compare.pulls_of,对%s的尝试
+compare.bar_tip,点击此处将本次尝试与%s进行比较
+compare.no_pulls,目前尚无%s的尝试记录。请打开日志或粘贴包含此首领的报告链接。
+compare.delete_ref,删除此参考
+compare.delete_ref_confirm,删除此参考？
+compare.needs_report,“正在比较”会读取WarcraftLogs报告；本次尝试读取战斗记录。
+compare.no_class,该团队中无人玩%s的职业。
+wcl.strip_label,WarcraftLogs报告
+wcl.fight_n, · 战斗 %d
+wcl.sign_in_to_load,请登录以加载该报告。免费账户即可。
+wcl.signed_out_saved,未登录。你之前打开的战斗记录仍会加载。
+wcl.ready,已登录。按 Enter 键加载。
+wcl.load,加载报告
+wcl.load_public,不登录直接加载
+wcl.load_anyway,仍然加载
+wcl.sign_in,登录
+wcl.sign_out,注销
+wcl.sign_in_again,重新登录
+wcl.waiting,请在刚刚打开的浏览器窗口中批准 AwowLab。
+wcl.stop_waiting,停止等待
+wcl.err_sign_in,WarcraftLogs未接受你的登录。请重新登录以加载此报告。
+wcl.err_sign_in_failed,登录未完成：%s
+wcl.err_sign_in_timeout,登录在 2 分钟后超时。
+wcl.err_report,WarcraftLogs 无法加载此报告：“%s”
+wcl.err_no_fights,该报告中没有战斗记录。
+wcl.err_no_report,该链接中没有报告。请复制报告页面的地址。
+wcl.err_short,报告代码为 %d 个字符；WarcraftLogs 代码通常为 16 个字符。请检查链接是否已完整复制。
+wcl.err_long,报告代码为 %d 个字符；WarcraftLogs 代码通常为 16 个字符。
+wcl.err_char,报告代码中包含WarcraftLogs代码不支持的字符：%s
+wcl.footer_waiting,正在登录
+wcl.points_short,本小时约%d点
+baseline.lead,下载每个首领或地下城中某个专精排名前3的尝试记录，并将其保存为一个zip文件。
+baseline.sec_spec,专精
+baseline.sec_run,本次运行
+baseline.season,赛季
+baseline.season_value,%s · %d个首领战
+baseline.season_one,%s · 1个首领战
+baseline.no_list,尚无赛季列表。请重建列表以开始。
+baseline.rebuild,重建
+baseline.rebuilding,正在重建列表……
+baseline.rebuilt,刚刚重建
+baseline.rebuild_failed,无法重建：“%s”
+baseline.rebuild_sign_in,登录以重建
+baseline.downloads_value,%d 个排行榜，随后 %d 个尝试
+baseline.downloads_one_list,1 个排行榜，随后 %d 尝试拉取
+baseline.saved_part, · 已保存%d
+baseline.points_value,约 %d WarcraftLogs 积分
+baseline.points_none,无：已全部保存
+baseline.points_used, · 你本小时已使用约 %d
+baseline.needs_sign_in,下载战斗记录需要登录WarcraftLogs。
+baseline.spec_class,%s %s
+baseline.step_season,赛季列表
+baseline.step_rankings,排行榜
+baseline.step_zip,写入压缩包
+baseline.rankings_done,已保存 %d，已下载 %d
+baseline.pulls_done,已保存 %d，已下载 %d，已跳过 %d
+baseline.skip_rankings,无排行榜
+baseline.skip_report,无法打开报告
+baseline.skip_not_in_report,已不在该报告中
+baseline.skip_empty,下载结果为空
+baseline.skip_failed,下载失败
+baseline.done,已保存%d次尝试 · %s
+baseline.stopped,在%d/%d处停止。已下载的内容将被保留；重新开始时将跳过该部分。
+baseline.err_sign_in,WarcraftLogs未接受你的登录。请重新登录，然后重新开始。
+baseline.err_no_dungeon,WarcraftLogs没有当前的Mythic+赛季。
+baseline.err_no_raid,WarcraftLogs没有当前的团队副本。
+baseline.err_no_dummy,WarcraftLogs没有训练假人区域。
+baseline.err_no_rankings,该专精未返回本次尝试的排名拉怪记录。
+baseline.err_points,你本小时的WarcraftLogs积分在%d/%d的尝试时用尽。已下载的内容将被保留。
+baseline.err_no_fights,%d次尝试均无法下载。
+baseline.change_choices,更改选项
+tool.save_to,保存到
+tool.choose_folder,工具应将文件保存到哪里？
+tool.stop,停止
+tool.stopping,正在停止……
+tool.stop_note_before,你可以随时停止；已下载的内容将被保留。
+tool.stop_note,停止会保留已下载的内容；重新开始将跳过已下载的部分。
+tool.running,运行中
+tool.saved_copy, · 已保存副本
+tool.n_files,%d个文件
+tool.skipped,已跳过
+tool.start_again,重新开始
+tool.err_network,WarcraftLogs 未响应：“%s”
+tool.err_write,无法写入压缩包：“%s”
+pick.role_unknown,角色未知
+pick.pick_player,选择一名玩家
+pick.key_choose,选择
+pick.nobody,本次尝试中无人拥有玩家详情。
+pick.for_package,打包供 AI 使用
+pick.for_play_along,跟练
+pick.ask_reference,选择作为基准的玩家，你的拉怪数据将以此为参照。
+pick.ask_compare,选择要与参考对象进行比较的玩家。
+pick.ask_package,选择该打包记录所涉及的玩家。
+pick.ask_self,哪一个是你？每次你完成的尝试都会与该玩家进行比对。
+pick.ask_play_along,选择你想追踪其动作的玩家。
+pick.act_package,打包
+pick.act_self,这是我
+pick.act_play_along,扮演
+pick.combat_log,战斗记录
+pick.pick_pull,选择一次尝试
+pick.key_read_again,查找新的尝试
+pick.for_open,打开日志
+pick.ask_pull,选择一次尝试。点击整行选择其最佳尝试，点击条形选择该次尝试。
+pick.act_pull,打开
+pick.no_pulls,此日志中尚无首领或地下城尝试记录。按 F5 重新刷新。
+pick.pick_fight,选择一场战斗
+pick.for_report,打开报告
+pick.ask_fight,选择一场战斗。每行会选取最佳尝试拉怪记录，每条柱状图对应该尝试拉怪记录；空心柱状图优先下载。
+pick.costs_points,尚未保存：下载将消耗你约%d的WarcraftLogs积分。
+benchmark.crumb_against,对%s
+benchmark.verdict_even,与%s持平
+benchmark.missing,缺少%s
+benchmark.col_at,时间
+benchmark.who_ref,参考
+benchmark.live_caption,实时比较中
+benchmark.stale_caption,法术类型已更改
+benchmark.needs_caption,比较所需条件
+benchmark.need_spec,两名玩家使用相同专精
+benchmark.need_boss,两次尝试都是同一个首领
+benchmark.need_boss_hint,参考数据仅针对其保存时对应的首领拉怪情况进行统计。
+benchmark.need_phases,阶段规则与参考相同
+benchmark.need_overlap,拉怪时间重叠
+benchmark.need_overlap_hint,你的尝试结束时，参考数据尚未采取任何行动可供比较。
+benchmark.spells_waiting,%d个法术等待指定类型。
+benchmark.fix_spells,指定法术类型
+benchmark.fix_other_reference,返回并选择一个针对此专精和首领保存的参考数据。
+classify.show,显示
+classify.tab_waiting,待处理
+classify.tab_ruled,已确定
+classify.tab_all,全部
+classify.confirm_n,确认%d条建议
+classify.col.why,原因
+classify.col.apart,施放间隔
+classify.col.spends,消耗
+classify.spends_amount,%d %s
+classify.col.applied,施加
+classify.col.up,覆盖
+classify.col.each,每次
+classify.suggested,建议
+classify.ruled,已确定
+classify.irregular,不规则
+classify.note.single,施法一次
+classify.note.fast,速度过快
+classify.group.other,其他
+classify.scope,每个专精仅判定一次，且用于该专精的所有参考和比较。
+classify.no_match,没有法术与“%s”匹配。
+classify.none_waiting,没有项目正在等待类型分配。
+classify.none_ruled,尚未作出裁定。
+classify.key_role,设置类型
+classify.n_of_m,%d/%d
+prepare.step.check,检查
+prepare.step_n,%d  %s
+prepare.state_waiting,%d个待处理
+prepare.next_phases,接下来：阶段
+prepare.next_weights,下一步：怪物权重
+prepare.build_disabled,请先为每个法术分配类型。
+prepare.explain_phases,可选。分段标志着新阶段的开始；每个阶段将单独进行比较。
+package.done,已保存 %s，%s 的视图 · %d 个文件 · %s
+package.err_no_pulls,该日志中没有可供打包的首领或地下城拉怪记录。
+package.err_no_players,该拉怪记录中没有玩家详情。记录时“高级战斗记录”功能处于关闭状态。
+overlay.err_missing,AwowLabOverlay.exe 不在 AwowLab 旁边。请运行更新程序将其放回原位。
+overlay.err_start,悬浮窗未启动（Windows 错误 %d）。
+preview.pull_caption,比较所用的%s的尝试
+preview.lane_phases_sum,已触发%d/%d个分段
+preview.lane_windows_sum,%d 个窗口 · %s
+preview.lane_damage_sum,峰值%s
+preview.lane_idle_sum,%d 个空档 · %s
+preview.checks,检查项
+preview.checks_state,%d 没问题 · %d 值得关注
+preview.checks_all_fine,一切正常
+preview.fix_step,步骤 %d
+preview.check_major,大技能
+preview.windows_ok,每个大技能都开启了一个窗口
+preview.windows_missing,%s没有开启窗口
+preview.check_phases,阶段划分
+preview.phases_none,不分段；拉怪为一个阶段
+preview.phases_fired,%d个全部触发
+preview.phases_unfired,%s从未触发，因此这里没有该阶段
+preview.check_gpm,每分钟公共冷却次数
+preview.gpm_ok,低于60，如预期
+preview.gpm_high,超过60通常意味着计入了非全局冷却的法术。施法次数最多：%s，每分钟%s次。
+preview.weights_detail,计入%s，共%s
+preview.weights_none,未设置
+preview.check_idle,未施法时间
+preview.idle_detail,%d个空档，最长%s，在%s
+preview.none,无
+preview.col_opened,开启
+preview.col_globals,公共冷却
+preview.window_tip,窗口 %d，%s 至 %s
+preview.window_buffs,增益效果生效：%s
+preview.no_windows,没有窗口：没有法术被指定为大技能。
+preview.gaps,未施法的间隔
+preview.gaps_state,%d · 最长在前
+preview.col_at,时间
+preview.col_between,间隔
+preview.col_why,原因
+preview.gap_debuff,你身上有%s
+preview.gap_cancelled,已取消%s
+preview.gap_window,处于大技能窗口内
+preview.casts_state,%d个法术 · %d次施放
+preview.lane_phases_none,无分段
+phases.add_at,添加分段的时间
+phases.time_bad,使用 m:ss 格式，例如 1:30
+phases.time_exists,已存在分段
+phases.col_starts_on,起始于
+phases.col_shift,偏移
+phases.col_starts,开始
+phases.pull_start,开怪
+phases.state,%d 个阶段 · %d 个分段
+phases.state_unfired,，%d个不在本次尝试中
+phases.state_none,1 个阶段 · 无分段
+phases.remove,移除
+phases.remove_tip,移除此分段
+phases.remove_q,是否在%s处移除分段？该分段适用于该首领的每次尝试。
+phases.same_time,与%s同时
+phases.abilities_caption,本次尝试中的首领技能与喊话
+phases.abilities_state,分段从首次施放开始
+phases.col_first,首次
+phases.emotes,首领喊话
+phases.starts_phase,开始%s
+phases.tick_first,%s，首次施放于 %s
+phases.tick_first_detail,在此分段：每次尝试中，此技能首次施放时开始一个阶段，本次为%s。
+phases.tick_nth,%s，第%d/%d次施放，%s
+phases.tick_nth_detail,分段以首次施放为基准；按住 Shift 键可移动分段点。
+phases.nothing_to_split,本次尝试没有首领施法或喊话。请改为按时间分段。
+phases.shift_tip,将分段点移至起始点之前或之后。拖动，或点击并使用方向键。
+mobweight.weighting,权重
+mobweight.on,开
+mobweight.off,关
+mobweight.caption,%s击中的怪物
+mobweight.caption_all,本场战斗中的怪物
+mobweight.state,计入%s，共%s（%d%%）
+mobweight.state_off,关闭：每个怪物均按全值计入
+mobweight.col_mob,怪物
+mobweight.col_weight,权重
+mobweight.col_counts,计入
+mobweight.cell_tip,拖动即可设置。方向键每次调整 5%.
+mobweight.cell_tip_keys,0表示忽略；Delete表示全额计入。
+mobweight.spawns,出现%d次
+mobweight.not_in_pull,已保存未参与本场战斗的怪物权重
+mobweight.no_name,此日志中无名称
+mobweight.no_mobs,本次尝试中，没有敌人受到%s造成的伤害。
+benchmark.tab.over_time,随时间变化
+benchmark.damage_order,最大损失优先
+benchmark.cd_when,何时
+benchmark.cd_totals,窗口 · 生效时间
+benchmark.col_you_opened,你的开启
+benchmark.col_later_by,延迟
+benchmark.col_your_damage,你的伤害
+benchmark.cd_casts,%d次施放
+benchmark.cd_fewer,更少
+benchmark.cd_same_casts,施放次数与参考相同
+benchmark.cd_buff_only_ref,，仅参考
+benchmark.cd_buff_only_you,，仅你
+benchmark.cd_defensives,防御技能
+benchmark.cd_defensives_state,生效期间承受的伤害
+benchmark.col_your_uses,你的使用次数
+benchmark.col_you_took,你承受
+benchmark.cd_no_defensives,你们都没有使用防御技能。
+benchmark.damage_counting,统计你造成的%s中的%s：%s。
+benchmark.damage_weight_part,%s按%d%%计入
+benchmark.section.by_spell,按法术
+benchmark.damage_total,共%s · 前三%s
+benchmark.col_your_casts,你的施放
+benchmark.col_your_hits,你的命中
+benchmark.col_your_length,你的时长
+benchmark.col_your_dps,你的DPS
+benchmark.col_lost,损失
+benchmark.col_gained,领先
+benchmark.col_less,更少
+benchmark.damage_spell_you,你：%d次施放，每次%s
+benchmark.damage_spell_ref,%s：%d次施放，每次%s
+benchmark.damage_cast_fewer_one,少施法一次：约%s
+benchmark.damage_cast_fewer,少施法了 %d 次：约 %s
+benchmark.phase_not_reached,未达到
+benchmark.gap_fastest,差距从%s到%s期间增长最快：%s，而%s。
+benchmark.gap_fastest_plain,差距从%s到%s期间增长最快：%s。
+benchmark.gap_why_ref_cd,%s的%s生效而你的没有
+benchmark.gap_why_idle,你有%s没有施法
+benchmark.gap_why_moving,你有%s在移动
+benchmark.gap_ahead,从%s开始直到结束，你一直保持领先。
+benchmark.gap_level,差距从未超过%s，无论哪种情况。
+benchmark.gap_caption,伤害差距
+benchmark.gap_sub,你与%s之差
+benchmark.gap_end,在结尾处
+benchmark.lane_moving,移动中
+benchmark.lane_no_data,无位置数据
+benchmark.moving_tip,移动%d码；%s / %s在移动；平均距首领%.0f码
+benchmark.hair_behind,落后%s
+benchmark.hair_ahead,领先%s
+benchmark.hair_up_since,%s：%s生效，自%s起
+benchmark.hair_moving,你当时正在移动
+benchmark.hair_idle,你当时未在施法
+benchmark.section.gaps,施法间隙，最长者优先
+benchmark.gaps_totals,你%s（%d次）· %s %s（%d次）
+benchmark.col_where,位置
+benchmark.col_on_you,你身上
+benchmark.gap_in_cd,大技能窗口内
+benchmark.gap_between,之间
+benchmark.order_hint,先显示差异较大的
+benchmark.later,较晚
+benchmark.earlier,较早
+benchmark.finding.uncomparable,无法比较此阶段：其中一次尝试中未发生分段。
+benchmark.live_pull,第%d次尝试
+benchmark.live_gap_behind,落后%.1f%%（对比%s）
+benchmark.live_gap_ahead,领先%.1f%%（对比%s）
+benchmark.live_closer,领先%.1f点（对比第%d次尝试）
+benchmark.live_further,落后%.1f点（对比第%d次尝试）
+benchmark.live_best,最佳：第%d次尝试，%s
+benchmark.live_tip_result,灭团于%s
+benchmark.live_tip_kill,击杀，%s
+benchmark.live_tip_click,点击显示本次尝试的拉怪记录
+benchmark.live_waiting_next,等待下波尝试
+benchmark.live_no_pull,尚无尝试
+benchmark.live_no_pull_hint,当%s的尝试结束时，会在此处进行比较。
+benchmark.window_live,第%d次尝试，%s
+benchmark.skip_no_reference,没有有效的参考。
+benchmark.skip_other_boss,这与参考数据中的首领不同。
+benchmark.skip_unreadable,无法读取该波战斗的日志。
+benchmark.skip_not_in_pull,%s 未参与本次尝试。
+benchmark.skip_no_roster,该战斗日志中没有本次尝试中该波怪物的玩家记录。
+benchmark.skip_no_pick,未选择角色。
+classify.note.spike,伤害上升
+playalong.step_keys,按键
+playalong.next_keys,下一项：按键
+playalong.explain_player,你的按键操作将与该玩家的施法动作进行比对。
+menu.play_along,跟练
+menu.play_along_as,作为%s同步演练
+menu.play_along_stop,停止跟练
+wcl.spend_title,下载这场战斗？
+wcl.spend_body,%s尚未保存在此电脑上。下载它将消耗你本小时约 %d 的 WarcraftLogs 积分。
+wcl.spend_used,本应用本小时已使用约%d点。
+wcl.spend_dont_ask,不再询问
+pick.bar_package,点击打包本次尝试的拉怪记录简体中文（大陆）
+baseline.encounter,首领战
+baseline.encounter_all,整个赛季
+baseline.paused,在%d/%d的尝试处暂停，以保留你本小时的WarcraftLogs积分。所有已下载的内容均已保存。
+baseline.continue,现在继续
+baseline.resumes_in,在该页面打开期间，程序将自动运行约%d分钟。
+home.refs_all,所有参考
+home.settings_tip,"设置（Ctrl+,）"
+settings.lead,更改会在你操作时实时保存。
+settings.sec_logs,战斗记录
+settings.logs_newest,"最新：%s, %s %s"
+settings.logs_empty,此文件夹中尚无战斗记录
+settings.logs_gone,该文件夹已不存在。请选择WoW安装目录中的“日志”文件夹。
+settings.acl,高级日志记录
+settings.on,开
+settings.off,关
+settings.acl_where,在WoW中：选项 › 网络 › 高级战斗记录
+settings.acl_off,你最新的日志中未启用。在WoW中开启：选项 › 网络
+settings.sec_display,显示
+settings.text_size,文本大小
+settings.sec_files,文件
+settings.tool_files,将工具文件保存至
+settings.tool_files_detail,AI 和赛季基准的套件
+settings.account,账户
+settings.account_needed,用于尚未安装在此电脑上的报告
+settings.ask_points_detail,在战斗中消耗积分前确认
+settings.points,本小时积分
+settings.points_detail,根据AwowLab加载的战斗数据估算
+settings.sec_about,关于
+settings.version,版本
+settings.text_size_reset,Ctrl+0 重置
+home.state_no_log,有首份日志后
+settings.acl_on_detail,在你的最新日志中
+settings.acl_no_log,当此文件夹中有日志时显示
+classify.note.game_defensive,标记为防御技能
+classify.note.not_on_bar,不在技能条上
+classify.note.game_utility,辅助技能栏
+classify.note.game_essential,核心技能栏
+playalong.start,开始跟练
+playalong.key_tip,点击，然后按下该键。退格键可清除。
+playalong.press_a_key,按下一个键
+playalong.set_a_key,设置按键
+playalong.key_reserved,“跟练”功能使用%s
+playalong.col_key,按键
+playalong.keys_left,剩余%d个
+playalong.start_blocked,为本次尝试中施法的%d次法术设置键位，或将其设为“忽略”。
+playalong.keys_saved,已为%s保存按键设置。
+key.right_mouse,鼠标右键
+key.right_shift,右 Shift 键
+playalong.at,%s
+playalong.best,最佳%d
+playalong.counts,%d 准时 · %d 错误 · %d 错过
+playalong.first_up,首个：%s
+playalong.keep_playing,继续
+playalong.key_move,移动
+playalong.key_stop,返回回放
+playalong.key_turn,转向
+playalong.ms_early,%s，提前 %d 毫秒
+playalong.ms_late,%s，延迟 %d 毫秒
+playalong.not_needed_detail,按下了%s；该键无预设操作
+playalong.on_player,在玩家上
+playalong.on_time,准时
+playalong.paused,已暂停
+playalong.playing,正在播放
+playalong.res_missed,漏按
+playalong.res_not_needed,无需操作
+playalong.res_on_time,准时
+playalong.return_q,返回回放？画面停留在%s处。
+playalong.return_yes,返回回放
+playalong.sound,声音
+playalong.space_cancels,空格键取消
+playalong.space_starts,空格键或开始键：3-2-1，然后从这里继续。
+playalong.starting,开始
+playalong.too_far,相距%d码 · 右Shift返回
+playalong.yd_away,相距%d码
+layout.locked_tip,“新手”布局中面板位置固定。在顶部选择“自由”即可移动。
+playback.back_tip,回溯 5 秒 (Q)
+playback.forward_tip,快进 5 秒 (E)
+playback.play_tip,播放（空格键）
+playback.pause_tip,暂停（空格键）
+playback.replay_tip,从头开始播放
+playback.follow,跟随
+playback.follow_tip,摄像机跟随选定玩家（R）
+playback.topdown,俯视
+playback.topdown_tip,从正上方俯视地图（T）
+playback.casts_at,%d次施放：%s
+playback.watch_from,点击从%s开始观看
+playback.casts_between,%d次施放，%s至%s
+playback.died_at,%s阵亡，%s
+playback.no_boss_casts,未选择首领施法。请在右侧菜单的“显示的首领施法”下进行选择。
+replay.keys_tip,键位与快捷键（F1）
+replay.tools_fight,本次战斗
+replay.panels_n,面板%d
+replay.panels_fight,战斗
+replay.panels_raid,团队
+replay.panels_player,选中的玩家
+replay.panels_meters,统计窗口
+layout.label,布局
+layout.beginner,新手
+layout.free,自由
+layout.mode_tip,“新手”固定每个面板的位置。“自由”可移动和缩放面板。
+layout.reset_beginner_q,重置布局？统计1和团队框架会在原位打开，其他面板都会关闭。
+layout.reset_free_q,重置“自由”布局？每个面板都会恢复“新手”布局中的位置和大小。
+layout.reset,重置布局
+btn.keep,保留
+help.t,从正上方俯视地图
+help.h,仅显示场景；再次按 H 可恢复进度条、面板和回放功能
+help.ctrl_numbers,统计窗口 1、团队框架、死亡次数、即将施法的首领、GCD历史记录
+meter.view.damage_done,造成伤害
+meter.view.damage_taken_by_spell,按法术统计承受伤害
+meter.view.damage_to_target,对目标造成的伤害
+meter.view.friendly_fire,友方误伤
+meter.view.enemy_damage,敌人造成的伤害
+meter.view.healing_done,治疗量
+meter.view.overhealing,过量治疗
+meter.view.healing_taken,承受治疗
+meter.view.absorbs,吸收
+meter.view.enemy_healing,敌方治疗
+meter.view.interrupts,打断
+meter.view.cc_breaks,打破控制
+meter.view.avoidance,规避
+meter.category.survival,生存
+meter.time.up_to_now,截至目前
+meter.time.no_phases,本次尝试中没有阶段
+meter.time.edit_phases,编辑阶段…
+meter.col.share,%
+meter.col.kicks,打断
+meter.col.breaks,打破控制
+meter.col.first_at,首次时间
+meter.col.prevented,已阻止
+meter.col.over_share,过量 %
+meter.footer.dps,%s DPS
+meter.footer.hps,%s HPS
+meter.footer.dtps,%s DTPS
+meter.footer.prevented,已阻止%s
+meter.copied_tip,已复制：%s
+meter.menu.realms,显示服务器
+meter.row.tip_most,最多：%s
+meter.row.tip_hint,单击查看详细信息 · 右键单击查看更多
+meter.empty.nothing_yet,%s时尚无数据。
+meter.empty.adds_up,这些数值会随着本次尝试的进行而实时更新。
+meter.empty.show_whole,显示整场战斗
+meter.empty.no_damage,本次尝试未造成伤害。
+meter.empty.no_healing,本次尝试中未进行治疗。
+meter.empty.no_damage_taken,本次尝试中未受到伤害。
+meter.empty.no_dispels,本次尝试中未发生驱散。
+meter.empty.no_interrupts,本次尝试中没有打断。
+meter.empty.no_cc_breaks,本次尝试中没有控制效果被解除。
+meter.empty.no_deaths,本次尝试中无人死亡。
+meter.empty.no_avoidance,本次尝试拉怪中没有躲避攻击。
+meter.empty.no_absorbs,本次尝试中没有吸收效果。
+meter.empty.no_overhealing,本次尝试中未出现过量治疗。
+meter.empty.no_healing_taken,本次尝试中未受到治疗。
+meter.empty.no_friendly_fire,本次尝试未发生误伤。
+meter.empty.no_enemy_damage,本次尝试中没有敌方造成的伤害。
+meter.empty.no_enemy_healing,本次尝试拉怪中没有敌方治疗。
+meter.empty.no_damage_to_target,此敌人未受到伤害。
+meter.empty.no_enemies,本次尝试中没有敌人受到伤害。
+meter.target.pick,选择一个敌人以查看是谁对其造成了伤害。
+meter.target.chosen,对%s造成的伤害
+meter.target.change,更改
+meter.mobweights.note,对加权怪物的伤害会按比例调整。
+# Breakdown beside the meter
+breakdown.title_fmt,详细统计 · %s
+breakdown.stat.taken,承受
+breakdown.tab.targets,目标
+breakdown.list,列表
+breakdown.by_role,按类型分类
+breakdown.col.share,%
+breakdown.col.mitigated,减伤
+breakdown.hit.type,命中类型
+breakdown.hit.min,最小值
+breakdown.hit.average,平均值
+breakdown.hit.max,最大值
+breakdown.hit.normal,普通
+breakdown.hit.critical,暴击
+breakdown.hit.glancing,偏斜
+breakdown.hit.blocked,格挡
+breakdown.hit.resisted,抵抗
+breakdown.hit.absorbed,吸收
+breakdown.graph_tip,点击从这里开始查看 · 拖动以选择范围
+breakdown.graph_value_fmt,%s · 每秒 %s
+breakdown.range,范围
+breakdown.range_fmt,%s–%s · %d s
+breakdown.clear_range,清除范围
+breakdown.yours,你的
+breakdown.group.items,饰品和物品
+breakdown.group.passive,被动技能和触发效果
+breakdown.group.pet_fmt,宠物：%s
+breakdown.group.other,其他
+breakdown.role_from_fmt,来自类型：%s
+breakdown.leave_out,不计入统计
+breakdown.put_back,重新纳入
+breakdown.left_out,未计入统计
+breakdown.empty_window_fmt,%s在此处尚无数据。
+breakdown.empty_range_fmt,%s 中无数据。
+ctx.open_breakdown,打开详细统计
+ctx.select,在场景中选择
+ctx.follow,镜头跟随
+ctx.watch_death,观看死亡过程
+ctx.reason.no_death,未死亡
+ctx.reason.no_death_tip,%s在本次尝试中未死亡。
+ctx.play_along_fmt,作为%s同步演练…
+ctx.reason.no_spell_list,没有法术列表
+ctx.reason.no_spell_list_tip,“跟练”目前尚无%s的法术列表。
+ctx.reason.offline,不在悬浮窗中
+ctx.copy_line,复制此行
+ctx.add_to_map,添加到地图
+ctx.at_time_fmt,于%s
+ctx.from_time_fmt,从%s起
+ctx.follows_fmt,跟随%s
+ctx.at_their_spot,在其位置
+ctx.map_notes,地图标注…
+ctx.boss,首领
+ctx.edit,编辑…
+ctx.delete_note_q,删除此标注？
+ctx.hide_on_timeline,在时间轴上隐藏
+ctx.hide_on_timeline_back_tip,在回放菜单中将其恢复至“首领施法”选项下。
+ctx.marker.star,星星标记
+ctx.marker.circle,圆圈标记
+ctx.marker.diamond,菱形标记
+ctx.marker.triangle,三角标记
+ctx.marker.moon,月亮标记
+ctx.marker.square,方块标记
+ctx.marker.cross,十字标记
+ctx.marker.skull,骷髅标记
+warnings.header,警告
+warnings.caption,警告
+warnings.count_one,1 条警告
+warnings.count_fmt,%d条警告
+warnings.details,详情
+warnings.hide_tip,隐藏。进度条会记录计数。
+warnings.chip_tip_fmt,%d条警告。点击查看详情。
+warnings.kept_fmt,保存在 %s
+warnings.kept_tip,如果此问题持续发生，请将此文件作为附件提交至错误报告。
+warnings.copy_all,全部复制
+warnings.clear_list,清空列表
+warnings.cat.parser,读取日志
+warnings.cat.icons,法术图标
+warnings.cat.maps,地图
+warnings.cat.other,其他
+snapshot.menu,保存片段……
+snapshot.hint,在时间轴上拖动以更改范围
+snapshot.save,保存片段…
+snapshot.saved,片段已保存
+snapshot.in_folder_fmt,%s后
+snapshot.not_saved,未保存
+help.key_shift_drag,Shift+拖动
+help.shift_drag,选择片段范围
+help.brackets,片段范围：从播放头开始或结束
+help.shift_f10,所选玩家的菜单
+help.del_note,删除选中的地图标注
+death_recap.col_hp,HP
+deaths.last_events_fmt,近期事件（%zu）
+deaths.last_events_filtered_fmt,近期事件（%zu 中的 %zu）
+avoidance.title,规避明细
+avoidance.damage_avoided,避免的伤害
+avoidance.attacks_avoided,规避的攻击
+avoidance.by_enemy,按敌人分类
+avoidance.by_spell,按法术分类
+avoidance.no_attackers,未记录攻击者。
+avoidance.no_spells,未记录法术。
+avoidance.col_count,攻击
+overlay.close,关闭悬浮窗
+overlay.segment_current,当前
+overlay.segment_live,当前（实时）
+overlay.scanning,正在扫描日志……
+overlay.scanning_found_fmt,正在扫描……（已找到%zu）
+overlay.no_log_writes,日志未写入
+overlay.parsing,正在解析……
+overlay.select_segment,选择一个区间以查看数据
+overlay.wait_for_events,或等待新的战斗事件
+overlay.waiting_for_log,正在等待战斗记录……
+# Round 9: spells and the fight's data
+menu.spells,法术…
+panel.player,选定玩家
+panels.player_cds,冷却时间与施法
+raidcd.tab_major,大技能
+raidcd.tab_minor,小技能
+raidcd.dead,死亡
+raidcd.nobody_major,此处无人拥有主要冷却时间。
+raidcd.nobody_minor,此处无人拥有次要冷却时间。
+raidcd.nobody_utility,此处无人拥有防御技能或辅助法术。
+raidcd.pick,选择法术…
+raidcd.split,并排打开大技能、小技能和功能技能
+raidcd.join,放回一个面板
+raidcd.spec_unknown_fmt,专精未出现在此日志中的玩家：%d
+raidcd.tip_ready_used_fmt,就绪 · 已使用 %d 次，最后一次在 %s
+raidcd.tip_ready_once_fmt,就绪 · 已使用一次，地点为 %s
+raidcd.tip_ready_unused,已就绪 · 尚未使用
+raidcd.tip_cooling_fmt,%s后就绪 · 上次使用%s
+raidcd.tip_active_fmt,还将持续%d秒
+raidcd.tip_from_roles_fmt,%s，来自类型
+raidcd.tip_yours_fmt,%s，你的设置
+raidcd.tip_click,点击查看上次使用情况 · 右键查看更多
+raidcd.tip_not_used,尚未使用 · 右键查看更多
+player.recent,最近施法
+player.recent_window_fmt,最近%d秒
+player.show_last,显示最近
+player.nobody,未选中任何人
+player.nobody_hint,请在此处、统计窗口上、团队框架中或场景内点击一个名字。
+player.not_player,非玩家
+player.roles_players_only,类型信息仅针对玩家保存。
+player.dead_at_fmt,于%s死亡
+player.no_casts_yet,尚无施放
+player.cast_tip_fmt,%s · %.1f秒前，%s
+spells.where_this,此法术显示的位置…
+spells.use_roles_all,全部使用类型
+spells.nothing_yours,此处尚无属于你的内容。
+spells.reset_confirm_fmt,将%s的所有法术都恢复到其类型中？丢失的更改：%d。
+spells.keep,保留
+spells.search,查找法术
+spells.place_raidcds,团队减伤
+spells.place_recent,最近
+spells.place_raidframes,团队框架
+spells.place_raidcds_tip,团队减伤，根据法术的类型归入“大技能”、“小技能”或“辅助技能”。
+spells.place_cooldowns_tip,所选玩家的冷却时间。
+spells.place_recent_tip,所选玩家的近期施法记录。
+spells.place_raidframes_tip,光环生效期间，团队框架上的图标。
+spells.place_nameplates_tip,当光环生效时，场景中单位上方的图标。
+spells.place_buffs_tip,所选玩家的增益效果面板。
+spells.place_debuffs_tip,所选玩家的减益效果面板。
+spells.raidcds_disabled,“团队减伤”中仅可显示冷却时间、防御技能和辅助技能。请先更改类型。
+spells.group_defutil,防御技能与辅助
+spells.group_hidden,不显示
+spells.group_cdbuffs,冷却技能增益
+spells.group_procs,触发效果和持续效果
+spells.group_from_bosses,来自首领
+spells.group_from_players,来自玩家
+spells.from_unit_fmt,来自 %s
+spells.from_player,来自某位玩家
+spells.source_roles,来自类型
+spells.source_yours,你的
+spells.suggested,建议
+spells.put_back,恢复建议
+spells.casts_tip_fmt,本次尝试%d次，来自%s
+spells.footer,类型信息与数据分解和基准值共享。
+spells.footer_debuffs,来自首领的减益效果将显示在团队框架中，直到你更改设置为止。
+spells.no_match_fmt,此处没有与“%s”匹配的法术。
+spells.clear_search,清除搜索
+spells.nothing_here,本次尝试中没有此类内容。
+band.next_secs_fmt,%.0fs
+band.next_tenths_fmt,%.1fs
+band.next_none_fmt,未来%d秒内没有首领施法
+band.next_none_picked,未选定首领施法
+band.pick,选择
+band.next_tip_in_fmt,%.1f秒后，%s
+band.on_timeline,在时间轴上
+band.boss_casts,首领施法
+band.boss_casts_shown,显示的首领施法…
+band.group_within,合并施放的间隔
+band.next_within,即将施放的范围
+band.seconds_fmt,%d s
+bosscasts.note,显示在时间带和“即将施放”中。默认开启首领、关闭小怪。
+bosscasts.search,查找敌人或法术
+bosscasts.trash,小怪
+bosscasts.shown_fmt,显示 %d/%d
+bosscasts.of_fmt,%d/%d
+bosscasts.casts_fmt,%d次施放
+bosscasts.reset_confirm_fmt,将所有敌人恢复为“首领开启”、“小怪关闭”？丢失的更改：%d。
+mobweight.explainer_short,权重会改变统计窗口的统计内容。
+mobweight.tab_all,全部
+mobweight.tab_changed,已更改
+mobweight.search,查找怪物
+mobweight.source_default,默认
+mobweight.use_defaults_all,全部使用默认值
+mobweight.no_match_fmt,此处没有与“%s”匹配的怪物。
+mobweight.none_changed,此处尚未更改任何权重。
+player.ago_fmt,-%d s
+player.now,现在
+# Settings: Display, Nameplates and Backup; the Shape and colour sheet
+settings.tab_display,显示
+settings.changed_fmt,已更改%d项
+settings.use_defaults_none_tip,此选项卡中的所有设置均与默认值一致。
+settings.reset_q_fmt,将此标签页的设置恢复为默认值？你的%d项更改将被丢失。
+settings.yours,你的
+settings.sec_text,文本
+settings.free_more,“自由”布局还可设置敌人和宠物的形状、职业颜色和自定义模型。
+settings.switch_free,切换到“自由”
+look.players_as,玩家显示为
+look.role_shapes,角色形状
+look.spec_icons,专精图标
+look.players_as_hint,形状表示角色，颜色表示职业。
+look.enemies_as,敌人显示为
+look.enemies_plain,简约模型
+look.enemies_in_game,游戏内外观
+look.enemies_as_hint,游戏内外观需要你在“首领战预览”中生成的素材。
+look.unit_size,单位大小
+look.unit_size_help,所有玩家和敌人。敌人的大小也会随生命值增减而变化。
+camera.pan_speed,平移速度
+camera.follow_speed_hint,开启“跟随”时镜头追上的速度。
+look.sec_others,敌人与宠物
+look.enemies,敌人与NPC
+look.vehicles,载具
+look.sec_class_colours,职业颜色
+look.sec_models,自定义模型
+look.models_count_fmt,%d个模型 · 将.obj文件放在这里
+look.sec_changed,单独更改
+look.older_fmt,按类型、职业或专精划分的过往变更：%d
+look.clear_them,全部清除
+look.clear_them_q_fmt,清除%d个较早的更改？这些单位将恢复为默认设置。
+look.preset_saved,已保存
+look.preset_saved_tip,右键单击可将当前颜色保存至此处
+nameplates.sec_over,每个单位上方
+nameplates.health,生命条
+nameplates.auras,增益效果和减益效果
+nameplates.auras_hint,“法术”（位于“工具”中）决定显示哪些法术。
+nameplates.icon_size,图标大小
+nameplates.player_names,玩家名称
+nameplates.other_names,其他名称
+nameplates.name_length,名称长度
+nameplates.full,完整
+nameplates.letters,字母
+facing.hint,选中单位前方有一个锥形区域，显示其朝向。
+backup.sec_save,保存
+backup.home_lead,将你的回放设置整合到一个文件中，以便保存或发送给他人。
+backup.cat_shapes,形状和颜色
+backup.cat_layout,面板布局
+backup.change_one,1项更改
+backup.changes_fmt,%d项更改
+backup.layout_fmt,%s，%d 个面板
+backup.save,保存到文件…
+backup.save_hint,所有勾选的项目将合并到一个文件中。
+backup.save_none_tip,请勾选至少一项。
+backup.saved,已保存
+backup.file_name_fmt,AwowLab 设置 %s
+backup.date_format,%Y/%m/%d
+backup.choose,选择一个文件…
+backup.choose_hint,你保存的文件，或他人发送给你的文件。
+backup.choose_another,选择另一个…
+backup.file_detail_fmt,已保存 %s · 其中包含 %d 个中的 %d 个
+backup.not_in_file,不在此文件中
+backup.replaces,将覆盖你的更改
+backup.load_one,加载 1 项设置
+backup.load_fmt,加载 %d 个设置
+backup.load_q_fmt,加载将覆盖你所做的%d项更改。
+backup.keep_mine,保留我的设置
+backup.loaded_fmt,已加载%d项设置，来自%s。
+backup.err_not_settings,这不是一个AwowLab设置文件。
+backup.err_newer_fmt,由较新版本的 AwowLab（%s）保存。请更新以加载该文件。
+backup.err_part_fmt,无法读取 %s；其余已加载。
+backup.err_save_fmt,无法保存到该位置：%s
+ctx.shape_colour,形状和颜色…
+ctx.reset_camera,重置镜头
+look.title,形状和颜色
+look.model,模型
+look.applies,适用对象
+look.every_fmt,所有%s
+look.only_this,仅此一个
+look.role_default_fmt,%s 的默认值：%s
+look.role_unknown,尚未分配角色
+look.enemy_count_fmt,敌人 · 本次尝试中%d个
+look.class_colour_fmt,%s职业颜色
+look.class_colour_yours,你设置的职业颜色
+look.enemy_colour,敌人颜色
+look.size_all_fmt,所有单位的尺寸：%s
+look.size_health_fmt,按生命值：相对玩家为%s
+look.model_none,无
+look.model_game,游戏模型
+look.built_in,内置
+look.shape_unused,已选择模型，因此不使用形状。
+look.shape_game_model,显示为游戏模型。
+look.turn_pitch,向上/向下旋转
+look.turn_yaw,向左/向右旋转
+look.tilt,倾斜
+look.model_rows_fmt,这四项会针对每个使用该设置的单位更改%s。
+look.every_fight_fmt,更改将应用于每场战斗中的%s。
+look.not_in_scene,当前不在场景中
+look.own_look_free,此项具有独立外观，在“自由布局”中设置。
+look.use_kind,使用该种类的外观
+look.what_shape,形状
+look.what_model,模型
+look.what_colour,颜色
+look.what_size,大小
+look.what_turn,旋转
+shape.cross,十字
+shape.spec_icon,专精图标
+# Map notes: markers and shapes placed on the map, and rules that draw a boss ability's effects
+mapnotes.tab.placed,已放置
+mapnotes.tab.automatic,自动
+mapnotes.menu.on_map,在地图上
+mapnotes.menu.placed,手动标注
+mapnotes.menu.automatic,自动标注
+mapnotes.menu.all_off,关闭所有规则
+mapnotes.menu.all_on,启用所有规则
+mapnotes.menu.dismissed,显示已关闭的建议
+mapnotes.menu.none,无
+mapnotes.menu.save_placed,将已放置的标注保存到文件中
+mapnotes.menu.save_placed_tip,将地面上的标注写入 manual_annotations 文件夹，以便共享或保存。
+mapnotes.menu.load_placed,从文件中加载已放置的标注
+mapnotes.menu.load_placed_tip,添加保存在 manual_annotations 文件夹中关于此场战斗的标注。
+mapnotes.menu.clear_placed,清除已放置的标注…
+mapnotes.confirm.clear_placed_fmt,删除所有%d个已放置的标注？
+mapnotes.on_ground,地面
+mapnotes.on_ground_cap,地面上
+mapnotes.follows,跟随
+mapnotes.whole_pull,整场战斗
+mapnotes.whole_pull_shows,整场尝试
+mapnotes.only_while,仅限一段时间
+mapnotes.shows_tmpl,从{start}起持续{time}
+mapnotes.pin,固定到地面
+mapnotes.go_to_fmt,转到 %s
+mapnotes.confirm.delete_note_fmt,删除%s？
+mapnotes.place_hint,右键单击地图以放置一个。
+mapnotes.empty.placed,地图上没有标注
+mapnotes.empty.placed_hint,右键单击地图以放置标记或形状。
+mapnotes.prop.marker,标记
+mapnotes.prop.shows,显示
+mapnotes.prop.follows,跟随
+mapnotes.prop.style,样式
+mapnotes.prop.edges,边缘
+mapnotes.prop.thickness,高度
+mapnotes.prop.thickness_tip,形状离地高度
+mapnotes.name.ring,环
+mapnotes.name.line,线
+mapnotes.colour.red,红色
+mapnotes.colour.orange,橙色
+mapnotes.colour.yellow,黄色
+mapnotes.colour.green,绿色
+mapnotes.colour.blue,蓝色
+mapnotes.colour.purple,紫色
+mapnotes.colour.white,白色
+mapnotes.style.ripples,涟漪
+mapnotes.style.swirl,漩涡
+mapnotes.edge.outline,轮廓
+mapnotes.edge.soft,柔和边缘
+mapnotes.edge.glow,光晕
+mapnotes.edge.shading,阴影
+mapnotes.edge.outline_width,轮廓宽度
+mapnotes.edge.soft_width,柔和边缘宽度
+mapnotes.edge.glow_strength,光晕强度
+mapnotes.more_free,“自由”中有更多
+mapnotes.more_free_tip,偏移、提前时间、层数、样式和边缘在“自由”布局中设置。
+mapnotes.also_uses_fmt,还使用：%s
+mapnotes.uses.offset,偏移量
+mapnotes.uses.lead_fmt,提前%s
+mapnotes.uses.stacks,层数
+mapnotes.uses.edges,边缘
+mapnotes.uses.colours,次色
+mapnotes.uses.motion,动态
+mapnotes.uses.skips_early,跳过开怪时的施放
+mapnotes.uses.clears,清除其他标记
+mapnotes.uses.rotation,旋转
+mapnotes.uses.extend,在施法后继续绘制
+mapnotes.uses.until,在后续事件时消失
+mapnotes.empty.auto,无自动标注
+mapnotes.empty.auto_hint,右键单击时间轴上的“首领施法”，选择一种外观，或在此处添加一条规则。
+mapnotes.no_rules,尚无规则。请在上方添加一条，或右键单击一个首领施法。
+mapnotes.add_all,全部添加
+mapnotes.dismiss_tip,不适合我。此任务不会再向该首领推荐。
+mapnotes.dismissed,已忽略的建议
+mapnotes.bring_back,再次建议
+mapnotes.evidence.soak_fmt,击中%d名站在一起的玩家，%d次
+mapnotes.evidence.spread_fmt,同时出现在%d名玩家身上，%d次
+mapnotes.evidence.frontal_fmt,击中%d名玩家，位于%s前方，%d次
+mapnotes.evidence.journal_cone_fmt,来自冒险指南：%d码，%d度
+mapnotes.evidence.journal_fmt,来自冒险指南：%d码
+mapnotes.evidence.pool_fmt,在落点击中玩家%d次
+mapnotes.no_positions,在游戏中开启高级战斗记录功能，以获取尺寸建议。
+mapnotes.reading,正在读取本次尝试…
+mapnotes.rules_fmt,%d条规则
+mapnotes.rules_one,1 条规则
+mapnotes.any_enemy,任何敌人
+mapnotes.count_fmt,%d×
+mapnotes.count_tip_fmt,本次尝试中绘制%d次
+mapnotes.draw_tip,绘制
+mapnotes.look,外观
+mapnotes.look.soak,分摊
+mapnotes.look.spread,分散
+mapnotes.look.frontal,正面攻击
+mapnotes.look.pool,地面区域
+mapnotes.look.beam,射线
+mapnotes.look.tether,连线
+mapnotes.look.yours,自定义
+mapnotes.draw_as,绘制方式
+mapnotes.draw_as.shape,形状
+mapnotes.draw_as.effect,游戏内特效
+mapnotes.draw_as.effect_detail,该法术在游戏中的显示效果，源自你自己的游戏文件
+mapnotes.draw_as.both,两者
+mapnotes.draw_as.both_detail,该效果，其中形状显示了其大小
+mapnotes.look.soak_detail,目标处8码的圆形，6秒
+mapnotes.look.spread_detail,每个带有减益的玩家身上6码的圆形，直到效果结束
+mapnotes.look.frontal_detail,施法者前方30码、宽90°的锥形，3秒
+mapnotes.look.pool_detail,命中处10码的圆形，20秒
+mapnotes.look.beam_detail,从施法者到目标的一条直线，持续 4 秒
+mapnotes.look.tether_detail,在减益效果持续期间，从施法者到每位受到该减益效果的玩家之间会显示一条连线
+mapnotes.figure.circle,圆
+mapnotes.figure.cone,锥
+mapnotes.figure.line,线
+mapnotes.watch_next,观看下一次
+mapnotes.delete_rule,删除规则
+mapnotes.confirm.delete_rule_fmt,删除此规则？它会绘制%d个标注。
+mapnotes.add_rule,添加一条规则
+mapnotes.new_rule,新规则
+mapnotes.add_rule_button,添加规则
+mapnotes.pick_ability,选择一项技能
+mapnotes.pick_ability_first,先选择一项技能
+mapnotes.find_ability,查找技能
+mapnotes.others,其他
+mapnotes.casts_fmt,%d次施放
+mapnotes.casts_one,1次施放
+mapnotes.first_seen,按本次尝试中首次出现的顺序
+mapnotes.spells.title,此场战斗中的其他法术
+mapnotes.spells.hint,这些法术目前没有绘制。勾选即可绘制，或点击选择绘制方式。
+mapnotes.spells.find,查找法术或 ID
+mapnotes.spells.no_match,没有匹配的法术
+mapnotes.spells.debuff,玩家身上的减益效果
+mapnotes.spells.buff,敌人身上的增益效果
+mapnotes.spells.raid,命中整个团队
+mapnotes.spells.tank,对坦克的攻击
+mapnotes.spells.target,一个目标
+mapnotes.spells.script,服务器脚本，日志中可能会将其显示为另一个法术
+mapnotes.spells.cast,施法
+mapnotes.spells.hit,命中玩家
+mapnotes.spells.from_fmt,来自 %s
+mapnotes.spells.not_logged,未显示在战斗记录中
+mapnotes.spells.not_logged_tip,游戏将此法术排除在战斗记录之外，因此无法绘制。
+mapnotes.kept_for_fmt,为%s保留，每次尝试
+mapnotes.from_snapshot,随此片段提供。另存为新文件以保留更改。
+mapnotes.save_failed,无法保存规则。这些规则仅在你关闭应用前有效。
+mapnotes.rule_menu.turn_off,关闭
+mapnotes.rule_menu.turn_on,开启
+mapnotes.rule_menu.duplicate,复制
+mapnotes.rule_menu.delete,删除…
+# A rule read as a sentence. Translators: reorder freely; keep every {name}.
+mapnotes.rule.casts,当{who}施放{spell}时，在{place}绘制{size}的{shape}，持续{time}。
+mapnotes.rule.starts,当{who}开始施放{spell}时，在{place}绘制{size}的{shape}，持续{time}。
+mapnotes.rule.during_cast,当{who}施放{spell}期间，每{interval}在其位置留下{size}的{shape}，每个持续{time}。
+mapnotes.rule.hits,当{who}的{spell}击中某人时，在{place}绘制{size}的{shape}，持续{time}。
+mapnotes.rule.takes,当某人受到{spell}的伤害时，在其位置绘制{size}的{shape}，持续{time}。
+mapnotes.rule.puts_on_once,当{who}对某人施加{spell}时，在{place}绘制{size}的{shape}，持续{time}。
+mapnotes.rule.puts_on,当{who}对某人施加{spell}时，在每个受影响的玩家身上绘制{size}的{shape}，直到效果结束。
+mapnotes.rule.ends,当某人身上的{spell}结束时，在其位置绘制{size}的{shape}，持续{time}。
+mapnotes.rule.fixates,当{who}用{spell}锁定某人时，从{who}到目标绘制{size}的{shape}。
+mapnotes.rule.tethers,当{who}用{spell}连接某人时，从{who}到目标绘制{size}的{shape}。
+mapnotes.rule.gains_once,当{who}获得{spell}时，在{place}绘制{size}的{shape}，持续{time}。
+mapnotes.rule.gains,当{who}获得{spell}时，在其身上绘制{size}的{shape}，直到效果结束。
+mapnotes.rule.loses,当{who}失去{spell}时，在其位置绘制{size}的{shape}，持续{time}。
+mapnotes.rule.follow,在每个{actor}身上绘制{size}的{shape}。
+mapnotes.rule.trail,每{interval}在{actor}经过处留下{size}的{shape}，每个持续{time}。
+mapnotes.rule.appears,当{actor}出现时，在其位置绘制{size}的{shape}，持续{time}。
+mapnotes.rule.dies,当{actor}死亡时，在其死亡位置绘制{size}的{shape}，持续{time}。
+mapnotes.rule.casts_until,当{who}施放{spell}时，在{place}绘制{size}的{shape}，直到{until}，最多{time}。
+mapnotes.rule.starts_until,当{who}开始施放{spell}时，在{place}绘制{size}的{shape}，直到{until}，最多{time}。
+mapnotes.rule.hits_until,当{who}的{spell}击中某人时，在{place}绘制{size}的{shape}，直到{until}，最多{time}。
+mapnotes.rule.takes_until,当某人受到{spell}的伤害时，在其位置绘制{size}的{shape}，直到{until}，最多{time}。
+mapnotes.rule.puts_on_once_until,当{who}对某人施加{spell}时，在{place}绘制{size}的{shape}，直到{until}，最多{time}。
+mapnotes.rule.ends_until,当某人身上的{spell}结束时，在其位置绘制{size}的{shape}，直到{until}，最多{time}。
+mapnotes.rule.gains_once_until,当{who}获得{spell}时，在{place}绘制{size}的{shape}，直到{until}，最多{time}。
+mapnotes.rule.loses_until,当{who}失去{spell}时，在其位置绘制{size}的{shape}，直到{until}，最多{time}。
+mapnotes.rule.appears_until,当{actor}出现时，在其位置绘制{size}的{shape}，直到{until}，最多{time}。
+mapnotes.rule.dies_until,当{actor}死亡时，在其死亡位置绘制{size}的{shape}，直到{until}，最多{time}。
+mapnotes.until.hit_near,有人碰到它
+mapnotes.until.hit_same,{spell}击中该目标
+mapnotes.until.aura_near,附近有人获得{spell}
+mapnotes.until.aura_same,该目标获得{spell}
+mapnotes.until.cast_near,附近施放{spell}
+mapnotes.until.cast_same,该目标施放{spell}
+mapnotes.until.hit_oldest,{spell}下一次命中（最早的先消失）
+mapnotes.until.aura_oldest,{spell}下一次施加（最早的先消失）
+mapnotes.until.cast_oldest,{spell}下一次施放（最早的先消失）
+mapnotes.suggest.casts,在{place}绘制{size}的{shape}，持续{time}。
+mapnotes.suggest.hits,在{place}绘制{size}的{shape}，持续{time}。
+mapnotes.suggest.puts_on,在每个受影响的玩家身上绘制{size}的{shape}，直到效果结束。
+mapnotes.suggest.takes,在命中位置绘制{size}的{shape}，持续{time}。
+mapnotes.suggest.tethers,从施法者到每个受影响的玩家绘制{shape}，直到效果结束。
+mapnotes.shape.circle,圆形
+mapnotes.shape.ring,圆环
+mapnotes.shape.cone,锥形
+mapnotes.shape.rect,矩形
+mapnotes.shape.line,线条
+mapnotes.shape.star,星形
+mapnotes.size.circle,半径{r}
+mapnotes.size.ring,半径{r}、内圈{hollow}
+mapnotes.size.cone,长{len}、宽{angle}
+mapnotes.size.rect,{w}×{len}
+mapnotes.size.line,长{len}、宽{w}
+mapnotes.size.star,半径{r}、{points}角
+mapnotes.place.target,目标处
+mapnotes.place.caster,施法者处
+mapnotes.place.caster_facing,施法者前方
+mapnotes.place.target_facing,目标前方
+mapnotes.place.source_to_target,施法者与目标之间
+mapnotes.who.any,任意敌人
+mapnotes.who.environment,环境
+mapnotes.who.its_caster,其施法者
+mapnotes.actor.any,单位
+mapnotes.actor.every,任意单位
+mapnotes.whole_pull_time,整场战斗
+mapnotes.unit.yd_fmt,%s码
+mapnotes.unit.s_fmt,%s秒
+mapnotes.unit.deg_fmt,%s°
+mapnotes.unit.yd,码
+mapnotes.unit.s,秒
+mapnotes.unit.deg,°
+# The rule editor: the same sentence with its words as controls
+mapnotes.edit.spell,当{who}{event}：{spell}，在{place}绘制{size}的{shape}，{time}。
+mapnotes.edit.actor,当{actor}{event}时，绘制{size}的{shape}，{time}。
+mapnotes.event.casts,施放
+mapnotes.event.starts,开始施放
+mapnotes.event.debuffs,对某人施加减益
+mapnotes.event.hits,击中某人
+mapnotes.event.keeps_casting,持续施放
+mapnotes.event.hurts,伤害玩家
+mapnotes.event.debuff_ends,的减益结束
+mapnotes.event.fixates,锁定某人
+mapnotes.event.tethers,连接某人
+mapnotes.event.gains,获得
+mapnotes.event.loses,失去
+mapnotes.event.abilities,技能
+mapnotes.event.is_around,在场
+mapnotes.event.walks,移动
+mapnotes.event.appears,出现
+mapnotes.event.dies,死亡
+mapnotes.time.for,持续
+mapnotes.time.lasts,直到效果结束
+mapnotes.time.whole,整场战斗
+mapnotes.free.source,仅来自
+mapnotes.free.source_tip,哪些施法者的光环会触发绘制
+mapnotes.free.source_any,任何来源
+mapnotes.free.source_creature,这种生物
+mapnotes.free.source_environment,环境
+mapnotes.free.offset_east,向东
+mapnotes.free.offset_north,向北
+mapnotes.free.offset_tip,将标注从原本绘制的位置移动
+mapnotes.free.lead,提前绘制
+mapnotes.free.lead_tip,在事件开始前此长度的时长内显示标注
+mapnotes.free.every,每隔
+mapnotes.free.every_tip,留下新标记的频率
+mapnotes.free.extend,继续绘制
+mapnotes.free.extend_tip,在施法结束后仍会持续留下如此长的痕迹
+mapnotes.free.when_it_dies,死亡时
+mapnotes.free.dies_goes,立即消失
+mapnotes.free.dies_stays,留在死亡位置
+mapnotes.free.dies_fades,逐渐淡出
+mapnotes.free.stacks,仅在层数
+mapnotes.free.stacks_tip,仅当光环拥有此数量的层数时才可绘制
+mapnotes.free.no_limit,任意
+mapnotes.free.to,至
+mapnotes.free.stack_colours,按层数着色
+mapnotes.free.stacks_suffix,层数
+mapnotes.free.remove_colour,删除此颜色
+mapnotes.free.add_colour,添加颜色以显示更多层数
+mapnotes.free.stripe_spacing,条纹间距
+mapnotes.free.ripple_speed,涟漪速度
+mapnotes.free.ripple_count,涟漪环
+mapnotes.free.second_colour,第二种颜色
+mapnotes.free.second_colour_tip,适用于轮廓、条纹和阴影
+mapnotes.free.inner_colour,内色
+mapnotes.free.inner_colour_tip,中间的安全区，使用单独的颜色
+mapnotes.free.motion,动态
+mapnotes.free.early,开怪时
+mapnotes.free.skip_early,跳过前半秒内的施放
+mapnotes.free.clears,清除标记
+mapnotes.free.clears_tip,绘制时，会清除其内部这些技能的标注
+mapnotes.free.clears_on,清除其中的其他标记
+mapnotes.free.clears_hint,法术ID
+mapnotes.free.clears_none,暂无
+mapnotes.free.until,提前消失
+mapnotes.free.until_tip,当后续事件发生时，会立即移除每条标注，而非等待其时间结束。其持续时间即为标注保留的最长时间。
+mapnotes.free.until_on,当后续事件发生时
+mapnotes.free.until_spell_tip,导致该笔记被移除的法术的ID
+mapnotes.free.until_event,事件
+mapnotes.free.until_event_hit,击中玩家
+mapnotes.free.until_event_aura,光环施加到某人
+mapnotes.free.until_event_cast,有人施放
+mapnotes.free.until_match,哪个标记
+mapnotes.free.until_match_near,最近的
+mapnotes.free.until_match_same,同一玩家身上的
+mapnotes.free.until_match_oldest,最旧的，每瞬间一次
+mapnotes.free.until_radius,范围内
+mapnotes.free.until_radius_tip,事件与标注之间的距离要求
+mapnotes.motion.none,无
+mapnotes.motion.rotate,旋转
+mapnotes.motion.projectile,移动
+mapnotes.motion.raindrops,雨滴
+mapnotes.motion.turn_speed,转速
+mapnotes.motion.turn_speed_tip,顺时针；低于零时，反向
+mapnotes.motion.ends,移动至
+mapnotes.motion.end_offset,设定距离
+mapnotes.motion.end_target,目标
+mapnotes.motion.end_facing,施法者面朝的方向
+mapnotes.motion.distance,距离
+mapnotes.motion.facing_offset,相对朝向的角度
+mapnotes.motion.facing_offset_tip,0 表示正前方，90 表示向右，-90 表示向左
+mapnotes.motion.end_east,东
+mapnotes.motion.end_north,北
+mapnotes.motion.fallback_east,无目标时向东
+mapnotes.motion.fallback_north,无目标时向北
+mapnotes.motion.travel,用时
+mapnotes.motion.at_end,结尾处
+mapnotes.motion.stays,停留
+mapnotes.motion.goes,消失
+mapnotes.motion.comes_back,返回
+mapnotes.motion.drops,雨滴数量
+mapnotes.motion.drop_size,雨滴大小
+mapnotes.motion.drop_lasts,每滴持续
+# Making a note from a boss cast's menu
+ctx.draw_on_map,施法时在地图上绘制
+ctx.draw.looks,外观
+ctx.draw.other_looks,其他外观
+ctx.draw.drawn_now,当前绘制
+ctx.draw.setup,在“地图标注”中设置……
+ctx.draw.edit,在地图标注中编辑…
+ctx.draw.stop,停止绘制
+ctx.draw.again,重新绘制
+strip.mapnote_added,已添加地图标记
+strip.mapnote_changed,已更改地图标记
+strip.undo,撤销
+overlay.log_fresh,最新
+overlay.log_slightly_behind,略有延迟
+overlay.log_stale,已过时
+overlay.log_very_stale,严重过时
+overlay.log_flush_note,在非首领战斗中，WoW大约每2分钟将战斗记录写入磁盘一次；而在首领战斗中，仅在战斗结束时写入一次。显示的时间为自上次写入以来的时长。
+overlay.locked,已锁定
+overlay.unlocked,已解锁
+overlay.locked_tip,点击解锁。锁定时，除此按钮外，所有点击都会穿透至游戏。
+overlay.unlocked_tip,悬浮窗会捕获鼠标操作。点击以锁定它并让点击穿透。Ctrl+Left/Right 切换统计窗口视图。
+enemygrid.tab_enemies,敌人
+enemygrid.tab_others,其他
+enemygrid.unnamed,未命名
+preview.title,首领战预览
+preview.mythic_only,仅史诗
+preview.heroic_up,英雄以上
+preview.damage_note,伤害为LFR/普通/英雄/史诗难度，为扣除护甲和防御技能前的预估值。共享命中显示总伤害。
+preview.mark_deadly,致命
+preview.mark_important,重要
+preview.mark_interrupt,可打断
+preview.mark_tanks,坦克
+preview.mark_healers,治疗者
+preview.mark_damage,伤害输出
+preview.fact_mind_control,精神控制
+preview.fact_absorbs_healing,吸收治疗
+preview.fact_cuts_healing,降低治疗
+preview.fact_stuns,昏迷
+preview.fact_silences,沉默
+preview.fact_roots,定身
+preview.fact_fears,恐惧
+preview.fact_slows,减速
+preview.fact_knocks_back,击退
+preview.fact_pulls_in,拉拽
+preview.fact_kills,即死
+preview.fact_magic,魔法
+preview.fact_curse,诅咒
+preview.fact_disease,疾病
+preview.fact_poison,中毒
+preview.fact_shields_caster,为施法者提供护盾
+preview.adds,生物：%s
+preview.key_play,播放或暂停
+preview.key_choose,下一个技能
+preview.play,播放（空格键）
+preview.pause,暂停（空格键）
+preview.restart,从头开始播放
+preview.name_match,按名称匹配
+preview.name_match_note,按名称匹配：游戏文件没有将此特效与该技能关联，但名称一致。
+preview.text_only,仅文本
+preview.text_only_note,游戏文件中未包含此效果的视觉效果。
+preview.no_renderer,此显卡无法绘制预览图，或程序部分缺失。
+preview.setup_crumb,准备
+preview.setup_title,从游戏中获取动画
+preview.setup_body,“首领战预览”会使用游戏原生特效演示每个首领的技能。AwowLab无法包含这些特效，因此会从你的World of Warcraft文件夹中复制相关文件。该文件夹内的内容不会被修改。
+preview.setup_folder,游戏文件夹
+preview.setup_no_folder,尚未找到
+preview.setup_choose,选择...
+preview.setup_pick_title,选择你的World of Warcraft文件夹
+preview.setup_not_the_game,该文件夹不属于World of Warcraft的安装目录。
+preview.setup_version,游戏版本
+preview.setup_live,正式服
+preview.setup_ptr,公开测试服务器
+preview.setup_ptr2,公开测试服务器 2
+preview.setup_beta,Beta
+preview.setup_no_version,此文件夹中没有包含与首领战相关的游戏版本。
+preview.setup_other_version,这些首领战数据源自%s，因此其他版本可能略有不同或尚未包含这些内容。
+preview.setup_quality,质量
+preview.setup_standard,标准
+preview.setup_high,高
+preview.setup_full,完整
+preview.setup_room,大约需要%s。更高质量的纹理更清晰。
+preview.setup_start,获取动画
+preview.setup_again,再次获取
+preview.setup_working,正在从你的游戏复制
+preview.setup_reading,正在读取游戏文件夹
+preview.setup_progress,%s：文件%d/%d
+preview.setup_stop,停止
+preview.setup_open,打开预览
+preview.setup_done,%u 的首领战已就绪。
+preview.setup_stopped,已停止。%u/%d个首领战已就绪。
+preview.setup_not_in_game,此版本的游戏尚未包含%u的首领战。如果你安装了其他版本，请尝试使用该版本。
+preview.setup_some_missing,游戏文件夹中缺少%u个文件，部分特效可能不够完整。
+preview.setup_damaged,游戏文件夹中有%u个文件损坏。请在战网客户端中运行“扫描和修复”，然后重试。
+preview.setup_wrong,%u个首领战结果异常，未保留。请重试。
+preview.setup_no_room,硬盘空间不足。此操作需要约%s空间。
+preview.setup_unreadable,无法读取游戏文件夹。如果游戏正在更新，请等待更新完成。否则，请在Battle.net应用中运行“扫描并修复”功能。
+preview.setup_cant_save,AwowLab 无法将数据保存至 %s。
+preview.setup_get_missing,获取%d个缺失的首领战
+preview.setup_change,更改质量
+preview.none_title,尚无首领战预览
+preview.none_hint,预览文件请放入AwowLab旁边的PNG\BossPreviews文件夹中。
+
+# =============================================================================
+# What the game's data says about a boss ability (Encounter Preview), and note icons
+# =============================================================================
+facts.sec_abilities,首领技能
+facts.note_icons,地图标记上显示法术图标
+facts.note_icons_hint,显示图形对应的技能。指向图标可查看名称。
+facts.advanced,高级技能详情
+facts.advanced_hint,游戏数据中关于该技能的全部信息：如何阻止、无视什么、时间与范围，以及不同难度的差异。
+facts.dispel_magic,魔法：可驱散
+facts.dispel_curse,诅咒：可驱散
+facts.dispel_disease,疾病：可驱散
+facts.dispel_poison,中毒：可驱散
+facts.bleed,流血
+facts.purge,魔法增益：可驱散
+facts.soothe,激怒：可安抚
+facts.dodge_parry,可躲闪和招架
+facts.dodge,可躲闪
+facts.parry,可招架
+facts.reflect,可反射
+facts.immunity_removes,免疫效果可将其移除
+facts.dispels_all,一次驱散移除所有层数
+facts.area,范围伤害：闪避（副属性）有效
+facts.max_health_fmt,造成最大生命值%s的伤害
+facts.max_health_tick_fmt,每次造成最大生命值的%s
+facts.slows_fmt,减速%s
+facts.pacifies,无法攻击和施法
+facts.disorients,迷惑
+facts.disarms,缴械
+facts.interrupts,打断施法
+facts.shares_damage,分担伤害
+facts.charges,施法者冲锋
+facts.summons,召唤
+facts.player_taken_fmt,受到伤害%s
+facts.player_dealt_fmt,造成伤害%s
+facts.player_healed_fmt,受到治疗%s
+facts.player_healing_fmt,造成治疗%s
+facts.player_haste_fmt,急速%s
+facts.player_health_fmt,最大生命值%s
+facts.enemy_taken_fmt,敌人受到伤害%s
+facts.enemy_dealt_fmt,敌人造成伤害%s
+facts.enemy_haste_fmt,敌人急速%s
+facts.self_heal_fmt,为施法者恢复%s生命值
+facts.ignores_immunity,无视免疫
+facts.ignores_reductions,无视减伤
+facts.ignores_absorbs,无视吸收盾
+facts.ignores_caster_debuffs,削弱施法者无效
+facts.ignores_feign,假死无法躲避
+facts.ignores_sight,无视视线
+facts.through_death,死亡后仍存在
+facts.cannot_steal,无法偷取
+facts.players_only,只命中玩家，不命中宠物
+facts.caster_locked,施法者施法时无法移动或转向
+facts.caster_immune,施法者免疫伤害
+facts.caster_uninterruptible,期间施法者无法被打断
+facts.private,私有光环：插件无法读取
+facts.not_logged,不记录在战斗日志中
+facts.cast_fmt,施法%s秒
+facts.channel,引导
+facts.delay_fmt,%s秒后命中
+facts.speed_fmt,飞行速度%s码/秒
+facts.lasts_fmt,持续%s秒
+facts.ticks_fmt,每%s秒
+facts.ticks_at_once_fmt,每%s秒，立即开始
+facts.stacks_fmt,最多%d层
+facts.separate_stacks,每层单独计时
+facts.radius_fmt,半径%s码
+facts.cone_fmt,%s°锥形
+facts.width_fmt,宽%s码
+facts.one_target,1个目标
+facts.targets_fmt,最多%d个目标
+facts.jumps_fmt,最多弹跳%d个目标
+facts.range_fmt,射程%s码
+facts.school_physical,物理
+facts.school_holy,神圣
+facts.school_fire,火焰
+facts.school_nature,自然
+facts.school_frost,冰霜
+facts.school_shadow,暗影
+facts.school_arcane,奥术
+facts.school_cosmic,宇宙
+facts.school_chaos,混乱
+facts.label_answers,应对
+facts.label_does,效果
+facts.label_limits,注意
+facts.label_numbers,数值
+facts.label_then,随后
+facts.block,可格挡
+facts.reflect_protects,反射可保护你，但不会伤害施法者
+facts.recasts_at_once,被打断后可立即再次施放
+facts.unbreakable_channel,引导无法被打断
+facts.counts_as_tick,视为持续伤害
+facts.needs_sight,离开视线可躲避
+facts.no_icon,游戏中不显示图标
+facts.boss_aura,在团队框架上放大显示

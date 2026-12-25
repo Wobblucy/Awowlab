@@ -53,6 +53,8 @@ std::string UnifiedSettings::serializeToJson(const AllSettings& settings) {
     doc.AddMember("locale", rapidjson::Value(settings.locale.c_str(), alloc), alloc);
     doc.AddMember("recentFilters", rapidjson::Value(settings.recentFilters.c_str(), alloc), alloc);
     doc.AddMember("toolsFolder", rapidjson::Value(settings.toolsFolder.c_str(), alloc), alloc);
+    doc.AddMember("gameFolder", rapidjson::Value(settings.gameFolder.c_str(), alloc), alloc);
+    doc.AddMember("spellNamesDeclined", rapidjson::Value(settings.spellNamesDeclined.c_str(), alloc), alloc);
     doc.AddMember("wclAskBeforeSpending", settings.wclAskBeforeSpending, alloc);
     doc.AddMember("replayLayoutFree", settings.replayLayoutFree, alloc);
     doc.AddMember("baselineLast", rapidjson::Value(settings.baselineLast.c_str(), alloc), alloc);
@@ -96,6 +98,8 @@ std::string UnifiedSettings::serializeToJson(const AllSettings& settings) {
     // Meter bar coloring
     doc.AddMember("meterClassColors", settings.meterClassColors, alloc);
     doc.AddMember("meterShowRealms", settings.meterShowRealms, alloc);
+    doc.AddMember("noteIcons", settings.noteIcons, alloc);
+    doc.AddMember("advancedSpellDetails", settings.advancedSpellDetails, alloc);
     doc.AddMember("meterBreakdownsOpened", settings.meterBreakdownsOpened, alloc);
 
     // Custom model rotations
@@ -180,6 +184,12 @@ bool UnifiedSettings::deserializeFromJson(const std::string& json, AllSettings& 
     if (doc.HasMember("wclAskBeforeSpending") && doc["wclAskBeforeSpending"].IsBool()) {
         settings.wclAskBeforeSpending = doc["wclAskBeforeSpending"].GetBool();
     }
+    if (doc.HasMember("gameFolder") && doc["gameFolder"].IsString()) {
+        settings.gameFolder = doc["gameFolder"].GetString();
+    }
+    if (doc.HasMember("spellNamesDeclined") && doc["spellNamesDeclined"].IsString()) {
+        settings.spellNamesDeclined = doc["spellNamesDeclined"].GetString();
+    }
     if (doc.HasMember("toolsFolder") && doc["toolsFolder"].IsString()) {
         settings.toolsFolder = doc["toolsFolder"].GetString();
     }
@@ -254,6 +264,10 @@ bool UnifiedSettings::deserializeFromJson(const std::string& json, AllSettings& 
     if (doc.HasMember("meterClassColors") && doc["meterClassColors"].IsBool()) {
         settings.meterClassColors = doc["meterClassColors"].GetBool();
     }
+    if (doc.HasMember("noteIcons") && doc["noteIcons"].IsBool()) settings.noteIcons = doc["noteIcons"].GetBool();
+    if (doc.HasMember("advancedSpellDetails") && doc["advancedSpellDetails"].IsBool()) {
+        settings.advancedSpellDetails = doc["advancedSpellDetails"].GetBool();
+    }
     if (doc.HasMember("meterShowRealms") && doc["meterShowRealms"].IsBool()) {
         settings.meterShowRealms = doc["meterShowRealms"].GetBool();
     }
@@ -290,13 +304,13 @@ bool UnifiedSettings::deserializeFromJson(const std::string& json, AllSettings& 
     // a load/save cycle untouched.
     static const std::unordered_set<std::string_view> knownEntries = {
         "windowWidth", "windowHeight", "windowMaximized",
-        "fontScale", "locale", "recentFilters", "toolsFolder", "baselineLast", "wclAskBeforeSpending", "replayLayoutFree",
+        "fontScale", "locale", "recentFilters", "toolsFolder", "gameFolder", "spellNamesDeclined", "baselineLast", "wclAskBeforeSpending", "replayLayoutFree",
         "uiLayoutJson", "actorAppearanceJson",
         "spellGroupsJson", "spellAssignmentJson", "spellPlacesJson", "spellDataVersion",
         "nameplateSettingsJson", "raidFrameConfigJson",
         "bossTimerSettingsJson", "facingIndicatorSettingsJson",
         "mobWeightSettingsJson", "phaseSettingsJson", "meterClassColors",
-        "meterShowRealms", "meterBreakdownsOpened",
+        "meterShowRealms", "meterBreakdownsOpened", "noteIcons", "advancedSpellDetails",
         "customModelRotationsJson", "overlayLogsFolder",
         "overlayX", "overlayY", "overlayWidth", "overlayHeight",
         "trackedDefensiveSpellIds",

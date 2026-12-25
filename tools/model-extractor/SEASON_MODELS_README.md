@@ -79,3 +79,29 @@ npcId-to-model table, so the app loads it without parsing. `--budget`,
 `--models`, `--assign` and `--out` override the defaults.
 
 The same exports and key always give the same pack, byte for byte.
+
+To correct a few creatures in a pack whose exports are gone, list them in a file of the
+key's format, export only those and add them to the pack:
+
+```bash
+python export_models.py --build <full build> --key season_12.1_raid_fixes.json --out fixes
+python bake_season_models.py --models fixes --assign season_12.1_raid_fixes.json \
+    --base <the pack> --out <the pack>
+```
+
+`export_models.py` reads the local install, without wow.export. That is how the raid of
+12.1 was corrected: its key had encounter and section ids where 35 display ids belonged.
+A display id under 7000 on a new boss is a sign of that. The client's own creature cache
+(`Cache/WDB/<language>/creaturecache.wdb`) has the right one for anything it has met.
+
+## 4. Write the sizes
+
+```bash
+python creature_sizes.py --build <full build> --cache-wdb <creaturecache.wdb> ...
+```
+
+Every baked model has the same footprint, so `AwowLab/data/creature_sizes.csv` says how big
+each creature really is, in yards. Creatures already in it stay. The server can enlarge a
+creature on top of what the files say, bosses above all (Sszorak 1.75 times), and only a
+client that has met it knows by how much: visit the new raid once, close the game, then
+pass its cache. Enemies that aren't in the file are sized by their health.

@@ -1,6 +1,7 @@
 #pragma once
 #include <array>
 #include <cstdint>
+#include <functional>
 #include <memory>
 #include <string>
 #include <unordered_map>
@@ -43,6 +44,9 @@ constexpr uint16_t kNone = 0xFFFF;
 
 // Beams are made by effect_meshes.py: ids from BEAM up. One hangs on the caster
 // and reaches for the target.
+// A posed creature: the rest of its id is its display in the game
+constexpr uint32_t kCreature = 0x40000000;
+constexpr bool isCreature(uint32_t model) { return model >= kCreature; }
 constexpr bool isBeam(uint32_t model) { return model >= 0x30000000 && model < 0x40000000; }
 
 struct Bone {
@@ -233,6 +237,9 @@ public:
     bool load(const std::string& path);
     // The same from memory, 4-byte aligned; keeps the bytes for as long as it needs them
     bool load(std::shared_ptr<const uint8_t> bytes, size_t size);
+
+    // Makes each creature as many times bigger as `times` says for its display
+    void enlarge(const std::function<float(uint32_t display)>& times);
 
     // Null when it isn't in the pack or its data is bad. Kept until releaseModels.
     const Model* model(uint32_t id) const;

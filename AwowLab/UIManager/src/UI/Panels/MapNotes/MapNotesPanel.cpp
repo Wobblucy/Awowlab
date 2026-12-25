@@ -11,6 +11,7 @@
 #include "AwlUI/Widgets.h"
 #include "Core/CurrentEncounter.h"
 #include "Core/LocalizationManager.h"
+#include "Core/NoteIconOverlay.h"
 #include "Core/ReplayLayout.h"
 #include "Core/UnifiedSettings.h"
 #include "Database/SpellCastDatabase.h"
@@ -251,6 +252,7 @@ void MapNotesPanel::previewRule(const AutoAnnotationTrigger& rule) {
         return;
     }
     Annotation preview;
+    preview.spellId = rule.spell_id;
     preview.shape = rule.shape;
     preview.color = rule.color;
     preview.color[3] *= 0.5f;
@@ -459,6 +461,13 @@ void MapNotesPanel::renderMoreMenu() {
     bool anyOn = false;
     if (rules) {
         for (const AutoAnnotationTrigger& rule : rules->getTriggers()) anyOn = anyOn || rule.enabled;
+    }
+    {
+        awlui::MenuItemSpec item;
+        item.label = L("facts.note_icons");
+        item.checked = NoteIconOverlay::shown();
+        item.keepOpen = true;
+        if (awlui::MenuItem(item)) NoteIconOverlay::setShown(!item.checked);
     }
     {
         awlui::MenuItemSpec item;

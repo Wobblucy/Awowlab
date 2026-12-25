@@ -76,6 +76,7 @@ bool NoteEffects::loadPack() {
     if (!std::filesystem::exists(path, error)) return false;
     havePack_ = pack_.load(path.string());
     if (!havePack_) AWOW_LOG_ERROR("PREVIEW", "Could not read " + path.string());
+    pack_.enlarge([](uint32_t display) { return serverScales().of(display); });
     game_files::Recipe recipe;     // the one the pack was made from
     if (havePack_ && recipe.load(BossPreviewScreen::recipeFolder() / (std::to_string(id) + ".awrc"))) {
         looks_ = CreatureLooks(pack_, recipe.creatures());
@@ -84,7 +85,7 @@ bool NoteEffects::loadPack() {
 }
 
 bool NoteEffects::placeEnemy(std::string_view plainModel, std::string_view name, float x, float y, float yaw,
-                             float scale) {
+                             float scale, float ofGameSize) {
     if (device_ == VK_NULL_HANDLE || !loadPack()) return false;
     const Caster* look = looks_.find(plainModel, name);
     if (!look || !readyToDraw()) return false;
@@ -97,7 +98,7 @@ bool NoteEffects::placeEnemy(std::string_view plainModel, std::string_view name,
         body = std::prev(bodies_.end());
     }
     if (!body->scene) return false;
-    body->scene->moveBody({x, y, 0.0f}, yaw, body->size * scale);
+    body->scene->moveBody({x, y, 0.0f}, yaw, ofGameSize > 0.0f ? look->scale * ofGameSize : body->size * scale);
     body->placed = true;
     return true;
 }

@@ -1,6 +1,8 @@
 #include "Core/UIManager.h"
 #include "AbilityPreview/BossPreviewScreen.h"
+#include "Progress/ProgressScreen.h"
 #include "Core/ErrorLogger.h"
+#include "Core/GameSpellNames.h"
 #include "../../Database/EventDatabase.h"
 #include "../../Database/SpellCastDatabase.h"
 #include "../../Database/OutputWriter.h"
@@ -315,6 +317,8 @@ void UIManager::run() {
             windowManager->resetResizedFlag();
         }
 
+        // The home page may have been left while it was reading them
+        pollGameSpellNames();
         vulkanRenderer->drawFrame();
 
         // Check for auto-save of settings (every 10s if dirty), and take in
@@ -611,6 +615,30 @@ void UIManager::runBossPreview() {
             [&]() { done = screen.render(); },
             [&](VkCommandBuffer cmd, uint32_t slot) { screen.record(cmd, slot); });
     }
+}
+
+bool UIManager::runProgressReport(progress::ProgressScreen& screen) {
+    screen.setIcons(vulkanRenderer->getSpellIconLoader());
+    screen.refresh();
+    while (!windowManager->shouldClose()) {
+        windowManager->waitForNextFrame();
+        if (windowManager->wasResized()) {
+            vulkanRenderer->handleResize();
+            windowManager->resetResizedFlag();
+        }
+        if (const std::vector<std::string> names = screen.takeNewNames(); !names.empty()) {
+            vulkanRenderer->getImGuiManager()->loadCjkFontsForStrings(names);
+        }
+        auto outcome = progress::ProgressScreen::Outcome::Stay;
+        vulkanRenderer->drawFrameWithImGuiCallback([&]() { outcome = screen.render(); });
+        if (outcome == progress::ProgressScreen::Outcome::Replay) return true;
+        if (outcome == progress::ProgressScreen::Outcome::Leave) return false;
+    }
+    return false;
+}
+
+void UIManager::showReplayAt(int32_t ms) {
+    if (MapVisualizer* map = vulkanRenderer->getMapVisualizer()) map->setCurrentTime(ms);
 }
 
 PlayAlong::PlayerSelection UIManager::pickBenchmarkPlayer(

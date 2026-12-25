@@ -9,6 +9,7 @@
 #include "Core/ErrorLogger.h"
 #include "Core/FileDialog.h"
 #include "Core/LocalizationManager.h"
+#include "Core/UnifiedSettings.h"
 #include <algorithm>
 #include <array>
 #include <utility>
@@ -45,7 +46,9 @@ const char* productKey(const std::string& name) {
 void ArtSetupPage::open(const std::filesystem::path& recipes, const std::filesystem::path& packs) {
     packs_ = packs;
     job_.loadRecipes(recipes);
-    if (hasRecipes()) useInstall(game_files::likelyInstall());
+    if (!hasRecipes()) return;
+    const std::string& chosen = SettingsCache::instance().get().gameFolder;
+    useInstall(game_files::likelyInstall(std::filesystem::path(std::u8string(chosen.begin(), chosen.end()))));
 }
 
 int ArtSetupPage::missing(const std::vector<uint32_t>& have) const {
@@ -70,7 +73,12 @@ void ArtSetupPage::chooseFolder() {
     const std::filesystem::path install =
         game_files::installAround(std::filesystem::path(std::u8string(picked.begin(), picked.end())));
     notTheGame_ = install.empty();
-    if (!notTheGame_) useInstall(install);
+    if (notTheGame_) return;
+    useInstall(install);
+    // The home page reads spell names from it too
+    auto& cache = SettingsCache::instance();
+    cache.get().gameFolder = installText_;
+    cache.markDirty();
 }
 
 bool ArtSetupPage::render(ImVec2 min, ImVec2 max) {

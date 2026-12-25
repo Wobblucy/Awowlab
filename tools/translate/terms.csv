@@ -1,0 +1,238 @@
+english,use,de_DE,fr_FR,es_MX,pt_BR,ru_RU,ko_KR,zh_CN,zh_TW
+pull,word,Pull,Pull,Pull,Pull,Пулл,시도,尝试,嘗試
+pulls,word,Pulls,Pulls,Pulls,Pulls,Пуллы,시도,尝试,嘗試
+wipe,word,Wipe,Wipe,Wipe,Wipe,Вайп,전멸,灭团,滅團
+wipes,word,Wipes,Wipes,Wipes,Wipes,Вайпы,전멸,灭团,滅團
+kill,word,Kill,Victoire,Victoria,Vitória,Убийство,처치,击杀,擊殺
+kills,word,Kills,Victoires,Victorias,Vitórias,Убийства,처치,击杀,擊殺
+cooldown,word,Abklingzeit,Temps de recharge,Tiempo de reutilización,Recarga,Кулдаун,재사용 대기시간,冷却时间,冷卻時間
+cooldowns,word,Abklingzeiten,Temps de recharge,Reutilización,Recargas,Кулдауны,재사용 대기시간,冷却技能,冷卻技能
+global cooldown,word,Globale Abklingzeit,Temps de recharge global,Tiempo de reutilización global,Recarga global,Общее время восстановления,전역 재사용 대기시간,公共冷却时间,共用冷卻時間
+raid cooldowns,word,Schlachtzugs-Cooldowns,Cooldowns de raid,Tiempos de reutilización de banda,Recargas de raide,Рейдовые кулдауны,공격대 생존기,团队减伤,團隊減傷
+raid cds,text,Raid-CDs,CD de raid,CD de banda,CDs de raide,Рейдовые КД,공격대 생존기,团队减伤,團隊減傷
+cast,word,Zauber,Sort lancé,Lanzamiento,Lançamento,Применение,시전,施法,施法
+casts,word,Gewirkt,Sorts lancés,Lanzamientos,Lançamentos,Применения,시전,施法,施法
+boss casts,word,Bosszauber,Sorts du boss,Lanzamientos del jefe,Lançamentos do chefe,Заклинания босса,우두머리 시전,首领施法,首領施法
+raid,word,Schlachtzug,Raid,Banda,Raide,Рейд,공격대,团队,團隊
+dungeon,word,Dungeon,Donjon,Calabozo,Masmorra,Подземелье,던전,地下城,地城
+boss,word,Boss,Boss,Jefe,Chefe,Босс,우두머리,首领,首領
+bosses,word,Bosse,Boss,Jefes,Chefes,Боссы,우두머리,首领,首領
+encounter,word,Begegnung,Rencontre,Encuentro,Encontro,Бой с боссом,전투,首领战,首領戰
+encounters,word,Begegnungen,Rencontres,Encuentros,Encontros,Бои с боссами,전투,首领战,首領戰
+trash,word,Trash,Trash,Trash,Trash,Трэш,일반 몬스터,小怪,小怪
+from trash,text,Vom Trash,Du trash,Del trash,Do trash,От трэша,일반 몬스터에게서,来自小怪,來自小怪
+mob,word,Mob,Monstre,Criatura,Criatura,Моб,몬스터,怪物,怪物
+mobs,word,Mobs,Monstres,Criaturas,Criaturas,Мобы,몬스터,怪物,怪物
+mob weights,word,Mob-Gewichtung,Poids des monstres,Peso de las criaturas,Peso das criaturas,Вес мобов,몬스터 가중치,怪物权重,怪物權重
+mob weights…,text,Mob-Gewichtung…,Poids des monstres…,Peso de las criaturas…,Peso das criaturas…,Вес мобов…,몬스터 가중치…,怪物权重…,怪物權重…
+next: mob weights,text,Weiter: Mob-Gewichtung,Suivant : poids des monstres,Siguiente: peso de las criaturas,Próximo: peso das criaturas,Далее: вес мобов,다음: 몬스터 가중치,下一步：怪物权重,下一步：怪物權重
+weighting,word,Gewichtung,Pondération,Ponderación,Ponderação,Учёт веса,가중치,权重,權重
+weight,text,Gewicht,Poids,Peso,Peso,Вес,가중치,权重,權重
+buff,word,Stärkungszauber,Amélioration,Beneficio,Bônus,Положительный эффект,강화 효과,增益效果,增益效果
+buffs,word,Stärkungszauber,Améliorations,Beneficios,Bônus,Баффы,강화 효과,增益效果,增益效果
+debuff,word,Schwächungszauber,Affaiblissement,Perjuicio,Penalidade,Отрицательный эффект,약화 효과,减益效果,減益效果
+debuffs,word,Schwächungszauber,Affaiblissements,Perjuicios,Penalidades,Дебаффы,약화 효과,减益效果,減益效果
+cooldown buffs,text,Cooldown-Buffs,Améliorations des cooldowns,Beneficios de reutilización,Bônus de recarga,Эффекты кулдаунов,재사용 대기시간 강화 효과,冷却技能增益,冷卻技能增益
+cooldown windows,text,Cooldown-Fenster,Fenêtres de cooldowns,Ventanas de reutilización,Janelas de recarga,Окна кулдаунов,재사용 대기시간 구간,爆发窗口,爆發時段
+tank,word,Tank,Tank,Tanque,Tanque,Танк,방어 담당,坦克,坦克
+tanks,word,Tanks,Tanks,Tanques,Tanques,Танки,방어 담당,坦克,坦克
+healer,word,Heiler,Soigneur,Sanador,Curador,Лекарь,치유 담당,治疗者,治療者
+healers,word,Heiler,Soigneurs,Sanadores,Curadores,Лекари,치유 담당,治疗者,治療者
+damage dealer,word,Schadensverursacher,DPS,Atacante,Causador de dano,Боец,공격 담당,伤害输出者,傷害輸出者
+damage dealers,word,Schadensverursacher,DPS,Atacantes,Causadores de dano,Бойцы,공격 담당,伤害输出者,傷害輸出者
+interrupts,word,Unterbrechungen,Interruptions,Interrupciones,Interrupções,Прерывания,차단,打断,斷法
+kicks,text,Unterbrechungen,Interruptions,Interrupciones,Interrupções,Прерывания,차단,打断,斷法
+breaks,text,Kontrollbrüche,Contrôles brisés,Controles rotos,Controles quebrados,Снятия контроля,제어 해제,打破控制,打破控場
+dispels,word,Bannungen,Dissipations,Disipaciones,Dissipações,Рассеивания,해제,驱散,驅散
+absorbs,word,Absorptionen,Absorptions,Absorciones,Absorções,Поглощение,흡수,吸收,吸收
+absorbed,text,Absorbiert,Absorbé,Absorbido,Absorvido,Поглощено,흡수,吸收,吸收
+absorbs healing,text,Absorbiert Heilung,Absorbe les soins,Absorbe sanación,Absorve cura,Поглощает исцеление,치유 흡수,吸收治疗,吸收治療
+overhealing,word,Überheilung,Soins excessifs,Sanación excesiva,Cura excessiva,Избыточное исцеление,초과 치유,过量治疗,過量治療
+overheal,text,Überheilung,Soins excessifs,Sanación excesiva,Cura excessiva,Избыточное исцеление,초과 치유,过量治疗,過量治療
+healing done,text,Verursachte Heilung,Soins prodigués,Sanación realizada,Cura realizada,Исцеление,치유량,治疗量,治療量
+healing taken,text,Erhaltene Heilung,Soins reçus,Sanación recibida,Cura recebida,Полученное исцеление,받은 치유,承受治疗,承受治療
+enemy healing,text,Gegnerische Heilung,Soins ennemis,Sanación enemiga,Cura inimiga,Исцеление врагов,적 치유,敌方治疗,敵方治療
+damage done,text,Verursachter Schaden,Dégâts infligés,Daño infligido,Dano causado,Нанесённый урон,피해량,造成伤害,造成傷害
+damage taken,text,Erlittener Schaden,Dégâts subis,Daño recibido,Dano recebido,Полученный урон,받은 피해,承受伤害,承受傷害
+damage avoided,text,Vermiedener Schaden,Dégâts évités,Daño evitado,Dano evitado,Избегнутый урон,회피한 피해,避免的伤害,避免的傷害
+enemy damage,text,Schaden am Gegner,Dégâts sur les ennemis,Daño a enemigos,Dano a inimigos,Урон по врагам,적에게 준 피해,对敌伤害,對敵傷害
+friendly fire,text,Eigenbeschuss,Tir allié,Fuego amigo,Fogo amigo,Урон по союзникам,아군 피해,友方误伤,友軍誤傷
+avoidance,text,Vermeidung,Évitement,Evasión,Evasão,Избегание,회피,规避,迴避
+survival,text,Überleben,Survie,Supervivencia,Sobrevivência,Выживание,생존,生存,生存
+mitigated,text,Gemindert,Atténué,Mitigado,Mitigado,Снижено,경감,减伤,減傷
+taken,text,Erlitten,Subis,Recibido,Recebido,Получено,받음,承受,承受
+prevented,text,Verhindert,Évité,Prevenido,Evitado,Предотвращено,방지됨,已阻止,已阻止
+stacks,word,Stapel,Charges,Acumulaciones,Acúmulos,Заряды,중첩,层数,層數
+proc,word,Proc,Proc,Proc,Proc,Прок,발동,触发,觸發
+spec,word,Spezialisierung,Spécialisation,Especialización,Especialização,Специализация,전문화,专精,專精
+spec icons,word,Spezialisierungssymbole,Icônes de spécialisation,Iconos de especialización,Ícones de especialização,Значки специализаций,전문화 아이콘,专精图标,專精圖示
+spec icon,text,Spezialisierungssymbol,Icône de spécialisation,Icono de especialización,Ícone de especialização,Значок специализации,전문화 아이콘,专精图标,專精圖示
+class colours,word,Klassenfarben,Couleurs de classe,Colores de clase,Cores de classe,Цвета классов,직업 색상,职业颜色,職業顏色
+realms,word,Realms,Royaumes,Reinos,Reinos,Игровые миры,서버,服务器,伺服器
+show realms,text,Realms anzeigen,Afficher les royaumes,Mostrar reinos,Mostrar reinos,Показывать игровые миры,서버 이름 표시,显示服务器,顯示伺服器
+phase,word,Phase,Phase,Fase,Fase,Фаза,단계,阶段,階段
+phases,word,Phasen,Phases,Fases,Fases,Фазы,단계,阶段,階段
+boss phases,text,Bossphasen,Phases du boss,Fases del jefe,Fases do chefe,Фазы босса,우두머리 단계,首领阶段,首領階段
+phase splits,text,Phasentrennungen,Séparations de phase,Divisiones de fase,Divisões de fase,Границы фаз,단계 구분,阶段划分,階段劃分
+split,word,Trennung,Séparation,División,Divisão,Граница,구분,分段,分段
+splits,word,Trennungen,Séparations,Divisiones,Divisões,Границы,구분,分段,分段
+no splits,text,keine Trennungen,aucune séparation,sin divisiones,sem divisões,нет границ,구분 없음,无分段,無分段
+spell,word,Zauber,Sort,Hechizo,Feitiço,Заклинание,주문,法术,法術
+spells,word,Zauber,Sorts,Hechizos,Feitiços,Заклинания,주문,法术,法術
+spells…,text,Zauber…,Sorts…,Hechizos…,Feitiços…,Заклинания…,주문…,法术…,法術…
+abilities,word,Fähigkeiten,Techniques,Facultades,Habilidades,Способности,기술,技能,技能
+player,word,Spieler,Joueur,Jugador,Jogador,Игрок,플레이어,玩家,玩家
+pet,word,Begleiter,Familier,Mascota,Ajudante,Питомец,소환수,宠物,寵物
+pets,word,Begleiter,Familiers,Mascotas,Ajudantes,Питомцы,소환수,宠物,寵物
+raid frames,word,Schlachtzugsfenster,Cadres de raid,Marcos de banda,Quadros de raide,Рамки рейда,공격대창,团队框架,團隊框架
+nameplates,word,Namensplaketten,Barres d'info,Placas de nombre,Placas de identificação,Индикаторы здоровья,이름표,姓名板,名條
+health bars,text,Gesundheitsbalken,Barres de vie,Barras de salud,Barras de vida,Полосы здоровья,생명력 바,生命条,生命條
+meter,word,Anzeige,Compteur,Medidor,Medidor,Счётчик,미터기,统计窗口,統計視窗
+meters,word,Anzeigen,Compteurs,Medidores,Medidores,Счётчики,미터기,统计窗口,統計視窗
+combat log,word,Kampflog,Journal de combat,Registro de combate,Registro de combate,Журнал боя,전투 기록,战斗记录,戰鬥紀錄
+combat logs,word,Kampflogs,Journaux de combat,Registros de combate,Registros de combate,Журналы боя,전투 기록,战斗记录,戰鬥紀錄
+replay,word,Wiedergabe,Rediffusion,Repetición,Replay,Повтор,다시보기,回放,重播
+snapshot,word,Ausschnitt,Extrait,Fragmento,Trecho,Фрагмент,클립,片段,片段
+snapshot saved,text,Ausschnitt gespeichert,Extrait enregistré,Fragmento guardado,Trecho salvo,Фрагмент сохранён,클립 저장됨,片段已保存,片段已儲存
+save snapshot…,text,Ausschnitt speichern…,Enregistrer un extrait…,Guardar fragmento…,Salvar trecho…,Сохранить фрагмент…,클립 저장…,保存片段…,儲存片段…
+reference,word,Referenz,Référence,Referencia,Referência,Эталон,기준,参考,參考
+references,word,Referenzen,Références,Referencias,Referências,Эталоны,기준,参考,參考
+season baselines,text,Saison-Vergleichswerte,Bases de comparaison de la saison,Valores base de la temporada,Valores de base da temporada,Базовые показатели сезона,시즌 기준값,赛季基准,賽季基準
+season,word,Saison,Saison,Temporada,Temporada,Сезон,시즌,赛季,賽季
+overlay,word,Overlay,Overlay,Superposición,Sobreposição,Оверлей,오버레이,悬浮窗,懸浮視窗
+map notes,word,Kartennotizen,Notes sur la carte,Notas del mapa,Notas do mapa,Заметки на карте,지도 메모,地图标注,地圖標註
+map notes…,text,Kartennotizen…,Notes sur la carte…,Notas del mapa…,Notas do mapa…,Заметки на карте…,지도 메모…,地图标注…,地圖標註…
+note,word,Notiz,Note,Nota,Nota,Заметка,메모,标注,標註
+notes,word,Notizen,Notes,Notas,Notas,Заметки,메모,标注,標註
+placed notes,text,Platzierte Notizen,Notes placées,Notas colocadas,Notas colocadas,Размещённые заметки,직접 놓은 메모,手动标注,手動標註
+automatic notes,text,Automatische Notizen,Notes automatiques,Notas automáticas,Notas automáticas,Автоматические заметки,자동 메모,自动标注,自動標註
+encounter preview,text,Begegnungsvorschau,Aperçu des rencontres,Vista previa de encuentros,Prévia de encontros,Просмотр боёв,전투 미리보기,首领战预览,首領戰預覽
+play along,word,Mitspielen,Jouer en même temps,Jugar a la par,Jogar junto,Игра вместе с записью,따라 하기,跟练,跟練
+play as,text,Spielen als,Jouer,Jugar como,Jogar como,Играть за,이 캐릭터로 따라 하기,扮演,扮演
+menu.play_along,key,Mitspielen,Jouer en même temps,Jugar a la par,Jogar junto,Играть вместе с записью,따라 하기,跟练,跟練
+mythic,word,Mythisch,Mythique,Mítico,Mítico,Эпохальный,신화,史诗,傳奇
+heroic,word,Heroisch,Héroïque,Heroico,Heroico,Героический,영웅,英雄,英雄
+breakdown.hit.normal,key,Normal,Normal,Normal,Normal,Обычный,일반,普通,普通
+badge.normal,key,N,N,N,N,О,일,普,普
+badge.heroic,key,H,H,H,H,Г,영,英,英
+badge.mythic,key,M,M,M,M,Э,신,史,傳
+mythic only,text,Nur Mythisch,Mythique uniquement,Solo mítico,Somente Mítico,Только эпохальный,신화 전용,仅史诗,僅傳奇
+heroic+,text,Heroisch+,Héroïque+,Heroico+,Heroico+,Героический+,영웅 이상,英雄以上,英雄以上
+crit,text,Krit.,Crit.,Crít.,Crít.,Крит.,치명타,暴击,致命
+critical,text,Kritisch,Critique,Crítico,Crítico,Критический,치명타,暴击,致命
+glancing,text,Gestreift,Érafle,De refilón,De raspão,Скользящий,빗맞음,偏斜,偏斜
+blocked,text,Geblockt,Bloqué,Bloqueado,Bloqueado,Заблокировано,방어,格挡,格擋
+resisted,text,Widerstanden,Résisté,Resistido,Resistido,Сопротивление,저항,抵抗,抵抗
+hits,text,Treffer,Coups,Golpes,Acertos,Попадания,적중,命中,命中
+your hits,text,Deine Treffer,Vos coups,Tus golpes,Seus acertos,Ваши попадания,내 적중,你的命中,你的命中
+hit type,text,Trefferart,Type de coup,Tipo de golpe,Tipo de acerto,Тип удара,적중 유형,命中类型,命中類型
+tank hit,text,Treffer auf Tank,Coup sur le tank,Golpe al tanque,Golpe no tanque,Удар по танку,방어 담당 피해,坦克技能,坦克技能
+hits players,text,Trifft Spieler,Touche des joueurs,Golpea a jugadores,Atinge jogadores,Бьёт по игрокам,플레이어 적중,命中玩家,命中玩家
+ranged,text,Fernkampf,Distance,A distancia,À distância,Дальний бой,원거리,远程,遠程
+rotation,text,Rotation,Rotation,Rotación,Rotação,Ротация,주력 기술,循环,循環
+mapnotes.uses.rotation,key,Drehung,rotation,rotación,rotação,поворот,회전,旋转,旋轉
+utility bar,text,Leiste: Nützliches,Barre utilitaire,Barra de utilidad,Barra de utilidade,Панель вспомогательных,보조 기술 바,辅助技能栏,輔助技能列
+essential bar,text,Leiste: Wichtiges,Barre essentielle,Barra esencial,Barra essencial,Панель основных,핵심 기술 바,核心技能栏,核心技能列
+defensives,word,Defensivfähigkeiten,Défensifs,Defensivos,Defensivas,Защитные способности,생존기,防御技能,防禦技能
+arcane charges,text,Arkane Aufladungen,Charges des Arcanes,Cargas Arcanas,Cargas Arcanas,Чародейские заряды,비전 충전물,奥术充能,秘法充能
+emotes,text,Bossmeldungen,Annonces du boss,Mensajes del jefe,Mensagens do chefe,Сообщения босса,우두머리 대사,首领喊话,首領喊話
+soak,text,Abfangen,À absorber,Absorber juntos,Absorver juntos,Впитать,맞아 줄 것,分担,分攤
+spread,text,Verteilen,Se disperser,Separarse,Espalhar,Разойтись,산개,分散,分散
+frontal,text,Frontal,Frontal,Frontal,Frontal,Фронтальный удар,전방 기술,正面攻击,正面攻擊
+pool,text,Bodenfläche,Zone au sol,Charco,Poça,Лужа,장판,地面区域,地面區域
+beam,text,Strahl,Rayon,Rayo,Feixe,Луч,광선,射线,射線
+tether,text,Verbindung,Lien,Vínculo,Vínculo,Связь,연결,连线,連線
+facing cone,text,Blickrichtungskegel,Cône d'orientation,Cono de orientación,Cone de direção,Конус направления,시선 방향 원뿔,朝向锥形,面向錐形
+mind control,text,Gedankenkontrolle,Contrôle mental,Control mental,Controle mental,Контроль над разумом,정신 지배,精神控制,精神控制
+reduces healing,text,Verringert Heilung,Réduit les soins,Reduce la sanación,Reduz a cura,Снижает исцеление,치유 감소,降低治疗,降低治療
+stuns,text,Betäubt,Étourdit,Aturde,Atordoa,Оглушает,기절,昏迷,昏迷
+silences,text,Bringt zum Schweigen,Réduit au silence,Silencia,Silencia,Накладывает немоту,침묵,沉默,沉默
+roots,text,Bewegungsunfähig,Immobilise,Inmoviliza,Enraíza,Обездвиживает,이동 불가,定身,定身
+fears,text,Lässt fliehen,Fait fuir,Asusta,Amedronta,Устрашает,공포,恐惧,恐懼
+slows,text,Verlangsamt,Ralentit,Ralentiza,Reduz a velocidade,Замедляет,이동 속도 감소,减速,緩速
+knocks back,text,Stößt zurück,Repousse,Empuja hacia atrás,Empurra,Отбрасывает,밀쳐냄,击退,擊退
+pulls in,text,Zieht heran,Attire,Atrae,Puxa,Притягивает,끌어당김,拉拽,拉近
+kills outright,text,Tötet sofort,Tue instantanément,Mata al instante,Mata na hora,Убивает мгновенно,즉사,即死,即死
+deadly,text,Tödlich,Mortel,Mortal,Mortal,Смертельно,치명적,致命,致命
+important,text,Wichtig,Important,Importante,Importante,Важно,중요,重要,重要
+magic,text,Magie,Magie,Magia,Magia,Магия,마법,魔法,魔法
+curse,text,Fluch,Malédiction,Maldición,Maldição,Проклятие,저주,诅咒,詛咒
+disease,text,Krankheit,Maladie,Enfermedad,Doença,Болезнь,질병,疾病,疾病
+poison,text,Gift,Poison,Veneno,Veneno,Яд,독,中毒,中毒
+star marker,text,Stern-Markierung,Marque Étoile,Marca de estrella,Marcador de estrela,Метка «Звезда»,별 징표,星星标记,星星標記
+circle marker,text,Kreis-Markierung,Marque Cercle,Marca de círculo,Marcador de círculo,Метка «Круг»,동그라미 징표,圆圈标记,圓圈標記
+diamond marker,text,Diamant-Markierung,Marque Losange,Marca de diamante,Marcador de diamante,Метка «Ромб»,다이아몬드 징표,菱形标记,鑽石標記
+triangle marker,text,Dreieck-Markierung,Marque Triangle,Marca de triángulo,Marcador de triângulo,Метка «Треугольник»,세모 징표,三角标记,三角標記
+moon marker,text,Mond-Markierung,Marque Lune,Marca de luna,Marcador de lua,Метка «Луна»,달 징표,月亮标记,月亮標記
+square marker,text,Quadrat-Markierung,Marque Carré,Marca de cuadrado,Marcador de quadrado,Метка «Квадрат»,네모 징표,方块标记,方塊標記
+cross marker,text,Kreuz-Markierung,Marque Croix,Marca de cruz,Marcador de xis,Метка «Крест»,가위표 징표,十字标记,十字標記
+skull marker,text,Totenkopf-Markierung,Marque Crâne,Marca de calavera,Marcador de caveira,Метка «Череп»,해골 징표,骷髅标记,骷髏標記
+open,text,Öffnen,Ouvrir,Abrir,Abrir,Открыть,열기,打开,開啟
+preview.col_opened,key,Beginn,Ouverture,Apertura,Abertura,Открыто,시작,开启,開啟
+order,text,Sortierung,Tri,Orden,Ordem,Порядок,정렬,排序,排序
+home,text,Start,Accueil,Inicio,Início,Главная,홈,主页,首頁
+length,text,Länge,Durée,Duración,Duração,Длительность,길이,时长,時長
+played,text,Gespielt,Joué,Jugado,Jogado,Сыграно,진행 시각,时间,時間
+group,text,Gruppe,Groupe,Grupo,Grupo,Группа,파티,队伍,隊伍
+fight,text,Kampf,Combat,Combate,Luta,Бой,전투,战斗,戰鬥
+result,text,Ergebnis,Résultat,Resultado,Resultado,Результат,결과,结果,結果
+on,text,An,Activé,Activado,Ativado,Вкл.,켜짐,开,開
+off,text,Aus,Désactivé,Desactivado,Desativado,Выкл.,꺼짐,关,關
+load,text,Laden,Charger,Cargar,Carregar,Загрузить,불러오기,加载,載入
+save,text,Speichern,Enregistrer,Guardar,Salvar,Сохранить,저장,保存,儲存
+keep,text,Behalten,Garder,Conservar,Manter,Оставить,유지,保留,保留
+pick,text,Auswählen,Choisir,Elegir,Escolher,Выбрать,선택,选择,選擇
+quit,text,Beenden,Quitter,Salir,Sair,Выход,종료,退出,離開
+dismiss,text,Ausblenden,Ignorer,Descartar,Dispensar,Скрыть,닫기,关闭,關閉
+share,text,Anteil,Part,Proporción,Parcela,Доля,비율,占比,佔比
+look,text,Aussehen,Apparence,Aspecto,Aparência,Вид,모양,外观,外觀
+looks,text,Aussehen,Apparences,Aspectos,Aparências,Виды,모양,外观,外觀
+other looks,text,Andere Darstellungen,Autres apparences,Otros aspectos,Outras aparências,Другие виды,다른 모양,其他外观,其他外觀
+in-game look,text,Aussehen wie im Spiel,Apparence du jeu,Aspecto del juego,Aparência do jogo,Как в игре,게임 속 모습,游戏内外观,遊戲內外觀
+in-game effect,text,Effekt aus dem Spiel,Effet du jeu,Efecto del juego,Efeito do jogo,Эффект из игры,게임 속 효과,游戏内特效,遊戲內特效
+draw as,text,Zeichnen als,Dessiner comme,Dibujar como,Desenhar como,Рисовать как,표시 방식,绘制为,繪製為
+free,text,Frei,Libre,Libre,Livre,Свободно,자유,自由,自由
+beginner,text,Einsteiger,Débutant,Principiante,Iniciante,Для начинающих,초보자,新手,新手
+follow,text,Folgen,Suivre,Seguir,Seguir,Следить,따라가기,跟随,跟隨
+top-down,text,Von oben,Vue de dessus,Vista superior,Vista de cima,Вид сверху,위에서 보기,俯视,俯視
+layout,text,Anordnung,Disposition,Disposición,Disposição,Расположение,배치,布局,版面
+check,text,Prüfen,Vérifier,Revisar,Verificar,Проверка,확인,检查,檢查
+checks,text,Prüfungen,Vérifications,Comprobaciones,Verificações,Проверки,확인 항목,检查项,檢查項目
+spends,text,Verbrauch,Dépense,Gasta,Gasta,Тратит,소모,消耗,消耗
+cadence,text,Abstand,Cadence,Cadencia,Cadência,Интервал,간격,施放间隔,施放間隔
+applied,text,Angewendet,Appliqué,Aplicado,Aplicado,Наложено,적용,施加,施加
+up,text,Aktiv,Actif,Activo,Ativo,Активно,유지,覆盖,覆蓋
+each,text,Jeweils,Chacun,Cada uno,Cada um,Каждое,각각,每次,每次
+ruled,text,Festgelegt,Défini,Definido,Definido,Решено,지정됨,已确定,已確定
+waiting,text,Offen,En attente,Pendiente,Pendente,Ожидают,대기 중,待处理,待處理
+globals,text,Globale CDs,GCD,GCD,GCDs,ГКД,글로벌 쿨,公共冷却,共用冷卻
+between,text,Dazwischen,Entre-temps,Entre medio,Entre eles,Между ними,사이,间隔,間隔
+shift,text,Verschiebung,Décalage,Desfase,Deslocamento,Сдвиг,이동량,偏移,偏移
+damage gap,text,Schadensabstand,Écart de dégâts,Diferencia de daño,Diferença de dano,Разница в уроне,피해량 차이,伤害差距,傷害差距
+counts,text,Zählt,Compte,Cuenta,Conta,Учёт,반영,计入,計入
+major,text,Groß,Majeurs,Mayores,Maiores,Основные,주요,主要,主要
+minor,text,Klein,Mineurs,Menores,Menores,Малые,보조,次要,次要
+dead,text,Tot,Mort,Muerto,Morto,Мёртв,죽음,死亡,死亡
+standard,text,Standard,Standard,Estándar,Padrão,Стандартное,표준,标准,標準
+high,text,Hoch,Élevée,Alta,Alta,Высокое,높음,高,高
+full,text,Voll,Complet,Completo,Completo,Полностью,전체,完整,完整
+live,text,Live,Live,En vivo,Ao vivo,Основной сервер,정식 서버,正式服,正式伺服器
+fresh,text,Aktuell,À jour,Actualizado,Atualizado,Свежие данные,최신,最新,最新
+stale,text,Veraltet,Périmé,Desactualizado,Desatualizado,Устарело,오래됨,已过时,已過時
+pan speed,text,Schwenkgeschwindigkeit,Vitesse de déplacement,Velocidad de desplazamiento,Velocidade de deslocamento,Скорость перемещения,이동 속도,平移速度,平移速度
+releases,text,Versionen,Versions,Versiones,Versões,Выпуски,버전 목록,版本发布,版本發佈
+cross,text,Kreuz,Croix,Cruz,Cruz,Крест,십자,十字,十字
+home.date_format,key,%d.%m.%Y,%d/%m/%Y,%d/%m/%Y,%d/%m/%Y,%d.%m.%Y,%Y. %m. %d.,%Y/%m/%d,%Y/%m/%d
+home.date_short,key,%d.%m.,%d/%m,%d/%m,%d/%m,%d.%m,%m. %d.,%m/%d,%m/%d
+home.time_format,key,%H:%M,%H:%M,%H:%M,%H:%M,%H:%M,%H:%M,%H:%M,%H:%M
+backup.date_format,key,%d.%m.%Y,%d/%m/%Y,%d/%m/%Y,%d/%m/%Y,%d.%m.%Y,%Y. %m. %d.,%Y/%m/%d,%Y/%m/%d
+mapnotes.unit.yd,key,m,m,m,m,м,미터,码,碼
+mapnotes.unit.s,key,s,s,s,s,с,초,秒,秒
+emote,word,Bossmeldung,Annonce du boss,Mensaje del jefe,Mensagem do chefe,Сообщение босса,우두머리 대사,首领喊话,首領喊話
+pull start,word,Pullbeginn,Début du pull,Inicio del pull,Início do pull,Начало пулла,시도 시작,开怪,開怪
+whole pull,word,Ganzer Pull,Pull entier,Pull completo,Pull inteiro,Весь пулл,전체 시도,整场战斗,整場戰鬥
+this pull,word,Dieser Pull,Ce pull,Este pull,Este pull,Этот пулл,이번 시도,本次尝试,本次嘗試
+first cast,word,Erster Zauber,Premier lancer,Primer lanzamiento,Primeiro lançamento,Первое применение,첫 시전,首次施放,首次施放
+last cast,word,Letzter Zauber,Dernier lancer,Último lanzamiento,Último lançamento,Последнее применение,마지막 시전,上次施放,上次施放
+next cast,word,Nächster Zauber,Prochain lancer,Próximo lanzamiento,Próximo lançamento,Следующее применение,다음 시전,下次施放,下次施放
+snapshot range,word,Ausschnittsbereich,Plage de l'extrait,Intervalo del fragmento,Intervalo do trecho,Границы фрагмента,클립 구간,片段范围,片段範圍

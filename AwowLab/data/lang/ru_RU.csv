@@ -4,65 +4,146 @@
 # Lines starting with # are comments
 key,value
 
+
 # =============================================================================
 # Common labels (shared by many screens)
 # =============================================================================
+common.ability,Способность
 common.add,Добавить
-common.amount,Сумма
-common.aura_debug,Отладка Aura
-common.auto_attack,Автоматическая атака
+common.amount,Количество
+common.aura_debug,Отладка аур
+common.auto_attack,Автоатака
+common.avoided,Избегнуто
 common.back,Назад
+common.backup,Резервная копия
+common.boss_casts_shown,Показанные применения босса
+common.bosses,Боссы
+common.buffs,Баффы
 common.camera,Камера
-common.casts,В ролях
+common.cancel,Отменить
+common.casts,Применения
 common.change_spell_roles,Изменить роли заклинаний
 common.circle,Круг
-common.classes,Занятия
+common.classes,Классы
+common.colour,Цвет
+common.compare,Сравнить
+common.compare_a_pull,Сравнить пулл
 common.cone,Конус
-common.cooldowns,Время восстановления
-common.damage,Повреждения
+common.cooldown_windows,Окна кулдаунов
+common.cooldowns,Кулдауны
+common.copy_the_top_5_for_chat,Скопировать 5 лучших в чат
+common.crit,Крит.
+common.damage,Урон
 common.damage_per_second,Урон в секунду
+common.damage_taken,Полученный урон
+common.death_analysis,Анализ смерти
 common.deaths,Смерти
 common.debuffs,Дебаффы
-common.enemy_grid,Вражеская сетка
-common.every_spell_has_a_role,Все подтверждены
-common.hatched,Вылупившийся
-common.healer,Целитель
+common.defaults,Настройки по умолчанию
+common.delete,Удалить
+common.difference,Разница
+common.dispels,Рассеивания
+common.download,Скачать
+common.downloads,Загрузки
+common.dps,DPS
+common.dtps,DTPS
+common.edit,Редактировать
+common.enemy_grid,Сетка врагов
+common.every_spell_has_a_role,У каждого заклинания есть роль
+common.facing_cone,Конус направления
+common.from_trash,От трэша
+common.hatched,Штриховка
+common.healer,Лекарь
+common.healers,Лекари
 common.healing,Исцеление
+common.height,Высота
+common.hits,Попадания
+common.home,Главная
+common.hps,HPS
+common.last_cast,Последнее применение
+common.length,Длительность
 common.lfr,LFR
-common.melee,Рукопашный бой
-common.meter_1,Счетчик 1
-common.meter_2,Счетчик 2
-common.meter_3,Счетчик 3
-common.mob_weights,Вес толпы
-common.models_folder,Папка «Models»
-common.mythic_plus,Mythic+
-common.nameplates,Таблички с надписями
+common.load,Загрузить
+common.loading,Загрузка
+common.map_notes,Заметки на карте
+common.melee,Ближний бой
+common.meter_1,Счётчик 1
+common.meter_2,Счётчик 2
+common.meter_3,Счётчик 3
+common.mob_weights,Вес мобов
+common.mob_weights_more,Вес мобов…
+common.models_folder,Папка с моделями
+common.more,Ещё
+common.mythic_plus,Эпохальный+
+common.nameplates,Индикаторы здоровья
+common.names,Имена
 common.next,Далее
-common.not_classified,Не секретно
+common.next_cast,Следующее применение
+common.not_casting,Без применений
+common.not_classified,Без роли
+common.not_in_this_pull,Нет в этом пулле
+common.not_signed_in,Вход не выполнен
+common.notes,Заметки
+common.open_folder,Открыть папку
+common.overheal,Избыточное исцеление
+common.package_a_fight_for_ai,Упаковать бой для ИИ
 common.pause,Пауза
-common.phases,Этапы
+common.per_min,В минуту
+common.pet,Питомец
+common.pets,Питомцы
+common.phase,Фаза
+common.phases,Фазы
 common.player,Игрок
-common.player_buffs,Баффы для игроков
+common.player_buffs,Баффы игрока
 common.player_debuffs,Дебаффы игрока
-common.proc,Проц
+common.points,Баллы
+common.proc,Прок
+common.pulls,Пуллы
 common.raid,Рейд
-common.raid_frames,Каркасы для рейдов
+common.raid_cooldowns,Рейдовые кулдауны
+common.raid_frames,Рамки рейда
+common.ranged,Дальний бой
 common.rectangle,Прямоугольник
+common.role,Роль
+common.rotation,Ротация
+common.save_a_reference,Сохранить эталон
 common.settings,Настройки
 common.shape,Форма
+common.share,Доля
+common.show_in_folder,Показать в папке
+common.show_on_the_map,Показать на карте
+common.signed_in,Вход выполнен
 common.size,Размер
-common.solid,Твёрдый
-common.space,Космос
+common.snapshot,Фрагмент
+common.solid,Сплошной
+common.space,Пробел
 common.speed,Скорость
 common.spell,Заклинание
 common.spells,Заклинания
 common.star,Звезда
+common.start,Начать
 common.striped,В полоску
+common.suggested_from_this_pull,Рекомендовано на основе этого пулла
 common.tank,Танк
+common.tanks,Танки
+common.target,Цель
+common.this_pull,Этот пулл
 common.time,Время
+common.today,Сегодня
 common.tools,Инструменты
-common.utility,Утилита
-common.watch_live,Смотреть в прямом эфире
+common.try_again,Повторить
+common.units,Существа
+common.use_as_reference,Использовать в качестве эталона
+common.use_default,По умолчанию
+common.use_the_default,По умолчанию
+common.use_the_defaults,По умолчанию
+common.use_the_role,Использовать роль
+common.utility,Вспомогательные
+common.warcraftlogs,WarcraftLogs
+common.watch_live,Смотреть вживую
+common.whole_pull,Весь пулл
+common.window,Окно
+common.you,Вы
 
 # =============================================================================
 # Menu Bar - File Menu
@@ -72,63 +153,63 @@ menu.file,Файл
 # =============================================================================
 # Menu Bar - View Menu
 # =============================================================================
-menu.minimap_2d,двухмерная мини-карта
-menu.reset_layout,Сброс макета
+menu.minimap_2d,2D-миникарта
+menu.reset_layout,Сбросить расположение
 
 # =============================================================================
 # Nameplate Settings Modal
 # =============================================================================
-nameplate.last_cast_icon_size,Размер значка последнего каста
+nameplate.last_cast_icon_size,Размер значка последнего применения
 
 # =============================================================================
 # Facing Indicator Settings
 # =============================================================================
-facing.enabled,Показать облицовку
+facing.enabled,Показывать направление взгляда
 facing.opacity,Непрозрачность
 facing.color,Цвет
 
 # =============================================================================
 # Raid Cooldown Panel
 # =============================================================================
-panel.raid_cd1,Свертывание рейдов - основные
-panel.raid_cd2,Свертывание рейдов - незначительное
-panel.raid_cd3,Свертывание рейда - Полезность
+panel.raid_cd1,Рейдовые кулдауны: сильные
+panel.raid_cd2,Рейдовые кулдауны: слабые
+panel.raid_cd3,Рейдовые кулдауны: вспомогательные
 
 # =============================================================================
 # Combat Meters
 # =============================================================================
 meter.environment,Окружение
 meter.total,Итого
-meter.avoidance_dodge,Додж
-meter.avoidance_parry,Пэрри
-meter.avoidance_miss,Мисс
+meter.avoidance_dodge,Уклонение
+meter.avoidance_parry,Парирование
+meter.avoidance_miss,Промах
 meter.avoidance_block,Блок
-meter.avoidance_deflect,Отклонить
-meter.avoidance_immune,Иммунный
-meter.avoidance_resist,Сопротивляться
-meter.avoidance_reflect,Поразмыслить
-meter.avoidance_absorb,Поглощать
+meter.avoidance_deflect,Отклонение
+meter.avoidance_immune,Невосприимчивость
+meter.avoidance_resist,Сопротивление
+meter.avoidance_reflect,Отражение
+meter.avoidance_absorb,Поглощение
 meter.avoidance_other,Прочее
 
 # =============================================================================
 # Status Messages
 # =============================================================================
-status.no_deaths,Смертей не зарегистрировано
-status.no_player_deaths,Никаких смертей игроков
+status.no_deaths,Смертей не записано
+status.no_player_deaths,Игроки не умирали
 status.no_creatures,Существ не видно
-status.no_enemies,В настоящее время врагов не видно
-status.no_friendly_players,В рейде нет дружелюбных игроков
-status.not_visible,Не видно в текущем окне времени
-status.dead,СМЕРТЬ
-status.click_for_gcd,"Нажмите, чтобы выбрать для истории GCD"
+status.no_enemies,Сейчас врагов не видно
+status.no_friendly_players,В рейде нет союзных игроков
+status.not_visible,Не видно в этом отрезке времени
+status.dead,МЁРТВ
+status.click_for_gcd,"Нажмите, чтобы увидеть историю ГКД"
 
 # =============================================================================
 # Format Strings
 # =============================================================================
-format.total_dps,Всего: %s  | DPS: %s
+format.total_dps,Всего: %s  |  УВС: %s
 format.health_full,Здоровье: %llu / %llu (%.0f%%)
-format.power_full,%s %u / %u (%.0f%%)
-format.player_deaths,Смерти игроков: %zu
+format.power_full,%s: %u / %u (%.0f%%)
+format.player_deaths,Смертей игроков: %zu
 format.spell_id,Заклинание %u
 
 # =============================================================================
@@ -144,81 +225,86 @@ landing.title,AwowLab
 # =============================================================================
 # Updater / Updates
 # =============================================================================
-btn.check_updates,Проверить наличие обновлений
-update.disabled_build,В этой сборке автоматические обновления отключены
+btn.check_updates,Проверить обновления
+update.disabled_build,В этой сборке обновления отключены
 
-# Language Pack Download
-langpack.desc,Скачать локализованные названия заклинаний и шрифт для %s
-langpack.size_hint,~%d Скачать МБ
-langpack.download,Скачать пакет
+# Spell names from the player's own game
 langpack.no_thanks,"Нет, спасибо"
-langpack.disabled_build,"Языковые пакеты устанавливаются с помощью программы обновления, которая в данной сборке отключена"
+langpack.game_has,В вашей игре имена заклинаний указаны в %s
+langpack.game_read,Считать из игры
+langpack.game_where,Названия заклинаний в %s взяты из вашей собственной игры. Где она находится?
+langpack.game_no_language,Ваша игра не установлена в %s. Добавьте язык в Battle.net или выберите другую папку с игрой.
+langpack.game_choose,Выбрать папку
+langpack.game_reading,Чтение названий заклинаний в %s из вашей игры
+langpack.game_failed,"Названия заклинаний не удалось прочитать из вашей игры, поэтому они остаются без изменений"
 
 # Social Links
 
 # =============================================================================
 # Play Along Mode
 # =============================================================================
-playalong.streak,Полоса
+playalong.last_15_s,Последние 15 с
+playalong.streak,Серия
 
 # =============================================================================
 # WarcraftLogs Dialog
 # =============================================================================
-wcl.user_points_spent,"Ваши очки WarcraftLogs за этот час исчерпаны. Они восстановятся через %d минут; данные о боях, которые вы открывали ранее, по-прежнему загружаются из кэша."
-wcl.user_points_spent_unknown,"Ваши очки WarcraftLogs за этот час исчерпаны. Они восстанавливаются в течение часа; бои, которые вы открывали ранее, по-прежнему загружаются из кэша."
-wcl.points_used_hint,"Расчет основан на данных о боях, загруженных AwowLab. WarcraftLogs не показывает, сколько у вас осталось очков, а на других сайтах, где вы авторизуетесь, очки тратятся из того же запаса."
+wcl.user_points_spent,"Ваши баллы WarcraftLogs за этот час исчерпаны. Они восстановятся через %d мин; бои, которые вы открывали раньше, по-прежнему загружаются из кэша."
+wcl.user_points_spent_unknown,"Ваши баллы WarcraftLogs за этот час исчерпаны. Они восстановятся в течение часа; бои, которые вы открывали раньше, по-прежнему загружаются из кэша."
+wcl.points_used_hint,"Оценка по боям, которые загрузил AwowLab. WarcraftLogs не сообщает, сколько баллов у вас осталось, а другие сайты, где вы входите в систему, тратят те же баллы."
 wcl.points_intro,"При загрузке данных из WarcraftLogs расходуются ваши собственные баллы WarcraftLogs, которые пополняются каждый час. Бои, которые вы открывали ранее, загружаются из кэша бесплатно."
-wcl.points_col_per_minute,Очки в минуту
-wcl.points_col_per_hour,Очки в час
+wcl.points_col_per_minute,Баллов в минуту
+wcl.points_col_per_hour,Баллов в час
 wcl.points_tier_none,Нет
-wcl.points_shared,"Ваши баллы синхронизируются со всеми другими сайтами и приложениями, в которые вы входите с помощью WarcraftLogs."
+wcl.points_shared,"Ваши баллы общие для всех сайтов и приложений, в которые вы входите через WarcraftLogs."
 wcl.points_third_party,Подписки продает компания Archon (WarcraftLogs). AwowLab не имеет к ней никакого отношения и не получает от неё никаких доходов.
-wcl.points_more,Дополнительные баллы
+wcl.points_more,Больше баллов
 
 # =============================================================================
 # Full Difficulty Names (with raid size)
 # =============================================================================
-difficulty.10_player,10 Игрок
-difficulty.25_player,25 Игрок
-difficulty.10_heroic,10 Героический
-difficulty.25_heroic,25 Героический
-difficulty.40_player,40 Игрок
+difficulty.10_player,10 игроков
+difficulty.25_player,25 игроков
+difficulty.10_heroic,10 (героический)
+difficulty.25_heroic,25 (героический)
+difficulty.40_player,40 игроков
 difficulty.heroic_scenario,Героический сценарий
 difficulty.normal_scenario,Обычный сценарий
-difficulty.mythic_keystone,Мифический камень
-difficulty.timewalking,Прогулки по времени
+difficulty.mythic_keystone,Эпохальный ключ
+difficulty.timewalking,Путешествие во времени
 difficulty.unknown,Неизвестный
 
 # =============================================================================
 # Difficulty Names
 # =============================================================================
-difficulty.normal,Нормальный
+difficulty.normal,Обычный
 difficulty.heroic,Героический
-difficulty.mythic,Мифический
+difficulty.mythic,Эпохальный
 
 # =============================================================================
 # Power Types
 # =============================================================================
 power.mana,Мана
 power.rage,Ярость
-power.focus,Фокус
+power.focus,Концентрация
 power.energy,Энергия
-power.combo_points,Комбо-очки
-power.runic_power,Руническая сила
+power.combo_points,Приёмы в серии
+power.runic_power,Сила рун
 power.soul_shards,Осколки души
-power.lunar_power,Лунная сила
-power.holy_power,Святая сила
+power.lunar_power,Астральная сила
+power.holy_power,Сила Света
 power.maelstrom,Водоворот
 power.insanity,Безумие
-power.fury,Ярость
-power.essence,Эссенция
-power.chi,Чи
-power.power,Мощность
+power.fury,Гнев
+power.essence,Сущность
+power.chi,Ци
+power.arcane_charges,Чародейские заряды
+power.power,Ресурс
 
 # =============================================================================
 # Actor Appearance Panel
 # =============================================================================
-appearance.reset_default,Сброс настроек по умолчанию
+appearance.reset_default,Сбросить по умолчанию
 
 # =============================================================================
 # Shape Names
@@ -229,13 +315,13 @@ shape.shield,Щит
 shape.sword,Меч
 shape.bow,Лук
 shape.cylinder,Цилиндр
-shape.diamond,Алмаз
+shape.diamond,Ромб
 shape.pyramid,Пирамида
-appearance.tab_custom_models,Индивидуальные модели
+appearance.tab_custom_models,Свои модели
 appearance.override_level_default,По умолчанию
 appearance.trace_system,Система
 appearance.preset_roles,Роли
-appearance.preset_custom,Пользовательский
+appearance.preset_custom,Свои
 appearance.color_right_click_save,"Щелкните правой кнопкой мыши, чтобы сохранить текущий цвет"
 
 # =============================================================================
@@ -243,44 +329,44 @@ appearance.color_right_click_save,"Щелкните правой кнопкой 
 # =============================================================================
 aura.filter_label,Фильтр по GUID или имени:
 aura.active_only,Только активные
-aura.targets_with_auras,Цели с аурами: %zu
+aura.targets_with_auras,Целей с аурами: %zu
 aura.current_time,Текущее время: %s
-aura.no_data,Данные по ауре отсутствуют
+aura.no_data,Нет данных об аурах
 aura.no_target,Не выбран игрок
 aura.col_type,Тип
 aura.col_source,Источник
-aura.col_stacks,Стеки
-aura.col_duration,Продолжительность
-aura.col_applied,Прикладная
-aura.type_buff,BUFF
+aura.col_stacks,Заряды
+aura.col_duration,Длительность
+aura.col_applied,Наложено
+aura.type_buff,БАФФ
 aura.type_debuff,ДЕБАФФ
-aura.status_active,Активный
+aura.status_active,Активно
 
 # =============================================================================
 # Deaths Panel
 # =============================================================================
 deaths.unknown,Неизвестный
-deaths.filter_threshold,Мин. событие %
-deaths.filter_tooltip,"Скрывайте события, меньшие, чем этот процент от максимального здоровья"
-deaths.right_click_hint,"Щелкните правой кнопкой мыши, чтобы увидеть подробный анализ причин смерти"
-deaths.killing_ability,Убийственная способность
-deaths.health_chart,Хронология событий в сфере здравоохранения
-deaths.no_health_data,Данные о состоянии здоровья отсутствуют
-deaths.no_events,"События, связанные с повреждениями или исцелением, не зарегистрированы"
+deaths.filter_threshold,"Мин. событие, %"
+deaths.filter_tooltip,Скрыть события меньше этой доли от максимального здоровья
+deaths.right_click_hint,Щелкните правой кнопкой мыши для подробного анализа смерти
+deaths.killing_ability,Смертельная способность
+deaths.health_chart,Здоровье по времени
+deaths.no_health_data,Нет данных о здоровье
+deaths.no_events,Урон и исцеление не записаны
 
 # =============================================================================
 # Spell Data Version Selector
 # =============================================================================
-settings.log_folder,Папка журналов
+settings.log_folder,Папка с журналами
 settings.change_log_folder,Изменить...
 settings.language,Язык
 
 # =============================================================================
 # Help Panel (Keyboard Shortcuts)
 # =============================================================================
-help.title,Ярлыки клавиатуры
+help.title,Горячие клавиши
 help.playback,Воспроизведение
-help.other,Другие
+help.other,Прочее
 
 # Key labels
 help.key_q,Q
@@ -292,28 +378,28 @@ help.key_4,4
 help.key_5,5
 help.key_wasd,W/A/S/D
 help.key_r,R
-help.key_lmb,LMB Drag
-help.key_rmb,Сопротивление RMB
-help.key_scroll,Прокрутка
-help.key_f1,Ф1 / ?
+help.key_lmb,ЛКМ + движение
+help.key_rmb,ПКМ + движение
+help.key_scroll,Колесо мыши
+help.key_f1,F1 / ?
 help.key_f5,F5
 
 # Descriptions
-help.space,Переключение воспроизведения/паузы
-help.q,Пропустить назад 5 секунд
-help.e,Пропустить вперед на 5 с
+help.space,Воспроизведение/пауза
+help.q,Назад на 5 с
+help.e,Вперёд на 5 с
 help.speed_1,"Скорость 0,25x"
 help.speed_2,"Скорость 0,5x"
 help.speed_3,Скорость 1х
 help.speed_4,Скорость 2х
 help.speed_5,Скорость 4x
 help.wasd,Переместить камеру
-help.r,Включить автоследование
-help.lmb,Панорамная камера
-help.rmb,Поворот камеры
-help.scroll,Увеличение/уменьшение
-help.f1,Переключить эту панель
-help.f5,Освежить встречи
+help.r,Вкл./выкл. автоследование
+help.lmb,Сдвинуть камеру
+help.rmb,Повернуть камеру
+help.scroll,Приблизить/отдалить
+help.f1,Показать/скрыть эту панель
+help.f5,Обновить список боёв
 help.close_hint,"Нажмите F1 или ?, чтобы закрыть"
 
 # =============================================================================
@@ -322,9 +408,15 @@ help.close_hint,"Нажмите F1 или ?, чтобы закрыть"
 Circle,Круг
 Rectangle,Прямоугольник
 Cone,Конус
-Line,Строка
+Line,Линия
 Star,Звезда
-Donut,Пончик
+Donut,Кольцо
+
+# =============================================================================
+# Auto Annotations - Motion
+# =============================================================================
+annotation.shape.line,Линия
+annotation.menu.spell_display,Настройки отображения заклинаний
 
 # =============================================================================
 # Settings Hub
@@ -332,20 +424,20 @@ Donut,Пончик
 settings.hub.display,Отображение
 settings.hub.appearance,Внешний вид
 settings.hub.import_export,Импорт/Экспорт
-settings.hub.actors,Актёры
-settings.hub.facing,Индикатор положения
-camera.pan_sensitivity,Чувствительность панели
-camera.follow_speed,Следите за Speed
+settings.hub.actors,Персонажи
+settings.hub.facing,Указатель направления взгляда
+camera.pan_sensitivity,Чувствительность перемещения
+camera.follow_speed,Скорость следования
 camera.orthographic,Ортогональный вид (2D)
-actor.melee_dps_shape,Урон в ближнем бою
-actor.ranged_dps_shape,Урон в бою на расстоянии
+actor.melee_dps_shape,Бойцы ближнего боя
+actor.ranged_dps_shape,Бойцы дальнего боя
 
 # =============================================================================
 # Annotation Wizard
 # =============================================================================
 
 # Wizard Step Indicator
-wizard.step.visual,Визуальный
+wizard.step.visual,Вид
 
 # Step 1: Trigger Source
 wizard.source.select_spell,Выберите заклинание для отслеживания:
@@ -353,27 +445,27 @@ wizard.tooltip.damage_taken,Срабатывает при получении у�
 
 # Step 2: Event Type
 wizard.event.debuff_timing,"Выберите, когда отображать аннотацию:"
-wizard.event.on_applied,При применении
-wizard.event.while_active,В режиме активного следования (следует за целью)
+wizard.event.on_applied,При наложении
+wizard.event.while_active,Пока действует (следует за целью)
 wizard.event.on_end,При снятии
-wizard.event.trail_interval,Интервал между указателями маршрута:
+wizard.event.trail_interval,Интервал между метками следа:
 
 # Step 3: Positioning
-wizard.position.facing_hint,При использовании направления ориентации доступны только фигуры «Конус» и «Прямоугольник»
+wizard.position.facing_hint,По направлению взгляда: доступны только конус и прямоугольник
 wizard.position.offset_x,X (Восток/Запад)
 wizard.position.offset_hint,Положительное значение X = восток. Положительное значение Y = север.
 wizard.position.lead_time,Показать аннотацию перед событием:
 
 # Step 4: Shape & Size
-wizard.shape.line,Строка
-wizard.shape.donut,Пончик
+wizard.shape.line,Линия
+wizard.shape.donut,Кольцо
 wizard.shape.radius,Радиус
 wizard.shape.cone_angle,Угол конуса
 
 # Step 5: Visual Style
-wizard.visual.pattern,Визуальный образец:
-wizard.visual.ripple,Кольца с рябью
-wizard.visual.ripple_count,Циклы колебаний
+wizard.visual.pattern,Узор:
+wizard.visual.ripple,Расходящиеся кольца
+wizard.visual.ripple_count,Число волн
 wizard.visual.rotation_speed,Скорость вращения
 
 # Step 6: Duration & Advanced
@@ -381,8 +473,8 @@ wizard.visual.rotation_speed,Скорость вращения
 # =============================================================================
 # Auto Annotations Panel - Trigger Config
 # =============================================================================
-Fixate,Фиксировать
-Tether,Tether
+Fixate,Преследование
+Tether,Связь
 
 # Trigger Config - Headers and Preview
 
@@ -395,7 +487,7 @@ Tether,Tether
 # Trigger Config - Cast Timing Tooltips
 
 # Trigger Config - Dimensions
-Points,Баллы
+Points,Лучи
 
 # Trigger Config - Stack Filtering
 
@@ -410,7 +502,7 @@ Points,Баллы
 # Shared
 Shape,Форма
 Delete,Удалить
-Encounter,Встреча
+Encounter,Бой с боссом
 Striped,В полоску
 Timed,По времени
 Add,Добавить
@@ -447,137 +539,154 @@ empty.select_encounter_hint,Выберите бой или дождитесь н
 
 # Death recap window
 death_recap.count_fmt,Смертей: %zu
-death_recap.no_deaths,Смертельных случаев не зафиксировано.
-death_recap.select_death,Выберите случай смерти для анализа.
-death_recap.died_at_fmt,Умер в %s
+death_recap.no_deaths,Смертей не записано.
+death_recap.select_death,Выберите смерть для разбора.
+death_recap.died_at_fmt,Смерть: %s
 death_recap.killing_blow,Смертельный удар:
-death_recap.hide_hits_under,Скрыть результаты поиска под
-death_recap.max_hp_fmt,%.0f%% максимальное количество HP
+death_recap.hide_hits_under,Скрывать удары меньше
+death_recap.max_hp_fmt,%.0f%% от макс. здоровья
 death_recap.hide_hits_tooltip,"Фильтрует приведенный ниже список событий. Незначительные удары, не имеющие значения для последующего анализа, скрываются, если наносимый ими урон не превышает указанного процента от максимального запаса здоровья игрока."
-death_recap.hp_timeline,Хронология событий HP (30-секундный отрезок)
-death_recap.no_hp_data,В этом окне данные о мощности не зафиксированы.
+death_recap.hp_timeline,Здоровье по времени (30 с)
+death_recap.no_hp_data,Нет данных о здоровье за этот отрезок.
 death_recap.events_fmt,События  (%zu)
 death_recap.events_filtered_fmt,События  (показано %zu из %zu)
-death_recap.no_events,За последние 30 секунд не было случаев нанесения урона или исцеления.
+death_recap.no_events,"За последние 30 секунд не было ни урона, ни исцеления."
 
 # Landing page extras toggle
 
 # Landing page links to the project page (project_url in awowlab.config.json)
 landing.report_issue,Сообщить о проблеме
-landing.releases,Пресс-релизы
+landing.releases,Выпуски
 landing.translate_hint,Отредактируйте файл вашего языка в папке AwowLab/data/lang и отправьте пулл-реквест
 
 # Mob weighting panel
-mobweight.hits_fmt,%zu попаданий
+mobweight.explainer,"Необязательно. Урон, нанесённый мобу, учитывается в соответствии с его весом. Вес присваивается мобу: его используют как счётчики, так и все сравнения."
+mobweight.reset_confirm_msg,"Все сохранённые веса мобов сбрасываются, включая веса из других боев с боссами. Урон, нанесённый этим мобам, снова учитывается в полном объёме."
+mobweight.hits_fmt,Попаданий: %zu
 
 # Boss phase tracking and meter report
-context_menu.set_phase_trigger,Начинает новую фазу здесь
+context_menu.set_phase_trigger,Начать здесь новую фазу
 meter.phase_all,Все фазы
 
 # Boss phase editor
+phases.title,Фазы босса
 phases.kind_cast,Первое применение
 phases.kind_time,В
-phases.kind_emote,Эмоция
+phases.kind_emote,Сообщение босса
+phases.not_this_pull,нет в этом пулле
 phases.time_hint,м:с
 phases.split_here,Разделить здесь
-meter.class_colors,Цвет полос по классу
-defensives.title,Защитные действия (последние 10 секунд)
-defensives.none,не используется
-settings.tracked_defensives,Оборонительные инструменты с фиксированной доходностью
-settings.tracked_defensives_hint,"Идентификаторы заклинаний, которые нужно проверить в отчёте о смерти"
+meter.class_colors,Окрашивать полосы по классам
+defensives.title,Защитные способности (последние 10 с)
+defensives.none,не применялось
+defensives.used_at_fmt,Применено на %s
+defensives.ready,Готов
+defensives.on_cooldown,Восстанавливается
+settings.tracked_defensives,Отслеживаемые защитные способности
+settings.tracked_defensives_hint,"ID заклинаний, которые проверяются в сводке о смерти"
 settings.add_spell_id,Добавить ID заклинания
 
 # =============================================================================
 # BENCHMARK - comparing a pull against a reference log
 # =============================================================================
-benchmark.window_died,Умер в результате пореза в %s – %s
-benchmark.window_survived,Полный ход — %s
-benchmark.stat.cpm,Количество отливок в минуту
-benchmark.stat.burst,DPS с учетом времени восстановления
-benchmark.stat.filler,Заполнитель DPS
+benchmark.window_died,До %s — %s погибает
+benchmark.window_survived,Весь пулл — %s
+benchmark.stat.cpm,Применений в минуту
+benchmark.stat.burst,УВС в кулдаунах
+benchmark.stat.filler,УВС между кулдаунами
 benchmark.tab.findings,Различия
 benchmark.weight.major,Большой
-benchmark.weight.notable,Примечательно
-benchmark.weight.info,Несовершеннолетний
+benchmark.weight.notable,Заметное
+benchmark.weight.info,Небольшое
 benchmark.no_findings,Значимых различий не обнаружено
+benchmark.no_cooldowns,Ни один из участников не использовал основное время восстановления.
 benchmark.unknown_spell,Заклинание %u
 benchmark.unknown_npc,Враг %u
-benchmark.finding.cd_delayed,%s оказался %.1fs %s по сравнению с эталоном
-benchmark.finding.cd_weaker,%s выполнил %s пока он работал — эта ссылка выполнила %s
-benchmark.finding.cd_unused,Использовано %s %d раз; ваш пулл не
-benchmark.finding.cd_fewer,%s использовался %d раз — в источнике он упоминается %d
-benchmark.finding.filler_dps,В промежутках между перезарядками вы набирали %s в секунду — в справочнике указано %s
-benchmark.finding.filler_idle,%.0f%% в течение этого промежутка времени между перезарядками не выполнялось никаких заклинаний — ссылка была на %.0f%%
-benchmark.finding.cast_rate,%s запускалось %.1f раз в минуту — контрольный запуск выполнялся %.1f раз
-benchmark.finding.damage_taken,Вы взяли %s из %s — ссылка указала на %s
-benchmark.finding.target,%s принял на себя %.0f%% вашего урона — ссылка поместила туда %.0f%%
-benchmark.finding.proc_wasted,"%s истек, так и не будучи использованным %d раз(ов)"
-benchmark.finding.uptime,%s было вверх %.0f%% большую часть времени — ориентир оставался %.0f%%
-benchmark.finding.resource_capped,Вы пробыли на максимальном уровне ресурсов в течение %.0f секунд
+benchmark.finding.cd_delayed,"%s: применено на %.1f с %s, чем в эталоне"
+benchmark.finding.cd_weaker,"%s: пока действовало, вы нанесли %s, эталон — %s"
+benchmark.finding.cd_unused,"В эталоне %s применяли %d раз, в вашем пулле — ни разу"
+benchmark.finding.cd_fewer,"%s: применено %d раз, в эталоне — %d"
+benchmark.finding.filler_dps,"Между кулдаунами вы наносили %s в секунду, эталон — %s"
+benchmark.finding.filler_idle,"%.0f%% времени между кулдаунами вы ничего не применяли, в эталоне — %.0f%%"
+benchmark.finding.cast_rate,"%s: применений в минуту — %.1f, в эталоне — %.1f"
+benchmark.finding.damage_taken,"Вы получили %s урона от «%s», эталон — %s"
+benchmark.finding.target,"%s: %.0f%% вашего урона, в эталоне — %.0f%%"
+benchmark.finding.proc_wasted,%s: пропало без использования %d раз
+benchmark.finding.uptime,"%s: активно %.0f%% времени, в эталоне — %.0f%%"
+benchmark.finding.resource_capped,Ресурс был на максимуме %.0f с
 benchmark.blocked.generic,Это сравнение пока не может быть выполнено
-benchmark.blocked.unconfirmed_hint,"При сравнении используются ваши классификации, чтобы определить, что считается временем восстановления. Система не будет делать предположений."
-benchmark.blocked.spec_hint,"Два устройства нажимают разные кнопки по разным причинам, поэтому их сравнение не имело бы смысла."
-benchmark.blocked.phases_hint,"Эта эталонная запись была вырезана с использованием других правил фаз. Восстановите её, чтобы сравнить с вашими текущими разбиениями."
+benchmark.blocked.unconfirmed_hint,"Сравнение берёт роли заклинаний из ваших настроек, чтобы знать, что считать кулдауном. Угадывать оно не будет."
+benchmark.blocked.spec_hint,"Две специализации нажимают разные кнопки по разным причинам, поэтому сравнение не будет иметь смысла."
+benchmark.blocked.phases_hint,"Эталон разделён по другим правилам фаз. Создайте его заново, чтобы сравнить с текущими границами."
 
 # =============================================================================
 # BENCHMARK - spell classification review
 # =============================================================================
-classify.title,Классификация заклинаний
+classify.title,Роли заклинаний
 classify.confirm,Подтвердить
-classify.empty,"Пока нет ничего, что можно было бы классифицировать"
-classify.role.filler,Заполнитель
-classify.role.proc,Процесс-потребитель
-classify.role.spender,Потребитель ресурсов
-classify.role.major,Длительное время восстановления
-classify.role.minor,Незначительное время восстановления
-classify.role.defensive,Оборонительный
+classify.empty,Пока нечего определять. Сначала сохраните эталон — его заклинания появятся здесь.
+classify.role.filler,Заполняющее
+classify.role.proc,Тратит прок
+classify.role.spender,Тратит ресурс
+classify.role.major,Основной кулдаун
+classify.role.minor,Малый кулдаун
+classify.role.defensive,Защитное
 classify.role.ignored,Игнорировать это заклинание
-classify.aura.maintenance,Так держать!
-classify.aura.cdbuff,Усиление времени восстановления
+classify.aura.maintenance,Поддерживать
+classify.aura.cdbuff,Эффект кулдауна
 classify.aura.unimportant,Неважно
 
 # =============================================================================
 # LANDING - compare pulls
 # =============================================================================
-mentorpicker.unknown_encounter,Встреча %u
+mentorpicker.unknown_encounter,Бой %u
 prepare.subtitle,%s — %s
-prepare.source_local,Из отчета о боевых действиях на местном уровне
+prepare.source_local,Из файла журнала…
 classify.filter_hint,Поиск заклинаний
 benchmark.stale_rulings,"Роли заклинаний изменились с момента создания этого сравнения. Создайте его заново, чтобы увидеть актуальные данные."
-benchmark.live_waiting,Отслеживание журнала на предмет попытки доступа к %s
-classify.role.trinket,"Аксессуар, действующий при использовании"
-classify.role.cantrip,Неглобальное (заклинание)
-benchmark.action.rebuild,Восстановить сейчас
+benchmark.live_waiting,Ожидание пулла в журнале: %s
+benchmark.live_reading,Чтение пулла %d…
+benchmark.live_skipped,Пулл %d не удалось сравнить: %s
+classify.role.trinket,Аксессуар с применением
+classify.role.cantrip,Без ГКД
+benchmark.action.rebuild,Создать заново
 classify.spell_id,(#%d)
 preview.ignored,Игнорируемые заклинания
-preview.action.accept,Выглядит правильно
-classify.aura.major,Основное время восстановления (в журнале нет записи о заклинании)
-benchmark.no_sources,Источники повреждений не зафиксированы
+preview.off_global,Вне глобального восстановления
+preview.no_cooldowns_warning,"Не выбрано ни одного, поэтому весь пулл считается заполнением."
+preview.action.accept,Готово
+classify.window_pair,Эффект задаёт окно
+classify.window_pair_idle,Есть бафф
+classify.window_pair_buff,От применения
+classify.aura.major,Основной кулдаун (в журнале нет применения)
+benchmark.section.targets,По цели
+benchmark.no_sources,Источники урона не записаны
+benchmark.section.taken_by_spell,"Полученный урон, по способностям"
 benchmark.tab.movement,Движение
 benchmark.movement_hint,В режиме «Относительный» босс располагается по центру.
-benchmark.movement_relative,По отношению к начальнику
-benchmark.no_positions,Данные о местоположении отсутствуют
-benchmark.no_positions_hint,"Измените кадр, чтобы запечатлеть движение."
-benchmark.movie.play,Играть
-benchmark.movie.restart,Перезапуск
+benchmark.movement_relative,Относительно босса
+benchmark.no_positions,Нет данных о положении
+benchmark.no_positions_hint,"Создайте эталон заново, чтобы записать движение."
+benchmark.movie.play,Воспроизвести
+benchmark.movie.restart,Сначала
 benchmark.movie.speed,%.0fX
 benchmark.trail.full,Полный путь
 benchmark.trail.5s,Последние 5 секунд
 benchmark.trail.10s,Последние 10 секунд
 benchmark.trail.20s,Последние 20 секунд
 benchmark.trail.30s,Последние 30 секунд
-benchmark.downtime_cancelled,отменено %s
-benchmark.downtime_none,"Отклонений, заслуживающих упоминания, нет"
-classify.aura.channel,Канал (продолжается набор участников)
-benchmark.downtime_caveat,"Каналы отображаются как время простоя, если их усиление не классифицируется как «Канал». Умения, которые запускают глобальный таймер без регистрации времени заклинания, всегда будут отображаться таким образом."
-benchmark.section.phases,По этапам
-benchmark.window_mentor_end,"Полный ход — %s, ограниченный эталоном"
-benchmark.verdict_behind,%.1f%% позади %s над сравниваемым окном
-benchmark.verdict_ahead,%.1f%% опережает %s в рамках сравниваемого окна
-benchmark.shortfall_burst,%s в период действия времени восстановления
-benchmark.shortfall_filler,%s в перерывах между активациями
-benchmark.not_used,не используется
-prepare.finish,Подготовьтесь
+benchmark.downtime_cancelled,прервано: %s
+benchmark.downtime_none,Заметных пауз нет
+classify.aura.channel,Поддерживаемое (ещё применяется)
+benchmark.downtime_caveat,"Поддерживаемые заклинания считаются простоем, если их эффект не отмечен как «Поддерживаемое». Способности, которые запускают ГКД, но не попадают в журнал, считаются простоем всегда."
+benchmark.section.phases,По фазам
+benchmark.window_mentor_end,"Весь пулл — %s, до конца эталона"
+benchmark.verdict_behind,на %.1f%% позади %s
+benchmark.verdict_ahead,на %.1f%% впереди %s
+benchmark.shortfall_burst,%s в окнах кулдаунов
+benchmark.shortfall_filler,%s между кулдаунами
+benchmark.not_used,не применялось
+prepare.finish,Создать эталон
 
 # Auto-annotation wizard: source filter
 
@@ -591,18 +700,1497 @@ prepare.finish,Подготовьтесь
 
 # Landing page: package a fight for AI analysis
 btn.baseline_dungeon,Подземелья
-btn.baseline_dummy,Мишени-манекены
-tooltip.baseline_dungeon,Выберите подземелье из текущего сезона и просмотрите лучшие прохождения.
-tooltip.baseline_raid,Выберите босса рейда из этого сезона и просмотрите список лучших результатов по его убийству.
-tooltip.baseline_dummy,Извлеките верхние записи для каждой целевой фиктивной конфигурации. По каждому целевому показателю отбор производится отдельно.
+btn.baseline_dummy,Тренировочные манекены
+tooltip.baseline_dungeon,Выберите подземелье этого сезона и загрузите его лучшие прохождения.
+tooltip.baseline_raid,Выберите рейдового босса этого сезона и загрузите его лучшие убийства.
+tooltip.baseline_dummy,Загружает лучшие журналы для каждого набора манекенов. Для каждого числа целей выборка своя.
 tooltip.baseline_rebuild,"Обновить список сезонов. Требуется только после того, как патч вносит изменения в подземелья или рейды."
 
 # Baseline: spec, hero talent and content picker
 baseline.class,Класс
 baseline.spec,Специализация
-baseline.hero,Талант героя
-baseline.hero_any,Каждое дерево
-baseline.hero_unknown,Для этой специализации не указано никаких талантов героя. Предоставленные данные о талантах могут быть устаревшими по сравнению с текущей версией игры.
-baseline.content,Содержание
-error.gpu_lost_title,Устройство графического вывода не найдено
+baseline.hero,Героический талант
+baseline.hero_any,Все ветви
+baseline.hero_unknown,Для этой специализации нет героических талантов. Данные о талантах в программе могут быть старее игры.
+baseline.content,Контент
+error.gpu_lost_title,Потеряна связь с видеокартой
 error.gpu_lost_message,"Графический драйвер перестал отвечать, и AwowLab вынужден закрыться. Возможно, поможет обновление драйвера графического процессора."
+home.open_log,Открыть журнал боя
+home.open_snapshot,Открыть фрагмент (.awsnap)
+home.filter_other,Другое
+home.open_shortcut,Ctrl+O
+home.wcl_hint,Вставьте ссылку на отчёт WarcraftLogs
+home.open_snapshot_short,Открыть фрагмент
+home.tab_all,Все
+home.col_fight,Бой
+home.col_group,Группа
+home.col_result,Результат
+home.col_played,Сыграно
+home.kills,Убийств: %d
+home.kill_one,1 убийство
+home.refs,Эталоны
+home.refs_saved,Сохранено: %d
+home.refs_empty,"Сохраните прохождение игрока в качестве эталона, а затем сравните с ним свои собственные прохождения."
+home.section_preview,Боссы
+home.preview_desc,"Посмотрите, как выглядит каждая способность, прежде чем начинать бой"
+home.section_overlay,Оверлей
+home.launch_overlay,Запустить оверлей
+home.section_export,Экспорт
+home.start_title,Начать с журнала боя
+home.start_sub,WoW ведёт журнал во время игры. Вот что обнаружила программа AwowLab на этом компьютере.
+home.step_acl,Расширенная регистрация журналов боя
+home.step_acl_where,Настройки › Сеть › Расширенная регистрация журналов боя
+home.step_slash,Ведение журнала в игре
+home.step_slash_detail,"Введите %s перед началом боя. Эффект сохраняется до тех пор, пока вы не выйдете из игры."
+home.step_folder,Папка с журналами
+home.step_newest,Самый новый журнал
+home.state_on,Вкл.
+home.state_off,Выкл.
+home.state_unknown,Не удалось проверить
+home.state_found,Найдено
+home.state_not_found,Не найдено
+home.change,Изменить
+home.choose_folder,Выбрать папку
+home.size_mb,%d МБ
+home.open_this_log,Открыть этот журнал
+home.no_logs_yet,В этой папке пока нет журналов.
+home.or_paste,Или вставьте ссылку на отчёт WarcraftLogs в поле вверху.
+home.filter_difficulty_any,Любая сложность
+home.filter_key_any,Любой уровень
+home.filter_key_min,+%d и выше
+home.filter_date_any,За всё время
+home.filter_date_days,Последние %d дн.
+home.filter_date_tip,Когда состоялся бой
+home.filter_clear_all,Вернуться к настройкам по умолчанию
+home.filter_empty,Ни один бой не соответствует этим фильтрам.
+home.season_empty,Пока нет боёв из этого сезона.
+home.season_older,Показать более старые бои
+home.group_counts,Танки %d · Лекари %d · Ближний бой %d · Дальний бой %d
+home.group_unknown_specs,%d игроков использовали более одной специализации
+home.group_which,"Группа, совершившая убийство, или группа, участвовавшая в последнем бою"
+home.group_unknown,Классы отображаются здесь после открытия записи об этом бою.
+home.yesterday,Вчера
+home.days_ago,%d дн. назад
+home.date_format,%d.%m.%Y
+home.date_short,%d.%m
+home.time_format,%H:%M
+home.pulls,Пуллов: %d
+home.pull_one,1 пулл
+home.runs,Прохождений: %d
+home.run_one,1 прохождение
+home.keystone,Эпохальный+ %d
+home.kill,Убийство
+home.wipe,Вайп
+home.completed,Завершено
+home.abandoned,Прервано
+home.pull_tip,Пулл %d
+home.pull_click,"Нажмите, чтобы повторить этот пулл"
+home.replays_kill,Воспроизводит убийство
+home.replays_latest,Воспроизводит последний пулл
+home.replays_completed,Воспроизводит завершённое прохождение
+home.replays_latest_run,Воспроизводит последнее прохождение
+home.downloads_first,Сначала загрузите бой с сайта WarcraftLogs.
+home.file_missing,Файл перемещён или удалён
+home.replay,Повтор
+menu.compare_with_reference,Сравнить со справочной информацией
+menu.open_on_wcl,Открыть на WarcraftLogs
+menu.locate_file,Найти файл…
+menu.remove_from_list,Удалить из списка
+badge.normal,О
+badge.heroic,Г
+badge.mythic,Э
+home.add_reference,Добавить ещё один
+home.needs_reference,Сначала подготовьте эталоны.
+home.overlay_desc,"Счётчики и таймеры, накладываемые на изображение из WoW, считываются из журнала боя во время игры."
+home.package_desc,Один бой в виде таблиц CSV в архиве zip
+home.baselines_title,Эталоны сезона
+home.baselines_desc,Лучшие результаты в WarcraftLogs для сравнения
+home.quit,Выход
+home.help_translate,Помочь с переводом
+home.load_failed,Не удалось открыть %s: %s
+home.dismiss,Скрыть
+home.reason_unreadable,Файл не удалось прочитать
+loading.starting,Подготовка
+loading.wait,"Пожалуйста, подождите"
+loading.fight,Загрузка %s
+loading.snapshot,Импорт фрагмента: %s
+wcl.progress_cache_report,Загрузка отчёта из кэша
+wcl.progress_cached_report,Отчёт загружен из кэша
+wcl.progress_metadata,Загрузка отчёта
+wcl.progress_query,Запрос к WarcraftLogs
+wcl.progress_parse,Чтение ответа
+wcl.progress_report_done,Отчёт загружен
+wcl.progress_cache_fight,Загрузка боя из кэша
+wcl.progress_convert,Чтение событий из кэша
+wcl.progress_cached_fight,Бой загружен из кэша
+wcl.progress_page,Загрузка страницы %d
+wcl.progress_events,Обработка событий
+wcl.progress_fight_done,Бой загружен
+menu.compare_needs_ref,Эталонов для этого босса пока нет
+home.order,Порядок
+home.order_date,По дате
+home.order_encounter,По боям
+home.kind_dungeon,Подземелье
+home.kind_other,Другое
+home.fights,Боёв: %d
+home.fight_one,1 бой
+home.completed_n,Завершено: %d
+home.best_key,лучший %s
+home.col_when,Когда
+pick.reference,Сохранить эталон:
+pick.how,"Выберите сражение. Нажмите на строку, чтобы выбрать лучший пулл, или на столбец, чтобы выбрать один пулл."
+pick.bar_reference,"Нажмите, чтобы использовать этот пулл в качестве эталона"
+prepare.source_list,Из сражения в списке
+home.filter_date_season,В этом сезоне
+home.section_cleanup,Очистка
+cleanup.sizes,%s · журналы %s
+cleanup.dead_logs,Удалить перемещённые или удалённые журналы
+cleanup.dead_done,Удалено записей: %d
+cleanup.dead_none,Каждый журнал остался на прежнем месте.
+cleanup.purge,"Удалите отчёты, которыми вы не пользовались"
+cleanup.src_logs,Локальные журналы
+cleanup.src_both,Оба
+cleanup.not_modified,Не менялись
+cleanup.days,%d дн.
+cleanup.col_reports,Отчёты
+cleanup.col_logs,Журналы
+cleanup.mixed,Смешанные
+cleanup.mixed_note,Смешанные журналы содержат рейды и эпохальные уровни; их принимает только фильтр «Все».
+cleanup.what,"Отчёты удаляются без возможности восстановления; вставьте ссылку, чтобы восстановить отчёт. Журналы перемещаются в корзину. Их строки удаляются из списка."
+cleanup.what_wcl,"Отчёты удаляются без возможности восстановления; вставьте ссылку, чтобы восстановить отчёт. Соответствующие строки удаляются из списка."
+cleanup.what_logs,Журналы перемещаются в корзину. Соответствующие строки удаляются из списка.
+cleanup.delete_reports,Удалить отчётов: %d
+cleanup.delete_logs,Журналов: %d
+cleanup.nothing,Удалять нечего
+cleanup.deleting,Удаление…
+cleanup.done_reports,Удалено %d отчётов (%s)
+cleanup.done_logs,%d журналов перемещено в корзину (%s)
+cleanup.partial,Не удалось переместить журналов: %d. Они сохранены.
+home.keep,Оставить
+compare.watch_live,Сравнивать вживую с %s
+compare.pulls_of,Пуллы: %s
+compare.bar_tip,"Нажмите, чтобы сравнить этот пулл с %s"
+compare.no_pulls,"Пока нет вызовов %s. Откройте журнал или вставьте ссылку на отчёт, в котором присутствует этот босс."
+compare.delete_ref,Удалить этот эталон
+compare.delete_ref_confirm,Удалить этот эталон?
+compare.needs_report,При сравнении считывается отчёт из WarcraftLogs; этот пулл взят из журнала боя.
+compare.no_class,Никто в этой группе не играет за класс %s.
+wcl.strip_label,Отчёт WarcraftLogs
+wcl.fight_n, · бой %d
+wcl.sign_in_to_load,"Войдите в систему, чтобы загрузить отчёт. Достаточно бесплатной учётной записи."
+wcl.signed_out_saved,"Вы не вошли в систему. Бои, которые вы открывали ранее, по-прежнему загружаются."
+wcl.ready,"Вошли в систему. Нажмите Enter, чтобы загрузить отчёт."
+wcl.load,Загрузить отчёт
+wcl.load_public,Загрузить без входа
+wcl.load_anyway,Всё равно загрузить
+wcl.sign_in,Войти
+wcl.sign_out,Выйти
+wcl.sign_in_again,Войти снова
+wcl.waiting,Подтвердите AwowLab в только что открывшемся окне браузера.
+wcl.stop_waiting,Не ждать
+wcl.err_sign_in,"WarcraftLogs не принял ваш вход. Войдите снова, чтобы загрузить этот отчёт."
+wcl.err_sign_in_failed,Вход не завершился: %s
+wcl.err_sign_in_timeout,Время ожидания входа истекло через 2 минуты.
+wcl.err_report,WarcraftLogs не смог загрузить этот отчёт: «%s»
+wcl.err_no_fights,В этом отчёте нет сражений.
+wcl.err_no_report,По этой ссылке нет отчёта. Скопируйте адрес страницы отчёта.
+wcl.err_short,"Длина кода отчёта составляет %d символов; коды WarcraftLogs состоят из 16 символов. Убедитесь, что ссылка была скопирована полностью."
+wcl.err_long,Длина кода отчёта составляет %d символов; коды WarcraftLogs состоят из 16 символов.
+wcl.err_char,"В коде отчёта содержится символ, который не используется в кодах WarcraftLogs: %s"
+wcl.footer_waiting,Вход в систему
+wcl.points_short,~%d баллов за этот час
+baseline.lead,Загружает 3 лучших пуллы по рейтингу для каждого босса или подземелья для одной специализации и сохраняет их в одном ZIP-файле.
+baseline.sec_spec,Специализация
+baseline.sec_run,Этот запуск
+baseline.season,Сезон
+baseline.season_value,%s · боёв: %d
+baseline.season_one,%s · 1 бой
+baseline.no_list,"Список сезонов пока отсутствует. Создайте его заново, чтобы начать."
+baseline.rebuild,Перестроить
+baseline.rebuilding,Восстановление списка…
+baseline.rebuilt,только что пересоздан
+baseline.rebuild_failed,не удалось выполнить перестроение: «%s»
+baseline.rebuild_sign_in,"войдите, чтобы пересоздать"
+baseline.downloads_value,"%d списков рейтингов, а затем %d пуллы"
+baseline.downloads_one_list,"1 рейтинг-лист, затем %d пуллы"
+baseline.saved_part, · уже сохранено: %d
+baseline.points_value,около %d ваших баллов WarcraftLogs
+baseline.points_none,нет данных: всё уже сохранено
+baseline.points_used, · за этот час вы использовали около %d
+baseline.needs_sign_in,Для загрузки пуллов требуется авторизация в WarcraftLogs.
+baseline.spec_class,%s %s
+baseline.step_season,Список сезона
+baseline.step_rankings,Рейтинги
+baseline.step_zip,Создать архив
+baseline.rankings_done,"%d уже сохранено, %d загружено"
+baseline.pulls_done,"%d уже сохранено, %d загружено, %d пропущено"
+baseline.skip_rankings,нет рейтинга
+baseline.skip_report,отчёт не удалось открыть
+baseline.skip_not_in_report,больше отсутствует в этом отчёте
+baseline.skip_empty,загрузка завершилась без результатов
+baseline.skip_failed,загрузка завершилась неудачно
+baseline.done,Сохранено пуллов: %d · %s
+baseline.stopped,Остановка на записи № %d из %d. Скачанные данные сохранены; при повторном запуске эта запись будет пропущена.
+baseline.err_sign_in,"WarcraftLogs не принял ваш вход в систему. Войдите в систему ещё раз, а затем начните заново."
+baseline.err_no_dungeon,В WarcraftLogs нет текущего сезона Mythic+.
+baseline.err_no_raid,В WarcraftLogs нет текущего рейда.
+baseline.err_no_dummy,В WarcraftLogs нет зоны тренировочных манекенов.
+baseline.err_no_rankings,Для этой специализации не было получено ни одного рейтингового пулла.
+baseline.err_points,Ваши баллы WarcraftLogs за этот час исчерпаны на %d-м пулле из %d. Скачанные данные сохраняются.
+baseline.err_no_fights,Ни один из %d пуллов не удалось загрузить.
+baseline.change_choices,Измените параметры
+tool.save_to,Сохранить в
+tool.choose_folder,Где инструменты должны сохранять свои файлы?
+tool.stop,Остановить
+tool.stopping,Остановка…
+tool.stop_note_before,Вы можете остановить процесс в любой момент; загруженные данные сохраняются.
+tool.stop_note,"Остановка сохраняет то, что было загружено; повторный запуск пропускает это."
+tool.running,Выполняется
+tool.saved_copy, · сохранённая копия
+tool.n_files,Файлов: %d
+tool.skipped,Пропущено
+tool.start_again,Начать заново
+tool.err_network,WarcraftLogs не ответил: «%s»
+tool.err_write,Не удалось создать ZIP-архив: «%s»
+pick.role_unknown,Роль неизвестна
+pick.pick_player,Выберите игрока
+pick.key_choose,Выбрать
+pick.nobody,Ни у кого из участников этого пулла нет сведений об игроке.
+pick.for_package,Упаковать для ИИ
+pick.for_play_along,Игра вместе с записью
+pick.ask_reference,"Выберите игрока, по сравнению с чьим пуллом оцениваются ваши собственные пуллы."
+pick.ask_compare,выберите игрока для сравнения с эталоном.
+pick.ask_package,"выберите игрока, о котором идёт речь в пакете."
+pick.ask_self,Кто из них — вы? Каждый завершённый вами бой сравнивается с данными этого игрока.
+pick.ask_play_along,"Выберите игрока, за действиями которого вы хотите следить."
+pick.act_package,Упаковать
+pick.act_self,Это я
+pick.act_play_along,Играть за
+pick.combat_log,Журнал боя
+pick.pick_pull,Выберите пулл
+pick.key_read_again,Искать новые пуллы
+pick.for_open,Открыть журнал
+pick.ask_pull,"Выберите пулл. Каждая строка содержит лучший пулл, а каждый столбец — соответствующий пулл."
+pick.act_pull,Открыть
+pick.no_pulls,"В этом журнале пока нет боссов или подземелий. Нажмите F5, чтобы обновить страницу."
+pick.pick_fight,Выберите бой
+pick.for_report,Открыть отчёт
+pick.ask_fight,"Выберите бой. Каждая строка содержит лучший бой, а каждый столбец — соответствующий бой; пустые столбцы загружаются в первую очередь."
+pick.costs_points,Ещё не сохранено: загрузка займёт около %d ваших очков WarcraftLogs.
+benchmark.crumb_against,против %s
+benchmark.verdict_even,Наравне с %s
+benchmark.missing,Недостаёт %s
+benchmark.col_at,Время
+benchmark.who_ref,Эталон
+benchmark.live_caption,Сравнение вживую
+benchmark.stale_caption,Роли заклинаний изменились
+benchmark.needs_caption,Что необходимо для сравнения
+benchmark.need_spec,Оба игрока используют одну и ту же специализацию
+benchmark.need_boss,Оба пулла — один и тот же босс
+benchmark.need_boss_hint,"Эталон учитывает только те бои с боссом, для которых он был сохранен."
+benchmark.need_phases,"Правила фаз те же, что у эталона"
+benchmark.need_overlap,Пуллы боссов пересекаются во времени
+benchmark.need_overlap_hint,"Ваш пулл завершился до того, как в эталоне произошло что-либо, с чем можно было бы сравнить."
+benchmark.spells_waiting,Заклинаний без роли: %d.
+benchmark.fix_spells,Назначить роли заклинаний
+benchmark.fix_other_reference,"Вернитесь и выберите эталон, сохраненный для данной специализации и босса."
+classify.show,Показать
+classify.tab_waiting,Ожидают
+classify.tab_ruled,Решено
+classify.tab_all,Все
+classify.confirm_n,Подтвердить предложений: %d
+classify.col.why,Почему
+classify.col.apart,Интервал
+classify.col.spends,Тратит
+classify.spends_amount,%d %s
+classify.col.applied,Наложено
+classify.col.up,Активно
+classify.col.each,Каждое
+classify.suggested,предложено
+classify.ruled,Решено
+classify.irregular,нерегулярно
+classify.note.single,Применяется один раз
+classify.note.fast,Слишком быстро
+classify.group.other,Прочее
+classify.scope,Решение принимается один раз на каждую специализацию и используется во всех эталонах и сравнениях.
+classify.no_match,Ни одно заклинание не соответствует «%s».
+classify.none_waiting,Ничто не ожидает назначения роли.
+classify.none_ruled,Пока ничего не определено.
+classify.key_role,Задать роль
+classify.n_of_m,%d из %d
+prepare.step.check,Проверка
+prepare.step_n,%d  %s
+prepare.state_waiting,ожидают: %d
+prepare.next_phases,Далее: Фазы
+prepare.next_weights,Далее: вес мобов
+prepare.build_disabled,Сначала определите роль для каждого заклинания.
+prepare.explain_phases,Необязательно. Граница начинает новую фазу; каждая фаза оценивается отдельно.
+package.done,"Сохранено %s, просмотр %s · %d файлов · %s"
+package.err_no_pulls,"В этом журнале нет боссов или групп в подземельях, которые можно было бы включить в пакет."
+package.err_no_players,В этом пулле отсутствуют сведения об игроках. На момент записи в журнале боя функция «Расширенная регистрация боевых действий» была отключена.
+overlay.err_missing,"Файл AwowLabOverlay.exe отсутствует в папке AwowLab. Запустите программу обновления, чтобы восстановить его."
+overlay.err_start,Оверлей не запустился (ошибка Windows %d).
+preview.pull_caption,"Пулл игрока %s, каким его увидит сравнение"
+preview.lane_phases_sum,Сработало границ: %d из %d
+preview.lane_windows_sum,Окон: %d · %s
+preview.lane_damage_sum,пик %s
+preview.lane_idle_sum,Пауз: %d · %s
+preview.checks,Проверки
+preview.checks_state,%d нормально · %d для просмотра
+preview.checks_all_fine,всё в порядке
+preview.fix_step,Шаг %d
+preview.check_major,Сильные способности
+preview.windows_ok,Каждая сильная способность открыла окно
+preview.windows_missing,%s: окно не открыто
+preview.check_phases,Границы фаз
+preview.phases_none,Без границ; притягивание — это одна фаза
+preview.phases_fired,Сработали все: %d
+preview.phases_unfired,"%s: не сработало, поэтому здесь нет такой фазы"
+preview.check_gpm,ГКД в минуту
+preview.gpm_ok,"Менее 60, как и ожидалось"
+preview.gpm_high,"Более 60 обычно означает, что учитывается заклинание, не подпадающее под глобальное ограничение. Наибольшее количество применений: %s, %s в минуту."
+preview.weights_detail,Учтено %s из %s
+preview.weights_none,Не задано
+preview.check_idle,Время без применений
+preview.idle_detail,"Пауз: %d, самая длинная %s на %s"
+preview.none,Нет
+preview.col_opened,Начало
+preview.col_globals,ГКД
+preview.window_tip,"Окно %d, от %s до %s"
+preview.window_buffs,Активные эффекты: %s
+preview.no_windows,Окон нет: ни одно заклинание не отмечено как сильное.
+preview.gaps,Паузы без применений
+preview.gaps_state,%d · сначала длинные
+preview.col_at,В
+preview.col_between,Между
+preview.col_why,Почему
+preview.gap_debuff,%s на вас
+preview.gap_cancelled,%s: отменено
+preview.gap_window,В окне сильных способностей
+preview.casts_state,Заклинаний: %d · применений: %d
+preview.lane_phases_none,нет границ
+phases.add_at,Добавить границу на
+phases.time_bad,"Используйте формат m:ss, например 1:30"
+phases.time_exists,Граница уже есть
+phases.col_starts_on,Начинается с
+phases.col_shift,Сдвиг
+phases.col_starts,Начало
+phases.pull_start,Начало пулла
+phases.state,Фаз: %d · границ: %d
+phases.state_unfired,", нет в этом пулле: %d"
+phases.state_none,1 фаза · нет границ
+phases.remove,Удалить
+phases.remove_tip,Удалить эту границу
+phases.remove_q,Удалить границу в %s? Она применяется к всем пуллам с этим боссом.
+phases.same_time,одновременно с %s
+phases.abilities_caption,Способности и сообщения босса в этом пулле
+phases.abilities_state,Граница начинается с первого применения
+phases.col_first,Первое
+phases.emotes,Сообщения босса
+phases.starts_phase,Начинает %s
+phases.tick_first,"%s, первое применение: %s"
+phases.tick_first_detail,"Граница здесь: фаза начинается с первого применения этой способности в каждом пулле, в этом — %s."
+phases.tick_nth,"%s, применение %d из %d, %s"
+phases.tick_nth_detail,Граница основана на первом применении способности; используйте клавишу Shift для его перемещения.
+phases.nothing_to_split,В этом пулле нет применений и сообщений босса. Разделите по времени.
+phases.shift_tip,Перемещает границу вперед или назад относительно точки ее начала. Перетащите курсор или щелкните и используйте клавиши со стрелками.
+mobweight.weighting,Учёт веса
+mobweight.on,Вкл.
+mobweight.off,Выкл.
+mobweight.caption,Кого атаковал(а) %s
+mobweight.caption_all,Мобы в этом бою
+mobweight.state,учтено %s из %s (%d%%)
+mobweight.state_off,Выключено: каждый моб учитывается в полном объёме
+mobweight.col_mob,Моб
+mobweight.col_weight,Вес
+mobweight.col_counts,Учёт
+mobweight.cell_tip,"Перетащите, чтобы установить значение. Клавиши со стрелками изменяют значение на 5%."
+mobweight.cell_tip_keys,0 — не учитывать; Delete — учитывать полностью.
+mobweight.spawns,Появлений: %d
+mobweight.not_in_pull,"Сохраненные веса для мобов, не участвующих в этом бою"
+mobweight.no_name,В этом журнале нет имени
+mobweight.no_mobs,Ни один из врагов не получил урон от %s в этом пулле.
+benchmark.tab.over_time,По ходу боя
+benchmark.damage_order,Сначала большие потери
+benchmark.cd_when,Когда
+benchmark.cd_totals,Окна · время действия
+benchmark.col_you_opened,Ваше начало
+benchmark.col_later_by,Позже на
+benchmark.col_your_damage,Ваш урон
+benchmark.cd_casts,Применений: %d
+benchmark.cd_fewer,Меньше
+benchmark.cd_same_casts,"Столько же применений, сколько в эталоне"
+benchmark.cd_buff_only_ref,", только эталон"
+benchmark.cd_buff_only_you,", только вы"
+benchmark.cd_defensives,Защитные способности
+benchmark.cd_defensives_state,Полученный урон во время действия
+benchmark.col_your_uses,Ваши применения
+benchmark.col_you_took,Получено
+benchmark.cd_no_defensives,Ни один из вас не использовал защитные способности.
+benchmark.damage_counting,Подсчёт %s из %s нанесённого вами урона: %s.
+benchmark.damage_weight_part,%s: вес %d%%
+benchmark.section.by_spell,По заклинанию
+benchmark.damage_total,Всего %s · первые три %s
+benchmark.col_your_casts,Ваши применения
+benchmark.col_your_hits,Ваши попадания
+benchmark.col_your_length,Ваша длительность
+benchmark.col_your_dps,Ваш DPS
+benchmark.col_lost,Потеряно
+benchmark.col_gained,Выигрыш
+benchmark.col_less,Меньше
+benchmark.damage_spell_you,"Вы: применений %d, по %s"
+benchmark.damage_spell_ref,"%s: применений %d, по %s"
+benchmark.damage_cast_fewer_one,На одно применение меньше: примерно %s
+benchmark.damage_cast_fewer,На %d применений меньше: примерно %s
+benchmark.phase_not_reached,не достигнуто
+benchmark.gap_fastest,"Разница увеличивалась быстрее всего с %s до %s: %s, в то время как %s."
+benchmark.gap_fastest_plain,Разница увеличивалась быстрее всего с %s до %s: %s.
+benchmark.gap_why_ref_cd,"у %s действовало %s, а у вас нет"
+benchmark.gap_why_idle,вы не применяли способности %s
+benchmark.gap_why_moving,вы двигались %s
+benchmark.gap_ahead,Вы удерживали лидерство с момента %s до самого конца.
+benchmark.gap_level,"Разница ни в ту, ни в другую сторону никогда не превышала %s."
+benchmark.gap_caption,Разница в уроне
+benchmark.gap_sub,вы минус %s
+benchmark.gap_end,в конце
+benchmark.lane_moving,В движении
+benchmark.lane_no_data,данные о положении отсутствуют
+benchmark.moving_tip,Пройдено %d м; %s из %s в движении; в среднем %.0f м от босса
+benchmark.hair_behind,отставание %s
+benchmark.hair_ahead,опережение %s
+benchmark.hair_up_since,%s: %s действует с %s
+benchmark.hair_moving,Вы двигались
+benchmark.hair_idle,Вы ничего не применяли
+benchmark.section.gaps,"Промежутки между применениями, сначала самые длительные"
+benchmark.gaps_totals,Вы %s за %d · %s %s за %d
+benchmark.col_where,Где
+benchmark.col_on_you,На вас
+benchmark.gap_in_cd,в окне
+benchmark.gap_between,между
+benchmark.order_hint,Сначала более значительные различия
+benchmark.later,позже
+benchmark.earlier,раньше
+benchmark.finding.uncomparable,Эту фазу не удалось сравнить: в одном из пуллов не произошло разделения границ.
+benchmark.live_pull,Пулл %d
+benchmark.live_gap_behind,%.1f%% позади %s
+benchmark.live_gap_ahead,%.1f%% впереди %s
+benchmark.live_closer,"На %.1f п. ближе, чем в пулле %d"
+benchmark.live_further,"На %.1f п. дальше, чем в пулле %d"
+benchmark.live_best,"Лучший: пулл %d, %s"
+benchmark.live_tip_result,Вайп на %s
+benchmark.live_tip_kill,"Убийство, %s"
+benchmark.live_tip_click,"Нажмите, чтобы показать этот пулл"
+benchmark.live_waiting_next,Ожидание следующего пулла
+benchmark.live_no_pull,Пуллов пока нет
+benchmark.live_no_pull_hint,По окончании пулла из %s здесь производится сравнение.
+benchmark.window_live,"Пулл %d, %s"
+benchmark.skip_no_reference,активных эталонов нет.
+benchmark.skip_other_boss,"это был другой босс, чем в эталоне."
+benchmark.skip_unreadable,не удалось воспроизвести журнал для этого пулла.
+benchmark.skip_not_in_pull,%s не участвовал в этом пулле.
+benchmark.skip_no_roster,в журнале не было игроков для этого пулла.
+benchmark.skip_no_pick,Персонаж не выбран.
+classify.note.spike,Урон увеличивается
+playalong.step_keys,Клавиши
+playalong.next_keys,Далее: Клавиши
+playalong.explain_player,Ваши нажатия учитываются в сравнении с применениями данного игрока.
+menu.play_along,Играть вместе с записью
+menu.play_along_as,Играть вместе как %s
+menu.play_along_stop,Закончить игру вместе
+wcl.spend_title,Загрузить этот бой?
+wcl.spend_body,%s ещё не сохранен на этом компьютере. Его загрузка потребует около %d ваших очков WarcraftLogs за этот час.
+wcl.spend_used,За этот час приложение уже потратило около %d.
+wcl.spend_dont_ask,Не спрашивать больше
+pick.bar_package,"Нажмите, чтобы сгруппировать этот пулл"
+baseline.encounter,Бой с боссом
+baseline.encounter_all,Весь сезон
+baseline.paused,"Приостановлено на записи № %d из %d, чтобы сохранить ваши баллы WarcraftLogs за этот час. Всё загруженное сохраняется."
+baseline.continue,Продолжить сейчас
+baseline.resumes_in,"Процесс продолжится автоматически примерно через %d минут, пока эта страница остаётся открытой."
+home.refs_all,Все эталоны
+home.settings_tip,"Настройки (Ctrl+,)"
+settings.lead,Изменения сохраняются по мере их внесения.
+settings.sec_logs,Журналы боя
+settings.logs_newest,"Последний: %s, %s %s"
+settings.logs_empty,В этой папке пока нет журналов боя
+settings.logs_gone,Эта папка отсутствует. Выберите папку «Logs» в папке установки WoW.
+settings.acl,Расширенное ведение журнала
+settings.on,Вкл.
+settings.off,Выкл.
+settings.acl_where,В игре WoW: «Настройки» › «Сеть» › «Расширенный журнал боя»
+settings.acl_off,В последнем журнале. Включите в WoW: Настройки › Сеть
+settings.sec_display,Экран
+settings.text_size,Размер текста
+settings.sec_files,Файлы
+settings.tool_files,Сохранить файлы инструментов в
+settings.tool_files_detail,Пакеты для ИИ и базовых показателей сезона
+settings.account,Аккаунт
+settings.account_needed,"Требуется для отчётов, которых ещё нет на этом компьютере"
+settings.ask_points_detail,Спрашивать перед тратой очков на бой
+settings.points,Баллы за этот час
+settings.points_detail,"Расчет на основе боёв, загруженных из AwowLab"
+settings.sec_about,О программе
+settings.version,Версия
+settings.text_size_reset,Ctrl+0 — сброс
+home.state_no_log,После вашего первого журнала
+settings.acl_on_detail,В вашем последнем журнале
+settings.acl_no_log,"Отображается, как только в этой папке появляется журнал"
+classify.note.game_defensive,Помечено как защитное
+classify.note.not_on_bar,Отсутствует на панели
+classify.note.game_utility,Панель вспомогательных
+classify.note.game_essential,Панель основных
+playalong.start,Начать игру вместе
+playalong.key_tip,"Щёлкните, затем нажмите клавишу. Клавиша «Backspace» очищает поле."
+playalong.press_a_key,Нажмите клавишу
+playalong.set_a_key,Назначить клавишу
+playalong.key_reserved,Игра вместе с записью использует %s
+playalong.col_key,Клавиша
+playalong.keys_left,осталось %d
+playalong.start_blocked,"Назначьте клавишу для %d заклинаний, примененных в этом пулле, или установите для них статус «Игнорируется»."
+playalong.keys_saved,Настройки клавиш сохранены для %s.
+key.right_mouse,Правая кнопка мыши
+key.right_shift,Правая клавиша Shift
+playalong.at,на %s
+playalong.best,рекорд %d
+playalong.counts,%d — вовремя · %d — неверно · %d — пропущено
+playalong.first_up,Сначала: %s
+playalong.keep_playing,Продолжать
+playalong.key_move,Движение
+playalong.key_stop,Вернуться к повтору
+playalong.key_turn,Поворот
+playalong.ms_early,"%s, на %d мс раньше"
+playalong.ms_late,"%s, с опозданием на %d мс"
+playalong.not_needed_detail,Нажата клавиша %s; нажатие этой клавиши не было предусмотрено
+playalong.on_player,На игроке
+playalong.on_time,вовремя
+playalong.paused,Пауза
+playalong.playing,Воспроизведение
+playalong.res_missed,Пропущено
+playalong.res_not_needed,Не требуется
+playalong.res_on_time,Вовремя
+playalong.return_q,Вернуться к повтору? Остаётся на отметке %s.
+playalong.return_yes,Вернуться к повтору
+playalong.sound,Звук
+playalong.space_cancels,Пробел отменяет
+playalong.space_starts,"Пробел или «Start»: 3-2-1, затем продолжение отсюда."
+playalong.starting,Начало
+playalong.too_far,%d м · правый Shift вернёт вас
+playalong.yd_away,%d м
+layout.locked_tip,"В раскладке «Новичок» панели закреплены. Выберите «Свободная» вверху, чтобы двигать их."
+playback.back_tip,Назад на 5 с (Q)
+playback.forward_tip,Вперёд на 5 с (E)
+playback.play_tip,Воспроизвести (пробел)
+playback.pause_tip,Пауза (пробел)
+playback.replay_tip,Повторить воспроизведение с начала
+playback.follow,Следовать
+playback.follow_tip,Камера следует за выбранным игроком (R)
+playback.topdown,Вид сверху
+playback.topdown_tip,Смотреть на карту сверху (T)
+playback.casts_at,Применений %d: %s
+playback.watch_from,"Нажмите, чтобы смотреть с %s"
+playback.casts_between,Применений %d: с %s по %s
+playback.died_at,%s погибает на %s
+playback.no_boss_casts,Заклинания боссов не выбраны. Выберите их в разделе «Показанные заклинания босса» в меню справа.
+replay.keys_tip,Клавиши и горячие клавиши (F1)
+replay.tools_fight,Этот бой
+replay.panels_n,Панели %d
+replay.panels_fight,Бой
+replay.panels_raid,Рейд
+replay.panels_player,Выбранный игрок
+replay.panels_meters,Счётчики
+layout.label,Раскладка
+layout.beginner,Новичок
+layout.free,Свободная
+layout.mode_tip,«Новичок» держит панели на местах. «Свободная» позволяет двигать их и менять размер.
+layout.reset_beginner_q,"Сбросить раскладку? Счётчик 1 и рамки рейда откроются на своих местах, остальные панели закроются."
+layout.reset_free_q,Сбросить раскладку «Свободная»? Каждая панель вернётся к месту и размеру из раскладки «Новичок».
+layout.reset,Сбросить раскладку
+btn.keep,Оставить
+help.t,Смотреть на карту сверху
+help.h,"Показать только сцену; повторное нажатие клавиши «H» возвращает панель, окна и воспроизведение"
+help.ctrl_numbers,"Счётчик 1, Рамки рейда, Смерти, Предстоящие заклинания босса, История GCD"
+meter.view.damage_done,Нанесённый урон
+meter.view.damage_taken_by_spell,Полученный урон по заклинаниям
+meter.view.damage_to_target,Урон цели
+meter.view.friendly_fire,Урон по союзникам
+meter.view.enemy_damage,Урон врагов
+meter.view.healing_done,Исцеление
+meter.view.overhealing,Избыточное исцеление
+meter.view.healing_taken,Полученное исцеление
+meter.view.absorbs,Поглощение
+meter.view.enemy_healing,Исцеление врагов
+meter.view.interrupts,Прерывания
+meter.view.cc_breaks,Снятия контроля
+meter.view.avoidance,Избегание
+meter.category.survival,Выживание
+meter.time.up_to_now,До настоящего момента
+meter.time.no_phases,В этом пулле не было фаз
+meter.time.edit_phases,Редактировать фазы…
+meter.col.share,%
+meter.col.kicks,Прерывания
+meter.col.breaks,Снятия контроля
+meter.col.first_at,Впервые
+meter.col.prevented,Предотвращено
+meter.col.over_share,Избыток %
+meter.footer.dps,%s DPS
+meter.footer.hps,%s HPS
+meter.footer.dtps,%s DTPS
+meter.footer.prevented,%s предотвращено
+meter.copied_tip,Скопировано: %s
+meter.menu.realms,Показывать игровые миры
+meter.row.tip_most,Наибольшее: %s
+meter.row.tip_hint,"Нажмите, чтобы увидеть подробности · щелкните правой кнопкой мыши, чтобы увидеть больше"
+meter.empty.nothing_yet,На %s пока ничего нет.
+meter.empty.adds_up,Показатели обновляются по мере развития боя.
+meter.empty.show_whole,Показать весь пулл
+meter.empty.no_damage,В этом пулле не было нанесённого урона.
+meter.empty.no_healing,В этом пулле не было исцеления.
+meter.empty.no_damage_taken,В этом пулле не было полученного урона.
+meter.empty.no_dispels,В этом бою не было рассеиваний заклинаний.
+meter.empty.no_interrupts,В этом пулле не было прерываний.
+meter.empty.no_cc_breaks,В этом пулле не было срывов эффектов контроля толпы.
+meter.empty.no_deaths,В этом пулле не было погибших.
+meter.empty.no_avoidance,В этом пулле не было уклонений от ударов.
+meter.empty.no_absorbs,В этом пулле не было поглощений.
+meter.empty.no_overhealing,В этом пулле не было избыточного исцеления.
+meter.empty.no_healing_taken,В этом пулле не было получено исцеления.
+meter.empty.no_friendly_fire,В этом пулле не было дружественного огня.
+meter.empty.no_enemy_damage,В этом пулле не было нанесённого врагом урона.
+meter.empty.no_enemy_healing,В этом пулле не было исцеления врагов.
+meter.empty.no_damage_to_target,Урон этому врагу не нанесён.
+meter.empty.no_enemies,Ни один из врагов не получил урона в этом пулле.
+meter.target.pick,"Выберите врага, чтобы узнать, кто нанёс ему урон."
+meter.target.chosen,"Урон, нанесённый %s"
+meter.target.change,Изменить
+meter.mobweights.note,"Урон, наносимый мобам с весовым коэффициентом, масштабируется."
+# Breakdown beside the meter
+breakdown.title_fmt,Разбивка · %s
+breakdown.stat.taken,Получено
+breakdown.tab.targets,Цели
+breakdown.list,Список
+breakdown.by_role,По роли
+breakdown.col.share,%
+breakdown.col.mitigated,Снижено
+breakdown.hit.type,Тип удара
+breakdown.hit.min,Мин.
+breakdown.hit.average,Среднее
+breakdown.hit.max,Макс.
+breakdown.hit.normal,Обычный
+breakdown.hit.critical,Критический
+breakdown.hit.glancing,Скользящий
+breakdown.hit.blocked,Заблокировано
+breakdown.hit.resisted,Сопротивление
+breakdown.hit.absorbed,Поглощено
+breakdown.graph_tip,"Нажмите, чтобы просматривать отсюда · перетащите, чтобы выбрать диапазон"
+breakdown.graph_value_fmt,%s · %s в секунду
+breakdown.range,Диапазон
+breakdown.range_fmt,%s–%s · %d s
+breakdown.clear_range,Сбросить диапазон
+breakdown.yours,Ваши
+breakdown.group.items,Амулеты и предметы
+breakdown.group.passive,Пассивные эффекты и проки
+breakdown.group.pet_fmt,Питомец: %s
+breakdown.group.other,Прочее
+breakdown.role_from_fmt,По ролям: %s
+breakdown.leave_out,Не учитывать в счётчике
+breakdown.put_back,Включить обратно
+breakdown.left_out,Не учитывается в счётчике
+breakdown.empty_window_fmt,В %s пока ничего нет.
+breakdown.empty_range_fmt,В %s ничего нет.
+ctx.open_breakdown,Открыть разбивку
+ctx.select,Выбрать в сцене
+ctx.follow,Следовать камерой
+ctx.watch_death,Посмотреть смерть
+ctx.reason.no_death,Не погиб
+ctx.reason.no_death_tip,%s не погиб в этом пуллле.
+ctx.play_along_fmt,Играть вместе как %s…
+ctx.reason.no_spell_list,Список заклинаний отсутствует
+ctx.reason.no_spell_list_tip,В «Игре вместе с записью» пока нет списка заклинаний для %s.
+ctx.reason.offline,Отсутствует в оверлее
+ctx.copy_line,Скопировать эту строку
+ctx.add_to_map,Добавить на карту
+ctx.at_time_fmt,на %s
+ctx.from_time_fmt,с %s
+ctx.follows_fmt,Следует за %s
+ctx.at_their_spot,На месте цели
+ctx.map_notes,Заметки на карте…
+ctx.boss,Босс
+ctx.edit,Редактировать…
+ctx.delete_note_q,Удалить эту заметку?
+ctx.hide_on_timeline,Скрыть на временной шкале
+ctx.hide_on_timeline_back_tip,Верните её в раздел «Применение заклинаний босса» в меню воспроизведения.
+ctx.marker.star,Метка «Звезда»
+ctx.marker.circle,Метка «Круг»
+ctx.marker.diamond,Метка «Ромб»
+ctx.marker.triangle,Метка «Треугольник»
+ctx.marker.moon,Метка «Луна»
+ctx.marker.square,Метка «Квадрат»
+ctx.marker.cross,Метка «Крест»
+ctx.marker.skull,Метка «Череп»
+warnings.header,Предупреждения
+warnings.caption,Предупреждение
+warnings.count_one,1 предупреждение
+warnings.count_fmt,%d предупреждений
+warnings.details,Подробности
+warnings.hide_tip,Скрыть. На панели отображается счётчик.
+warnings.chip_tip_fmt,"%d предупреждений. Нажмите, чтобы увидеть подробности."
+warnings.kept_fmt,Хранится в %s
+warnings.kept_tip,"Если это будет повторяться, приложите этот файл к отчёту об ошибке."
+warnings.copy_all,Скопировать всё
+warnings.clear_list,Очистить список
+warnings.cat.parser,Чтение журнала
+warnings.cat.icons,Значки заклинаний
+warnings.cat.maps,Карты
+warnings.cat.other,Прочее
+snapshot.menu,Сохранить фрагмент…
+snapshot.hint,"Перетащите курсор по временной шкале, чтобы изменить диапазон"
+snapshot.save,Сохранить фрагмент…
+snapshot.saved,Фрагмент сохранён
+snapshot.in_folder_fmt,в %s
+snapshot.not_saved,Не сохранено
+help.key_shift_drag,Shift + движение
+help.shift_drag,Выберите границы фрагмента
+help.brackets,Границы фрагмента: начало или конец в точке курсора воспроизведения
+help.shift_f10,Меню для выбранного игрока
+help.del_note,Удалить выбранную заметку на карте
+death_recap.col_hp,HP
+deaths.last_events_fmt,Последние события (%zu)
+deaths.last_events_filtered_fmt,Недавние события (%zu из %zu)
+avoidance.title,Подробности избегания
+avoidance.damage_avoided,Избегнутый урон
+avoidance.attacks_avoided,Избегнутые атаки
+avoidance.by_enemy,По врагам
+avoidance.by_spell,По заклинаниям
+avoidance.no_attackers,Атакующих не зафиксировано.
+avoidance.no_spells,Заклинания не зарегистрированы.
+avoidance.col_count,Атаки
+overlay.close,Закрыть оверлей
+overlay.segment_current,Текущее
+overlay.segment_live,Текущий (в реальном времени)
+overlay.scanning,Сканирование журнала...
+overlay.scanning_found_fmt,Сканирование... (найдено %zu)
+overlay.no_log_writes,Журнал не пишется
+overlay.parsing,Анализ...
+overlay.select_segment,Выберите сегмент для просмотра данных
+overlay.wait_for_events,или дождитесь новых боевых событий
+overlay.waiting_for_log,Ожидание журнала боя...
+# Round 9: spells and the fight's data
+menu.spells,Заклинания…
+panel.player,Выбранный игрок
+panels.player_cds,Кулдауны и применения
+raidcd.tab_major,Сильные
+raidcd.tab_minor,Слабые
+raidcd.dead,Мёртв
+raidcd.nobody_major,У никого из присутствующих нет основного времени восстановления.
+raidcd.nobody_minor,Ни у кого из присутствующих нет второстепенного времени восстановления.
+raidcd.nobody_utility,Ни у кого из присутствующих нет защитных или вспомогательных заклинаний.
+raidcd.pick,Выбрать заклинания…
+raidcd.split,"Открыть сильные, слабые и вспомогательные рядом"
+raidcd.join,Вернуть в одну панель
+raidcd.spec_unknown_fmt,"Игроки, чьи специализации отсутствуют в этом журнале: %d"
+raidcd.tip_ready_used_fmt,"Готов · использован %d раз, в последний раз в %s"
+raidcd.tip_ready_once_fmt,"Готово · использовано один раз, в %s"
+raidcd.tip_ready_unused,Готово · ещё не использовано
+raidcd.tip_cooling_fmt,Готово через %s · последнее применение %s
+raidcd.tip_active_fmt,Действует ещё %d с
+raidcd.tip_from_roles_fmt,"%s, по ролям"
+raidcd.tip_yours_fmt,"%s, ваши"
+raidcd.tip_click,"Нажмите, чтобы посмотреть последнее использование · щелкните правой кнопкой мыши для получения дополнительной информации"
+raidcd.tip_not_used,Ещё не использовано · щелкните правой кнопкой мыши для получения дополнительной информации
+player.recent,Недавние применения
+player.recent_window_fmt,последние %d с
+player.show_last,Показать последние
+player.nobody,Никто не выбран
+player.nobody_hint,"Нажмите на имя здесь, на счётчике, в рамках рейда или в сцене."
+player.not_player,Не игрок
+player.roles_players_only,Роли сохраняются только для игроков.
+player.dead_at_fmt,Погиб на %s
+player.no_casts_yet,Применений пока нет
+player.cast_tip_fmt,"%s · %.1f с назад, %s"
+spells.where_this,Где отображается это заклинание…
+spells.use_roles_all,Роли для всех
+spells.nothing_yours,"Здесь пока нет ничего, что принадлежало бы вам."
+spells.reset_confirm_fmt,Вернуть каждое заклинание для %s в соответствующую роль? Потеряны изменения: %d.
+spells.keep,Оставить
+spells.search,Найти заклинание
+spells.place_raidcds,Рейдовые КД
+spells.place_recent,Недавние
+spells.place_raidframes,Рамки рейда
+spells.place_raidcds_tip,"Рейдовые кулдауны: в разделах «Сильные», «Слабые» или «Вспомогательные» в зависимости от роли заклинания."
+spells.place_cooldowns_tip,Кулдауны выбранного игрока.
+spells.place_recent_tip,Недавние применения выбранного игрока.
+spells.place_raidframes_tip,"Значки в рамках рейда, пока действует аура."
+spells.place_nameplates_tip,"Значки над юнитом в сцене, пока действует аура."
+spells.place_buffs_tip,Панель с положительными эффектами для выбранного игрока.
+spells.place_debuffs_tip,Панель отрицательных эффектов для выбранного игрока.
+spells.raidcds_disabled,"В разделе «Рейдовые кулдауны» могут отображаться только время восстановления, защитные способности и вспомогательные способности. Сначала измените роль."
+spells.group_defutil,Защитные и вспомогательные
+spells.group_hidden,Не отображается
+spells.group_cdbuffs,Эффекты кулдаунов
+spells.group_procs,Проки и поддержание эффектов
+spells.group_from_bosses,От боссов
+spells.group_from_players,От игроков
+spells.from_unit_fmt,От %s
+spells.from_player,От игрока
+spells.source_roles,По ролям
+spells.source_yours,Ваши
+spells.suggested,Рекомендуется
+spells.put_back,Вернуть предложение
+spells.casts_tip_fmt,"%d в этом пулле, %s"
+spells.footer,Роли используются совместно с разбивкой и эталонными показателями.
+spells.footer_debuffs,"Отрицательные эффекты от боссов отображаются в рамках рейда до тех пор, пока вы их не измените."
+spells.no_match_fmt,"Здесь нет заклинаний, соответствующих «%s»."
+spells.clear_search,Очистить поиск
+spells.nothing_here,Ничего подобного в этом пулле.
+band.next_secs_fmt,%.0fs
+band.next_tenths_fmt,%.1fs
+band.next_none_fmt,Нет применений босса в ближайшие %d с
+band.next_none_picked,Применения босса не выбраны
+band.pick,Выбрать
+band.next_tip_in_fmt,"Через %.1f с, на %s"
+band.on_timeline,На временной шкале
+band.boss_casts,Применения босса
+band.boss_casts_shown,Показанные применения босса…
+band.group_within,Объединять применения в пределах
+band.next_within,Следующие применения в течение
+band.seconds_fmt,%d s
+bosscasts.note,"На ленте и в «Далее». Боссы включены, трэш выключен, пока вы это не измените."
+bosscasts.search,Найти врага или заклинание
+bosscasts.trash,Трэш
+bosscasts.shown_fmt,Показано %d из %d
+bosscasts.of_fmt,%d из %d
+bosscasts.casts_fmt,Применений: %d
+bosscasts.reset_confirm_fmt,"Вернуть всех врагов в режим «боссы — включено, трэш — выключено»? Потерянные изменения: %d."
+mobweight.explainer_short,"Веса определяют, что учитывается в счётчике."
+mobweight.tab_all,Все
+mobweight.tab_changed,Изменено
+mobweight.search,Найти моба
+mobweight.source_default,По умолчанию
+mobweight.use_defaults_all,По умолчанию для всех
+mobweight.no_match_fmt,"Здесь нет мобов, соответствующих «%s»."
+mobweight.none_changed,Здесь ещё не изменено ни одного веса.
+player.ago_fmt,-%d s
+player.now,сейчас
+# Settings: Display, Nameplates and Backup; the Shape and colour sheet
+settings.tab_display,Экран
+settings.changed_fmt,Изменено: %d
+settings.use_defaults_none_tip,На этой вкладке нет отклонений от настроек по умолчанию.
+settings.reset_q_fmt,Восстановить настройки этой вкладки по умолчанию? Ваши %d изменений будут утрачены.
+settings.yours,Ваши
+settings.sec_text,Текст
+settings.free_more,"Раскладка «Свободная» также показывает формы врагов и питомцев, цвета классов и свои модели."
+settings.switch_free,Перейти на «Свободную»
+look.players_as,Игроки отображаются как
+look.role_shapes,Формы ролей
+look.spec_icons,Значки специализаций
+look.players_as_hint,"Форма обозначает роль, цвет — класс."
+look.enemies_as,Враги отображаются как
+look.enemies_plain,Простые модели
+look.enemies_in_game,Как в игре
+look.enemies_as_hint,"Для игрового вида нужны изображения, созданные в предпросмотре боёв."
+look.unit_size,Размер существ
+look.unit_size_help,Каждый игрок и враг. Размер врагов также увеличивается или уменьшается в зависимости от их здоровья.
+camera.pan_speed,Скорость перемещения
+camera.follow_speed_hint,"Как быстро камера догоняет, когда включено «Следовать»."
+look.sec_others,Враги и питомцы
+look.enemies,Враги и НПЦ
+look.vehicles,Транспорт
+look.sec_class_colours,Цвета классов
+look.sec_models,Пользовательские модели
+look.models_count_fmt,Моделей: %d · файлы .obj кладите сюда
+look.sec_changed,Изменённые по отдельности
+look.older_fmt,"Предыдущие изменения по роли, классу или специализации: %d"
+look.clear_them,Очистить
+look.clear_them_q_fmt,Сбросить %d старых изменений? Эти юниты вернутся к настройкам по умолчанию.
+look.preset_saved,Сохранено
+look.preset_saved_tip,"Щелкните правой кнопкой мыши, чтобы сохранить текущий цвет здесь"
+nameplates.sec_over,Над каждым существом
+nameplates.health,Полосы здоровья
+nameplates.auras,Баффы и дебаффы
+nameplates.auras_hint,"«Заклинания» (в разделе «Инструменты») определяют, какие из них отображаются."
+nameplates.icon_size,Размер значков
+nameplates.player_names,Имена игроков
+nameplates.other_names,Другие имена
+nameplates.name_length,Длина имени
+nameplates.full,Полностью
+nameplates.letters,буквы
+facing.hint,"Конус перед выбранной единицей показывает, в какую сторону она обращена."
+backup.sec_save,Сохранить
+backup.home_lead,Ваши настройки повтора в одном файле — для сохранения или отправки кому-либо.
+backup.cat_shapes,Формы и цвета
+backup.cat_layout,Расположение панелей
+backup.change_one,1 изменение
+backup.changes_fmt,Изменений: %d
+backup.layout_fmt,"%s, панелей: %d"
+backup.save,Сохранить в файл…
+backup.save_hint,Все отмеченные пункты будут сохранены в одном файле.
+backup.save_none_tip,Отметьте хотя бы один пункт.
+backup.saved,Сохранено
+backup.file_name_fmt,Настройки AwowLab %s
+backup.date_format,%d.%m.%Y
+backup.choose,Выберите файл…
+backup.choose_hint,"Файл, который вы сохранили, или который вам прислал кто-то другой."
+backup.choose_another,Выберите другой…
+backup.file_detail_fmt,Сохранено %s · %d из %d находятся в нём
+backup.not_in_file,Отсутствует в этом файле
+backup.replaces,Заменит ваши изменения
+backup.load_one,Загрузить 1 настройку
+backup.load_fmt,Загрузить настроек: %d
+backup.load_q_fmt,Загрузка заменит %d ваших изменений.
+backup.keep_mine,Сохранить мои настройки
+backup.loaded_fmt,Загружено настроек: %d из %s.
+backup.err_not_settings,Это не файл настроек AwowLab.
+backup.err_newer_fmt,"Сохранено более новой версией AwowLab (%s). Обновите программу, чтобы загрузить файл."
+backup.err_part_fmt,Не удалось прочитать файл %s; остальное загружено.
+backup.err_save_fmt,Не удалось сохранить в этом месте: %s
+ctx.shape_colour,Форма и цвет…
+ctx.reset_camera,Сбросить камеру
+look.title,Форма и цвет
+look.model,Модель
+look.applies,Для кого
+look.every_fmt,Все: %s
+look.only_this,Только этот
+look.role_default_fmt,По умолчанию для %s: %s
+look.role_unknown,Роль пока не выбрана
+look.enemy_count_fmt,Враг · %d в этом пулле
+look.class_colour_fmt,Цвет класса: %s
+look.class_colour_yours,Ваш цвет класса
+look.enemy_colour,Цвет врага
+look.size_all_fmt,Размер юнитов для всех: %s
+look.size_health_fmt,По здоровью: %s относительно игрока
+look.model_none,Нет
+look.model_game,Игровая модель
+look.built_in,Встроенная
+look.shape_unused,"Выбрана модель, поэтому форма не используется."
+look.shape_game_model,Отображается как игровая модель.
+look.turn_pitch,Повернуть вверх/вниз
+look.turn_yaw,Повернуть влево/вправо
+look.tilt,Наклон
+look.model_rows_fmt,"Эти четыре параметра изменяют %s для каждой единицы, которая их использует."
+look.every_fight_fmt,Изменения применяются к %s в каждом бою.
+look.not_in_scene,В данный момент отсутствует в сцене
+look.own_look_free,"Этот элемент имеет собственный внешний вид, настроенный в режиме «Свободная компоновка»."
+look.use_kind,Использовать внешний вид данного типа
+look.what_shape,форма
+look.what_model,модель
+look.what_colour,цвет
+look.what_size,размер
+look.what_turn,поворот
+shape.cross,Крест
+shape.spec_icon,Значок специализации
+# Map notes: markers and shapes placed on the map, and rules that draw a boss ability's effects
+mapnotes.tab.placed,Размещено
+mapnotes.tab.automatic,Автоматически
+mapnotes.menu.on_map,На карте
+mapnotes.menu.placed,Размещённые заметки
+mapnotes.menu.automatic,Автоматические заметки
+mapnotes.menu.all_off,Отключить все правила
+mapnotes.menu.all_on,Включить все правила
+mapnotes.menu.dismissed,Показать отклонённые предложения
+mapnotes.menu.none,Нет
+mapnotes.menu.save_placed,Сохранить размещённые заметки в файл
+mapnotes.menu.save_placed_tip,Сохраняет заметки на местности в папке manual_annotations для обмена или хранения.
+mapnotes.menu.load_placed,Загрузить размещённые заметки из файла
+mapnotes.menu.load_placed_tip,"Добавляет заметки, сохраненные для этого боя, в папку manual_annotations."
+mapnotes.menu.clear_placed,Удалить размещённые заметки…
+mapnotes.confirm.clear_placed_fmt,Удалить все %d размещённых заметков?
+mapnotes.on_ground,на земле
+mapnotes.on_ground_cap,На земле
+mapnotes.follows,следует
+mapnotes.whole_pull,весь пулл
+mapnotes.whole_pull_shows,весь пулл
+mapnotes.only_while,Только на время
+mapnotes.shows_tmpl,с {start} на {time}
+mapnotes.pin,Прикрепить к земле
+mapnotes.go_to_fmt,Перейти: %s
+mapnotes.confirm.delete_note_fmt,Удалить: %s?
+mapnotes.place_hint,"Щелкните карту правой кнопкой мыши, чтобы разместить один из них."
+mapnotes.empty.placed,На карте нет заметок
+mapnotes.empty.placed_hint,"Щелкните карту правой кнопкой мыши, чтобы разместить маркер или фигуру."
+mapnotes.prop.marker,Маркер
+mapnotes.prop.shows,Показывать
+mapnotes.prop.follows,Следует за
+mapnotes.prop.style,Стиль
+mapnotes.prop.edges,Края
+mapnotes.prop.thickness,Толщина
+mapnotes.prop.thickness_tip,На какую высоту фигура возвышается над землёй
+mapnotes.name.ring,Кольцо
+mapnotes.name.line,Линия
+mapnotes.colour.red,Красный
+mapnotes.colour.orange,Оранжевый
+mapnotes.colour.yellow,Жёлтый
+mapnotes.colour.green,Зелёный
+mapnotes.colour.blue,Синий
+mapnotes.colour.purple,Фиолетовый
+mapnotes.colour.white,Белый
+mapnotes.style.ripples,Волны
+mapnotes.style.swirl,Вихрь
+mapnotes.edge.outline,Контур
+mapnotes.edge.soft,Смягчённые края
+mapnotes.edge.glow,Свечение
+mapnotes.edge.shading,Затенение
+mapnotes.edge.outline_width,Ширина контура
+mapnotes.edge.soft_width,Ширина сглаженного края
+mapnotes.edge.glow_strength,Интенсивность свечения
+mapnotes.more_free,Больше в «Свободной»
+mapnotes.more_free_tip,"Смещение, опережение, стаки, стиль и края доступны в раскладке «Свободная»."
+mapnotes.also_uses_fmt,Также используется: %s
+mapnotes.uses.offset,смещение
+mapnotes.uses.lead_fmt,опережение %s
+mapnotes.uses.stacks,стаки
+mapnotes.uses.edges,края
+mapnotes.uses.colours,второстепенные цвета
+mapnotes.uses.motion,движение
+mapnotes.uses.skips_early,пропускает применения в начале
+mapnotes.uses.clears,убирает другие заметки
+mapnotes.uses.rotation,поворот
+mapnotes.uses.extend,продолжает рисовать после применения
+mapnotes.uses.until,исчезает при следующем событии
+mapnotes.empty.auto,Автоматические заметки отсутствуют
+mapnotes.empty.auto_hint,Щелкните правой кнопкой мыши по применению босса на временной шкале и выберите стиль или добавьте здесь правило.
+mapnotes.no_rules,Правил пока нет. Добавьте одно выше или щелкните правой кнопкой мыши по заклинанию босса.
+mapnotes.add_all,Добавить всё
+mapnotes.dismiss_tip,Мне это не подходит. Для этого босса это больше не будет предлагаться.
+mapnotes.dismissed,Отклонённые предложения
+mapnotes.bring_back,Предложить ещё раз
+mapnotes.evidence.soak_fmt,"Попало по %d игрокам рядом, раз: %d"
+mapnotes.evidence.spread_fmt,"На %d игроках сразу, раз: %d"
+mapnotes.evidence.frontal_fmt,"Попало по %d игрокам перед %s, раз: %d"
+mapnotes.evidence.journal_cone_fmt,"Из Путеводителя: %d м, %d градусов"
+mapnotes.evidence.journal_fmt,Из Путеводителя: %d м
+mapnotes.evidence.pool_fmt,"Попало по игрокам в месте падения, раз: %d"
+mapnotes.no_positions,"Включите в игре расширенный журнал боя, чтобы получать рекомендации по размерам."
+mapnotes.reading,Чтение пулла…
+mapnotes.rules_fmt,Правил: %d
+mapnotes.rules_one,1 правило
+mapnotes.any_enemy,Любой противник
+mapnotes.count_fmt,%d×
+mapnotes.count_tip_fmt,Рисуется в этом пулле: %d
+mapnotes.draw_tip,Рисовать
+mapnotes.look,Вид
+mapnotes.look.soak,Соук
+mapnotes.look.spread,Разойтись
+mapnotes.look.frontal,Фронтальный удар
+mapnotes.look.pool,Лужа
+mapnotes.look.beam,Луч
+mapnotes.look.tether,Связь
+mapnotes.look.yours,Своё
+mapnotes.draw_as,Рисовать как
+mapnotes.draw_as.shape,Фигура
+mapnotes.draw_as.effect,Эффект из игры
+mapnotes.draw_as.effect_detail,"Заклинание в том виде, в каком оно отображается в игре, из ваших собственных игровых файлов"
+mapnotes.draw_as.both,Оба
+mapnotes.draw_as.both_detail,"Эффект, при котором фигура отображается в полном размере"
+mapnotes.look.soak_detail,"Круг 8 м на цели, 6 с"
+mapnotes.look.spread_detail,"Круг 6 м на каждом игроке с эффектом, пока он действует"
+mapnotes.look.frontal_detail,"Конус 30 м шириной 90° перед заклинателем, 3 с"
+mapnotes.look.pool_detail,"Круг 10 м в месте попадания, 20 с"
+mapnotes.look.beam_detail,"Линия от заклинателя до цели, 4 с"
+mapnotes.look.tether_detail,Линия от заклинателя к каждому игроку с отрицательным эффектом на время его действия
+mapnotes.figure.circle,круг
+mapnotes.figure.cone,конус
+mapnotes.figure.line,линия
+mapnotes.watch_next,Смотреть следующее
+mapnotes.delete_rule,Удалить правило
+mapnotes.confirm.delete_rule_fmt,Удалить это правило? Оно рисует %d заметки.
+mapnotes.add_rule,Добавить правило
+mapnotes.new_rule,Новое правило
+mapnotes.add_rule_button,Добавить правило
+mapnotes.pick_ability,Выберите способность
+mapnotes.pick_ability_first,Сначала выберите способность
+mapnotes.find_ability,Найти способность
+mapnotes.others,Другие
+mapnotes.casts_fmt,Применений: %d
+mapnotes.casts_one,1 применение
+mapnotes.first_seen,В порядке появления в этом пулле
+mapnotes.spells.title,Другие заклинания в этом бою
+mapnotes.spells.hint,"Их ничто не рисует. Отметьте, чтобы рисовать, или нажмите, чтобы выбрать как."
+mapnotes.spells.find,Найти заклинание или ID
+mapnotes.spells.no_match,Соответствующих заклинаний нет
+mapnotes.spells.debuff,Дебафф на игроках
+mapnotes.spells.buff,Бафф на врагах
+mapnotes.spells.raid,Бьёт по всему рейду
+mapnotes.spells.tank,Удар по танку
+mapnotes.spells.target,Одна цель
+mapnotes.spells.script,"Серверный скрипт, в журнале это может отображаться как другое заклинание"
+mapnotes.spells.cast,Применение
+mapnotes.spells.hit,Бьёт по игрокам
+mapnotes.spells.from_fmt,Из %s
+mapnotes.spells.not_logged,Отсутствует в журнале боя
+mapnotes.spells.not_logged_tip,"Игра не фиксирует это заклинание в журнале боя, поэтому его невозможно нарисовать."
+mapnotes.kept_for_fmt,"Сохранено для %s, при каждом пулле"
+mapnotes.from_snapshot,"Входит в этот фрагмент экрана. Сохраните новый фрагмент, чтобы сохранить изменения."
+mapnotes.save_failed,"Не удалось сохранить правила. Они действуют до тех пор, пока вы не закроете приложение."
+mapnotes.rule_menu.turn_off,Отключить
+mapnotes.rule_menu.turn_on,Включить
+mapnotes.rule_menu.duplicate,Дублировать
+mapnotes.rule_menu.delete,Удалить…
+# A rule read as a sentence. Translators: reorder freely; keep every {name}.
+mapnotes.rule.casts,"Когда {who} применяет {spell}, рисовать {shape} {size} {place} на {time}."
+mapnotes.rule.starts,"Когда {who} начинает применять {spell}, рисовать {shape} {size} {place} на {time}."
+mapnotes.rule.during_cast,"Пока {who} применяет {spell}, оставлять на его месте {shape} {size} каждые {interval}, каждый раз на {time}."
+mapnotes.rule.hits,"Когда {who} попадает в кого-то ({spell}), рисовать {shape} {size} {place} на {time}."
+mapnotes.rule.takes,"Когда кто-то получает урон ({spell}), рисовать {shape} {size} на месте цели на {time}."
+mapnotes.rule.puts_on_once,"Когда {who} накладывает на кого-то {spell}, рисовать {shape} {size} {place} на {time}."
+mapnotes.rule.puts_on,"Когда {who} накладывает на кого-то {spell}, рисовать {shape} {size} на каждом игроке с эффектом, пока он действует."
+mapnotes.rule.ends,"Когда {spell} спадает с кого-то, рисовать {shape} {size} на месте цели на {time}."
+mapnotes.rule.fixates,"Пока {who} преследует кого-то ({spell}), рисовать {shape} {size} от него до цели."
+mapnotes.rule.tethers,"Пока {who} связан с кем-то ({spell}), рисовать {shape} {size} от него до цели."
+mapnotes.rule.gains_once,"Когда {who} получает {spell}, рисовать {shape} {size} {place} на {time}."
+mapnotes.rule.gains,"Когда {who} получает {spell}, рисовать на нём {shape} {size}, пока эффект действует."
+mapnotes.rule.loses,"Когда {who} теряет {spell}, рисовать {shape} {size} на его месте на {time}."
+mapnotes.rule.follow,Рисовать {shape} {size} на каждом существе: {actor}.
+mapnotes.rule.trail,"Оставлять {shape} {size} каждые {interval} там, где идёт {actor}, каждый раз на {time}."
+mapnotes.rule.appears,"Когда появляется {actor}, рисовать {shape} {size} на его месте на {time}."
+mapnotes.rule.dies,"Когда {actor} погибает, рисовать {shape} {size} на месте гибели на {time}."
+mapnotes.rule.casts_until,"Когда {who} применяет {spell}, рисовать {shape} {size} {place}, пока {until}, не дольше {time}."
+mapnotes.rule.starts_until,"Когда {who} начинает применять {spell}, рисовать {shape} {size} {place}, пока {until}, не дольше {time}."
+mapnotes.rule.hits_until,"Когда {who} попадает в кого-то ({spell}), рисовать {shape} {size} {place}, пока {until}, не дольше {time}."
+mapnotes.rule.takes_until,"Когда кто-то получает урон ({spell}), рисовать {shape} {size} на месте цели, пока {until}, не дольше {time}."
+mapnotes.rule.puts_on_once_until,"Когда {who} накладывает на кого-то {spell}, рисовать {shape} {size} {place}, пока {until}, не дольше {time}."
+mapnotes.rule.ends_until,"Когда {spell} спадает с кого-то, рисовать {shape} {size} на месте цели, пока {until}, не дольше {time}."
+mapnotes.rule.gains_once_until,"Когда {who} получает {spell}, рисовать {shape} {size} {place}, пока {until}, не дольше {time}."
+mapnotes.rule.loses_until,"Когда {who} теряет {spell}, рисовать {shape} {size} на его месте, пока {until}, не дольше {time}."
+mapnotes.rule.appears_until,"Когда появляется {actor}, рисовать {shape} {size} на его месте, пока {until}, не дольше {time}."
+mapnotes.rule.dies_until,"Когда {actor} погибает, рисовать {shape} {size} на месте гибели, пока {until}, не дольше {time}."
+mapnotes.until.hit_near,кто-то её не коснётся
+mapnotes.until.hit_same,{spell} не попадёт в цель
+mapnotes.until.aura_near,кто-то рядом не получит {spell}
+mapnotes.until.aura_same,цель не получит {spell}
+mapnotes.until.cast_near,рядом не применят {spell}
+mapnotes.until.cast_same,цель не применит {spell}
+mapnotes.until.hit_oldest,{spell} снова не попадёт (сначала старые)
+mapnotes.until.aura_oldest,{spell} снова не наложат (сначала старые)
+mapnotes.until.cast_oldest,{spell} снова не применят (сначала старые)
+mapnotes.suggest.casts,Рисовать {shape} {size} {place} на {time}.
+mapnotes.suggest.hits,Рисовать {shape} {size} {place} на {time}.
+mapnotes.suggest.puts_on,"Рисовать {shape} {size} на каждом игроке с эффектом, пока он действует."
+mapnotes.suggest.takes,Рисовать {shape} {size} в месте попадания на {time}.
+mapnotes.suggest.tethers,"Рисовать {shape} от заклинателя до каждого игрока с эффектом, пока он действует."
+mapnotes.shape.circle,круг
+mapnotes.shape.ring,кольцо
+mapnotes.shape.cone,конус
+mapnotes.shape.rect,прямоугольник
+mapnotes.shape.line,линию
+mapnotes.shape.star,звезду
+mapnotes.size.circle,радиусом {r}
+mapnotes.size.ring,"радиусом {r}, внутри пусто {hollow}"
+mapnotes.size.cone,"длиной {len}, шириной {angle}"
+mapnotes.size.rect,{w} на {len}
+mapnotes.size.line,"длиной {len}, шириной {w}"
+mapnotes.size.star,"радиусом {r}, лучей: {points}"
+mapnotes.place.target,на цели
+mapnotes.place.caster,на заклинателе
+mapnotes.place.caster_facing,перед заклинателем
+mapnotes.place.target_facing,перед целью
+mapnotes.place.source_to_target,от заклинателя до цели
+mapnotes.who.any,любой враг
+mapnotes.who.environment,окружение
+mapnotes.who.its_caster,его заклинатель
+mapnotes.actor.any,существо
+mapnotes.actor.every,Любое существо
+mapnotes.whole_pull_time,весь пулл
+mapnotes.unit.yd_fmt,%s м
+mapnotes.unit.s_fmt,%s с
+mapnotes.unit.deg_fmt,%s°
+mapnotes.unit.yd,м
+mapnotes.unit.s,с
+mapnotes.unit.deg,°
+# The rule editor: the same sentence with its words as controls
+mapnotes.edit.spell,"Когда {who} {event} {spell}, рисовать {shape} {size} {place} {time}."
+mapnotes.edit.actor,"Когда {actor} {event}, рисовать {shape} {size} {time}."
+mapnotes.event.casts,применяет
+mapnotes.event.starts,начинает применять
+mapnotes.event.debuffs,ослабляет кого-то:
+mapnotes.event.hits,попадает в кого-то:
+mapnotes.event.keeps_casting,продолжает применять
+mapnotes.event.hurts,ранит игрока:
+mapnotes.event.debuff_ends,теряет на цели эффект
+mapnotes.event.fixates,преследует кого-то:
+mapnotes.event.tethers,связывает кого-то:
+mapnotes.event.gains,получает
+mapnotes.event.loses,теряет
+mapnotes.event.abilities,Способности
+mapnotes.event.is_around,присутствует
+mapnotes.event.walks,идёт
+mapnotes.event.appears,появляется
+mapnotes.event.dies,погибает
+mapnotes.time.for,на
+mapnotes.time.lasts,пока действует
+mapnotes.time.whole,на весь пулл
+mapnotes.free.source,Только от
+mapnotes.free.source_tip,Чьи ауры вызывают рисование
+mapnotes.free.source_any,Любой источник
+mapnotes.free.source_creature,Это существо
+mapnotes.free.source_environment,Окружение
+mapnotes.free.offset_east,К востоку
+mapnotes.free.offset_north,К северу
+mapnotes.free.offset_tip,"Перемещает заметку с места, где она была бы нарисована"
+mapnotes.free.lead,Рисовать заранее
+mapnotes.free.lead_tip,Отображает заметку за столько времени до начала события
+mapnotes.free.every,Каждые
+mapnotes.free.every_tip,Как часто ставится новая отметка
+mapnotes.free.extend,Рисовать ещё
+mapnotes.free.extend_tip,Продолжает оставлять следы в течение такого длительного времени после завершения применения
+mapnotes.free.when_it_dies,При гибели
+mapnotes.free.dies_goes,Сразу исчезает
+mapnotes.free.dies_stays,Остаётся на месте гибели
+mapnotes.free.dies_fades,Плавно исчезает
+mapnotes.free.stacks,Только при стаках
+mapnotes.free.stacks_tip,Рисуется только при наличии у ауры такого количества зарядов
+mapnotes.free.no_limit,Любые
+mapnotes.free.to,до
+mapnotes.free.stack_colours,Цвет по стакам
+mapnotes.free.stacks_suffix,стаки
+mapnotes.free.remove_colour,Удалить этот цвет
+mapnotes.free.add_colour,Добавьте цвет для дополнительных зарядов
+mapnotes.free.stripe_spacing,Расстояние между полосами
+mapnotes.free.ripple_speed,Скорость ряби
+mapnotes.free.ripple_count,Кольца ряби
+mapnotes.free.second_colour,Второй цвет
+mapnotes.free.second_colour_tip,"Для контура, полос и затенения"
+mapnotes.free.inner_colour,Внутренний цвет
+mapnotes.free.inner_colour_tip,"Безопасная зона в центре, своего цвета"
+mapnotes.free.motion,Движение
+mapnotes.free.early,В начале пулла
+mapnotes.free.skip_early,Пропускать применения в первые полсекунды
+mapnotes.free.clears,Убирает заметки
+mapnotes.free.clears_tip,"При рисовании этого объекта удаляются заметки, относящиеся к указанным способностям, находящиеся внутри него"
+mapnotes.free.clears_on,Убирает другие заметки внутри
+mapnotes.free.clears_hint,ID заклинания
+mapnotes.free.clears_none,Пока нет
+mapnotes.free.until,Исчезает раньше
+mapnotes.free.until_tip,"Удаляет каждую заметку при наступлении более позднего события, вместо того чтобы дожидаться истечения её времени. В этом случае время заметки соответствует максимальному периоду её нахождения на карте."
+mapnotes.free.until_on,Когда происходит более позднее событие
+mapnotes.free.until_spell_tip,"Идентификатор заклинания, событие которого удаляет заметку"
+mapnotes.free.until_event,Событие
+mapnotes.free.until_event_hit,Попадает в игрока
+mapnotes.free.until_event_aura,Накладывает ауру
+mapnotes.free.until_event_cast,Кто-то применяет
+mapnotes.free.until_match,Какая заметка
+mapnotes.free.until_match_near,Ближайшая
+mapnotes.free.until_match_same,На том же игроке
+mapnotes.free.until_match_oldest,"Самый старый, один раз за момент"
+mapnotes.free.until_radius,В пределах
+mapnotes.free.until_radius_tip,Насколько близко должно находиться событие к заметке
+mapnotes.motion.none,Нет
+mapnotes.motion.rotate,Вращается
+mapnotes.motion.projectile,Движется
+mapnotes.motion.raindrops,Капли дождя
+mapnotes.motion.turn_speed,Скорость поворота
+mapnotes.motion.turn_speed_tip,По часовой стрелке; ниже нуля — в обратном направлении
+mapnotes.motion.ends,Движется к
+mapnotes.motion.end_offset,Установленное расстояние
+mapnotes.motion.end_target,Цель
+mapnotes.motion.end_facing,Куда смотрит заклинатель
+mapnotes.motion.distance,Расстояние
+mapnotes.motion.facing_offset,Отклонение от взгляда
+mapnotes.motion.facing_offset_tip,"0 — прямо, 90 — вправо, -90 — влево"
+mapnotes.motion.end_east,Восток
+mapnotes.motion.end_north,Север
+mapnotes.motion.fallback_east,Восток без цели
+mapnotes.motion.fallback_north,Север без цели
+mapnotes.motion.travel,Длится
+mapnotes.motion.at_end,В конце
+mapnotes.motion.stays,Остаётся
+mapnotes.motion.goes,Исчезает
+mapnotes.motion.comes_back,Возвращается
+mapnotes.motion.drops,Капли
+mapnotes.motion.drop_size,Размер капли
+mapnotes.motion.drop_lasts,Длительность капли
+# Making a note from a boss cast's menu
+ctx.draw_on_map,Рисовать на карте при применении
+ctx.draw.looks,Виды
+ctx.draw.other_looks,Другие виды
+ctx.draw.drawn_now,Сейчас рисуется
+ctx.draw.setup,Настройте в разделе «Заметки на карте»…
+ctx.draw.edit,Редактировать в «Заметках на карте»…
+ctx.draw.stop,Не рисовать
+ctx.draw.again,Рисовать снова
+strip.mapnote_added,Заметка на карте добавлена
+strip.mapnote_changed,Заметка на карте изменена
+strip.undo,Отменить
+overlay.log_fresh,Свежие данные
+overlay.log_slightly_behind,Незначительное отставание
+overlay.log_stale,Устарело
+overlay.log_very_stale,Сильно устарело
+overlay.log_flush_note,"В игре WoW журнал боя записывается на диск примерно каждые 2 минуты вне боя с боссом, а во время боя с боссом — только один раз, по его окончании. Указанное время отражает промежуток с момента последней записи."
+overlay.locked,Заблокировано
+overlay.unlocked,Разблокировано
+overlay.locked_tip,"Нажмите, чтобы разблокировать. В заблокированном состоянии щелчки проходят в игру везде, кроме этой кнопки."
+overlay.unlocked_tip,"Оверлей перехватывает управление мышью. Нажмите, чтобы заблокировать его и пропускать щелчки. Комбинация клавиш «Ctrl+Left/Right» переключает виды счётчиков."
+enemygrid.tab_enemies,Враги
+enemygrid.tab_others,Прочие
+enemygrid.unnamed,Без названия
+preview.title,Просмотр боёв
+preview.mythic_only,Только эпохальный
+preview.heroic_up,Героический+
+preview.damage_note,"Урон указан в режимах LFR/Нормальный/Героический/Эпохальный, рассчитан до применения брони и защитных способностей. При совместных ударах отображается итоговая сумма."
+preview.mark_deadly,Смертельно
+preview.mark_important,Важно
+preview.mark_interrupt,Можно прервать
+preview.mark_tanks,Танки
+preview.mark_healers,Лекари
+preview.mark_damage,Бойцы
+preview.fact_mind_control,Контроль над разумом
+preview.fact_absorbs_healing,Поглощает исцеление
+preview.fact_cuts_healing,Снижает исцеление
+preview.fact_stuns,Оглушает
+preview.fact_silences,Накладывает немоту
+preview.fact_roots,Обездвиживает
+preview.fact_fears,Устрашает
+preview.fact_slows,Замедляет
+preview.fact_knocks_back,Отбрасывает
+preview.fact_pulls_in,Притягивает
+preview.fact_kills,Убивает мгновенно
+preview.fact_magic,Магия
+preview.fact_curse,Проклятие
+preview.fact_disease,Болезнь
+preview.fact_poison,Яд
+preview.fact_shields_caster,Защищает заклинателя
+preview.adds,Существа: %s
+preview.key_play,Воспроизвести или приостановить
+preview.key_choose,Следующая способность
+preview.play,Играть (пробел)
+preview.pause,Пауза (пробел)
+preview.restart,Воспроизвести с начала
+preview.name_match,Сопоставлено по имени
+preview.name_match_note,"Сопоставлено по имени: файлы игры не связывают этот эффект со способностью, но их названия совпадают."
+preview.text_only,Только текст
+preview.text_only_note,В игровых файлах отсутствуют визуальные эффекты для данного заклинания.
+preview.no_renderer,"Предварительный просмотр не может быть отображён на этой видеокарте, либо отсутствует часть программы."
+preview.setup_crumb,Подготовка
+preview.setup_title,Получить анимации из вашей игры
+preview.setup_body,"«Предварительный просмотр боя с боссом» воспроизводит каждую способность босса с использованием собственных эффектов игры. AwowLab не может включать эти эффекты, поэтому создаёт собственные копии из вашей папки World of Warcraft. Ничто в этой папке не изменяется."
+preview.setup_folder,Папка с игрой
+preview.setup_no_folder,Пока не найдено
+preview.setup_choose,Выберите...
+preview.setup_pick_title,Выберите папку World of Warcraft
+preview.setup_not_the_game,Эта папка не входит в состав установки игры World of Warcraft.
+preview.setup_version,Версия игры
+preview.setup_live,Основной сервер
+preview.setup_ptr,Публичный тестовый игровой мир
+preview.setup_ptr2,Публичный тестовый игровой мир 2
+preview.setup_beta,Бета
+preview.setup_no_version,"В этой папке нет версии игры, в которой могли бы присутствовать бои с боссами."
+preview.setup_other_version,"Эти бои с боссами были подготовлены на основе %s, поэтому в другой версии они могут выглядеть немного иначе или пока отсутствовать."
+preview.setup_quality,Качество
+preview.setup_standard,Стандартное
+preview.setup_high,Высокое
+preview.setup_full,Полностью
+preview.setup_room,Занимает около %s. Более высокое качество обеспечивает более чёткие текстуры.
+preview.setup_start,Получить анимации
+preview.setup_again,Получить их снова
+preview.setup_working,Копирование из вашей игры
+preview.setup_reading,Чтение папки игры
+preview.setup_progress,%s: файл %d из %d
+preview.setup_stop,Остановить
+preview.setup_open,Открыть просмотр
+preview.setup_done,%u бои с боссами готовы.
+preview.setup_stopped,Остановлено. Готово боёв: %u из %d.
+preview.setup_not_in_game,"В этой версии игры пока отсутствуют %u из всех боев с боссами. Если у вас установлена другая версия, попробуйте её."
+preview.setup_some_missing,Файлов не найдено в папке игры: %u. Некоторые эффекты могут выглядеть проще.
+preview.setup_damaged,Повреждено файлов в папке игры: %u. Запустите «Проверить и исправить» в Battle.net и повторите.
+preview.setup_wrong,Боёв с неверным результатом: %u. Они не сохранены. Повторите попытку.
+preview.setup_no_room,На диске недостаточно места. Для этого требуется около %s.
+preview.setup_unreadable,"Не удалось прочитать папку с игрой. Если игра обновляется, дождитесь завершения процесса. В противном случае запустите функцию «Сканирование и восстановление» в приложении Battle.net."
+preview.setup_cant_save,AwowLab не удалось сохранить в %s.
+preview.setup_get_missing,Получить %d пропущенных боев с боссами
+preview.setup_change,Изменить качество
+preview.none_title,Предварительный просмотр боев с боссами пока отсутствует
+preview.none_hint,Файлы предварительного просмотра следует поместить в папку PNG\BossPreviews рядом с AwowLab.
+
+# =============================================================================
+# What the game's data says about a boss ability (Encounter Preview), and note icons
+# =============================================================================
+facts.sec_abilities,Способности боссов
+facts.note_icons,Значки заклинаний на заметках
+facts.note_icons_hint,"Показывает, какая это способность. Наведите курсор, чтобы увидеть название."
+facts.advanced,Подробные сведения о способностях
+facts.advanced_hint,"Всё, что данные игры говорят о способности: как её остановить, что она игнорирует, время и размеры, отличия по сложности."
+facts.dispel_magic,Магия: можно рассеять
+facts.dispel_curse,Проклятие: можно снять
+facts.dispel_disease,Болезнь: можно снять
+facts.dispel_poison,Яд: можно снять
+facts.bleed,Кровотечение
+facts.purge,Магический эффект: можно развеять
+facts.soothe,Исступление: можно успокоить
+facts.dodge_parry,Можно уклониться и парировать
+facts.dodge,Можно уклониться
+facts.parry,Можно парировать
+facts.reflect,Можно отразить
+facts.immunity_removes,Невосприимчивость снимает эффект
+facts.dispels_all,Одно рассеивание снимает все заряды
+facts.area,Бьёт по области: помогает «Избегание»
+facts.max_health_fmt,Наносит %s от максимума здоровья
+facts.max_health_tick_fmt,%s от максимума здоровья каждый раз
+facts.slows_fmt,Замедляет на %s
+facts.pacifies,Не даёт атаковать и применять заклинания
+facts.disorients,Дезориентирует
+facts.disarms,Обезоруживает
+facts.interrupts,Прерывает заклинания
+facts.shares_damage,Разделяет урон
+facts.charges,Рывок к цели
+facts.summons,Призывает
+facts.player_taken_fmt,Получаемый урон %s
+facts.player_dealt_fmt,Наносимый урон %s
+facts.player_healed_fmt,Получаемое исцеление %s
+facts.player_healing_fmt,Исходящее исцеление %s
+facts.player_haste_fmt,Скорость %s
+facts.player_health_fmt,Максимум здоровья %s
+facts.enemy_taken_fmt,Враг получает %s урона
+facts.enemy_dealt_fmt,Враг наносит %s урона
+facts.enemy_haste_fmt,Скорость врага %s
+facts.self_heal_fmt,Исцеляет заклинателя на %s
+facts.ignores_immunity,Невосприимчивость не спасает
+facts.ignores_reductions,Снижение урона не действует
+facts.ignores_absorbs,Поглощение не действует
+facts.ignores_caster_debuffs,Ослабление заклинателя не помогает
+facts.ignores_feign,«Притвориться мертвым» не помогает
+facts.ignores_sight,Игнорирует прямую видимость
+facts.through_death,Сохраняется после смерти
+facts.cannot_steal,Нельзя украсть
+facts.players_only,"Только по игрокам, не по питомцам"
+facts.caster_locked,Заклинатель не двигается и не поворачивается
+facts.caster_immune,Заклинатель невосприимчив к урону
+facts.caster_uninterruptible,В это время заклинателя нельзя прервать
+facts.private,Скрыто от аддонов
+facts.not_logged,Нет в журнале боя
+facts.cast_fmt,Применение: %s с
+facts.channel,Поддерживаемое
+facts.delay_fmt,Попадает через %s с
+facts.speed_fmt,Летит %s м/с
+facts.lasts_fmt,Длится %s с
+facts.ticks_fmt,Каждые %s с
+facts.ticks_at_once_fmt,"Каждые %s с, начиная сразу"
+facts.stacks_fmt,Зарядов: до %d
+facts.separate_stacks,Каждый заряд спадает отдельно
+facts.radius_fmt,Радиус %s м
+facts.cone_fmt,Конус %s°
+facts.width_fmt,Ширина %s м
+facts.one_target,1 цель
+facts.targets_fmt,Целей: до %d
+facts.jumps_fmt,Перескакивает на целей: до %d
+facts.range_fmt,Дальность %s м
+facts.school_physical,Физический урон
+facts.school_holy,Свет
+facts.school_fire,Огонь
+facts.school_nature,Природа
+facts.school_frost,Лед
+facts.school_shadow,Тьма
+facts.school_arcane,Тайная магия
+facts.school_cosmic,Космическая магия
+facts.school_chaos,Хаос
+facts.label_answers,Противодействие
+facts.label_does,Эффект
+facts.label_limits,Важно знать
+facts.label_numbers,Значения
+facts.label_then,Затем
+facts.block,Можно заблокировать
+facts.reflect_protects,"Отражение защитит вас, но не ранит заклинателя"
+facts.recasts_at_once,Можно применить снова сразу после прерывания
+facts.unbreakable_channel,Поддержание нельзя прервать
+facts.counts_as_tick,Считается периодическим уроном
+facts.needs_sight,Спасает выход из зоны видимости
+facts.no_icon,Игра не показывает значок
+facts.boss_aura,Крупно на рейдовых фреймах

@@ -92,6 +92,7 @@ public:
         const Model* model = nullptr;
         const TimelineItem* source = nullptr;   // as the pack has it; null for the caster's body
         TimelineItem item;            // turned and sized for where it is
+        float aside = 0;              // yards to the left of where the item has it
         float lift = 0;
         Vec3 from{}, to{};            // a missile's flight; `to` alone for the rest
         uint32_t random = 0;
@@ -145,6 +146,7 @@ private:
     void add(const Model& model, const TimelineItem* source, float lift);
     void addBody(const Model& model);
     void addItems(const PreviewPack& pack, const Ability& ability, float lift);
+    void lineUp();
     void aim(Instance& instance, const Place& at) const;
     Place placeAt(double time) const;
     void pose(Instance& instance, double time, const Camera& camera) const;

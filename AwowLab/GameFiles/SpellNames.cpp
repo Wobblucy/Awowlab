@@ -216,6 +216,7 @@ void SpellNameSetup::look(const std::filesystem::path& install, std::string loca
     const std::vector<Product> products = install.empty() ? std::vector<Product>{} : installedProducts(install);
     const int product = productWithLanguage(products, locale_);
     found_ = product >= 0;
+    missing_ = found_ || locale_.empty() ? Missing::Nothing : products.empty() ? Missing::Game : Missing::Language;
     if (found_) product_ = products[static_cast<size_t>(product)];
     refreshOld();
 }

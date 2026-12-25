@@ -39,6 +39,12 @@ std::filesystem::path getExecutableDirectoryPath() {
 #endif
 }
 
+std::filesystem::path shippedDataFile(const std::filesystem::path& appDir, const std::filesystem::path& name) {
+    std::error_code ec;
+    std::filesystem::path path = appDir / kGameDataFolder / name;
+    return std::filesystem::exists(path, ec) ? path : appDir / "data" / name;
+}
+
 std::string getExecutableDirectory() {
     std::filesystem::path dir = getExecutableDirectoryPath();
     if (dir.empty()) {

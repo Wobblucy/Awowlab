@@ -14,12 +14,23 @@ Usage:
     3. Run: python translate_all.py          # fill gaps in every locale
             python translate_all.py de_DE    # one locale
             python translate_all.py --all    # retranslate everything
+            python translate_all.py --out DIR  # write drafts there instead, and
+                                               # carry on from what DIR already has
+
+The game's words ("pull", "stack", "cooldown") come from terms.csv, which is sent
+to DeepL as a glossary, one language at a time: the free plan holds one glossary,
+so the script removes it after each round. When DeepL is busy it waits and tries
+again. Read the result before committing it: short texts without a sentence
+round them are the ones it gets wrong.
 """
 
+import argparse
 import csv
 import html
 import re
 import sys
+import time
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "release"))
@@ -27,6 +38,7 @@ import awowlab_config  # noqa: E402
 
 try:
     import deepl
+    from deepl.api_data import MultilingualGlossaryDictionaryEntries
 except ImportError:
     print("Error: deepl package not installed.")
     print("Run: pip install deepl")
@@ -37,7 +49,7 @@ except ImportError:
 LOCALES = {
     "de_DE": "DE",
     "fr_FR": "FR",
-    "es_MX": "ES",       # Mexico uses same Spanish as Spain in DeepL
+    "es_MX": "ES-419",   # Latin American Spanish
     "pt_BR": "PT-BR",
     "ru_RU": "RU",
     "ko_KR": "KO",
@@ -83,34 +95,108 @@ def deepl_key():
     return key
 
 
-def placeholders_in(text):
-    return [m.group(0) for m in PLACEHOLDER_PATTERN.finditer(text)]
+# Words DeepL has to leave alone: values filled in later, keys, names, files
+KEEP = re.compile(
+    r'\{\w+\}'
+    r'|(?:Ctrl|Shift|Alt)\+(?:Shift\+)?[A-Z0-9,]'
+    r'|/combatlog\b'
+    r'|[\w/\\]*\.(?:exe|obj|json|awsnap|csv|txt)\b'
+    r'|\b(?:AwowLabOverlay|AwowLab|WarcraftLogs|World of Warcraft|Battle\.net|GitHub|WoW)\b')
+
+ABOUT = ("Interface text of AwowLab, a Windows program that replays World of Warcraft combat logs on a map, "
+         "so raiders can see what happened and play better. A pull is one attempt at a boss. A cast is a spell "
+         "being cast, never an actor. A class is a character class. A meter lists damage or healing per player. "
+         "A mob is an enemy creature. Buttons and labels are short. ")
+PARTS = {
+    "mapnotes": "notes and rules that draw a boss ability's area on the map",
+    "preview": "checking a saved reference pull, and a preview of each boss ability",
+    "home": "the home page with recent fights",
+    "benchmark": "comparing your pull with a better player's",
+    "meter": "the damage and healing meter",
+    "breakdown": "one player's damage or healing, spell by spell",
+    "look": "how players and enemies look on the map: shapes, 3D models, colours",
+    "baseline": "downloading the season's best pulls to compare against",
+    "wcl": "reading reports from WarcraftLogs, where each download costs hourly points",
+    "ctx": "the menu for a player or enemy that was clicked",
+    "playalong": "practising a fight by pressing the keys along with the recording",
+    "spells": "where each spell is shown in the replay",
+    "settings": "settings",
+    "classify": "giving each of a player's spells a role, such as cooldown or buff",
+    "phases": "splitting a boss fight into phases",
+    "mobweight": "how much damage to each kind of enemy counts",
+    "cleanup": "removing old files",
+    "backup": "saving settings to a file and loading them",
+    "raidcd": "the raid's defensive and healing cooldowns",
+    "overlay": "a small window over the game that shows live damage",
+    "band": "the strip of upcoming boss casts",
+    "bosscasts": "choosing which boss casts are shown",
+}
 
 
-def protect_placeholders(text):
-    """
-    Wrap each printf placeholder in an ignored XML tag. DeepL leaves the
-    contents alone and keeps it attached to the words around it; an empty tag
-    tends to drift past the next word ("in %d min" came back "in  min%d").
-    Returns (modified_text, list_of_placeholders).
-    """
-    placeholders = []
+def load_terms(locale_code):
+    """terms.csv for one language: by key, for a whole text, and inside sentences."""
+    by_key, whole, words = {}, {}, {}
+    with open(Path(__file__).parent / "terms.csv", encoding="utf-8", newline="") as f:
+        for row in csv.DictReader(f):
+            english, value = row["english"], row[locale_code]
+            if row["use"] == "key":
+                by_key[english] = value
+                continue
+            whole[english.lower()] = value
+            if row["use"] == "word":
+                words[english] = value if locale_code == "de_DE" else lower_first(value)
+    return by_key, whole, words
+
+
+def lower_first(text):
+    return text if text[:2].isupper() else text[:1].lower() + text[1:]
+
+
+def protect(text):
+    """Wrap everything DeepL has to leave alone in numbered, ignored tags."""
+    kept = []
 
     def replace(match):
-        placeholders.append(match.group(0))
-        return f'<x i="{len(placeholders) - 1}">{match.group(0)}</x>'
+        kept.append(match.group(0))
+        return f'<x i="{len(kept) - 1}">{match.group(0)}</x>'
 
-    protected = PLACEHOLDER_PATTERN.sub(replace, html.escape(text, quote=False))
-    return protected, placeholders
+    pattern = re.compile(f"{PLACEHOLDER_PATTERN.pattern}|{KEEP.pattern}")
+    return pattern.sub(replace, html.escape(text, quote=False)), kept
 
 
-def restore_placeholders(text, placeholders):
-    """Put the original placeholders back in place of the tags."""
+def restore(text, kept):
+    """
+    The text with the kept words back in place of their tags, and the order the
+    printf values came back in. That is by tag, since "%s" and "%s" look alike.
+    """
+    order = []
+
     def replace(match):
         index = int(match.group(1))
-        return placeholders[index] if index < len(placeholders) else match.group(0)
+        if index >= len(kept):
+            return match.group(0)
+        if PLACEHOLDER_PATTERN.fullmatch(kept[index]):
+            order.append(index)
+        return kept[index]
 
-    return html.unescape(re.sub(r'<x\s+i="(\d+)"\s*>.*?</x>', replace, text))
+    return html.unescape(re.sub(r'<x\s+i="(\d+)"\s*>.*?</x>', replace, text)), order
+
+
+def problem_with(english, translated, kept, order):
+    """Why a translation can't be used, or None."""
+    values = [i for i, k in enumerate(kept) if PLACEHOLDER_PATTERN.fullmatch(k)]
+    if sorted(order) != values or translated.count("%") != english.count("%"):
+        return "lost or added a value"
+    if order != values:
+        return "values in another order"
+    for word in set(kept):
+        if translated.count(word) < 1:
+            return f"lost {word}"
+    if sorted(re.findall(r"\{\w+\}", english)) != sorted(re.findall(r"\{\w+\}", translated)):
+        return "lost or added a {name}"
+    if "<x" in translated or "</x" in translated:
+        return "left a tag behind"
+    return None
 
 
 def parse_csv(filepath):
@@ -159,72 +245,71 @@ def existing_translations(filepath):
             if line_type == "entry" for key, value in [content]}
 
 
-def translate_entries(entries, translator, target_lang, locale_name, existing):
+def ask_deepl(translator, texts, part, neighbours, target_lang, glossary):
+    """Translate texts from one part of the app, telling DeepL what they are."""
+    nearby = "; ".join(neighbours)[:900]
+    options = dict(
+        source_lang="EN", target_lang=target_lang, preserve_formatting=True, tag_handling="xml",
+        ignore_tags=["x"], split_sentences="nonewlines", model_type="prefer_quality_optimized",
+        formality="prefer_more" if target_lang in ("FR", "RU") else "prefer_less",
+        context=f"{ABOUT}This part: {PARTS.get(part, part)}. Texts beside it: {nearby}",
+    )
+    return [r.text for r in translator.translate_text(texts, glossary=glossary, **options)]
+
+
+def when_not_busy(ask):
+    """ask(), again after a wait when DeepL has too much to do, for about three minutes in all."""
+    for wait in (5, 15, 30, 60, 60, None):
+        try:
+            return ask()
+        except (deepl.TooManyRequestsException, deepl.ConnectionException):
+            if wait is None:
+                raise
+            time.sleep(wait)
+
+
+def translate_entries(entries, translator, target_lang, locale_code, existing, glossary):
     """
-    Return the English entries with each value replaced by its translation:
-    the one in `existing` when it holds a real translation, a new DeepL one
-    otherwise.
+    Return (entries, problems): the English entries with each value replaced by
+    the translation in `existing`, by terms.csv, or by a new one from DeepL. One
+    that would break the text it goes into stays English and is a problem.
     """
-    translated = []
-
-    to_translate = []
-    indices = []
-
-    for i, (line_type, content) in enumerate(entries):
-        if line_type == "entry":
-            key, value = content
-            kept = existing.get(key)
-            if kept and kept != value:
-                translated.append(("entry", (key, kept)))
-                continue
-            if value:  # Skip empty values
-                to_translate.append(value)
-                indices.append(i)
-        translated.append((line_type, content))
-
-    if not to_translate:
-        print(f"  Nothing missing in {locale_name}")
-        return translated
-
-    print(f"  Translating {len(to_translate)} strings to {locale_name}...")
-
-    # Protect placeholders before translation
-    protected_texts = []
-    all_placeholders = []
-
-    for text in to_translate:
-        protected, placeholders = protect_placeholders(text)
-        protected_texts.append(protected)
-        all_placeholders.append(placeholders)
-
-    # Batch translate with DeepL
-    try:
-        results = translator.translate_text(
-            protected_texts,
-            source_lang="EN",
-            target_lang=target_lang,
-            preserve_formatting=True,
-            tag_handling="xml",
-            ignore_tags=["x"],
-        )
-    except deepl.DeepLException as e:
-        print(f"  Error translating to {locale_name}: {e}")
-        return None
-
-    idx_of = {idx: n for n, idx in enumerate(indices)}
-    for idx, result, placeholders in zip(indices, results, all_placeholders):
-        line_type, (key, _) = translated[idx]
-        translated_text = restore_placeholders(result.text, placeholders)
-        if (placeholders_in(translated_text) != placeholders
-                or translated_text.count("%") != to_translate[idx_of[idx]].count("%")):
-            # A reordered, lost or extra placeholder (a stray % counts)
-            # would break the format call; keep English so the next run
-            # tries this string again.
-            print(f"  Kept English for {key}: placeholders changed")
+    by_key, whole, _ = load_terms(locale_code)
+    values, wanted, problems = {}, {}, []
+    for line_type, content in entries:
+        if line_type != "entry":
             continue
-        translated[idx] = ("entry", (key, translated_text))
+        key, english = content
+        kept = existing.get(key)
+        if (kept and kept != english) or not english:
+            values[key] = kept or english
+        elif key in by_key:
+            values[key] = by_key[key]
+        elif english.lower() in whole:
+            value = whole[english.lower()]
+            values[key] = lower_first(value) if english[0].islower() and locale_code != "de_DE" else value
+        elif not re.search(r"[A-Za-z]{2}", KEEP.sub("", PLACEHOLDER_PATTERN.sub("", english))):
+            values[key] = english   # nothing to translate: "%d MB", "Ctrl+O"
+        else:
+            wanted.setdefault(key.split(".")[0], []).append((key, english))
 
-    return translated
+    jobs = [(part, texts[i:i + 40], [t for _, t in texts[:60]])
+            for part, texts in wanted.items() for i in range(0, len(texts), 40)]
+    try:
+        for part, texts, neighbours in jobs:
+            protected = [protect(english) for _, english in texts]
+            replies = when_not_busy(lambda: ask_deepl(translator, [p for p, _ in protected], part, neighbours,
+                                                      target_lang, glossary))
+            for (key, english), (_, kept), reply in zip(texts, protected, replies):
+                text, order = restore(reply, kept)
+                why = problem_with(english, text, kept, order)
+                values[key] = english if why else text
+                if why:
+                    problems.append((key, english, text, why))
+    except deepl.DeepLException as error:
+        print(f"  {locale_code}: stopped early, the rest stays English: {error}")
+
+    return [(t, (c[0], values.get(c[0], c[1])) if t == "entry" else c) for t, c in entries], problems
 
 
 def write_csv(entries, filepath, locale_code):
@@ -265,80 +350,54 @@ def write_csv(entries, filepath, locale_code):
 
 
 def main():
-    args = [a for a in sys.argv[1:] if not a.startswith("--")]
-    retranslate_all = "--all" in sys.argv
-    unknown = [a for a in args if a not in LOCALES]
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser.add_argument("locales", nargs="*", help="locales to fill (default: all)")
+    parser.add_argument("--all", action="store_true", help="translate everything again, discarding edits")
+    parser.add_argument("--out", type=Path, help="write the files here instead, to look at first")
+    parser.add_argument("--only", help="only keys that start with this, for a trial")
+    args = parser.parse_args()
+    unknown = [a for a in args.locales if a not in LOCALES]
     if unknown:
-        print(f"Unknown locale: {', '.join(unknown)} (known: {', '.join(LOCALES)})")
-        sys.exit(1)
-    locales = {code: LOCALES[code] for code in (args or LOCALES)}
+        parser.error(f"unknown locale: {', '.join(unknown)} (known: {', '.join(LOCALES)})")
 
-    # Paths
-    script_dir = Path(__file__).parent
-    source_file = script_dir.parent.parent / "AwowLab" / "data" / "lang" / "en_US.csv"
-    output_dir = source_file.parent
+    lang_dir = Path(__file__).resolve().parent.parent.parent / "AwowLab" / "data" / "lang"
+    out_dir = args.out or lang_dir
+    out_dir.mkdir(parents=True, exist_ok=True)
+    entries = parse_csv(lang_dir / "en_US.csv")
+    if args.only:
+        entries = [e for e in entries if e[0] != "entry" or e[1][0].startswith(args.only)]
+    english = dict(e[1] for e in entries if e[0] == "entry")
+    translator = deepl.DeepLClient(deepl_key())
+    before = translator.get_usage().character
+    print(f"DeepL: {before.count:,} of {before.limit:,} characters used this month")
 
-    print("AwowLab Localization Translator")
-    print("=" * 40)
+    def fill(locale_code, glossary):
+        existing = {} if args.all else existing_translations(lang_dir / f"{locale_code}.csv")
+        if args.out and not args.all:   # carry on from an earlier run that was cut short
+            existing |= {k: v for k, v in existing_translations(out_dir / f"{locale_code}.csv").items()
+                         if v != english.get(k)}
+        done, problems = translate_entries(entries, translator, LOCALES[locale_code], locale_code, existing, glossary)
+        write_csv(done, out_dir / f"{locale_code}.csv", locale_code)
+        return problems
 
-    key = deepl_key()
+    # The free plan keeps one glossary, which holds each language once: both
+    # kinds of Chinese are "ZH", so they take turns
+    codes = args.locales or list(LOCALES)
+    rounds = [[c for c in codes if c != "zh_TW"], [c for c in codes if c == "zh_TW"]]
+    for codes in filter(None, rounds):
+        glossary = translator.create_multilingual_glossary("AwowLab terms", [
+            MultilingualGlossaryDictionaryEntries("EN", LOCALES[c].split("-")[0], load_terms(c)[2]) for c in codes])
+        try:
+            with ThreadPoolExecutor(max_workers=2) as pool:
+                for code, problems in zip(codes, pool.map(lambda c: fill(c, glossary), codes)):
+                    print(f"{code}: written, {len(problems)} left in English")
+                    for problem in problems:
+                        print("  {0} | {3} | {1} | {2}".format(*problem))
+        finally:
+            translator.delete_multilingual_glossary(glossary)
 
-    # Initialize DeepL translator
-    print("\nInitializing DeepL API...")
-    translator = deepl.Translator(key)
-
-    # Check API usage
-    try:
-        usage = translator.get_usage()
-        if usage.character.limit:
-            remaining = usage.character.limit - usage.character.count
-            print(f"API Usage: {usage.character.count:,} / {usage.character.limit:,} characters")
-            print(f"Remaining: {remaining:,} characters")
-    except Exception as e:
-        print(f"Warning: Could not check API usage: {e}")
-
-    # Parse source file
-    print(f"\nReading source: {source_file}")
-    if not source_file.exists():
-        print(f"Error: Source file not found: {source_file}")
-        sys.exit(1)
-
-    entries = parse_csv(source_file)
-    entry_count = sum(1 for t, _ in entries if t == "entry")
-    print(f"Found {entry_count} translatable strings")
-
-    print(f"\nTranslating to {len(locales)} locales"
-          + (" (everything)..." if retranslate_all else " (missing strings only)..."))
-    print("-" * 40)
-
-    success_count = 0
-    for locale_code, deepl_code in locales.items():
-        locale_name = LOCALE_NAMES[locale_code]
-        output_file = output_dir / f"{locale_code}.csv"
-
-        print(f"\n[{locale_code}] {locale_name}")
-
-        existing = {} if retranslate_all else existing_translations(output_file)
-        translated = translate_entries(entries, translator, deepl_code, locale_name, existing)
-
-        if translated:
-            write_csv(translated, output_file, locale_code)
-            print(f"  Wrote: {output_file.name}")
-            success_count += 1
-        else:
-            print(f"  FAILED - skipping {locale_code}")
-
-    print("\n" + "=" * 40)
-    print(f"Completed: {success_count}/{len(locales)} locales translated")
-    print(f"Output directory: {output_dir}")
-
-    # Final usage check
-    try:
-        usage = translator.get_usage()
-        if usage.character.limit:
-            print(f"\nFinal API usage: {usage.character.count:,} / {usage.character.limit:,}")
-    except:
-        pass
+    after = translator.get_usage().character
+    print(f"DeepL: {after.count - before.count:,} characters used, {after.limit - after.count:,} left this month")
 
 
 if __name__ == "__main__":

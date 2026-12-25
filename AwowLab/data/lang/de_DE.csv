@@ -4,67 +4,146 @@
 # Lines starting with # are comments
 key,value
 
+
 # =============================================================================
 # Common labels (shared by many screens)
 # =============================================================================
 common.ability,Fähigkeit
 common.add,Hinzufügen
-common.amount,Betrag
+common.amount,Menge
 common.aura_debug,Aura-Debug
 common.auto_attack,Automatischer Angriff
+common.avoided,Ausgewichen
 common.back,Zurück
+common.backup,Sicherung
+common.boss_casts_shown,Angezeigte Bosszauber
+common.bosses,Bosse
+common.buffs,Stärkungszauber
 common.camera,Kamera
 common.cancel,Abbrechen
-common.casts,Besetzung
+common.casts,Gewirkt
 common.change_spell_roles,Zauberrollen ändern
 common.circle,Kreis
-common.classes,Kurse
+common.classes,Klassen
+common.colour,Farbe
+common.compare,Vergleichen
+common.compare_a_pull,Pull vergleichen
 common.cone,Kegel
+common.cooldown_windows,Cooldown-Fenster
 common.cooldowns,Abklingzeiten
+common.copy_the_top_5_for_chat,Kopiere die Top 5 für den Chat
+common.crit,Krit.
 common.damage,Schaden
 common.damage_per_second,Schaden pro Sekunde
+common.damage_taken,Erlittener Schaden
+common.death_analysis,Todesanalyse
 common.deaths,Todesfälle
-common.debuffs,Schwächungen
-common.enemy_grid,Feindliches Gitternetz
-common.every_spell_has_a_role,Alle bestätigt
-common.hatched,Geschlüpft
+common.debuffs,Schwächungszauber
+common.defaults,Standardeinstellungen
+common.delete,Löschen
+common.difference,Unterschied
+common.dispels,Bannungen
+common.download,Herunterladen
+common.downloads,Downloads
+common.dps,DPS
+common.dtps,DTPS
+common.edit,Bearbeiten
+common.enemy_grid,Gegnerraster
+common.every_spell_has_a_role,Jeder Zauber hat eine Rolle
+common.facing_cone,Blickrichtungskegel
+common.from_trash,Vom Trash
+common.hatched,Schraffiert
 common.healer,Heiler
+common.healers,Heiler
 common.healing,Heilung
+common.height,Höhe
+common.hits,Treffer
+common.home,Start
+common.hps,HPS
+common.last_cast,Letzter Zauber
+common.length,Länge
 common.lfr,LFR
+common.load,Laden
+common.loading,Wird geladen
+common.map_notes,Kartennotizen
 common.melee,Nahkampf
-common.meter_1,Messgerät 1
-common.meter_2,Messgerät 2
-common.meter_3,Messgerät 3
-common.mob_weights,Gewichte der Mob-Charaktere
-common.models_folder,Ordner „Modelle“
-common.mythic_plus,Mythic+
-common.nameplates,Typenschilder
-common.next,Weiter
+common.meter_1,Anzeige 1
+common.meter_2,Anzeige 2
+common.meter_3,Anzeige 3
+common.mob_weights,Mob-Gewichtung
+common.mob_weights_more,Mob-Gewichtung…
+common.models_folder,Modellordner
+common.more,Mehr
+common.mythic_plus,Mythisch+
+common.nameplates,Namensplaketten
+common.names,Namen
+common.next,Als Nächstes
+common.next_cast,Nächster Zauber
+common.not_casting,Wirkt nichts
 common.not_classified,Nicht klassifiziert
+common.not_in_this_pull,Nicht in diesem Pull
+common.not_signed_in,Nicht angemeldet
+common.notes,Notizen
+common.open_folder,Ordner öffnen
+common.overheal,Überheilung
+common.package_a_fight_for_ai,Kampf für KI packen
 common.pause,Pause
+common.per_min,Pro Minute
+common.pet,Begleiter
+common.pets,Begleiter
+common.phase,Phase
 common.phases,Phasen
 common.player,Spieler
-common.player_buffs,Spieler Buffs
-common.player_debuffs,Spieler-Schwächungen
+common.player_buffs,Stärkungszauber
+common.player_debuffs,Schwächungszauber (Spieler)
+common.points,Punkte
 common.proc,Proc
-common.raid,Razzia
-common.raid_frames,Raid-Rahmen
+common.pulls,Pulls
+common.raid,Schlachtzug
+common.raid_cooldowns,Schlachtzugs-Cooldowns
+common.raid_frames,Schlachtzugsfenster
+common.ranged,Fernkampf
 common.rectangle,Rechteck
+common.role,Rolle
+common.rotation,Rotation
+common.save_a_reference,Referenz speichern
 common.settings,Einstellungen
 common.shape,Form
+common.share,Anteil
+common.show_in_folder,Im Ordner anzeigen
+common.show_on_the_map,Auf der Karte anzeigen
+common.signed_in,Angemeldet
 common.size,Größe
-common.solid,Massiv
-common.space,Weltraum
+common.snapshot,Ausschnitt
+common.solid,Gefüllt
+common.space,Leertaste
 common.speed,Geschwindigkeit
-common.spell,Zauberspruch
-common.spells,Zaubersprüche
+common.spell,Zauber
+common.spells,Zauber
 common.star,Stern
+common.start,Start
 common.striped,Gestreift
+common.suggested_from_this_pull,Vorschläge aus diesem Pull
 common.tank,Tank
+common.tanks,Tanks
+common.target,Ziel
+common.this_pull,Dieser Pull
 common.time,Zeit
+common.today,Heute
 common.tools,Werkzeuge
-common.utility,Nützlichkeit
-common.watch_live,Live anschauen
+common.try_again,Erneut versuchen
+common.units,Einheiten
+common.use_as_reference,Als Referenz verwenden
+common.use_default,Standard verwenden
+common.use_the_default,Verwende die Standardeinstellung
+common.use_the_defaults,Verwende die Standardeinstellungen
+common.use_the_role,Die Rolle verwenden
+common.utility,Nützliches
+common.warcraftlogs,WarcraftLogs
+common.watch_live,Live verfolgen
+common.whole_pull,Ganzer Pull
+common.window,Fenster
+common.you,Du
 
 # =============================================================================
 # Menu Bar - File Menu
@@ -75,26 +154,26 @@ menu.file,Datei
 # Menu Bar - View Menu
 # =============================================================================
 menu.minimap_2d,2D-Minikarte
-menu.reset_layout,Layout zurücksetzen
+menu.reset_layout,Anordnung zurücksetzen
 
 # =============================================================================
 # Nameplate Settings Modal
 # =============================================================================
-nameplate.last_cast_icon_size,Letzte Besetzung Icongröße
+nameplate.last_cast_icon_size,Symbolgröße: letzter Zauber
 
 # =============================================================================
 # Facing Indicator Settings
 # =============================================================================
-facing.enabled,Facing anzeigen
+facing.enabled,Blickrichtung anzeigen
 facing.opacity,Deckkraft
 facing.color,Farbe
 
 # =============================================================================
 # Raid Cooldown Panel
 # =============================================================================
-panel.raid_cd1,Abklingzeiten für Schlachtzüge - Major
-panel.raid_cd2,Abklingzeiten für Schlachtzüge - Geringfügig
-panel.raid_cd3,Abklingzeiten für Schlachtzüge - Dienstprogramm
+panel.raid_cd1,Schlachtzugs-Cooldowns: Groß
+panel.raid_cd2,Schlachtzugs-Cooldowns: Klein
+panel.raid_cd3,Schlachtzugs-Cooldowns: Nützliches
 
 # =============================================================================
 # Combat Meters
@@ -102,41 +181,41 @@ panel.raid_cd3,Abklingzeiten für Schlachtzüge - Dienstprogramm
 meter.environment,Umgebung
 meter.total,Gesamt
 meter.avoidance_dodge,Ausweichen
-meter.avoidance_parry,Parry
-meter.avoidance_miss,Fräulein
-meter.avoidance_block,Block
-meter.avoidance_deflect,Ablenken
+meter.avoidance_parry,Parieren
+meter.avoidance_miss,Verfehlt
+meter.avoidance_block,Blocken
+meter.avoidance_deflect,Umlenken
 meter.avoidance_immune,Immun
-meter.avoidance_resist,Widerstehen
-meter.avoidance_reflect,Nachdenken
-meter.avoidance_absorb,Aufnehmen
+meter.avoidance_resist,Widerstand
+meter.avoidance_reflect,Reflektieren
+meter.avoidance_absorb,Absorbieren
 meter.avoidance_other,Sonstiges
 
 # =============================================================================
 # Status Messages
 # =============================================================================
-status.no_deaths,Keine Todesfälle verzeichnet
-status.no_player_deaths,Keine Spieler-Todesfälle
-status.no_creatures,Keine Lebewesen sichtbar
-status.no_enemies,Derzeit keine Feinde sichtbar
-status.no_friendly_players,Keine befreundeten Spieler im Raid
+status.no_deaths,Keine Tode aufgezeichnet
+status.no_player_deaths,Keine Spielertode
+status.no_creatures,Keine Kreaturen sichtbar
+status.no_enemies,Gerade keine Gegner sichtbar
+status.no_friendly_players,Keine freundlichen Spieler im Schlachtzug
 status.not_visible,Im aktuellen Zeitfenster nicht sichtbar
 status.dead,TOT
-status.click_for_gcd,Zum Auswählen für GCD History anklicken
+status.click_for_gcd,"Klicken, um den GCD-Verlauf zu zeigen"
 
 # =============================================================================
 # Format Strings
 # =============================================================================
-format.total_dps,Gesamt: %s  | DPS: %s
+format.total_dps,Gesamt: %s  |  DPS: %s
 format.health_full,Gesundheit: %llu / %llu (%.0f%%)
 format.power_full,%s: %u / %u (%.0f%%)
-format.player_deaths,Spieler-Todesfälle: %zu
-format.spell_id,Zauberspruch %u
+format.player_deaths,Spielertode: %zu
+format.spell_id,Zauber %u
 
 # =============================================================================
 # Buttons
 # =============================================================================
-btn.close,Schließen Sie
+btn.close,Schließen
 
 # =============================================================================
 # Landing Page
@@ -147,20 +226,24 @@ landing.title,AwowLab
 # Updater / Updates
 # =============================================================================
 btn.check_updates,Nach Updates suchen
-update.disabled_build,In dieser Version sind automatische Updates deaktiviert.
+update.disabled_build,Updates sind in dieser Version deaktiviert
 
-# Language Pack Download
-langpack.desc,Lokalisierte Zauberspruchnamen und Schriftart für %s herunterladen
-langpack.size_hint,~%d MB herunterladen
-langpack.download,Paket herunterladen
+# Spell names from the player's own game
 langpack.no_thanks,"Nein, danke"
-langpack.disabled_build,"Sprachpakete werden vom Updater installiert, der in dieser Version deaktiviert ist."
+langpack.game_has,Dein Spiel enthält Zaubernamen in %s
+langpack.game_read,Aus dem Spiel lesen
+langpack.game_where,Zaubernamen in %s stammen aus deinem eigenen Spiel. Wo ist es?
+langpack.game_no_language,Dein Spiel ist nicht in %s installiert. Füge die Sprache in Battle.net hinzu oder wähle einen anderen Spielordner aus.
+langpack.game_choose,Ordner auswählen
+langpack.game_reading,Zauberspruchnamen in %s aus deinem Spiel werden gelesen
+langpack.game_failed,"Die Namen der Zauber konnten nicht aus deinem Spiel gelesen werden, daher bleiben sie wie sie sind"
 
 # Social Links
 
 # =============================================================================
 # Play Along Mode
 # =============================================================================
+playalong.last_15_s,Letzte 15 s
 playalong.streak,Serie
 
 # =============================================================================
@@ -168,34 +251,34 @@ playalong.streak,Serie
 # =============================================================================
 wcl.user_points_spent,"Deine WarcraftLogs-Punkte für diese Stunde sind aufgebraucht. Sie stehen in %d Minuten wieder zur Verfügung; Kämpfe, die du zuvor geöffnet hast, werden weiterhin aus dem Cache geladen."
 wcl.user_points_spent_unknown,"Deine WarcraftLogs-Punkte für diese Stunde sind aufgebraucht. Sie werden innerhalb einer Stunde wieder aufgefüllt; Kämpfe, die du zuvor geöffnet hast, werden weiterhin aus dem Cache geladen."
-wcl.points_used_hint,"Geschätzt anhand der von AwowLab hochgeladenen Kämpfe. WarcraftLogs gibt keine Auskunft darüber, wie viele Punkte dir noch bleiben, und auf anderen Websites, bei denen du dich anmeldest, um Punkte einzulösen, werden dieselben Punkte abgezogen."
-wcl.points_intro,"Beim Laden aus WarcraftLogs werden Ihre eigenen WarcraftLogs-Punkte verbraucht, die sich stündlich wieder auffüllen. Kämpfe, die Sie bereits zuvor geöffnet haben, werden kostenlos aus dem Cache geladen."
+wcl.points_used_hint,"Geschätzt aus den Kämpfen, die AwowLab geladen hat. WarcraftLogs sagt nicht, wie viele Punkte du noch hast, und andere Websites, bei denen du dich anmeldest, verbrauchen dieselben Punkte."
+wcl.points_intro,"Beim Laden über WarcraftLogs werden deine eigenen WarcraftLogs-Punkte verbraucht, die sich stündlich auffüllen. Kämpfe, die du zuvor geöffnet hast, werden kostenlos aus dem Cache geladen."
 wcl.points_col_per_minute,Punkte pro Minute
 wcl.points_col_per_hour,Punkte pro Stunde
 wcl.points_tier_none,Keine
-wcl.points_shared,"Deine Punkte werden an alle anderen Websites und Apps weitergegeben, bei denen du dich mit WarcraftLogs anmeldest."
+wcl.points_shared,"Deine Punkte werden mit allen anderen Websites und Apps geteilt, bei denen du dich mit WarcraftLogs anmeldest."
 wcl.points_third_party,Die Abonnements werden von Archon (WarcraftLogs) verkauft. AwowLab steht in keiner Verbindung zu diesem Unternehmen und erhält keine Vergütung von diesem.
-wcl.points_more,Weitere Punkte
+wcl.points_more,Mehr Punkte
 
 # =============================================================================
 # Full Difficulty Names (with raid size)
 # =============================================================================
 difficulty.10_player,10 Spieler
 difficulty.25_player,25 Spieler
-difficulty.10_heroic,10 Heldenhaft
-difficulty.25_heroic,25 Heldenhaft
+difficulty.10_heroic,10 Heroisch
+difficulty.25_heroic,25 Heroisch
 difficulty.40_player,40 Spieler
 difficulty.heroic_scenario,Heroisches Szenario
 difficulty.normal_scenario,Normales Szenario
-difficulty.mythic_keystone,Mythischer Schlussstein
-difficulty.timewalking,Zeitreisen
+difficulty.mythic_keystone,Mythischer Schlüsselstein
+difficulty.timewalking,Zeitwanderung
 difficulty.unknown,Unbekannt
 
 # =============================================================================
 # Difficulty Names
 # =============================================================================
 difficulty.normal,Normal
-difficulty.heroic,Heldenhaft
+difficulty.heroic,Heroisch
 difficulty.mythic,Mythisch
 
 # =============================================================================
@@ -203,19 +286,20 @@ difficulty.mythic,Mythisch
 # =============================================================================
 power.mana,Mana
 power.rage,Wut
-power.focus,Schwerpunkt
+power.focus,Fokus
 power.energy,Energie
-power.combo_points,Combo-Punkte
-power.runic_power,Runenkraft
+power.combo_points,Combopunkte
+power.runic_power,Runenmacht
 power.soul_shards,Seelensplitter
-power.lunar_power,Mondkraft
+power.lunar_power,Astralmacht
 power.holy_power,Heilige Kraft
 power.maelstrom,Mahlstrom
-power.insanity,Unzurechnungsfähigkeit
-power.fury,Wut
+power.insanity,Wahnsinn
+power.fury,Jähzorn
 power.essence,Essenz
 power.chi,Chi
-power.power,Strom
+power.arcane_charges,Arkane Aufladungen
+power.power,Ressource
 
 # =============================================================================
 # Actor Appearance Panel
@@ -225,50 +309,50 @@ appearance.reset_default,Auf Standard zurücksetzen
 # =============================================================================
 # Shape Names
 # =============================================================================
-shape.sphere,Sphäre
+shape.sphere,Kugel
 shape.cube,Würfel
 shape.shield,Schild
 shape.sword,Schwert
 shape.bow,Bogen
 shape.cylinder,Zylinder
-shape.diamond,Diamant
+shape.diamond,Raute
 shape.pyramid,Pyramide
-appearance.tab_custom_models,Maßgeschneiderte Modelle
+appearance.tab_custom_models,Eigene Modelle
 appearance.override_level_default,Standard
 appearance.trace_system,System
 appearance.preset_roles,Rollen
-appearance.preset_custom,Benutzerdefiniert
+appearance.preset_custom,Eigene
 appearance.color_right_click_save,"Mit der rechten Maustaste klicken, um die aktuelle Farbe zu speichern"
 
 # =============================================================================
 # Aura Debug Panel
 # =============================================================================
-aura.filter_label,Filter nach GUID oder Name:
-aura.active_only,Nur aktiv
+aura.filter_label,Nach GUID oder Name filtern:
+aura.active_only,Nur aktive
 aura.targets_with_auras,Ziele mit Auren: %zu
-aura.current_time,Aktuelle Uhrzeit: %s
+aura.current_time,Aktuelle Zeit: %s
 aura.no_data,Keine Aura-Daten verfügbar
 aura.no_target,Kein Spieler ausgewählt
 aura.col_type,Typ
 aura.col_source,Quelle
 aura.col_stacks,Stapel
 aura.col_duration,Dauer
-aura.col_applied,Angewandt
-aura.type_buff,BUFF
-aura.type_debuff,DEBUFF
+aura.col_applied,Angewendet
+aura.type_buff,Stärkungszauber
+aura.type_debuff,Schwächungszauber
 aura.status_active,Aktiv
 
 # =============================================================================
 # Deaths Panel
 # =============================================================================
 deaths.unknown,Unbekannt
-deaths.filter_threshold,Min Ereignis %
+deaths.filter_threshold,Min. Ereignis %
 deaths.filter_tooltip,"Ereignisse ausblenden, die kleiner als dieser Prozentsatz der maximalen Gesundheit sind"
-deaths.right_click_hint,Rechtsklick für eine detaillierte Todesursachenanalyse
-deaths.killing_ability,Tötungsfähigkeit
-deaths.health_chart,Zeitleiste zum Thema Gesundheit
-deaths.no_health_data,Es liegen keine Gesundheitsdaten vor
-deaths.no_events,Es wurden keine Schadens- oder Heilungsereignisse aufgezeichnet
+deaths.right_click_hint,Rechtsklick für detaillierte Todesanalyse
+deaths.killing_ability,Tödliche Fähigkeit
+deaths.health_chart,Gesundheitsverlauf
+deaths.no_health_data,Keine Gesundheitsdaten verfügbar
+deaths.no_events,Kein Schaden und keine Heilung aufgezeichnet
 
 # =============================================================================
 # Spell Data Version Selector
@@ -282,10 +366,10 @@ settings.language,Sprache
 # =============================================================================
 help.title,Tastaturkurzbefehle
 help.playback,Wiedergabe
-help.other,Andere
+help.other,Sonstiges
 
 # Key labels
-help.key_q,F
+help.key_q,Q
 help.key_e,E
 help.key_1,1
 help.key_2,2
@@ -294,29 +378,29 @@ help.key_4,4
 help.key_5,5
 help.key_wasd,W/A/S/D
 help.key_r,R
-help.key_lmb,LMB-Zug
-help.key_rmb,RMB-Drag
-help.key_scroll,Schriftrolle
+help.key_lmb,Linke Maustaste ziehen
+help.key_rmb,Rechte Maustaste ziehen
+help.key_scroll,Mausrad
 help.key_f1,F1 / ?
 help.key_f5,F5
 
 # Descriptions
-help.space,Umschalten zwischen Wiedergabe/Pause
-help.q,5er zurückspringen
-help.e,Vorwärts springen 5s
+help.space,Abspielen/Pause
+help.q,5 s zurück
+help.e,5 s vor
 help.speed_1,"Geschwindigkeit 0,25x"
 help.speed_2,"Geschwindigkeit 0,5x"
 help.speed_3,Geschwindigkeit 1x
 help.speed_4,Geschwindigkeit 2x
 help.speed_5,Geschwindigkeit 4x
 help.wasd,Kamera bewegen
-help.r,Auto-Folgen umschalten
+help.r,Automatisches Folgen an/aus
 help.lmb,Kamera schwenken
-help.rmb,Drehen der Kamera
+help.rmb,Kamera drehen
 help.scroll,Vergrößern/Verkleinern
-help.f1,Dieses Panel umschalten
+help.f1,Dieses Fenster ein-/ausblenden
 help.f5,Begegnungen aktualisieren
-help.close_hint,Drücken Sie F1 oder ? zum Schließen
+help.close_hint,Zum Schließen F1 oder ? drücken
 
 # =============================================================================
 # Auto Annotations - Shapes
@@ -324,9 +408,15 @@ help.close_hint,Drücken Sie F1 oder ? zum Schließen
 Circle,Kreis
 Rectangle,Rechteck
 Cone,Kegel
-Line,Zeile
+Line,Linie
 Star,Stern
-Donut,Donut
+Donut,Ring
+
+# =============================================================================
+# Auto Annotations - Motion
+# =============================================================================
+annotation.shape.line,Linie
+annotation.menu.spell_display,Einstellungen für die Anzeige der Zauber
 
 # =============================================================================
 # Settings Hub
@@ -334,10 +424,10 @@ Donut,Donut
 settings.hub.display,Anzeige
 settings.hub.appearance,Aussehen
 settings.hub.import_export,Import/Export
-settings.hub.actors,Schauspieler
-settings.hub.facing,Ausrichtungsanzeige
-camera.pan_sensitivity,Pan-Empfindlichkeit
-camera.follow_speed,Folge Speed
+settings.hub.actors,Figuren
+settings.hub.facing,Blickrichtungsanzeige
+camera.pan_sensitivity,Schwenkempfindlichkeit
+camera.follow_speed,Folgegeschwindigkeit
 camera.orthographic,Orthogonale Ansicht (2D)
 actor.melee_dps_shape,Nahkampf-DPS
 actor.ranged_dps_shape,Fernkampf-DPS
@@ -347,36 +437,36 @@ actor.ranged_dps_shape,Fernkampf-DPS
 # =============================================================================
 
 # Wizard Step Indicator
-wizard.step.visual,Visuell
+wizard.step.visual,Darstellung
 
 # Step 1: Trigger Source
 wizard.source.select_spell,"Wähle einen Zauber aus, den du verfolgen möchtest:"
-wizard.tooltip.damage_taken,"Auslöser bei Spielern, die durch diesen Zauber Schaden erleiden"
+wizard.tooltip.damage_taken,"Löst bei Spielern aus, die durch diesen Zauber Schaden erleiden"
 
 # Step 2: Event Type
-wizard.event.debuff_timing,"Wählen Sie aus, wann die Anmerkung angezeigt werden soll:"
+wizard.event.debuff_timing,"Wähle, wann die Anmerkung erscheinen soll:"
 wizard.event.on_applied,Bei Anwendung
 wizard.event.while_active,Solange aktiv (folgt dem Ziel)
 wizard.event.on_end,Wenn entfernt
-wizard.event.trail_interval,Abstand zwischen den Wegmarkierungen:
+wizard.event.trail_interval,Abstand der Spurmarken:
 
 # Step 3: Positioning
-wizard.position.facing_hint,Ausrichtung: Es stehen nur die Formen „Kegel“ und „Rechteck“ zur Verfügung
+wizard.position.facing_hint,Mit Blickrichtung: nur Kegel und Rechteck sind möglich
 wizard.position.offset_x,X (Ost/West)
-wizard.position.offset_hint,Positive X-Achse = Osten. Positive Y-Achse = Norden.
+wizard.position.offset_hint,Positives X = Osten. Positives Y = Norden.
 wizard.position.lead_time,Anmerkung vor dem Ereignis anzeigen:
 
 # Step 4: Shape & Size
-wizard.shape.line,Zeile
-wizard.shape.donut,Donut
+wizard.shape.line,Linie
+wizard.shape.donut,Ring
 wizard.shape.radius,Radius
 wizard.shape.cone_angle,Kegelwinkel
 
 # Step 5: Visual Style
-wizard.visual.pattern,Visuelles Muster:
+wizard.visual.pattern,Muster:
 wizard.visual.ripple,Wellenringe
 wizard.visual.ripple_count,Wellenzyklen
-wizard.visual.rotation_speed,Drehzahl
+wizard.visual.rotation_speed,Drehgeschwindigkeit
 
 # Step 6: Duration & Advanced
 
@@ -384,7 +474,7 @@ wizard.visual.rotation_speed,Drehzahl
 # Auto Annotations Panel - Trigger Config
 # =============================================================================
 Fixate,Fixieren
-Tether,Tether
+Tether,Verbindung
 
 # Trigger Config - Headers and Preview
 
@@ -397,7 +487,7 @@ Tether,Tether
 # Trigger Config - Cast Timing Tooltips
 
 # Trigger Config - Dimensions
-Points,Punkte
+Points,Zacken
 
 # Trigger Config - Stack Filtering
 
@@ -439,8 +529,8 @@ settings_export.file_not_found,Datei nicht gefunden
 settings_export.no_valid_settings,Keine gültigen Einstellungen in der Datei
 settings_export.found_fmt,%zu Kategorien gefunden
 settings_export.not_in_file,(nicht in Datei)
-settings_export.invalid_filename,Verwenden Sie einen einfachen Dateinamen ohne Ordner oder Sonderzeichen.
-settings_export.file_exists_fmt,%s existiert bereits – bitte wählen Sie einen anderen Namen
+settings_export.invalid_filename,Verwende einen einfachen Dateinamen ohne Ordner oder Sonderzeichen
+settings_export.file_exists_fmt,%s existiert bereits – wähle einen anderen Namen
 
 # Playback shortcut hints
 
@@ -449,27 +539,29 @@ empty.select_encounter_hint,Wähle einen Kampf aus oder warte auf Kampfdaten
 
 # Death recap window
 death_recap.count_fmt,%zu Tode
-death_recap.no_deaths,Es wurden keine Todesfälle verzeichnet.
-death_recap.select_death,Wählen Sie einen Todesfall zur Analyse aus.
-death_recap.died_at_fmt,Verstorben am %s
+death_recap.no_deaths,Keine Tode aufgezeichnet.
+death_recap.select_death,Wähle einen Tod zum Auswerten.
+death_recap.died_at_fmt,Gestorben bei %s
 death_recap.killing_blow,Tödlicher Schlag:
-death_recap.hide_hits_under,Treffer unter „Verbergen“
-death_recap.max_hp_fmt,%.0f%% Max. HP
-death_recap.hide_hits_tooltip,"Filtert die untenstehende Ereignisliste. Kleine Einträge, die für die Nachanalyse keine Rolle spielen, werden ausgeblendet, wenn ihr Schaden unter diesem Prozentsatz der maximalen HP des Spielers liegt."
-death_recap.hp_timeline,HP-Zeitleiste (30-Sekunden-Fenster)
-death_recap.no_hp_data,In diesem Fenster wurden keine HP-Daten erfasst.
-death_recap.events_fmt,Veranstaltungen  (%zu)
-death_recap.events_filtered_fmt,Ereignisse  (%zu von %zu abgebildet)
-death_recap.no_events,In den letzten 30 Sekunden gab es keine Schadens- oder Heilungsereignisse.
+death_recap.hide_hits_under,Treffer ausblenden unter
+death_recap.max_hp_fmt,%.0f%% max. Gesundheit
+death_recap.hide_hits_tooltip,"Filtert die Ereignisliste unten. Kleine Treffer, die für die Auswertung unwichtig sind, werden ausgeblendet, wenn ihr Schaden unter diesem Anteil der maximalen Gesundheit des Spielers liegt."
+death_recap.hp_timeline,Gesundheitsverlauf (30 s)
+death_recap.no_hp_data,Für diesen Zeitraum gibt es keine Gesundheitsdaten.
+death_recap.events_fmt,Ereignisse  (%zu)
+death_recap.events_filtered_fmt,Ereignisse  (%zu von %zu angezeigt)
+death_recap.no_events,Kein Schaden und keine Heilung in den letzten 30 Sekunden.
 
 # Landing page extras toggle
 
 # Landing page links to the project page (project_url in awowlab.config.json)
 landing.report_issue,Ein Problem melden
-landing.releases,Veröffentlichungen
-landing.translate_hint,Bearbeite die Sprachdatei in AwowLab/data/lang und erstelle einen Pull-Request
+landing.releases,Versionen
+landing.translate_hint,Bearbeite die Datei deiner Sprache in AwowLab/data/lang und erstelle einen Pull-Request
 
 # Mob weighting panel
+mobweight.explainer,Optional. Schaden an einem Mob wird entsprechend seiner Gewichtung gezählt. Ein Mob hat eine eigene Gewichtung: Anzeigen und alle Vergleiche verwenden diese ebenfalls.
+mobweight.reset_confirm_msg,"Alle gespeicherten Mob-Gewichtungen werden gelöscht, einschließlich derer aus anderen Begegnungen. Der Schaden an diesen Mobs wird wieder vollständig gezählt."
 mobweight.hits_fmt,%zu Treffer
 
 # Boss phase tracking and meter report
@@ -477,65 +569,71 @@ context_menu.set_phase_trigger,Startet hier eine neue Phase
 meter.phase_all,Alle Phasen
 
 # Boss phase editor
-phases.kind_cast,Erster Einsatz von
+phases.title,Bossphasen
+phases.kind_cast,Erster Zauber:
 phases.kind_time,Bei
-phases.kind_emote,Emote
+phases.kind_emote,Bossmeldung
+phases.not_this_pull,nicht in diesem Pull
 phases.time_hint,m:ss
-phases.split_here,Hier teilen
+phases.split_here,Hier trennen
 meter.class_colors,Balken nach Klasse färben
-defensives.title,Defensivspieler (letzte 10 Sekunden)
+defensives.title,Defensivfähigkeiten (letzte 10 s)
 defensives.none,nicht verwendet
-settings.tracked_defensives,Verfolgte Defensivspieler
-settings.tracked_defensives_hint,"Zauber-IDs, die in der Todesübersicht überprüft werden sollen"
+defensives.used_at_fmt,Verwendet bei %s
+defensives.ready,Bereit
+defensives.on_cooldown,Auf Abklingzeit
+settings.tracked_defensives,Beobachtete Defensivfähigkeiten
+settings.tracked_defensives_hint,"Zauber-IDs, die der Todesrückblick prüft"
 settings.add_spell_id,Zauber-ID hinzufügen
 
 # =============================================================================
 # BENCHMARK - comparing a pull against a reference log
 # =============================================================================
-benchmark.window_died,Schnitt bei %s – %s starb
-benchmark.window_survived,Vollauszug – %s
-benchmark.stat.cpm,Güsse pro Minute
-benchmark.stat.burst,Abklingzeit-DPS
-benchmark.stat.filler,Füll-DPS
+benchmark.window_died,Bis %s verglichen – %s ist gestorben
+benchmark.window_survived,Ganzer Pull – %s
+benchmark.stat.cpm,Zauber pro Minute
+benchmark.stat.burst,DPS in Abklingzeiten
+benchmark.stat.filler,DPS dazwischen
 benchmark.tab.findings,Unterschiede
 benchmark.weight.major,Groß
 benchmark.weight.notable,Bemerkenswert
-benchmark.weight.info,Minderjähriger
+benchmark.weight.info,Klein
 benchmark.no_findings,Keine nennenswerten Unterschiede
+benchmark.no_cooldowns,Keiner der beiden hat eine große Abklingzeit eingesetzt.
 benchmark.unknown_spell,Zauber %u
-benchmark.unknown_npc,Feind %u
-benchmark.finding.cd_delayed,%s ging %.1fs %s früher aus als die Referenz
-benchmark.finding.cd_weaker,"%s hat %s getan, während es aktiv war – die Referenz hat %s getan"
-benchmark.finding.cd_unused,Die Referenz wurde %s %d Mal verwendet; dein Pull hat dies nicht getan
-benchmark.finding.cd_fewer,%s wurde %d Mal verwendet – in der Quelle wurde es %d verwendet
-benchmark.finding.filler_dps,Zwischen den Abklingzeiten hast du %s pro Sekunde erreicht – der Referenzwert lag bei %s
-benchmark.finding.filler_idle,%.0f%% Während dieser Zeit zwischen den Abklingzeiten wurde kein Zauber gewirkt – der Verweis bezog sich auf %.0f%%
-benchmark.finding.cast_rate,%s wurde %.1f Mal pro Minute gewirkt – der Referenzwert lag bei %.1f
-benchmark.finding.damage_taken,Du hast %s aus %s entnommen – die Referenz hat %s entnommen
-benchmark.finding.target,%s hat %.0f%% deines Schadens übernommen – die Referenz hat %.0f%% dort eingefügt
-benchmark.finding.proc_wasted,"%s ist abgelaufen, ohne dass es %d Mal genutzt wurde"
-benchmark.finding.uptime,%s war die meiste Zeit %.0f%% – der Verweis lautete %.0f%%
-benchmark.finding.resource_capped,Du hast %.0f Sekunden lang die maximale Ressourcenauslastung erreicht.
+benchmark.unknown_npc,Gegner %u
+benchmark.finding.cd_delayed,%s kam %.1f s %s als in der Referenz
+benchmark.finding.cd_weaker,"%s: %s Schaden, während es aktiv war – Referenz: %s"
+benchmark.finding.cd_unused,"Die Referenz hat %s %d-mal eingesetzt, du in diesem Pull nicht"
+benchmark.finding.cd_fewer,%s: %d-mal eingesetzt – Referenz: %d-mal
+benchmark.finding.filler_dps,Zwischen den Abklingzeiten hast du %s pro Sekunde gemacht – Referenz: %s
+benchmark.finding.filler_idle,%.0f%% der Zeit zwischen den Abklingzeiten hast du nichts gewirkt – Referenz: %.0f%%
+benchmark.finding.cast_rate,%s: %.1f-mal pro Minute gewirkt – Referenz: %.1f-mal
+benchmark.finding.damage_taken,Du hast %s Schaden durch %s erlitten – Referenz: %s
+benchmark.finding.target,%s bekam %.0f%% deines Schadens – Referenz: %.0f%%
+benchmark.finding.proc_wasted,%s ist %d-mal ungenutzt abgelaufen
+benchmark.finding.uptime,%s war %.0f%% der Zeit aktiv – Referenz: %.0f%%
+benchmark.finding.resource_capped,%.0f Sekunden lang war deine Ressource voll
 benchmark.blocked.generic,Dieser Vergleich kann noch nicht durchgeführt werden.
-benchmark.blocked.unconfirmed_hint,"Der Vergleich stützt sich auf Ihre Klassifizierungen, um zu ermitteln, was als Abklingzeit gilt. Es werden keine Vermutungen angestellt."
-benchmark.blocked.spec_hint,"Zwei Spezifikationen drücken aus unterschiedlichen Gründen unterschiedliche Tasten, daher wäre ein Vergleich sinnlos."
-benchmark.blocked.phases_hint,"Die Referenz wurde nach anderen Phasenregeln geschnitten. Erstellen Sie sie neu, um sie mit Ihren aktuellen Aufteilungen zu vergleichen."
+benchmark.blocked.unconfirmed_hint,"Der Vergleich nutzt deine Zauberrollen, um zu wissen, was als Abklingzeit zählt. Er rät nicht."
+benchmark.blocked.spec_hint,"Zwei Spezialisierungen drücken aus unterschiedlichen Gründen unterschiedliche Tasten, daher würde ein Vergleich nichts aussagen."
+benchmark.blocked.phases_hint,"Die Referenz wurde mit anderen Phasenregeln aufgeteilt. Erstelle sie neu, um sie mit deinen aktuellen Trennungen zu vergleichen."
 
 # =============================================================================
 # BENCHMARK - spell classification review
 # =============================================================================
-classify.title,Zauber klassifizieren
+classify.title,Zauberrollen
 classify.confirm,Bestätigen
-classify.empty,Noch nichts zu klassifizieren
-classify.role.filler,Füllstoff
-classify.role.proc,Proc-Verbraucher
-classify.role.spender,Ressourcenverbraucher
-classify.role.major,Lange Abklingzeit
-classify.role.minor,Geringe Abklingzeit
+classify.empty,"Noch nichts festzulegen. Speichere zuerst eine Referenz, dann stehen ihre Zauber hier."
+classify.role.filler,Füllzauber
+classify.role.proc,Verbraucht Procs
+classify.role.spender,Verbraucht Ressourcen
+classify.role.major,Große Abklingzeit
+classify.role.minor,Kleine Abklingzeit
 classify.role.defensive,Defensiv
 classify.role.ignored,Diesen Zauber ignorieren
-classify.aura.maintenance,Weiter so!
-classify.aura.cdbuff,Abklingzeit-Buff
+classify.aura.maintenance,Aufrechterhalten
+classify.aura.cdbuff,Buff einer Abklingzeit
 classify.aura.unimportant,Nicht wichtig
 
 # =============================================================================
@@ -543,43 +641,52 @@ classify.aura.unimportant,Nicht wichtig
 # =============================================================================
 mentorpicker.unknown_encounter,Begegnung %u
 prepare.subtitle,%s – %s
-prepare.source_local,Aus einem lokalen Kampfprotokoll
+prepare.source_local,Aus einer Logdatei…
 classify.filter_hint,Zauber suchen
-benchmark.stale_rulings,"Die Rollen der Zauber haben sich seit der Erstellung dieses Vergleichs geändert. Erstellen Sie ihn erneut, um die aktuellen Zahlen anzuzeigen."
-benchmark.live_waiting,Das Protokoll auf einen Zug gegen %s überwachen
-classify.role.trinket,Trinket zum Einsatz
-classify.role.cantrip,Nicht global (Cantrip)
+benchmark.stale_rulings,"Die Zauberrollen haben sich geändert, seit dieser Vergleich erstellt wurde. Erstelle ihn neu, um aktuelle Zahlen zu sehen."
+benchmark.live_waiting,Das Log wird auf einen Pull gegen %s überwacht
+benchmark.live_reading,Pull %d wird gelesen…
+benchmark.live_skipped,Pull %d konnte nicht verglichen werden: %s
+classify.role.trinket,Schmuckstück (benutzbar)
+classify.role.cantrip,Ohne globale Abklingzeit
 benchmark.action.rebuild,Jetzt neu erstellen
 classify.spell_id,(#%d)
 preview.ignored,Ignorierte Zaubersprüche
-preview.action.accept,Sieht richtig aus
-classify.aura.major,Lange Abklingzeit (kein Zauber im Protokoll)
-benchmark.no_sources,Es wurden keine Schadensursachen erfasst
+preview.off_global,Nicht auf der globalen Abklingzeit
+preview.no_cooldowns_warning,"Keine festgelegt, daher zählt der ganze Pull als Füller."
+preview.action.accept,Fertig
+classify.window_pair,Buff ist das Fenster
+classify.window_pair_idle,Hat einen Stärkungszauber
+classify.window_pair_buff,Aus einem Zauber
+classify.aura.major,Große Abklingzeit (kein Zauber im Log)
+benchmark.section.targets,Nach Ziel
+benchmark.no_sources,Keine Schadensquellen aufgezeichnet
+benchmark.section.taken_by_spell,"Erlittener Schaden, nach Fähigkeiten"
 benchmark.tab.movement,Bewegung
 benchmark.movement_hint,Im relativen Modus wird der Boss zentriert.
-benchmark.movement_relative,Im Verhältnis zum Chef
+benchmark.movement_relative,Relativ zum Boss
 benchmark.no_positions,Keine Positionsdaten
-benchmark.no_positions_hint,"Passen Sie den Verweis an, um die Bewegung zu erfassen."
+benchmark.no_positions_hint,"Erstelle die Referenz neu, um Bewegungen zu erfassen."
 benchmark.movie.play,Abspielen
-benchmark.movie.restart,Neustart
+benchmark.movie.restart,Von vorn
 benchmark.movie.speed,%.0fX
-benchmark.trail.full,Vollständiger Pfad
+benchmark.trail.full,Ganzer Weg
 benchmark.trail.5s,Die letzten 5 Sekunden
 benchmark.trail.10s,Die letzten 10 Sekunden
-benchmark.trail.20s,die letzten 20er
+benchmark.trail.20s,Die letzten 20 Sekunden
 benchmark.trail.30s,Die letzten 30 Sekunden
-benchmark.downtime_cancelled,abgesagt %s
+benchmark.downtime_cancelled,%s abgebrochen
 benchmark.downtime_none,Keine nennenswerten Lücken
-classify.aura.channel,Kanal (noch in der Besetzungsphase)
-benchmark.downtime_caveat,"Kanalisierungen werden als Ausfallzeit angezeigt, es sei denn, ihr Buff wird als Kanalisierung eingestuft. Fähigkeiten, die einen globalen Timer benötigen, ohne dass ein Zauberprotokoll erstellt wird, werden immer als Ausfallzeit angezeigt."
+classify.aura.channel,Kanalisiert (wird noch gewirkt)
+benchmark.downtime_caveat,"Kanalisierte Zauber zählen als Leerlauf, außer ihr Stärkungszauber ist als Kanalisierung festgelegt. Fähigkeiten, die eine globale Abklingzeit auslösen, ohne im Log zu stehen, zählen immer so."
 benchmark.section.phases,Nach Phase
-benchmark.window_mentor_end,"Vollauszug – %s, begrenzt durch die Referenz"
-benchmark.verdict_behind,%.1f%% hinter %s über dem Vergleichsfenster
-benchmark.verdict_ahead,%.1f%% liegt im Vergleichsfenster vor %s
-benchmark.shortfall_burst,%s innerhalb der Abklingzeiten
-benchmark.shortfall_filler,%s zwischen den Abklingzeiten
+benchmark.window_mentor_end,"Ganzer Pull – %s, begrenzt durch die Referenz"
+benchmark.verdict_behind,%.1f%% hinter %s
+benchmark.verdict_ahead,%.1f%% vor %s
+benchmark.shortfall_burst,%s in Cooldown-Fenstern
+benchmark.shortfall_filler,%s dazwischen
 benchmark.not_used,nicht verwendet
-prepare.finish,Vorbereiten
+prepare.finish,Referenz erstellen
 
 # Auto-annotation wizard: source filter
 
@@ -593,18 +700,1497 @@ prepare.finish,Vorbereiten
 
 # Landing page: package a fight for AI analysis
 btn.baseline_dungeon,Dungeons
-btn.baseline_dummy,Zielpuppen
-tooltip.baseline_dungeon,Wähle einen Dungeon aus dieser Saison aus und zeige die besten Durchläufe.
-tooltip.baseline_raid,Wähle einen Raid-Boss aus dieser Saison aus und zeige die besten Kills gegen ihn an.
-tooltip.baseline_dummy,Rufen Sie die obersten Protokolle für jede Ziel-Dummy-Konfiguration ab. Die Anzahl der Ziele wird jeweils separat erfasst.
+btn.baseline_dummy,Trainingsattrappen
+tooltip.baseline_dungeon,Wähle einen Dungeon aus dieser Saison aus und rufe die besten Durchläufe ab.
+tooltip.baseline_raid,Wähle einen Raid-Boss aus dieser Saison aus und rufe die besten Kills ab.
+tooltip.baseline_dummy,Lädt die besten Logs für jede Anordnung von Trainingsattrappen. Jede Anzahl von Zielen wird einzeln erfasst.
 tooltip.baseline_rebuild,"Lade die Saisonliste erneut. Dies ist nur erforderlich, wenn durch einen Patch Änderungen an den Dungeons oder Raids vorgenommen wurden."
 
 # Baseline: spec, hero talent and content picker
 baseline.class,Klasse
 baseline.spec,Spezialisierung
-baseline.hero,Helden-Talent
-baseline.hero_any,Jeder Baum
-baseline.hero_unknown,Für diese Spezialisierung sind keine Helden-Talente aufgeführt. Die übermittelten Talentdaten sind möglicherweise älter als die aktuelle Spielversion.
-baseline.content,Inhalt
-error.gpu_lost_title,Grafikkarte nicht mehr vorhanden
-error.gpu_lost_message,Der Grafiktreiber reagiert nicht mehr und AwowLab muss geschlossen werden. Eine Aktualisierung Ihres GPU-Treibers könnte Abhilfe schaffen.
+baseline.hero,Heldentalent
+baseline.hero_any,Alle Bäume
+baseline.hero_unknown,Für diese Spezialisierung sind keine Heldentalente aufgeführt. Die mitgelieferten Talentdaten sind möglicherweise älter als das Spiel.
+baseline.content,Inhalte
+error.gpu_lost_title,Verbindung zur Grafikkarte verloren
+error.gpu_lost_message,Der Grafiktreiber reagiert nicht mehr und AwowLab muss geschlossen werden. Ein Update deines GPU-Treibers könnte helfen.
+home.open_log,Kampflog öffnen
+home.open_snapshot,Öffne einen Ausschnitt (.awsnap)
+home.filter_other,Sonstiges
+home.open_shortcut,Ctrl+O
+home.wcl_hint,Füge einen WarcraftLogs-Berichtslink ein
+home.open_snapshot_short,Ausschnitt öffnen
+home.tab_all,Alle
+home.col_fight,Kampf
+home.col_group,Gruppe
+home.col_result,Ergebnis
+home.col_played,Gespielt
+home.kills,%d Kills
+home.kill_one,1 Kill
+home.refs,Referenzen
+home.refs_saved,%d gespeichert
+home.refs_empty,Speichere den Pull eines Spielers als Referenz und vergleiche dann deine eigenen Pulls damit.
+home.section_preview,Bosse
+home.preview_desc,"Schau dir an, wie die einzelnen Fähigkeiten aussehen, bevor du den Kampf startest"
+home.section_overlay,Overlay
+home.launch_overlay,Overlay starten
+home.section_export,Exportieren
+home.start_title,Mit einem Kampflog beginnen
+home.start_sub,WoW erstellt während des Spielens ein Protokoll. Das hat AwowLab auf diesem PC gefunden.
+home.step_acl,Erweiterte Kampflog-Protokollierung
+home.step_acl_where,Optionen › Netzwerk › Erweiterte Kampflogs
+home.step_slash,Protokollierung im Spiel
+home.step_slash_detail,"Gib vor dem Pull %s ein. Es bleibt aktiv, bis du dich ausloggst."
+home.step_folder,Logs-Ordner
+home.step_newest,Neuestes Protokoll
+home.state_on,An
+home.state_off,Aus
+home.state_unknown,Konnte nicht überprüft werden
+home.state_found,Gefunden
+home.state_not_found,Nicht gefunden
+home.change,Ändern
+home.choose_folder,Ordner auswählen
+home.size_mb,%d MB
+home.open_this_log,Dieses Protokoll öffnen
+home.no_logs_yet,Noch keine Protokolle in diesem Ordner.
+home.or_paste,Oder füge einen WarcraftLogs-Berichtslink in das Feld oben ein.
+home.filter_difficulty_any,Beliebiger Schwierigkeitsgrad
+home.filter_key_any,Beliebige Stufe
+home.filter_key_min,+%d und höher
+home.filter_date_any,Beliebige Zeit
+home.filter_date_days,In den letzten %d Tagen
+home.filter_date_tip,Als der Kampf stattfand
+home.filter_clear_all,Zurück zu den Standardeinstellungen
+home.filter_empty,"Es gibt keine Kämpfe, die diesen Filtern entsprechen."
+home.season_empty,Noch keine Kämpfe aus dieser Saison.
+home.season_older,Ältere Kämpfe anzeigen
+home.group_counts,Tanks %d · Heiler %d · Nahkampf %d · Fernkampf %d
+home.group_unknown_specs,%d haben mehr als eine Spezialisierung gespielt
+home.group_which,Gruppe des Kills oder des letzten Pulls
+home.group_unknown,"Die Klassen werden hier angezeigt, sobald ein Pull dieses Kampfes geöffnet wird."
+home.yesterday,Gestern
+home.days_ago,vor %d Tagen
+home.date_format,%d.%m.%Y
+home.date_short,%d.%m.
+home.time_format,%H:%M
+home.pulls,%d Pulls
+home.pull_one,1 Pull
+home.runs,%d Läufe
+home.run_one,1 Lauf
+home.keystone,Mythic+ %d
+home.kill,Kill
+home.wipe,Wipe
+home.completed,Abgeschlossen
+home.abandoned,Abgebrochen
+home.pull_tip,Pull %d
+home.pull_click,Klicke hier für die Wiedergabe dieses Pulls
+home.replays_kill,Spielt den Kill ab
+home.replays_latest,Spielt den letzten Pull ab
+home.replays_completed,Spielt den abgeschlossenen Lauf ab
+home.replays_latest_run,Spielt den letzten Lauf ab
+home.downloads_first,Lädt den Kampf zuerst von WarcraftLogs herunter.
+home.file_missing,Datei verschoben oder gelöscht
+home.replay,Wiedergabe
+menu.compare_with_reference,Mit einer Referenz vergleichen
+menu.open_on_wcl,Auf WarcraftLogs öffnen
+menu.locate_file,Datei suchen…
+menu.remove_from_list,Aus der Liste entfernen
+badge.normal,N
+badge.heroic,H
+badge.mythic,M
+home.add_reference,Einen weiteren hinzufügen
+home.needs_reference,Erstelle zuerst eine Referenz.
+home.overlay_desc,"Über WoW eingeblendete Anzeigen und Timer, die während des Spiels aus den Kampflogs ausgelesen werden."
+home.package_desc,Ein Kampf als CSV-Tabellen in einer ZIP-Datei
+home.baselines_title,Saison-Vergleichswerte
+home.baselines_desc,Top-WarcraftLogs-Läufe zum Vergleich
+home.quit,Beenden
+home.help_translate,Hilf mit beim Übersetzen
+home.load_failed,%s konnte nicht geöffnet werden: %s
+home.dismiss,Ausblenden
+home.reason_unreadable,Die Datei konnte nicht gelesen werden
+loading.starting,Wird vorbereitet
+loading.wait,Bitte warte
+loading.fight,%s wird geladen
+loading.snapshot,Ausschnitt wird importiert: %s
+wcl.progress_cache_report,Der Bericht wird aus dem Cache geladen
+wcl.progress_cached_report,Bericht wurde aus dem Cache geladen
+wcl.progress_metadata,Der Bericht wird abgerufen
+wcl.progress_query,Anfrage an WarcraftLogs
+wcl.progress_parse,Antwort wird gelesen
+wcl.progress_report_done,Bericht geladen
+wcl.progress_cache_fight,Der Kampf wird aus dem Cache geladen
+wcl.progress_convert,Zwischengespeicherte Ereignisse werden gelesen
+wcl.progress_cached_fight,Kampf wurde aus dem Cache geladen
+wcl.progress_page,Seite %d wird heruntergeladen
+wcl.progress_events,Ereignisse werden verarbeitet
+wcl.progress_fight_done,Kampf wurde geladen
+menu.compare_needs_ref,Noch keine Referenz für diesen Boss
+home.order,Sortierung
+home.order_date,Nach Datum
+home.order_encounter,Nach Begegnung
+home.kind_dungeon,Dungeon
+home.kind_other,Sonstiges
+home.fights,%d Kämpfe
+home.fight_one,1 Kampf
+home.completed_n,%d abgeschlossen
+home.best_key,beste %s
+home.col_when,Wann
+pick.reference,Eine Referenz speichern:
+pick.how,Wähle einen Kampf aus. Klicke auf eine Zeile für den besten Pull oder auf einen Balken für einen Pull.
+pick.bar_reference,"Klicke hier, um diesen Pull als Referenz zu verwenden"
+prepare.source_list,Aus einem Kampf in der Liste
+home.filter_date_season,Diese Saison
+home.section_cleanup,Aufräumen
+cleanup.sizes,%s · Protokolle %s
+cleanup.dead_logs,Verschobene oder gelöschte Protokolle entfernen
+cleanup.dead_done,%d Einträge wurden entfernt
+cleanup.dead_none,"Jedes Protokoll befindet sich dort, wo es war."
+cleanup.purge,"Lösche Berichte, die du nicht mehr brauchst"
+cleanup.src_logs,Lokale Protokolle
+cleanup.src_both,Beides
+cleanup.not_modified,Nicht geändert seit
+cleanup.days,%d Tage
+cleanup.col_reports,Berichte
+cleanup.col_logs,Protokolle
+cleanup.mixed,Gemischt
+cleanup.mixed_note,Gemischte Protokolle enthalten Schlachtzüge und Mythische Schwierigkeiten; nur „Alle“ nimmt sie auf.
+cleanup.what,"Berichte werden endgültig gelöscht; füge einen Link ein, um einen wiederherzustellen. Protokolle werden in den Papierkorb verschoben. Ihre Zeilen werden aus der Liste entfernt."
+cleanup.what_wcl,"Berichte werden endgültig gelöscht; füge einen Link ein, um einen wiederherzustellen. Die entsprechenden Zeilen werden aus der Liste entfernt."
+cleanup.what_logs,Protokolle werden in den Papierkorb verschoben. Ihre Einträge werden aus der Liste entfernt.
+cleanup.delete_reports,%d Berichte löschen
+cleanup.delete_logs,%d Protokolle
+cleanup.nothing,Es gibt nichts zu löschen
+cleanup.deleting,Wird gelöscht…
+cleanup.done_reports,%d Berichte gelöscht (%s)
+cleanup.done_logs,%d Protokolle in den Papierkorb (%s)
+cleanup.partial,%d Protokolle konnten nicht verschoben werden und wurden behalten.
+home.keep,Behalten
+compare.watch_live,Live gegen %s vergleichen
+compare.pulls_of,Pulls von %s
+compare.bar_tip,"Klicke hier, um diesen Pull mit %s zu vergleichen"
+compare.no_pulls,"Noch keine Pulls von %s. Öffne ein Protokoll oder füge einen Bericht-Link ein, der diesen Boss enthält."
+compare.delete_ref,Diese Referenz löschen
+compare.delete_ref_confirm,Diese Referenz löschen?
+compare.needs_report,Beim Vergleichen wird ein WarcraftLogs-Bericht gelesen; Dieser Pull stammt aus einem Kampflog.
+compare.no_class,Niemand in dieser Gruppe spielt die Klasse von %s.
+wcl.strip_label,WarcraftLogs-Bericht
+wcl.fight_n, · Kampf %d
+wcl.sign_in_to_load,"Melde dich an, um ihn zu laden. Ein kostenloses Konto reicht aus."
+wcl.signed_out_saved,"Nicht angemeldet. Kämpfe, die du zuvor geöffnet hast, werden weiterhin geladen."
+wcl.ready,"Angemeldet. Drücke die Eingabetaste, um ihn zu laden."
+wcl.load,Bericht laden
+wcl.load_public,Ohne Anmeldung laden
+wcl.load_anyway,Trotzdem laden
+wcl.sign_in,Anmelden
+wcl.sign_out,Abmelden
+wcl.sign_in_again,Erneut anmelden
+wcl.waiting,Bestätige AwowLab in dem gerade geöffneten Browserfenster.
+wcl.stop_waiting,Nicht mehr warten
+wcl.err_sign_in,"WarcraftLogs hat deine Anmeldung nicht akzeptiert. Melde dich erneut an, um diesen Bericht zu laden."
+wcl.err_sign_in_failed,Die Anmeldung wurde nicht abgeschlossen: %s
+wcl.err_sign_in_timeout,Die Anmeldung ist nach 2 Minuten abgelaufen.
+wcl.err_report,WarcraftLogs konnte diesen Bericht nicht laden: „%s“
+wcl.err_no_fights,Dieser Bericht enthält keine Kämpfe.
+wcl.err_no_report,Dieser Link enthält keinen Bericht. Kopiere die Adresse einer Berichtsseite.
+wcl.err_short,"Der Berichtscode ist %d Zeichen lang; WarcraftLogs-Codes haben 16. Überprüfe, ob der Link vollständig kopiert wurde."
+wcl.err_long,Der Berichtscode ist %d Zeichen lang; WarcraftLogs-Codes haben 16.
+wcl.err_char,"Der Berichtscode enthält ein Zeichen, das WarcraftLogs-Codes nicht verwenden: %s"
+wcl.footer_waiting,Anmelden
+wcl.points_short,~%d Punkte in dieser Stunde
+baseline.lead,Lädt die drei bestplatzierten Pulls pro Boss oder Dungeon für eine Spezialisierung herunter und speichert sie als eine ZIP-Datei.
+baseline.sec_spec,Spezialisierung
+baseline.sec_run,Dieser Durchgang
+baseline.season,Saison
+baseline.season_value,%s · %d Begegnungen
+baseline.season_one,%s · 1 Begegnung
+baseline.no_list,"Noch keine Saisonliste. Erstelle sie neu, um zu beginnen."
+baseline.rebuild,Neu erstellen
+baseline.rebuilding,Die Liste wird neu erstellt…
+baseline.rebuilt,gerade neu erstellt
+baseline.rebuild_failed,konnte nicht neu erstellt werden: „%s“
+baseline.rebuild_sign_in,Anmeldung zum Neuerstellen
+baseline.downloads_value,%d Ranglisten und anschließend %d Pulls
+baseline.downloads_one_list,"1 Rangliste, dann %d Pulls"
+baseline.saved_part, · %d bereits gespeichert
+baseline.points_value,etwa %d deiner WarcraftLogs-Punkte
+baseline.points_none,keine: Alles ist bereits gespeichert
+baseline.points_used, · Du hast in dieser Stunde etwa %d verbraucht
+baseline.needs_sign_in,Zum Herunterladen von Pulls ist eine Anmeldung bei WarcraftLogs erforderlich.
+baseline.spec_class,%s %s
+baseline.step_season,Saisonliste
+baseline.step_rankings,Ranglisten
+baseline.step_zip,ZIP-Datei erstellen
+baseline.rankings_done,"%d bereits gespeichert, %d heruntergeladen"
+baseline.pulls_done,"%d bereits gespeichert, %d heruntergeladen, %d übersprungen"
+baseline.skip_rankings,keine Rangliste
+baseline.skip_report,der Bericht konnte nicht geöffnet werden
+baseline.skip_not_in_report,ist nicht mehr in diesem Bericht enthalten
+baseline.skip_empty,der Download war leer
+baseline.skip_failed,der Download ist fehlgeschlagen
+baseline.done,%d Pulls gespeichert · %s
+baseline.stopped,"Bei Pull %d von %d angehalten. Was heruntergeladen wurde, bleibt erhalten; beim Neustart wird es übersprungen."
+baseline.err_sign_in,WarcraftLogs hat deine Anmeldung nicht akzeptiert. Melde dich erneut an und versuche es dann noch einmal.
+baseline.err_no_dungeon,WarcraftLogs führt keine aktuelle Mythic+-Saison.
+baseline.err_no_raid,WarcraftLogs führt keinen aktuellen Schlachtzug.
+baseline.err_no_dummy,WarcraftLogs führt keine Zone für Trainingsattrappen.
+baseline.err_no_rankings,Für diese Spezialisierung wurden keine Ranglisten-Pulls zurückgegeben.
+baseline.err_points,"Deine WarcraftLogs-Punkte für diese Stunde sind bei Pull %d von %d aufgebraucht. Was heruntergeladen wurde, bleibt erhalten."
+baseline.err_no_fights,Keiner der %d Pulls konnte heruntergeladen werden.
+baseline.change_choices,Optionen ändern
+tool.save_to,Speichern unter
+tool.choose_folder,Wo sollen die Tools ihre Dateien speichern?
+tool.stop,Anhalten
+tool.stopping,Wird angehalten…
+tool.stop_note_before,Du kannst jederzeit abbrechen; das Heruntergeladene bleibt erhalten.
+tool.stop_note,Beim Beenden bleibt das Heruntergeladene erhalten; beim Neustart wird es übersprungen.
+tool.running,Läuft
+tool.saved_copy, · gespeicherte Kopie
+tool.n_files,%d Dateien
+tool.skipped,Übersprungen
+tool.start_again,Erneut starten
+tool.err_network,WarcraftLogs hat nicht geantwortet: „%s“
+tool.err_write,Die ZIP-Datei konnte nicht geschrieben werden: „%s“
+pick.role_unknown,Rolle unbekannt
+pick.pick_player,Spieler auswählen
+pick.key_choose,Auswählen
+pick.nobody,Niemand in diesem Pull hat Informationen zu Spielern.
+pick.for_package,Für KI packen
+pick.for_play_along,Mitspielen
+pick.ask_reference,"Wähle den Spieler aus, an dessen Pulls deine eigenen Pulls gemessen werden."
+pick.ask_compare,"Wähle den Spieler aus, den du mit der Referenz vergleichen möchtest."
+pick.ask_package,"Wähle den Spieler aus, um den es in dem Paket geht."
+pick.ask_self,"Welcher bist du? Jeder Pull, den du abschließt, wird für diesen Spieler verglichen."
+pick.ask_play_along,"Wähle den Spieler aus, dessen Zügen du folgen möchtest."
+pick.act_package,Packen
+pick.act_self,Das bin ich
+pick.act_play_along,Spielen als
+pick.combat_log,Kampflog
+pick.pick_pull,Pull auswählen
+pick.key_read_again,Nach neuen Pulls suchen
+pick.for_open,Protokoll öffnen
+pick.ask_pull,"Wähle einen Pull aus. Eine Zeile nimmt den besten Pull, ein Balken diesen Pull."
+pick.act_pull,Öffnen
+pick.no_pulls,"In diesem Log sind noch keine Boss- oder Dungeon-Pulls. Drücke F5, um erneut zu suchen."
+pick.pick_fight,Kampf auswählen
+pick.for_report,Bericht öffnen
+pick.ask_fight,"Wähle einen Kampf aus. Eine Zeile nimmt den besten Pull, ein Balken diesen Pull; leere Balken werden zuerst heruntergeladen."
+pick.costs_points,Noch nicht gespeichert: Das Herunterladen kostet etwa %d deiner WarcraftLogs-Punkte.
+benchmark.crumb_against,gegen %s
+benchmark.verdict_even,Gleichauf mit %s
+benchmark.missing,%s fehlt
+benchmark.col_at,Bei
+benchmark.who_ref,Referenz
+benchmark.live_caption,Live-Vergleich
+benchmark.stale_caption,Zauberrollen geändert
+benchmark.needs_caption,Was ein Vergleich braucht
+benchmark.need_spec,Beide Spieler spielen dieselbe Spezialisierung
+benchmark.need_boss,Beide Pulls sind der gleiche Boss
+benchmark.need_boss_hint,"Eine Referenz misst nur die Kämpfe mit dem Boss, von denen er gespeichert wurde."
+benchmark.need_phases,"Die Phasenregeln sind diejenigen, nach denen die Referenz erstellt wurde"
+benchmark.need_overlap,Die Pulls überschneiden sich zeitlich
+benchmark.need_overlap_hint,"Dein Pull war beendet, bevor die Referenz etwas unternommen hat, das man vergleichen könnte."
+benchmark.spells_waiting,%d Zauber warten auf eine Rolle.
+benchmark.fix_spells,Zauberrollen festlegen
+benchmark.fix_other_reference,Geh zurück und wähle eine für diese Spezialisierung und diesen Boss gespeicherte Referenz aus.
+classify.show,Anzeigen
+classify.tab_waiting,Offen
+classify.tab_ruled,Festgelegt
+classify.tab_all,Alle
+classify.confirm_n,%d Vorschläge bestätigen
+classify.col.why,Warum
+classify.col.apart,Abstand
+classify.col.spends,Verbrauch
+classify.spends_amount,%d %s
+classify.col.applied,Angewendet
+classify.col.up,Aktiv
+classify.col.each,Jeweils
+classify.suggested,vorgeschlagen
+classify.ruled,Festgelegt
+classify.irregular,unregelmäßig
+classify.note.single,Einmal gewirkt
+classify.note.fast,Zu schnell
+classify.group.other,Sonstiges
+classify.scope,Wird einmal pro Spezialisierung entschieden und dient als Grundlage für alle Referenzen und Vergleiche dazu.
+classify.no_match,Kein Zauber passt zu „%s“.
+classify.none_waiting,Nichts wartet auf eine Rolle.
+classify.none_ruled,Es wurde noch nichts entschieden.
+classify.key_role,Rolle festlegen
+classify.n_of_m,%d von %d
+prepare.step.check,Prüfen
+prepare.step_n,%d  %s
+prepare.state_waiting,%d offen
+prepare.next_phases,Weiter: Phasen
+prepare.next_weights,Weiter: Mob-Gewichtung
+prepare.build_disabled,Weise jedem Zauber zuerst eine Rolle zu.
+prepare.explain_phases,Optional. Eine Trennung leitet eine neue Phase ein; jede Phase wird für sich betrachtet.
+package.done,"Gespeichert: %s, %ss Ansicht · %d Dateien · %s"
+package.err_no_pulls,"Dieses Protokoll enthält keine Boss- oder Dungeon-Pulls, die gepackt werden könnten."
+package.err_no_players,"Dieser Pull enthält keine Spieler-Details. Die erweiterte Funktion für Kampflogs war deaktiviert, als der Eintrag erstellt wurde."
+overlay.err_missing,"AwowLabOverlay.exe befindet sich nicht neben AwowLab. Führe den Updater aus, um es wieder an seinen Platz zu verschieben."
+overlay.err_start,Das Overlay wurde nicht gestartet (Windows-Fehler %d).
+preview.pull_caption,"Pull von %s, so wie ihn der Vergleich sieht"
+preview.lane_phases_sum,%d von %d Trennungen ausgelöst
+preview.lane_windows_sum,%d Fenster · %s
+preview.lane_damage_sum,Spitze %s
+preview.lane_idle_sum,%d Lücken · %s
+preview.checks,Prüfungen
+preview.checks_state,%d in Ordnung · %d zum Anschauen
+preview.checks_all_fine,alles in Ordnung
+preview.fix_step,Schritt %d
+preview.check_major,Große Abklingzeiten
+preview.windows_ok,Jede große Abklingzeit öffnet ein Fenster
+preview.windows_missing,%s öffnete keins
+preview.check_phases,Phasentrennungen
+preview.phases_none,Keine Trennungen; der Pull besteht aus einer Phase
+preview.phases_fired,Alle %d ausgelöst
+preview.phases_unfired,"%s wurde nie ausgelöst, daher gibt es hier keine Phase dafür"
+preview.check_gpm,Globale CDs pro Minute
+preview.gpm_ok,"Unter 60, wie erwartet"
+preview.gpm_high,"Über 60 bedeutet normalerweise, dass ein Zauber außerhalb der globalen Abklingzeit gezählt wird. Am häufigsten gewirkt: %s, %s pro Minute."
+preview.weights_detail,Zählt %s von %s
+preview.weights_none,Keine festgelegt
+preview.check_idle,Zeit ohne Zauber
+preview.idle_detail,"%d Lücken, die längste %s bei %s"
+preview.none,Keine
+preview.col_opened,Beginn
+preview.col_globals,Globale CDs
+preview.window_tip,"Fenster %d, %s bis %s"
+preview.window_buffs,Buffs aktiv: %s
+preview.no_windows,Keine Fenster: Kein Zauber ist als große Abklingzeit festgelegt.
+preview.gaps,Lücken ohne Zauber
+preview.gaps_state,%d · längste zuerst
+preview.col_at,Bei
+preview.col_between,Zwischen
+preview.col_why,Warum
+preview.gap_debuff,%s auf dir
+preview.gap_cancelled,%s abgebrochen
+preview.gap_window,In einem Abklingzeit-Fenster
+preview.casts_state,%d Zauber · %d-mal gewirkt
+preview.lane_phases_none,keine Trennungen
+phases.add_at,Trennung hinzufügen bei
+phases.time_bad,"Verwende m:ss, z. B. 1:30"
+phases.time_exists,Hier ist schon eine Trennung
+phases.col_starts_on,Beginnt bei
+phases.col_shift,Verschiebung
+phases.col_starts,Startet
+phases.pull_start,Pullbeginn
+phases.state,%d Phasen · %d Trennungen
+phases.state_unfired,", %d nicht in diesem Pull"
+phases.state_none,1 Phase · keine Trennungen
+phases.remove,Entfernen
+phases.remove_tip,Diese Trennung entfernen
+phases.remove_q,Die Trennung bei %s entfernen? Sie gilt für jeden Pull dieses Bosses.
+phases.same_time,zur gleichen Zeit wie %s
+phases.abilities_caption,Bossfähigkeiten und Bossmeldungen in diesem Pull
+phases.abilities_state,Eine Trennung beginnt beim ersten Zauber
+phases.col_first,Erster Zauber
+phases.emotes,Bossmeldungen
+phases.starts_phase,Beginnt %s
+phases.tick_first,"%s, erster Zauber bei %s"
+phases.tick_first_detail,"Hier trennen: Eine Phase beginnt in jedem Pull beim ersten Zauber dieser Fähigkeit, in diesem bei %s."
+phases.tick_nth,"%s, Zauber %d von %d bei %s"
+phases.tick_nth_detail,"Eine Trennung bezieht sich auf den Ersten Zauber; benutze die Umschalttaste, um sie zu verschieben."
+phases.nothing_to_split,Keine Bosszauber oder Bossmeldungen in diesem Pull. Trenne stattdessen nach Zeit.
+phases.shift_tip,"Verschiebt die Trennung vor oder hinter den Punkt, an dem sie beginnt. Zieh sie oder klick darauf und benutze die Pfeiltasten."
+mobweight.weighting,Gewichtung
+mobweight.on,An
+mobweight.off,Aus
+mobweight.caption,Von %s getroffene Mobs
+mobweight.caption_all,Mobs in diesem Kampf
+mobweight.state,zählt %s von %s (%d%%)
+mobweight.state_off,Aus: Jeder Mob wird vollständig gezählt
+mobweight.col_mob,Mob
+mobweight.col_weight,Gewicht
+mobweight.col_counts,Zählt
+mobweight.cell_tip,"Zieh, um den Wert festzulegen. Pfeiltasten: jeweils 5%."
+mobweight.cell_tip_keys,0 ignoriert den Mob; Entf zählt ihn voll.
+mobweight.spawns,%d-mal erschienen
+mobweight.not_in_pull,"Gespeicherte Gewichte für Mobs, die nicht in diesem Kampf sind"
+mobweight.no_name,Kein Name in diesem Protokoll
+mobweight.no_mobs,In diesem Pull hat kein Gegner Schaden durch %s erlitten.
+benchmark.tab.over_time,Im Verlauf
+benchmark.damage_order,Größter Verlust zuerst
+benchmark.cd_when,Wann
+benchmark.cd_totals,Fenster · aktive Zeit
+benchmark.col_you_opened,Dein Beginn
+benchmark.col_later_by,Später um
+benchmark.col_your_damage,Dein Schaden
+benchmark.cd_casts,%d Zauber
+benchmark.cd_fewer,Weniger
+benchmark.cd_same_casts,Gleich viele Zauber wie die Referenz
+benchmark.cd_buff_only_ref,", nur bei der Referenz"
+benchmark.cd_buff_only_you,", nur bei dir"
+benchmark.cd_defensives,Defensivfähigkeiten
+benchmark.cd_defensives_state,"Erlittener Schaden, solange aktiv"
+benchmark.col_your_uses,Deine Einsätze
+benchmark.col_you_took,Erlitten
+benchmark.cd_no_defensives,Keiner von euch hat eine Defensivfähigkeit eingesetzt.
+benchmark.damage_counting,"Zähle %s der %s, die du verursacht hast: %s."
+benchmark.damage_weight_part,%s zählt mit %d%%
+benchmark.section.by_spell,Nach Zauber
+benchmark.damage_total,%s insgesamt · Top 3: %s
+benchmark.col_your_casts,Deine Zauber
+benchmark.col_your_hits,Deine Treffer
+benchmark.col_your_length,Deine Dauer
+benchmark.col_your_dps,Dein DPS
+benchmark.col_lost,Verloren
+benchmark.col_gained,Gewonnen
+benchmark.col_less,Weniger
+benchmark.damage_spell_you,"Du: %d Zauber, je %s"
+benchmark.damage_spell_ref,"%s: %d Zauber, je %s"
+benchmark.damage_cast_fewer_one,Ein Zauber weniger: etwa %s
+benchmark.damage_cast_fewer,%d Zauber weniger: etwa %s
+benchmark.phase_not_reached,nicht erreicht
+benchmark.gap_fastest,"Der Abstand wuchs am schnellsten von %s auf %s: %s, während %s."
+benchmark.gap_fastest_plain,Der Abstand wuchs am schnellsten von %s auf %s: %s.
+benchmark.gap_why_ref_cd,%s %s aktiv hatte und du nicht
+benchmark.gap_why_idle,du %s davon nichts gewirkt hast
+benchmark.gap_why_moving,du %s davon in Bewegung warst
+benchmark.gap_ahead,Du lagst von %s bis zum Ende in Führung.
+benchmark.gap_level,Der Abstand hat %s in keiner Richtung überschritten.
+benchmark.gap_caption,Schadensabstand
+benchmark.gap_sub,du minus %s
+benchmark.gap_end,am Ende
+benchmark.lane_moving,Bewegung
+benchmark.lane_no_data,keine Positionsdaten
+benchmark.moving_tip,%d m bewegt; %s von %s in Bewegung; im Schnitt %.0f m vom Boss entfernt
+benchmark.hair_behind,%s zurück
+benchmark.hair_ahead,%s voraus
+benchmark.hair_up_since,%s: %s aktiv seit %s
+benchmark.hair_moving,Du warst in Bewegung
+benchmark.hair_idle,Du hast keinen Zauber gewirkt
+benchmark.section.gaps,"Lücken beim Wirken, längste zuerst"
+benchmark.gaps_totals,Du %s in %d · %s %s in %d
+benchmark.col_where,Wo
+benchmark.col_on_you,Auf dir
+benchmark.gap_in_cd,im Abklingzeit-Fenster
+benchmark.gap_between,zwischen
+benchmark.order_hint,Größere Unterschiede zuerst
+benchmark.later,später
+benchmark.earlier,früher
+benchmark.finding.uncomparable,Diese Phase konnte nicht verglichen werden: Bei einem der Pulls fand keine Trennung statt.
+benchmark.live_pull,%d ziehen
+benchmark.live_gap_behind,%.1f %% hinter %s
+benchmark.live_gap_ahead,%.1f %% vor %s
+benchmark.live_closer,%.1f Punkte näher dran als in Pull %d
+benchmark.live_further,%.1f Punkte weiter weg als in Pull %d
+benchmark.live_best,"Bester: Pull %d, %s"
+benchmark.live_tip_result,Wipe bei %s
+benchmark.live_tip_kill,"Kill, %s"
+benchmark.live_tip_click,"Klicke hier, um diesen Pull anzuzeigen"
+benchmark.live_waiting_next,Warte auf den nächsten Pull
+benchmark.live_no_pull,Noch kein Pull
+benchmark.live_no_pull_hint,"Wenn ein Pull von %s endet, wird er hier verglichen."
+benchmark.window_live,"Pull %d, %s"
+benchmark.skip_no_reference,Es ist keine Referenz aktiv.
+benchmark.skip_other_boss,Es war ein anderer Boss als der aus der Referenz.
+benchmark.skip_unreadable,Das Protokoll für diesen Pull konnte nicht ausgelesen werden.
+benchmark.skip_not_in_pull,%s war bei diesem Pull nicht dabei.
+benchmark.skip_no_roster,Im Protokoll waren für diesen Pull keine Spieler verzeichnet.
+benchmark.skip_no_pick,Es wurde kein Charakter ausgewählt.
+classify.note.spike,Schaden steigt
+playalong.step_keys,Tasten
+playalong.next_keys,Weiter: Tasten
+playalong.explain_player,Deine Tastendrücke werden gegen die Zauber dieses Spielers gewertet.
+menu.play_along,Mitspielen
+menu.play_along_as,Mitspielen als %s
+menu.play_along_stop,Mitspielen beenden
+wcl.spend_title,Diesen Kampf herunterladen?
+wcl.spend_body,%s ist auf diesem PC noch nicht gespeichert. Der Download verbraucht etwa %d deiner WarcraftLogs-Punkte für diese Stunde.
+wcl.spend_used,Etwa %d in dieser Stunde bisher von dieser App verbraucht.
+wcl.spend_dont_ask,Nicht erneut fragen
+pick.bar_package,"Klick hier, um diesen Pull zu bündeln"
+baseline.encounter,Begegnung
+baseline.encounter_all,Alle dieser Saison
+baseline.paused,"Bei Pull %d von %d angehalten, um deine WarcraftLogs-Punkte für diese Stunde zu behalten. Alles, was heruntergeladen wurde, wird gespeichert."
+baseline.continue,Jetzt fortfahren
+baseline.resumes_in,"Läuft von selbst in etwa %d Minuten weiter, solange diese Seite geöffnet ist."
+home.refs_all,Alle Referenzen
+home.settings_tip,"Einstellungen (Strg+,)"
+settings.lead,Änderungen werden sofort gespeichert.
+settings.sec_logs,Kampflogs
+settings.logs_newest,"Neuestes: %s, %s %s"
+settings.logs_empty,Noch keine Kampflogs in diesem Ordner
+settings.logs_gone,Dieser Ordner ist nicht vorhanden. Wähle den Ordner „Logs“ in deiner WoW-Installation aus.
+settings.acl,Erweiterte Protokollierung
+settings.on,An
+settings.off,Aus
+settings.acl_where,In WoW: Optionen › Netzwerk › Erweiterte Kampflog-Protokollierung
+settings.acl_off,In deinem neuesten Protokoll. Aktiviere es in WoW: Optionen › Netzwerk
+settings.sec_display,Anzeige
+settings.text_size,Textgröße
+settings.sec_files,Dateien
+settings.tool_files,Tool-Dateien speichern unter
+settings.tool_files_detail,Pakete für KI und Saison-Baselines
+settings.account,Konto
+settings.account_needed,"Wird für Berichte benötigt, die noch nicht auf diesem PC vorhanden sind"
+settings.ask_points_detail,Vor dem Ausgeben von Punkten für einen Kampf nachfragen
+settings.points,Punkte in dieser Stunde
+settings.points_detail,Geschätzt anhand der von AwowLab geladenen Kämpfe
+settings.sec_about,Über
+settings.version,Version
+settings.text_size_reset,Strg+0 setzt zurück
+home.state_no_log,Nach deinem ersten Protokoll
+settings.acl_on_detail,In deinem neuesten Protokoll
+settings.acl_no_log,"Wird angezeigt, sobald sich ein Protokoll in diesem Ordner befindet"
+classify.note.game_defensive,Als defensiv markiert
+classify.note.not_on_bar,Nicht auf einer Leiste
+classify.note.game_utility,Leiste: Nützliches
+classify.note.game_essential,Leiste: Wichtiges
+playalong.start,Mitspielen starten
+playalong.key_tip,"Klick, dann die Taste drücken. Mit Rücktaste löschst du es."
+playalong.press_a_key,Drücke eine Taste
+playalong.set_a_key,Taste festlegen
+playalong.key_reserved,„Mitspielen“ verwendet %s
+playalong.col_key,Taste
+playalong.keys_left,noch %d
+playalong.start_blocked,"Lege eine Taste für die %d Zauber fest, die in diesem Pull gewirkt wurden, oder setze sie auf „Ignoriert“."
+playalong.keys_saved,Die Tasten sind für %s gespeichert.
+key.right_mouse,Rechte Maustaste
+key.right_shift,Rechte Umschalttaste
+playalong.at,bei %s
+playalong.best,Bestwert %d
+playalong.counts,%d pünktlich · %d falsch · %d verpasst
+playalong.first_up,Zuerst: %s
+playalong.keep_playing,Weiter spielen
+playalong.key_move,Bewegen
+playalong.key_stop,Zurück zur Wiedergabe
+playalong.key_turn,Drehen
+playalong.ms_early,"%s, %d ms zu früh"
+playalong.ms_late,"%s, %d ms zu spät"
+playalong.not_needed_detail,%s gedrückt; auf dieser Taste war nichts vorgesehen
+playalong.on_player,Auf dem Spieler
+playalong.on_time,pünktlich
+playalong.paused,Pausiert
+playalong.playing,Wird abgespielt
+playalong.res_missed,Verpasst
+playalong.res_not_needed,Nicht nötig
+playalong.res_on_time,Pünktlich
+playalong.return_q,Zur Wiedergabe zurückkehren? Es bleibt bei %s.
+playalong.return_yes,Zur Wiedergabe zurück
+playalong.sound,Ton
+playalong.space_cancels,Leertaste bricht ab
+playalong.space_starts,"Leertaste oder Start: 3-2-1, dann geht’s hier weiter."
+playalong.starting,Start
+playalong.too_far,%d m entfernt · Rechte Umschalttaste bringt dich zurück
+playalong.yd_away,%d m entfernt
+layout.locked_tip,"Im Layout „Einsteiger“ bleiben die Fenster an ihrem Platz. Wähle oben „Frei“, um sie zu verschieben."
+playback.back_tip,5 Sekunden zurück (Q)
+playback.forward_tip,5 Sekunden vorwärts (E)
+playback.play_tip,Abspielen (Leertaste)
+playback.pause_tip,Pause (Leertaste)
+playback.replay_tip,Noch einmal von Anfang an abspielen
+playback.follow,Folgen
+playback.follow_tip,Die Kamera folgt dem ausgewählten Spieler (R)
+playback.topdown,Von oben
+playback.topdown_tip,Senkrecht von oben auf die Karte schauen (T)
+playback.casts_at,%d Zauber: %s
+playback.watch_from,"Klick hier, um ab %s anzusehen"
+playback.casts_between,%d Zauber von %s bis %s
+playback.died_at,%s ist bei %s gestorben
+playback.no_boss_casts,Es wurden keine Bosszauber ausgewählt. Wähle sie unter „Angezeigte Bosszauber“ im Menü auf der rechten Seite aus.
+replay.keys_tip,Tasten und Tastenkombinationen (F1)
+replay.tools_fight,Dieser Kampf
+replay.panels_n,Fenster %d
+replay.panels_fight,Der Kampf
+replay.panels_raid,Der Schlachtzug
+replay.panels_player,Der ausgewählte Spieler
+replay.panels_meters,Anzeigen
+layout.label,Layout
+layout.beginner,Einsteiger
+layout.free,Frei
+layout.mode_tip,„Einsteiger“ hält jedes Fenster an seinem Platz. Mit „Frei“ kannst du sie verschieben und vergrößern.
+layout.reset_beginner_q,"Layout zurücksetzen? Anzeige 1 und die Schlachtzugsfenster öffnen sich an ihren Plätzen, alle anderen Fenster schließen sich."
+layout.reset_free_q,Layout „Frei“ zurücksetzen? Jedes Fenster kehrt an seinen Platz und zu seiner Größe aus „Einsteiger“ zurück.
+layout.reset,Layout zurücksetzen
+btn.keep,Behalten
+help.t,Senkrecht von oben auf die Karte schauen
+help.h,"Nur die Szene anzeigen; Mit „H“ werden die Leiste, die Fenster und die Wiedergabe wieder eingeblendet"
+help.ctrl_numbers,"Meter 1, Schlachtzugsfenster, Todesfälle, bevorstehende Bosszauber, GCD-Verlauf"
+meter.view.damage_done,Verursachter Schaden
+meter.view.damage_taken_by_spell,Erlittener Schaden nach Zauber
+meter.view.damage_to_target,Schaden an einem Ziel
+meter.view.friendly_fire,Eigenbeschuss
+meter.view.enemy_damage,Schaden der Gegner
+meter.view.healing_done,Verursachte Heilung
+meter.view.overhealing,Überheilung
+meter.view.healing_taken,Erhaltene Heilung
+meter.view.absorbs,Absorptionen
+meter.view.enemy_healing,Gegnerische Heilung
+meter.view.interrupts,Unterbrechungen
+meter.view.cc_breaks,Gebrochene Kontrolleffekte
+meter.view.avoidance,Ausweichen
+meter.category.survival,Überleben
+meter.time.up_to_now,Bis jetzt
+meter.time.no_phases,Keine Phasen in diesem Pull
+meter.time.edit_phases,Phasen bearbeiten…
+meter.col.share,%
+meter.col.kicks,Unterbrechungen
+meter.col.breaks,Kontrollbrüche
+meter.col.first_at,Zuerst bei
+meter.col.prevented,Verhindert
+meter.col.over_share,Überheilung %
+meter.footer.dps,%s DPS
+meter.footer.hps,%s HPS
+meter.footer.dtps,%s DTPS
+meter.footer.prevented,%s verhindert
+meter.copied_tip,Kopiert: %s
+meter.menu.realms,Realms anzeigen
+meter.row.tip_most,Meiste: %s
+meter.row.tip_hint,Klick für die Aufschlüsselung · Rechtsklick für mehr
+meter.empty.nothing_yet,Noch nichts bei %s.
+meter.empty.adds_up,"Die Zahlen summieren sich hier, während der Pull läuft."
+meter.empty.show_whole,Ganzen Pull anzeigen
+meter.empty.no_damage,Kein Schaden in diesem Pull.
+meter.empty.no_healing,Keine Heilung in diesem Pull.
+meter.empty.no_damage_taken,In diesem Pull wurde kein Schaden erlitten.
+meter.empty.no_dispels,Keine Bannungen in diesem Pull.
+meter.empty.no_interrupts,Keine Unterbrechungen in diesem Pull.
+meter.empty.no_cc_breaks,Keine Unterbrechungen der Crowd Control in diesem Pull.
+meter.empty.no_deaths,Keine Todesfälle in diesem Pull.
+meter.empty.no_avoidance,Keine vermiedenen Treffer in diesem Pull.
+meter.empty.no_absorbs,Keine Absorptionen in diesem Pull.
+meter.empty.no_overhealing,Keine Überheilung in diesem Pull.
+meter.empty.no_healing_taken,In diesem Pull wurde keine Heilung entgegengenommen.
+meter.empty.no_friendly_fire,Kein Friendly Fire in diesem Pull.
+meter.empty.no_enemy_damage,Kein gegnerischer Schaden in diesem Pull.
+meter.empty.no_enemy_healing,Keine gegnerische Heilung in diesem Pull.
+meter.empty.no_damage_to_target,Kein Schaden an diesem Gegner.
+meter.empty.no_enemies,Kein Gegner hat in diesem Pull Schaden erlitten.
+meter.target.pick,"Wähle einen Gegner aus, um zu sehen, wer ihm Schaden zugefügt hat."
+meter.target.chosen,Schaden an %s
+meter.target.change,Ändern
+meter.mobweights.note,Der Schaden an gewichteten Mobs wird skaliert.
+# Breakdown beside the meter
+breakdown.title_fmt,Aufschlüsselung · %s
+breakdown.stat.taken,Erlitten
+breakdown.tab.targets,Ziele
+breakdown.list,Liste
+breakdown.by_role,Nach Rolle
+breakdown.col.share,%
+breakdown.col.mitigated,Gemindert
+breakdown.hit.type,Trefferart
+breakdown.hit.min,Min
+breakdown.hit.average,Durchschnitt
+breakdown.hit.max,Max
+breakdown.hit.normal,Normal
+breakdown.hit.critical,Kritisch
+breakdown.hit.glancing,Gestreift
+breakdown.hit.blocked,Geblockt
+breakdown.hit.resisted,Widerstanden
+breakdown.hit.absorbed,Absorbiert
+breakdown.graph_tip,"Klick hier, um ab hier weiterzuschauen · Zieh, um einen Bereich auszuwählen"
+breakdown.graph_value_fmt,%s · %s pro Sekunde
+breakdown.range,Bereich
+breakdown.range_fmt,%s–%s · %d s
+breakdown.clear_range,Bereich aufheben
+breakdown.yours,Eigene
+breakdown.group.items,Trinkets und Gegenstände
+breakdown.group.passive,Passive Effekte und Procs
+breakdown.group.pet_fmt,Begleiter: %s
+breakdown.group.other,Sonstiges
+breakdown.role_from_fmt,Aus Rollen: %s
+breakdown.leave_out,Aus der Anzeige ausschließen
+breakdown.put_back,Wieder hinzufügen
+breakdown.left_out,Aus der Anzeige ausgeschlossen
+breakdown.empty_window_fmt,%s hat hier noch nichts.
+breakdown.empty_range_fmt,Nichts in %s.
+ctx.open_breakdown,Aufschlüsselung öffnen
+ctx.select,In der Szene auswählen
+ctx.follow,Mit der Kamera folgen
+ctx.watch_death,Tod ansehen
+ctx.reason.no_death,Nicht gestorben
+ctx.reason.no_death_tip,%s ist bei diesem Pull nicht gestorben.
+ctx.play_along_fmt,Mitspielen als %s…
+ctx.reason.no_spell_list,Keine Zauberliste
+ctx.reason.no_spell_list_tip,„Play Along“ hat noch keine Zauberliste für %s.
+ctx.reason.offline,Nicht im Overlay
+ctx.copy_line,Diese Zeile kopieren
+ctx.add_to_map,Zur Karte hinzufügen
+ctx.at_time_fmt,bei %s
+ctx.from_time_fmt,ab %s
+ctx.follows_fmt,Folgt %s
+ctx.at_their_spot,An ihrer Position
+ctx.map_notes,Kartennotizen…
+ctx.boss,Boss
+ctx.edit,Bearbeiten…
+ctx.delete_note_q,Diese Notiz löschen?
+ctx.hide_on_timeline,Auf der Zeitleiste ausblenden
+ctx.hide_on_timeline_back_tip,Stell es im Wiedergabemenü wieder unter „Angezeigte Bosszauber“ ein.
+ctx.marker.star,Stern-Markierung
+ctx.marker.circle,Kreis-Markierung
+ctx.marker.diamond,Diamant-Markierung
+ctx.marker.triangle,Dreieck-Markierung
+ctx.marker.moon,Mond-Markierung
+ctx.marker.square,Quadrat-Markierung
+ctx.marker.cross,Kreuz-Markierung
+ctx.marker.skull,Totenkopf-Markierung
+warnings.header,Warnungen
+warnings.caption,Warnung
+warnings.count_one,1 Warnung
+warnings.count_fmt,%d Warnungen
+warnings.details,Details
+warnings.hide_tip,Ausblenden. Die Leiste zählt mit.
+warnings.chip_tip_fmt,%d Warnungen. Klicke hier für Details.
+warnings.kept_fmt,Gespeichert in %s
+warnings.kept_tip,"Falls das immer wieder passiert, füge diese Datei einem Fehlerbericht bei."
+warnings.copy_all,Alles kopieren
+warnings.clear_list,Liste leeren
+warnings.cat.parser,Protokoll lesen
+warnings.cat.icons,Zauber-Symbole
+warnings.cat.maps,Karten
+warnings.cat.other,Sonstiges
+snapshot.menu,Ausschnitt speichern…
+snapshot.hint,"Zieh auf der Zeitleiste, um den Bereich zu ändern"
+snapshot.save,Ausschnitt speichern…
+snapshot.saved,Ausschnitt gespeichert
+snapshot.in_folder_fmt,in %s
+snapshot.not_saved,Nicht gespeichert
+help.key_shift_drag,Umschalt+Ziehen
+help.shift_drag,Ausschnittsbereich wählen
+help.brackets,Ausschnittsbereich: beginnt oder endet am Abspielkopf
+help.shift_f10,Das Menü für den ausgewählten Spieler
+help.del_note,Die ausgewählte Kartennotiz löschen
+death_recap.col_hp,HP
+deaths.last_events_fmt,Aktuelle Ereignisse (%zu)
+deaths.last_events_filtered_fmt,Jüngste Ereignisse (%zu von %zu)
+avoidance.title,Aufschlüsselung: Ausweichen
+avoidance.damage_avoided,Vermiedener Schaden
+avoidance.attacks_avoided,Vermiedene Angriffe
+avoidance.by_enemy,Nach Gegner
+avoidance.by_spell,Nach Zauber
+avoidance.no_attackers,Keine Angreifer erfasst.
+avoidance.no_spells,Keine Zauber aufgezeichnet.
+avoidance.col_count,Angriffe
+overlay.close,Overlay schließen
+overlay.segment_current,Aktuell
+overlay.segment_live,Aktuell (Live)
+overlay.scanning,Protokoll wird gescannt...
+overlay.scanning_found_fmt,Wird gescannt… (%zu gefunden)
+overlay.no_log_writes,Keine neuen Protokolleinträge
+overlay.parsing,Wird ausgewertet...
+overlay.select_segment,"Wähle ein Segment aus, um Daten anzuzeigen"
+overlay.wait_for_events,oder warte auf neue Kampfereignisse
+overlay.waiting_for_log,Warte auf den Kampflog...
+# Round 9: spells and the fight's data
+menu.spells,Zauber…
+panel.player,Ausgewählter Spieler
+panels.player_cds,Abklingzeiten und Zauber
+raidcd.tab_major,Groß
+raidcd.tab_minor,Klein
+raidcd.dead,Tot
+raidcd.nobody_major,Niemand hier hat eine längere Abklingzeit.
+raidcd.nobody_minor,Niemand hier hat eine kurze Abklingzeit.
+raidcd.nobody_utility,Niemand hier hat einen Defensiv- oder Hilfszauber.
+raidcd.pick,Zauber auswählen…
+raidcd.split,"Große, kleine und Hilfsfähigkeiten nebeneinander öffnen"
+raidcd.join,Wieder in ein Fenster
+raidcd.spec_unknown_fmt,"Spieler, deren Spezialisierung nicht in diesem Protokoll steht: %d"
+raidcd.tip_ready_used_fmt,"Bereit · %d-mal verwendet, zuletzt bei %s"
+raidcd.tip_ready_once_fmt,"Bereit · einmal verwendet, bei %s"
+raidcd.tip_ready_unused,Bereit · noch nicht verwendet
+raidcd.tip_cooling_fmt,Bereit in %s · zuletzt bei %s verwendet
+raidcd.tip_active_fmt,Noch %d Sekunden aktiv
+raidcd.tip_from_roles_fmt,"%s, aus Rollen"
+raidcd.tip_yours_fmt,"%s, eigene"
+raidcd.tip_click,"Klick hier, um den letzten Einsatz anzusehen · Rechtsklick für weitere Infos"
+raidcd.tip_not_used,Noch nicht verwendet · Rechtsklick für weitere Infos
+player.recent,Letzte Zauber
+player.recent_window_fmt,letzte %d s
+player.show_last,Letzte anzeigen
+player.nobody,Niemand ausgewählt
+player.nobody_hint,"Klicke hier auf einen Namen, auf die Anzeige, auf die Schlachtzugsfenster oder in die Szene."
+player.not_player,Kein Spieler
+player.roles_players_only,Rollen werden nur für Spieler gespeichert.
+player.dead_at_fmt,Tot seit %s
+player.no_casts_yet,Noch keine Zauber
+player.cast_tip_fmt,"%s · vor %.1f s, bei %s"
+spells.where_this,Wo dieser Zauber angezeigt wird…
+spells.use_roles_all,Rollen für alle verwenden
+spells.nothing_yours,Hier gehört noch nichts dir.
+spells.reset_confirm_fmt,Alle Zauber von %s wieder ihrer Rolle zuordnen? Verlorene Änderungen: %d.
+spells.keep,Behalten
+spells.search,Zauber suchen
+spells.place_raidcds,Raid-CDs
+spells.place_recent,Letzte
+spells.place_raidframes,Schlachtzugsfenster
+spells.place_raidcds_tip,"Schlachtzugs-Cooldowns, je nach Rolle des Zaubers unter „Groß“, „Klein“ oder „Nützliches“."
+spells.place_cooldowns_tip,Die Abklingzeiten des ausgewählten Spielers.
+spells.place_recent_tip,Die zuletzt gewirkten Zauber des ausgewählten Spielers.
+spells.place_raidframes_tip,"Die Symbole auf einem Schlachtzugsfenster, solange die Aura aktiv ist."
+spells.place_nameplates_tip,"Die Symbole über einer Einheit in der Szene, solange die Aura aktiv ist."
+spells.place_buffs_tip,Das Fenster für die Stärkungszauber für den ausgewählten Spieler.
+spells.place_debuffs_tip,Das Fenster für Schwächungszauber für den ausgewählten Spieler.
+spells.raidcds_disabled,"In den Schlachtzugs-Cooldowns können nur Abklingzeiten, Defensivfähigkeiten und Utility-Effekte angezeigt werden. Ändere zuerst die Rolle."
+spells.group_defutil,Defensiv und Utility
+spells.group_hidden,Wird nicht angezeigt
+spells.group_cdbuffs,Cooldown-Buffs
+spells.group_procs,Procs und Aufrechterhaltung
+spells.group_from_bosses,Von Bossen
+spells.group_from_players,Von Spielern
+spells.from_unit_fmt,Von %s
+spells.from_player,Von einem Spieler
+spells.source_roles,Nach Rollen
+spells.source_yours,Eigene
+spells.suggested,Vorgeschlagen
+spells.put_back,Vorschlag wieder einblenden
+spells.casts_tip_fmt,"%d in diesem Pull, von %s"
+spells.footer,Die Rollen werden mit der Aufschlüsselung und dem Benchmark geteilt.
+spells.footer_debuffs,"Schwächungszauber von Bossen werden in den Schlachtzugsfenstern angezeigt, bis du sie änderst."
+spells.no_match_fmt,Kein Zauber hier passt zu „%s“.
+spells.clear_search,Suche löschen
+spells.nothing_here,Nichts dergleichen in diesem Pull.
+band.next_secs_fmt,%.0fs
+band.next_tenths_fmt,%.1fs
+band.next_none_fmt,Keine Bosszauber in den nächsten %d s
+band.next_none_picked,Keine Bosszauber ausgewählt
+band.pick,Auswählen
+band.next_tip_in_fmt,"In %.1f s, bei %s"
+band.on_timeline,Auf der Zeitachse
+band.boss_casts,Bosszauber
+band.boss_casts_shown,Angezeigte Bosszauber…
+band.group_within,Zauber zusammenfassen innerhalb von
+band.next_within,Nächste Zauber innerhalb von
+band.seconds_fmt,%d s
+bosscasts.note,"Auf dem Band und unter „Als Nächstes“. Bosse sind an und Trash ist aus, bis du es änderst."
+bosscasts.search,Finde einen Gegner oder einen Zauber
+bosscasts.trash,Trash
+bosscasts.shown_fmt,%d von %d angezeigt
+bosscasts.of_fmt,%d von %d
+bosscasts.casts_fmt,%d Zauber
+bosscasts.reset_confirm_fmt,"Alle Gegner wieder auf „Bosse an“, „Trash aus“ setzen? Verlorene Änderungen: %d."
+mobweight.explainer_short,"Gewichtungen beeinflussen, was die Anzeige zählt."
+mobweight.tab_all,Alle
+mobweight.tab_changed,Geändert
+mobweight.search,Mob suchen
+mobweight.source_default,Standard
+mobweight.use_defaults_all,Standard für alle
+mobweight.no_match_fmt,"Hier gibt es keinen Mob, der mit „%s“ übereinstimmt."
+mobweight.none_changed,Hier wurde noch kein Gewicht geändert.
+player.ago_fmt,-%d s
+player.now,jetzt
+# Settings: Display, Nameplates and Backup; the Shape and colour sheet
+settings.tab_display,Anzeige
+settings.changed_fmt,%d geändert
+settings.use_defaults_none_tip,Auf dieser Registerkarte weicht nichts von den Standardeinstellungen ab.
+settings.reset_q_fmt,Sollen die Einstellungen dieser Registerkarte auf die Standardwerte zurückgesetzt werden? Deine %d Änderungen gehen verloren.
+settings.yours,Eigene
+settings.sec_text,Text
+settings.free_more,"Das Layout „Frei“ zeigt auch Formen für Gegner und Begleiter, Klassenfarben und eigene Modelle."
+settings.switch_free,Zu „Frei“ wechseln
+look.players_as,Spieler werden angezeigt als
+look.role_shapes,Rollenformen
+look.spec_icons,Spezialisierungssymbole
+look.players_as_hint,"Die Form zeigt die Rolle an, die Farbe die Klasse."
+look.enemies_as,Gegner werden angezeigt als
+look.enemies_plain,Einfache Modelle
+look.enemies_in_game,Aussehen wie im Spiel
+look.enemies_as_hint,Für das Aussehen wie im Spiel brauchst du die Grafiken aus der Begegnungsvorschau.
+look.unit_size,Einheitsgröße
+look.unit_size_help,Jeder Spieler und jeder Gegner. Gegner werden je nach Lebenspunkten ebenfalls größer oder kleiner.
+camera.pan_speed,Schwenkgeschwindigkeit
+camera.follow_speed_hint,"Wie schnell die Kamera aufschließt, wenn „Folgen“ an ist."
+look.sec_others,Gegner und Begleiter
+look.enemies,Gegner und NPCs
+look.vehicles,Fahrzeuge
+look.sec_class_colours,Klassenfarben
+look.sec_models,Benutzerdefinierte Modelle
+look.models_count_fmt,%d Modelle · .obj-Dateien hier ablegen
+look.sec_changed,Einzeln geändert
+look.older_fmt,"Ältere Änderungen nach Rolle, Klasse oder Spezialisierung: %d"
+look.clear_them,Löschen
+look.clear_them_q_fmt,%d ältere Änderungen löschen? Diese Einheiten kehren zu ihren Standardeinstellungen zurück.
+look.preset_saved,Gespeichert
+look.preset_saved_tip,"Rechtsklick, um die aktuelle Farbe hier zu speichern"
+nameplates.sec_over,Über jeder Einheit
+nameplates.health,Gesundheitsbalken
+nameplates.auras,Stärkungszauber und Schwächungszauber
+nameplates.auras_hint,"Zauber (unter „Tools“) legen fest, welche angezeigt werden."
+nameplates.icon_size,Symbolgröße
+nameplates.player_names,Spielernamen
+nameplates.other_names,Andere Namen
+nameplates.name_length,Namenslänge
+nameplates.full,Voll
+nameplates.letters,Buchstaben
+facing.hint,"Ein Kegel vor der ausgewählten Einheit zeigt an, in welche Richtung sie blickt."
+backup.sec_save,Speichern
+backup.home_lead,Deine Einstellungen für die Wiedergabe in einer Datei – zum Behalten oder zum Versenden an jemanden.
+backup.cat_shapes,Formen und Farben
+backup.cat_layout,Fensteranordnung
+backup.change_one,1 Änderung
+backup.changes_fmt,%d Änderungen
+backup.layout_fmt,"%s, %d Fenster"
+backup.save,In eine Datei speichern…
+backup.save_hint,"Alles, was angekreuzt ist, kommt in eine Datei."
+backup.save_none_tip,Wähle mindestens eine Option aus.
+backup.saved,Gespeichert
+backup.file_name_fmt,AwowLab-Einstellungen %s
+backup.date_format,%d.%m.%Y
+backup.choose,Datei auswählen…
+backup.choose_hint,"Eine Datei, die du gespeichert hast, oder eine, die dir jemand geschickt hat."
+backup.choose_another,Andere auswählen…
+backup.file_detail_fmt,%s gespeichert · %d von den %d sind darin enthalten
+backup.not_in_file,Nicht in dieser Datei
+backup.replaces,Ersetzt deine Änderungen
+backup.load_one,1 Einstellung laden
+backup.load_fmt,%d Einstellungen laden
+backup.load_q_fmt,Das Laden ersetzt %d deiner Änderungen.
+backup.keep_mine,Meine beibehalten
+backup.loaded_fmt,%d Einstellungen geladen aus %s.
+backup.err_not_settings,Das ist keine AwowLab-Einstellungsdatei.
+backup.err_newer_fmt,"Von einer neueren AwowLab-Version (%s) gespeichert. Aktualisiere, um sie zu laden."
+backup.err_part_fmt,%s konnte nicht gelesen werden; der Rest wurde geladen.
+backup.err_save_fmt,Konnte dort nicht gespeichert werden: %s
+ctx.shape_colour,Form und Farbe…
+ctx.reset_camera,Kamera zurücksetzen
+look.title,Form und Farbe
+look.model,Modell
+look.applies,Gilt für
+look.every_fmt,Alle: %s
+look.only_this,Nur dieses hier
+look.role_default_fmt,Standard für %s: %s
+look.role_unknown,Noch keine Rolle
+look.enemy_count_fmt,Gegner · %d in diesem Pull
+look.class_colour_fmt,Klassenfarbe: %s
+look.class_colour_yours,Deine Klassenfarbe
+look.enemy_colour,Gegnerfarbe
+look.size_all_fmt,Einheitsgröße für alle: %s
+look.size_health_fmt,Nach Gesundheit: %s im Vergleich zu einem Spieler
+look.model_none,Keine
+look.model_game,Spielmodell
+look.built_in,Integriert
+look.shape_unused,"Ein Modell ist gewählt, daher wird die Form nicht verwendet."
+look.shape_game_model,Wird als Spielmodell angezeigt.
+look.turn_pitch,Nach oben/unten drehen
+look.turn_yaw,Nach links/rechts drehen
+look.tilt,Neigen
+look.model_rows_fmt,"Diese vier ändern %s für jede Einheit, die es verwendet."
+look.every_fight_fmt,Die Änderungen gelten für %s in jedem Kampf.
+look.not_in_scene,Derzeit nicht in der Szene
+look.own_look_free,"Dieses hier hat sein eigenes Aussehen, festgelegt im freien Layout."
+look.use_kind,Aussehen der Art verwenden
+look.what_shape,Form
+look.what_model,Modell
+look.what_colour,Farbe
+look.what_size,Größe
+look.what_turn,Drehung
+shape.cross,Kreuz
+shape.spec_icon,Spezialisierungssymbol
+# Map notes: markers and shapes placed on the map, and rules that draw a boss ability's effects
+mapnotes.tab.placed,Platziert
+mapnotes.tab.automatic,Automatisch
+mapnotes.menu.on_map,Auf der Karte
+mapnotes.menu.placed,Platzierte Notizen
+mapnotes.menu.automatic,Automatische Notizen
+mapnotes.menu.all_off,Alle Regeln deaktivieren
+mapnotes.menu.all_on,Alle Regeln aktivieren
+mapnotes.menu.dismissed,Ausgeblendete Vorschläge anzeigen
+mapnotes.menu.none,Keine
+mapnotes.menu.save_placed,Platzierte Notizen in einer Datei speichern
+mapnotes.menu.save_placed_tip,"Schreibt die Notizen auf dem Boden in den Ordner „manual_annotations“, um sie zu teilen oder aufzubewahren."
+mapnotes.menu.load_placed,Platzierte Notizen aus einer Datei laden
+mapnotes.menu.load_placed_tip,Fügt die für diesen Kampf gespeicherten Notizen im Ordner „manual_annotations“ hinzu.
+mapnotes.menu.clear_placed,Platzierte Notizen löschen…
+mapnotes.confirm.clear_placed_fmt,Alle %d platzierten Notizen löschen?
+mapnotes.on_ground,auf dem Boden
+mapnotes.on_ground_cap,Auf dem Boden
+mapnotes.follows,folgt
+mapnotes.whole_pull,ganzer Pull
+mapnotes.whole_pull_shows,den ganzen Pull
+mapnotes.only_while,Nur für eine Weile
+mapnotes.shows_tmpl,ab {start} für {time}
+mapnotes.pin,Am Boden befestigen
+mapnotes.go_to_fmt,Gehe zu %s
+mapnotes.confirm.delete_note_fmt,Notiz löschen: %s?
+mapnotes.place_hint,"Klicke mit der rechten Maustaste auf die Karte, um eine zu platzieren."
+mapnotes.empty.placed,Keine Notizen auf der Karte
+mapnotes.empty.placed_hint,"Klicke mit der rechten Maustaste auf die Karte, um eine Markierung oder eine Form zu platzieren."
+mapnotes.prop.marker,Markierung
+mapnotes.prop.shows,Sichtbar
+mapnotes.prop.follows,Folgt
+mapnotes.prop.style,Stil
+mapnotes.prop.edges,Kanten
+mapnotes.prop.thickness,Dicke
+mapnotes.prop.thickness_tip,Wie hoch die Form über dem Boden steht
+mapnotes.name.ring,Ring
+mapnotes.name.line,Linie
+mapnotes.colour.red,Rot
+mapnotes.colour.orange,Orange
+mapnotes.colour.yellow,Gelb
+mapnotes.colour.green,Grün
+mapnotes.colour.blue,Blau
+mapnotes.colour.purple,Lila
+mapnotes.colour.white,Weiß
+mapnotes.style.ripples,Wellen
+mapnotes.style.swirl,Wirbel
+mapnotes.edge.outline,Umriss
+mapnotes.edge.soft,Weiche Kante
+mapnotes.edge.glow,Leuchten
+mapnotes.edge.shading,Schattierung
+mapnotes.edge.outline_width,Konturbreite
+mapnotes.edge.soft_width,Breite der weichen Kante
+mapnotes.edge.glow_strength,Leuchtstärke
+mapnotes.more_free,Mehr unter „Frei“
+mapnotes.more_free_tip,"Versatz, Vorlaufzeit, Stapel, Stil und Kanten gibt es im Layout „Frei“."
+mapnotes.also_uses_fmt,Verwendet außerdem: %s
+mapnotes.uses.offset,ein Versatz
+mapnotes.uses.lead_fmt,Vorlaufzeit %s
+mapnotes.uses.stacks,Stapel
+mapnotes.uses.edges,Kanten
+mapnotes.uses.colours,Sekundärfarben
+mapnotes.uses.motion,Bewegung
+mapnotes.uses.skips_early,überspringt Zauber beim Pull
+mapnotes.uses.clears,entfernt andere Notizen
+mapnotes.uses.rotation,Drehung
+mapnotes.uses.extend,zeichnet nach dem Zauber weiter
+mapnotes.uses.until,verschwindet bei einem späteren Ereignis
+mapnotes.empty.auto,Keine automatischen Notizen
+mapnotes.empty.auto_hint,Klicke mit der rechten Maustaste auf einen Bosszauber in der Zeitleiste und wähle ein Aussehen aus oder füge hier eine Regel hinzu.
+mapnotes.no_rules,Noch keine Regeln. Füge oben eine hinzu oder klicke mit der rechten Maustaste auf einen Bosszauber.
+mapnotes.add_all,Alle hinzufügen
+mapnotes.dismiss_tip,Nichts für mich. Es wird für diesen Boss nicht erneut vorgeschlagen.
+mapnotes.dismissed,Abgelehnte Vorschläge
+mapnotes.bring_back,Erneut vorschlagen
+mapnotes.evidence.soak_fmt,"Traf %d zusammenstehende Spieler, %d-mal"
+mapnotes.evidence.spread_fmt,"Auf %d Spielern gleichzeitig, %d-mal"
+mapnotes.evidence.frontal_fmt,"Traf %d Spieler vor %s, %d-mal"
+mapnotes.evidence.journal_cone_fmt,"Aus dem Abenteuerführer: %d m, %d Grad"
+mapnotes.evidence.journal_fmt,Aus dem Abenteuerführer: %d m
+mapnotes.evidence.pool_fmt,"Traf Spieler %d-mal, wo es landete"
+mapnotes.no_positions,"Aktiviere das erweiterte Kampflog im Spiel, um Größenvorschläge zu erhalten."
+mapnotes.reading,Pull wird gelesen…
+mapnotes.rules_fmt,%d Regeln
+mapnotes.rules_one,1 Regel
+mapnotes.any_enemy,Jeder Gegner
+mapnotes.count_fmt,%d×
+mapnotes.count_tip_fmt,Wird in diesem Pull %d-mal gezeichnet
+mapnotes.draw_tip,Zeichnen
+mapnotes.look,Aussehen
+mapnotes.look.soak,Soak
+mapnotes.look.spread,Verteilen
+mapnotes.look.frontal,Frontal
+mapnotes.look.pool,Bodenfläche
+mapnotes.look.beam,Strahl
+mapnotes.look.tether,Verbindung
+mapnotes.look.yours,Eigenes
+mapnotes.draw_as,Zeichnen als
+mapnotes.draw_as.shape,Form
+mapnotes.draw_as.effect,Effekt aus dem Spiel
+mapnotes.draw_as.effect_detail,"Der Zauber, wie er im Spiel aussieht, aus deinen eigenen Spiel-Dateien"
+mapnotes.draw_as.both,Beides
+mapnotes.draw_as.both_detail,"Der Effekt, wobei die Form die Größe anzeigt"
+mapnotes.look.soak_detail,"Ein Kreis von 8 m auf dem Ziel, 6 s"
+mapnotes.look.spread_detail,"Ein Kreis von 6 m um jeden Spieler mit dem Schwächungszauber, solange er anhält"
+mapnotes.look.frontal_detail,"Ein Kegel von 30 m, 90° breit, vor dem Zaubernden, 3 s"
+mapnotes.look.pool_detail,"Ein Kreis von 10 m, wo es trifft, 20 s"
+mapnotes.look.beam_detail,"Eine Linie vom Zaubernden zum Ziel, 4 s"
+mapnotes.look.tether_detail,"Eine Linie vom Zaubernden zu jedem Spieler mit dem Schwächungszauber, solange dieser anhält"
+mapnotes.figure.circle,Kreis
+mapnotes.figure.cone,Kegel
+mapnotes.figure.line,Linie
+mapnotes.watch_next,Das nächste Mal ansehen
+mapnotes.delete_rule,Regel löschen
+mapnotes.confirm.delete_rule_fmt,Diese Regel löschen? Sie zeichnet %d Notizen.
+mapnotes.add_rule,Regel hinzufügen
+mapnotes.new_rule,Neue Regel
+mapnotes.add_rule_button,Regel hinzufügen
+mapnotes.pick_ability,Fähigkeit auswählen
+mapnotes.pick_ability_first,Wähle zuerst eine Fähigkeit aus
+mapnotes.find_ability,Fähigkeit suchen
+mapnotes.others,Sonstiges
+mapnotes.casts_fmt,%d Zauber
+mapnotes.casts_one,1 Zauber
+mapnotes.first_seen,In der Reihenfolge des ersten Auftretens in diesem Pull
+mapnotes.spells.title,Andere Zauber in diesem Kampf
+mapnotes.spells.hint,"Diese werden nicht gezeichnet. Hake einen an, um ihn zu zeichnen, oder klicke ihn an, um das Wie zu wählen."
+mapnotes.spells.find,Zauber oder ID suchen
+mapnotes.spells.no_match,Es wurden keine Zauber gefunden
+mapnotes.spells.debuff,Schwächungszauber auf Spielern
+mapnotes.spells.buff,Stärkungszauber auf Gegnern
+mapnotes.spells.raid,Trifft den gesamten Schlachtzug
+mapnotes.spells.tank,Treffer auf Tank
+mapnotes.spells.target,Ein Ziel
+mapnotes.spells.script,"Server-Skript, im Protokoll wird es möglicherweise als anderer Zauber angezeigt"
+mapnotes.spells.cast,Zauber
+mapnotes.spells.hit,Trifft Spieler
+mapnotes.spells.from_fmt,Von %s
+mapnotes.spells.not_logged,Nicht in den Kampflogs
+mapnotes.spells.not_logged_tip,"Das Spiel hält diesen Zauber aus dem Kampflog heraus, sodass er nicht gezeichnet werden kann."
+mapnotes.kept_for_fmt,"Beibehalten für %s, bei jedem Pull"
+mapnotes.from_snapshot,"Wurde mit diesem Ausschnitt mitgeliefert. Speichere einen neuen, um die Änderungen beizubehalten."
+mapnotes.save_failed,"Die Regeln konnten nicht gespeichert werden. Sie funktionieren, bis du die App schließt."
+mapnotes.rule_menu.turn_off,Deaktivieren
+mapnotes.rule_menu.turn_on,Aktivieren
+mapnotes.rule_menu.duplicate,Duplizieren
+mapnotes.rule_menu.delete,Löschen…
+# A rule read as a sentence. Translators: reorder freely; keep every {name}.
+mapnotes.rule.casts,"Wenn {who} {spell} wirkt, zeichne {shape} {size} {place} für {time}."
+mapnotes.rule.starts,"Wenn {who} {spell} zu wirken beginnt, zeichne {shape} {size} {place} für {time}."
+mapnotes.rule.during_cast,"Während {who} {spell} wirkt, hinterlasse alle {interval} {shape} {size} an seiner Position, jeweils für {time}."
+mapnotes.rule.hits,"Wenn {who} jemanden mit {spell} trifft, zeichne {shape} {size} {place} für {time}."
+mapnotes.rule.takes,"Wenn jemand Schaden durch {spell} erleidet, zeichne {shape} {size} an dessen Position für {time}."
+mapnotes.rule.puts_on_once,"Wenn {who} jemanden mit {spell} belegt, zeichne {shape} {size} {place} für {time}."
+mapnotes.rule.puts_on,"Wenn {who} jemanden mit {spell} belegt, zeichne {shape} {size} auf jedem betroffenen Spieler, solange es anhält."
+mapnotes.rule.ends,"Wenn {spell} auf jemandem endet, zeichne {shape} {size} an dessen Position für {time}."
+mapnotes.rule.fixates,"Während {who} jemanden mit {spell} fixiert, zeichne {shape} {size} von {who} zum Ziel."
+mapnotes.rule.tethers,"Während {who} mit {spell} an jemanden gebunden ist, zeichne {shape} {size} von {who} zum Ziel."
+mapnotes.rule.gains_once,"Wenn {who} {spell} erhält, zeichne {shape} {size} {place} für {time}."
+mapnotes.rule.gains,"Wenn {who} {spell} erhält, zeichne {shape} {size} darauf, solange es anhält."
+mapnotes.rule.loses,"Wenn {who} {spell} verliert, zeichne {shape} {size} an seiner Position für {time}."
+mapnotes.rule.follow,Zeichne {shape} {size} an jeder Einheit: {actor}.
+mapnotes.rule.trail,"Hinterlasse alle {interval} {shape} {size}, wo {actor} läuft, jeweils für {time}."
+mapnotes.rule.appears,"Wenn {actor} erscheint, zeichne {shape} {size} an seiner Position für {time}."
+mapnotes.rule.dies,"Wenn {actor} stirbt, zeichne {shape} {size} am Ort des Todes für {time}."
+mapnotes.rule.casts_until,"Wenn {who} {spell} wirkt, zeichne {shape} {size} {place}, bis {until}, höchstens {time}."
+mapnotes.rule.starts_until,"Wenn {who} {spell} zu wirken beginnt, zeichne {shape} {size} {place}, bis {until}, höchstens {time}."
+mapnotes.rule.hits_until,"Wenn {who} jemanden mit {spell} trifft, zeichne {shape} {size} {place}, bis {until}, höchstens {time}."
+mapnotes.rule.takes_until,"Wenn jemand Schaden durch {spell} erleidet, zeichne {shape} {size} an dessen Position, bis {until}, höchstens {time}."
+mapnotes.rule.puts_on_once_until,"Wenn {who} jemanden mit {spell} belegt, zeichne {shape} {size} {place}, bis {until}, höchstens {time}."
+mapnotes.rule.ends_until,"Wenn {spell} auf jemandem endet, zeichne {shape} {size} an dessen Position, bis {until}, höchstens {time}."
+mapnotes.rule.gains_once_until,"Wenn {who} {spell} erhält, zeichne {shape} {size} {place}, bis {until}, höchstens {time}."
+mapnotes.rule.loses_until,"Wenn {who} {spell} verliert, zeichne {shape} {size} an seiner Position, bis {until}, höchstens {time}."
+mapnotes.rule.appears_until,"Wenn {actor} erscheint, zeichne {shape} {size} an seiner Position, bis {until}, höchstens {time}."
+mapnotes.rule.dies_until,"Wenn {actor} stirbt, zeichne {shape} {size} am Ort des Todes, bis {until}, höchstens {time}."
+mapnotes.until.hit_near,jemand die Form berührt
+mapnotes.until.hit_same,{spell} das Ziel trifft
+mapnotes.until.aura_near,jemand in der Nähe {spell} erhält
+mapnotes.until.aura_same,das Ziel {spell} erhält
+mapnotes.until.cast_near,{spell} in der Nähe gewirkt wird
+mapnotes.until.cast_same,das Ziel {spell} wirkt
+mapnotes.until.hit_oldest,{spell} das nächste Mal trifft (älteste zuerst)
+mapnotes.until.aura_oldest,jemand das nächste Mal {spell} erhält (älteste zuerst)
+mapnotes.until.cast_oldest,{spell} das nächste Mal gewirkt wird (älteste zuerst)
+mapnotes.suggest.casts,Zeichne {shape} {size} {place} für {time}.
+mapnotes.suggest.hits,Zeichne {shape} {size} {place} für {time}.
+mapnotes.suggest.puts_on,"Zeichne {shape} {size} auf jedem betroffenen Spieler, solange es anhält."
+mapnotes.suggest.takes,Zeichne {shape} {size} am Ort des Treffers für {time}.
+mapnotes.suggest.tethers,"Zeichne {shape} vom Zaubernden zu jedem betroffenen Spieler, solange es anhält."
+mapnotes.shape.circle,einen Kreis
+mapnotes.shape.ring,einen Ring
+mapnotes.shape.cone,einen Kegel
+mapnotes.shape.rect,ein Rechteck
+mapnotes.shape.line,eine Linie
+mapnotes.shape.star,einen Stern
+mapnotes.size.circle,von {r}
+mapnotes.size.ring,"von {r}, innen {hollow} frei"
+mapnotes.size.cone,"von {len}, {angle} breit"
+mapnotes.size.rect,von {w} mal {len}
+mapnotes.size.line,"von {len} Länge, {w} breit"
+mapnotes.size.star,"von {r}, {points} Zacken"
+mapnotes.place.target,auf dem Ziel
+mapnotes.place.caster,auf dem Zaubernden
+mapnotes.place.caster_facing,vor dem Zaubernden
+mapnotes.place.target_facing,vor dem Ziel
+mapnotes.place.source_to_target,vom Zaubernden zum Ziel
+mapnotes.who.any,ein Gegner
+mapnotes.who.environment,die Umgebung
+mapnotes.who.its_caster,der Zaubernde
+mapnotes.actor.any,Einheit
+mapnotes.actor.every,Beliebige Einheit
+mapnotes.whole_pull_time,Ganzer Pull
+mapnotes.unit.yd_fmt,%s m
+mapnotes.unit.s_fmt,%s s
+mapnotes.unit.deg_fmt,%s°
+mapnotes.unit.yd,m
+mapnotes.unit.s,s
+mapnotes.unit.deg,°
+# The rule editor: the same sentence with its words as controls
+mapnotes.edit.spell,"Wenn {who} {event}: {spell}, zeichne {shape} {size} {place} {time}."
+mapnotes.edit.actor,"Wenn {actor} {event}, zeichne {shape} {size} {time}."
+mapnotes.event.casts,diesen Zauber wirkt
+mapnotes.event.starts,zu wirken beginnt
+mapnotes.event.debuffs,jemanden damit schwächt
+mapnotes.event.hits,jemanden damit trifft
+mapnotes.event.keeps_casting,weiterhin wirkt
+mapnotes.event.hurts,einen Spieler damit verletzt
+mapnotes.event.debuff_ends,den Schwächungszauber beendet
+mapnotes.event.fixates,jemanden damit fixiert
+mapnotes.event.tethers,jemanden damit verbindet
+mapnotes.event.gains,erhält
+mapnotes.event.loses,verliert
+mapnotes.event.abilities,Fähigkeiten
+mapnotes.event.is_around,anwesend ist
+mapnotes.event.walks,läuft
+mapnotes.event.appears,erscheint
+mapnotes.event.dies,stirbt
+mapnotes.time.for,für
+mapnotes.time.lasts,solange es anhält
+mapnotes.time.whole,für den ganzen Pull
+mapnotes.free.source,Nur von
+mapnotes.free.source_tip,Von welchem Zaubernden die Aura stammen muss
+mapnotes.free.source_any,Beliebige Quelle
+mapnotes.free.source_creature,Dieses Wesen
+mapnotes.free.source_environment,Die Umgebung
+mapnotes.free.offset_east,Östlich davon
+mapnotes.free.offset_north,Nördlich davon
+mapnotes.free.offset_tip,"Verschiebt die Notiz von der Stelle, an der sie gezeichnet würde"
+mapnotes.free.lead,Vorher zeichnen
+mapnotes.free.lead_tip,Zeigt die Notiz so lange vor dem Ereignis an
+mapnotes.free.every,Alle
+mapnotes.free.every_tip,Wie oft eine neue Markierung gesetzt wird
+mapnotes.free.extend,Weiterzeichnen für
+mapnotes.free.extend_tip,"Hinterlässt noch so lange Spuren, nachdem der Zauber beendet ist"
+mapnotes.free.when_it_dies,Wenn es stirbt
+mapnotes.free.dies_goes,Verschwindet sofort
+mapnotes.free.dies_stays,Bleibt am Ort des Todes
+mapnotes.free.dies_fades,Blendet aus
+mapnotes.free.stacks,Nur bei Stapeln
+mapnotes.free.stacks_tip,"Zeichnet nur, solange die Aura so viele Stapel hat"
+mapnotes.free.no_limit,Beliebig
+mapnotes.free.to,bis
+mapnotes.free.stack_colours,Farbe nach Stapeln
+mapnotes.free.stacks_suffix,Stapel
+mapnotes.free.remove_colour,Diese Farbe entfernen
+mapnotes.free.add_colour,Füge eine Farbe für weitere Stapel hinzu
+mapnotes.free.stripe_spacing,Streifenabstand
+mapnotes.free.ripple_speed,Wellen-Geschwindigkeit
+mapnotes.free.ripple_count,Wellenringe
+mapnotes.free.second_colour,Zweite Farbe
+mapnotes.free.second_colour_tip,"Für den Umriss, die Streifen und die Schattierung"
+mapnotes.free.inner_colour,Innenfarbe
+mapnotes.free.inner_colour_tip,"Ein sicherer Bereich in der Mitte, in eigener Farbe"
+mapnotes.free.motion,Bewegung
+mapnotes.free.early,Beim Pull
+mapnotes.free.skip_early,Zauber in der ersten halben Sekunde überspringen
+mapnotes.free.clears,Entfernt Notizen
+mapnotes.free.clears_tip,"Wenn das gezeichnet wird, werden die Notizen dieser Fähigkeiten darin entfernt"
+mapnotes.free.clears_on,Entfernt andere Notizen darin
+mapnotes.free.clears_hint,Zauber-ID
+mapnotes.free.clears_none,Noch keine
+mapnotes.free.until,Verschwindet früher
+mapnotes.free.until_tip,"Entfernt jede Notiz, sobald ein späteres Ereignis eintritt, anstatt die gesamte Dauer abzuwarten. Die Dauer entspricht dann der längsten Zeit, die sie verbleibt."
+mapnotes.free.until_on,Wenn ein späteres Ereignis eintritt
+mapnotes.free.until_spell_tip,"Die ID des Zaubers, dessen Ereignis die Notiz entfernt"
+mapnotes.free.until_event,Ereignis
+mapnotes.free.until_event_hit,Trifft einen Spieler
+mapnotes.free.until_event_aura,Seine Aura trifft jemanden
+mapnotes.free.until_event_cast,Jemand wirkt ihn
+mapnotes.free.until_match,Welche Notiz
+mapnotes.free.until_match_near,Die nächstgelegene
+mapnotes.free.until_match_same,Die auf demselben Spieler
+mapnotes.free.until_match_oldest,"Die älteste, einmal pro Moment"
+mapnotes.free.until_radius,Innerhalb von
+mapnotes.free.until_radius_tip,Wie nah das Ereignis an der Notiz liegen muss
+mapnotes.motion.none,Keine
+mapnotes.motion.rotate,Dreht sich
+mapnotes.motion.projectile,Bewegt sich
+mapnotes.motion.raindrops,Regentropfen
+mapnotes.motion.turn_speed,Drehgeschwindigkeit
+mapnotes.motion.turn_speed_tip,"Im Uhrzeigersinn; unter Null, in die andere Richtung"
+mapnotes.motion.ends,Bewegt sich zu
+mapnotes.motion.end_offset,Ein festgelegter Abstand
+mapnotes.motion.end_target,Das Ziel
+mapnotes.motion.end_facing,In Blickrichtung des Zaubernden
+mapnotes.motion.distance,Abstand
+mapnotes.motion.facing_offset,Drehung zur Blickrichtung
+mapnotes.motion.facing_offset_tip,"0 ist geradeaus, 90 nach rechts, -90 nach links"
+mapnotes.motion.end_east,Osten
+mapnotes.motion.end_north,Norden
+mapnotes.motion.fallback_east,Osten ohne Ziel
+mapnotes.motion.fallback_north,Norden ohne Ziel
+mapnotes.motion.travel,Dauert
+mapnotes.motion.at_end,Am Ende
+mapnotes.motion.stays,Bleibt
+mapnotes.motion.goes,Verschwindet
+mapnotes.motion.comes_back,Kommt zurück
+mapnotes.motion.drops,Tropfen
+mapnotes.motion.drop_size,Tropfengröße
+mapnotes.motion.drop_lasts,Dauer je Tropfen
+# Making a note from a boss cast's menu
+ctx.draw_on_map,"Auf der Karte zeichnen, wenn der Zauber gewirkt wird"
+ctx.draw.looks,Aussehen
+ctx.draw.other_looks,Andere Darstellungen
+ctx.draw.drawn_now,Aktuell gezeichnet
+ctx.draw.setup,In den Kartennotizen einrichten…
+ctx.draw.edit,In den Kartennotizen bearbeiten…
+ctx.draw.stop,Nicht mehr zeichnen
+ctx.draw.again,Wieder zeichnen
+strip.mapnote_added,Kartennotiz hinzugefügt
+strip.mapnote_changed,Kartennotiz geändert
+strip.undo,Rückgängig
+overlay.log_fresh,Aktuell
+overlay.log_slightly_behind,Leicht verzögert
+overlay.log_stale,Veraltet
+overlay.log_very_stale,Sehr veraltet
+overlay.log_flush_note,"WoW schreibt die Kampflogs außerhalb von Bosskämpfen etwa alle 2 Minuten auf die Festplatte und während Bosskämpfen nur einmal – am Ende. Die angezeigte Zeit gibt an, wie lange es seit dem letzten Schreibvorgang her ist."
+overlay.locked,Gesperrt
+overlay.unlocked,Entsperrt
+overlay.locked_tip,"Klick zum Entsperren. Wenn gesperrt, werden Klicks überall im Spiel weitergeleitet, außer auf diese Schaltfläche."
+overlay.unlocked_tip,"Das Overlay übernimmt die Maussteuerung. Klicke, um es zu sperren und Klicks durchzulassen. Mit „Ctrl+Left/Right“ wechselst du zwischen den Anzeigen."
+enemygrid.tab_enemies,Gegner
+enemygrid.tab_others,Andere
+enemygrid.unnamed,Unbenannt
+preview.title,Begegnungsvorschau
+preview.mythic_only,Nur Mythisch
+preview.heroic_up,Heroisch+
+preview.damage_note,Der Schaden gilt für LFR/Normal/Heroisch/Mythisch und wird vor Rüstung und Defensivfähigkeiten geschätzt. Gemeinsame Treffer zeigen die Gesamtsumme an.
+preview.mark_deadly,Tödlich
+preview.mark_important,Wichtig
+preview.mark_interrupt,Kann unterbrochen werden
+preview.mark_tanks,Tanks
+preview.mark_healers,Heiler
+preview.mark_damage,Schadensklassen
+preview.fact_mind_control,Gedankenkontrolle
+preview.fact_absorbs_healing,Absorbiert Heilung
+preview.fact_cuts_healing,Verringert Heilung
+preview.fact_stuns,Betäubt
+preview.fact_silences,Bringt zum Schweigen
+preview.fact_roots,Hält fest
+preview.fact_fears,Lässt fliehen
+preview.fact_slows,Verlangsamt
+preview.fact_knocks_back,Stößt zurück
+preview.fact_pulls_in,Zieht heran
+preview.fact_kills,Tötet sofort
+preview.fact_magic,Magie
+preview.fact_curse,Fluch
+preview.fact_disease,Krankheit
+preview.fact_poison,Gift
+preview.fact_shields_caster,Schützt den Zaubernden
+preview.adds,Kreaturen: %s
+preview.key_play,Abspielen oder pausieren
+preview.key_choose,Nächste Fähigkeit
+preview.play,Spielen (Leertaste)
+preview.pause,Pause (Leertaste)
+preview.restart,Von Anfang an abspielen
+preview.name_match,Nach Namen zugeordnet
+preview.name_match_note,"Nach Namen zugeordnet: Die Spieldateien verknüpfen diesen Effekt nicht mit der Fähigkeit, aber die Namen stimmen überein."
+preview.text_only,Nur Text
+preview.text_only_note,Die Spiel-Dateien enthalten hierfür keine visuellen Effekte.
+preview.no_renderer,"Vorschauen können auf dieser Grafikkarte nicht dargestellt werden, oder es fehlt ein Teil des Programms."
+preview.setup_crumb,Einrichtung
+preview.setup_title,Hol dir die Animationen aus deinem Spiel
+preview.setup_body,"Die „Encounter Preview“ spielt jede Boss-Fähigkeit mit den spielinternen Effekten ab. AwowLab kann diese nicht einbinden, daher erstellt es eigene Kopien aus deinem World of Warcraft-Ordner. In diesem Ordner wird nichts verändert."
+preview.setup_folder,Spielordner
+preview.setup_no_folder,Noch nicht gefunden
+preview.setup_choose,Auswählen...
+preview.setup_pick_title,Wähle deinen World of Warcraft-Ordner aus
+preview.setup_not_the_game,Dieser Ordner ist nicht Teil einer World of Warcraft-Installation.
+preview.setup_version,Spielversion
+preview.setup_live,Live
+preview.setup_ptr,Öffentlicher Testrealm
+preview.setup_ptr2,Öffentlicher Testrealm 2
+preview.setup_beta,Beta
+preview.setup_no_version,"Dieser Ordner enthält keine Version des Spiels, in der diese Begegnungen vorkommen können."
+preview.setup_other_version,"Diese Begegnungen wurden anhand von %s erstellt, daher kann eine andere Version etwas anders aussehen oder diese noch nicht enthalten."
+preview.setup_quality,Qualität
+preview.setup_standard,Standard
+preview.setup_high,Hoch
+preview.setup_full,Voll
+preview.setup_room,Dauert etwa %s. Höhere Qualität bietet schärfere Texturen.
+preview.setup_start,Animationen abrufen
+preview.setup_again,Erneut abrufen
+preview.setup_working,Wird aus deinem Spiel kopiert
+preview.setup_reading,Spielordner wird gelesen
+preview.setup_progress,%s: Datei %d von %d
+preview.setup_stop,Stopp
+preview.setup_open,Vorschauen öffnen
+preview.setup_done,%u Begegnungen sind bereit.
+preview.setup_stopped,Angehalten. %u von %d Begegnungen sind bereit.
+preview.setup_not_in_game,"Diese Version des Spiels enthält noch nicht %u der Begegnungen. Wenn du eine andere Version installiert hast, probier diese aus."
+preview.setup_some_missing,"%u Dateien waren nicht im Spielordner, daher sehen manche Effekte schlichter aus als sie sollten."
+preview.setup_damaged,%u Dateien im Spielordner sind beschädigt. Führe in der Battle.net-App „Scannen und reparieren“ aus und hole sie dann erneut.
+preview.setup_wrong,%u Begegnungen kamen nicht wie erwartet heraus und wurden nicht behalten. Versuche es erneut.
+preview.setup_no_room,Es ist nicht genug Platz auf der Festplatte. Dafür werden etwa %s benötigt.
+preview.setup_unreadable,"Der Spielordner konnte nicht gelesen werden. Wenn das Spiel gerade aktualisiert wird, warte, bis der Vorgang abgeschlossen ist. Andernfalls führe in der Battle.net-App „Scannen und Reparieren“ aus."
+preview.setup_cant_save,AwowLab konnte nicht in %s speichern.
+preview.setup_get_missing,%d fehlende Begegnungen abrufen
+preview.setup_change,Qualität ändern
+preview.none_title,Noch keine Vorschauen für Begegnungen
+preview.none_hint,Vorschau-Dateien kommen in den Ordner „PNG\BossPreviews“ neben AwowLab.
+
+# =============================================================================
+# What the game's data says about a boss ability (Encounter Preview), and note icons
+# =============================================================================
+facts.sec_abilities,Bossfähigkeiten
+facts.note_icons,Zaubersymbole auf Kartennotizen
+facts.note_icons_hint,"Zeigt, zu welcher Fähigkeit eine Form gehört. Zeig darauf, um den Namen zu sehen."
+facts.advanced,Erweiterte Fähigkeitsdetails
+facts.advanced_hint,"Alles, was die Spieldaten über die Fähigkeit sagen: wie man sie stoppt, was sie ignoriert, ihre Zeiten und Größen und was sich je Schwierigkeitsgrad ändert."
+facts.dispel_magic,Magie: kann gebannt werden
+facts.dispel_curse,Fluch: kann aufgehoben werden
+facts.dispel_disease,Krankheit: kann geheilt werden
+facts.dispel_poison,Gift: kann entfernt werden
+facts.bleed,Blutung
+facts.purge,Magischer Stärkungszauber: kann entfernt werden
+facts.soothe,Wutanfall: kann besänftigt werden
+facts.dodge_parry,Kann ausgewichen und pariert werden
+facts.dodge,Kann ausgewichen werden
+facts.parry,Kann pariert werden
+facts.reflect,Kann reflektiert werden
+facts.immunity_removes,Eine Immunität entfernt es
+facts.dispels_all,Eine Bannung entfernt alle Stapel
+facts.area,Flächenschaden: Vermeidung hilft
+facts.max_health_fmt,Trifft für %s der maximalen Gesundheit
+facts.max_health_tick_fmt,Jedes Mal %s der maximalen Gesundheit
+facts.slows_fmt,Verlangsamt um %s
+facts.pacifies,Verhindert Angriffe und Zauber
+facts.disorients,Desorientiert
+facts.disarms,Entwaffnet
+facts.interrupts,Unterbricht das Zaubern
+facts.shares_damage,Teilt Schaden auf
+facts.charges,Zaubernder stürmt an
+facts.summons,Beschwört
+facts.player_taken_fmt,Erlittener Schaden %s
+facts.player_dealt_fmt,Verursachter Schaden %s
+facts.player_healed_fmt,Erhaltene Heilung %s
+facts.player_healing_fmt,Verursachte Heilung %s
+facts.player_haste_fmt,Tempo %s
+facts.player_health_fmt,Maximale Gesundheit %s
+facts.enemy_taken_fmt,Gegner erleidet %s Schaden
+facts.enemy_dealt_fmt,Gegner verursacht %s Schaden
+facts.enemy_haste_fmt,Tempo des Gegners %s
+facts.self_heal_fmt,Heilt den Zaubernden um %s
+facts.ignores_immunity,Immunitäten halten es nicht auf
+facts.ignores_reductions,Schadensverringerung wirkt nicht
+facts.ignores_absorbs,Absorptionen halten es nicht auf
+facts.ignores_caster_debuffs,Den Zaubernden zu schwächen hilft nicht
+facts.ignores_feign,Totstellen hilft nicht
+facts.ignores_sight,Ignoriert Sichtlinie
+facts.through_death,Bleibt über den Tod hinaus
+facts.cannot_steal,Kann nicht gestohlen werden
+facts.players_only,"Trifft nur Spieler, keine Begleiter"
+facts.caster_locked,Zaubernder kann sich beim Wirken nicht bewegen oder drehen
+facts.caster_immune,Zaubernder ist immun gegen Schaden
+facts.caster_uninterruptible,Zaubernder kann währenddessen nicht unterbrochen werden
+facts.private,Privat: Addons sehen es nicht
+facts.not_logged,Nicht im Kampflog
+facts.cast_fmt,%s s Zauberzeit
+facts.channel,Kanalisiert
+facts.delay_fmt,Trifft nach %s s
+facts.speed_fmt,Fliegt %s m/s
+facts.lasts_fmt,Hält %s s
+facts.ticks_fmt,Alle %s s
+facts.ticks_at_once_fmt,"Alle %s s, sofort beginnend"
+facts.stacks_fmt,Bis zu %d Stapel
+facts.separate_stacks,Jeder Stapel läuft einzeln ab
+facts.radius_fmt,%s m Radius
+facts.cone_fmt,%s°-Kegel
+facts.width_fmt,%s m breit
+facts.one_target,1 Ziel
+facts.targets_fmt,Bis zu %d Ziele
+facts.jumps_fmt,Springt auf bis zu %d
+facts.range_fmt,%s m Reichweite
+facts.school_physical,Körperlich
+facts.school_holy,Heilig
+facts.school_fire,Feuer
+facts.school_nature,Natur
+facts.school_frost,Frost
+facts.school_shadow,Schatten
+facts.school_arcane,Arkan
+facts.school_cosmic,Kosmisch
+facts.school_chaos,Chaos
+facts.label_answers,Gegenmittel
+facts.label_does,Wirkung
+facts.label_limits,Gut zu wissen
+facts.label_numbers,Werte
+facts.label_then,Danach
+facts.block,Kann geblockt werden
+facts.reflect_protects,"Reflexion schützt dich, schadet aber nicht dem Zaubernden"
+facts.recasts_at_once,Kann direkt nach einer Unterbrechung erneut gewirkt werden
+facts.unbreakable_channel,Das Kanalisieren kann nicht unterbrochen werden
+facts.counts_as_tick,Zählt als regelmäßiger Schaden
+facts.needs_sight,Sichtlinie zu unterbrechen hält es auf
+facts.no_icon,Das Spiel zeigt dafür kein Symbol
+facts.boss_aura,Groß auf Schlachtzugsfenstern

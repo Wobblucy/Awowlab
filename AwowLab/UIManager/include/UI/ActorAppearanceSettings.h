@@ -76,6 +76,10 @@ struct ResolvedAppearance {
     std::string customShapeName;  // Non-empty if using custom shape
     float r = 1.0f, g = 1.0f, b = 1.0f;
     float scale = 1.0f;
+    // For creatures of a known size: how many times the plain models' footprint it is
+    // (already in `scale`), and how tall it stands in yards. 1 and 0 for everyone else.
+    float gameSize = 1.0f;
+    float height = 0.0f;
     float rotationX = 0.0f, rotationY = 0.0f, rotationZ = 0.0f;  // Rotation in degrees
 
     bool isCustomShape() const { return !customShapeName.empty(); }
@@ -119,6 +123,15 @@ struct RoleDefaults {
 // values outside them are pulled in on load.
 inline constexpr float kUnitSizeMin = 0.5f;
 inline constexpr float kUnitSizeMax = 2.0f;
+
+// How wide every plain model is made, in yards (tools/model-extractor/bake_season_models.py)
+inline constexpr float kPlainModelWidth = 2.6f;
+
+// How big a creature is in the game, in yards
+struct CreatureSize {
+    float width = 0.0f;
+    float height = 0.0f;
+};
 
 // How many of the rows Settings shows differ from a fresh install: the look,
 // the four role shapes, the size, and (Free) the enemy, pet and vehicle shapes
@@ -168,6 +181,12 @@ public:
     // Lowest-priority layer: a user NameGroup override for the same actor is
     // applied on top (per-field), so user tweaks always win. Never serialized.
     void setDefaultModelAssignments(const std::vector<std::pair<uint32_t, std::string>>& assignments);
+
+    // Real creature sizes from data/creature_sizes.csv (npcId,width,height; written by
+    // tools/model-extractor/creature_sizes.py). A creature without one is sized by its
+    // health. False when the file can't be read.
+    bool loadCreatureSizes(const std::string& path);
+    const CreatureSize* getCreatureSize(const std::string& guid) const;
 
     // Existence check for custom model names, used to ignore stale
     // customShapeName references in saved overrides (models renamed/removed
@@ -262,6 +281,7 @@ private:
     std::unordered_map<std::string, AppearanceOverride> guidOverrides_;
     std::unordered_map<std::string, AppearanceOverride> nameGroupOverrides_;  // Actor name -> override
     std::unordered_map<uint32_t, AppearanceOverride> defaultNpcOverrides_;  // Baked model defaults by npcId (not persisted)
+    std::unordered_map<uint32_t, CreatureSize> creatureSizes_;  // By npcId (not persisted)
     std::unordered_map<int32_t, uint32_t> actorIdToNpcId_;  // WCL actor id -> creature id (empty for real logs)
     std::function<bool(const std::string&)> customShapeValidator_;  // Model-name existence check (drops stale refs)
 

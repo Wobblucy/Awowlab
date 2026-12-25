@@ -12,8 +12,9 @@ It stops there. The manifest, version.json, signature and checksums come from
 generate-manifest.py, and tools/release/release.py runs both in order, so
 normally you run that instead.
 
-Static assets (maps, spell icons, triggers, demo replays) are not staged here.
-They live on a separate assets release; see docs/UPDATE-FLOW.md, Step 8.
+Static assets (maps, spell icons, and the big files of AwowLab/data, GAME_DATA
+below) are not staged here. They live on a separate assets release; see
+docs/UPDATE-FLOW.md, Step 8. --game-data writes the GameData archives for it.
 
 Usage:
     python tools/release/package-release.py <version> [--build-dir DIR] [--out DIR]
@@ -64,8 +65,31 @@ ARCHIVE_SOURCES = {
         'from_build': False,
         'extract_to': 'data',
         'required_files': ['lang/en_US.csv', 'fonts/NotoSans-Regular.ttf'],
+        'leave_out': 'GAME_DATA',
     },
 }
+
+# The big files of AwowLab/data, which change once a patch at most. data.zip is
+# downloaded whole whenever anything in it changes, so these are left out of it
+# and ship on the assets release as the parts of one chunked archive: an update
+# fetches only the parts that changed. The updater empties data/ before it
+# unpacks data.zip, so they get a folder of their own (awow::shippedDataFile
+# looks there first).
+#
+# Never renumber a part: an install remembers what it has by number. A part can
+# add and replace files but not delete them.
+GAME_DATA_GROUP = 'GameData'
+GAME_DATA_FOLDER = 'gamedata'
+GAME_DATA = [
+    # part, archive, files relative to AwowLab/data
+    (1, 'GameData-Models-12.1.zip', ['season_models_12.1.awmp']),
+    (2, 'GameData-Models-12.2.zip', ['season_models_12.2.awmp']),
+    (3, 'GameData-Spells.zip', ['spellnames/spell_names.csv.gz', 'spell_icon_table.bin']),
+]
+
+
+def game_data_files() -> list:
+    return [name for _, _, files in GAME_DATA for name in files]
 
 # Files copied as they are: (source, path in the release folder).
 # The updater goes in twice. The copy at the root is what a new user downloads
@@ -90,7 +114,7 @@ def sha256_file(filepath: Path) -> str:
     return sha256.hexdigest()
 
 
-def hash_directory(directory: Path) -> str:
+def hash_directory(directory: Path, leave_out: list = ()) -> str:
     """Hash the names, sizes and modification times of every file in a folder.
 
     Cheap change detection for the archive cache: it changes when a file is
@@ -101,7 +125,7 @@ def hash_directory(directory: Path) -> str:
 
     sha256 = hashlib.sha256()
     for filepath in sorted(directory.rglob('*')):
-        if filepath.is_file():
+        if filepath.is_file() and filepath.relative_to(directory).as_posix() not in leave_out:
             stat = filepath.stat()
             sha256.update(str(filepath.relative_to(directory)).encode('utf-8'))
             sha256.update(str(stat.st_size).encode('utf-8'))
@@ -109,14 +133,15 @@ def hash_directory(directory: Path) -> str:
     return sha256.hexdigest()
 
 
-def create_zip(source_dir: Path, zip_path: Path) -> None:
-    """Create a ZIP archive from a directory, skipping dot files."""
+def create_zip(source_dir: Path, zip_path: Path, leave_out: list = ()) -> None:
+    """Create a ZIP archive from a directory, skipping dot files and leave_out."""
     print(f"  Creating {zip_path.name} from {source_dir}...")
 
     with zipfile.ZipFile(zip_path, 'w', zipfile.ZIP_DEFLATED) as zf:
         file_count = 0
         for filepath in source_dir.rglob('*'):
-            if filepath.is_file() and not filepath.name.startswith('.'):
+            if (filepath.is_file() and not filepath.name.startswith('.')
+                    and filepath.relative_to(source_dir).as_posix() not in leave_out):
                 zf.write(filepath, filepath.relative_to(source_dir))
                 file_count += 1
                 if file_count % 1000 == 0:
@@ -147,9 +172,9 @@ def verify_archive_contents(zip_path: Path, required_files: list) -> None:
         sys.exit(1)
 
 
-def cached_zip_state(zip_name: str, source_dir: Path, cache_dir: Path) -> str:
+def cached_zip_state(zip_name: str, source_dir: Path, cache_dir: Path, leave_out: list = ()) -> str:
     """'missing', 'cached' or 'rebuild' for an archive, without touching anything."""
-    current_hash = hash_directory(source_dir)
+    current_hash = hash_directory(source_dir, leave_out)
     if not current_hash:
         return 'missing'
     cached_zip = cache_dir / zip_name
@@ -159,9 +184,10 @@ def cached_zip_state(zip_name: str, source_dir: Path, cache_dir: Path) -> str:
     return 'rebuild'
 
 
-def get_or_create_cached_zip(zip_name: str, source_dir: Path, cache_dir: Path) -> Path | None:
+def get_or_create_cached_zip(zip_name: str, source_dir: Path, cache_dir: Path,
+                             leave_out: list = ()) -> Path | None:
     """Return the cached ZIP, building it first if the source changed."""
-    state = cached_zip_state(zip_name, source_dir, cache_dir)
+    state = cached_zip_state(zip_name, source_dir, cache_dir, leave_out)
     if state == 'missing':
         print(f"  Warning: Source directory not found: {source_dir}")
         return None
@@ -173,14 +199,53 @@ def get_or_create_cached_zip(zip_name: str, source_dir: Path, cache_dir: Path) -
 
     print(f"  Building {zip_name} (no cache, or source changed)")
     cache_dir.mkdir(parents=True, exist_ok=True)
-    create_zip(source_dir, cached_zip)
-    (cache_dir / f"{zip_name}.hash").write_text(hash_directory(source_dir))
+    create_zip(source_dir, cached_zip, leave_out)
+    (cache_dir / f"{zip_name}.hash").write_text(hash_directory(source_dir, leave_out))
     return cached_zip
 
 
 def archive_source(config: dict, build_dir: Path) -> Path:
     base = app_dir(build_dir) if config['from_build'] else REPO_ROOT
     return base / config['source']
+
+
+def left_out(config: dict) -> list:
+    return game_data_files() if config.get('leave_out') == 'GAME_DATA' else []
+
+
+def build_game_data(assets_dir: Path) -> None:
+    """Write the GAME_DATA archives into an assets folder.
+
+    The same contents always make the same bytes (no times, fixed order), so a
+    part nobody changed keeps its hash and is not downloaded again.
+    """
+    data = REPO_ROOT / 'AwowLab' / 'data'
+    for _, zip_name, files in GAME_DATA:
+        path = Path(assets_dir) / zip_name
+        with zipfile.ZipFile(path, 'w', zipfile.ZIP_DEFLATED, compresslevel=9) as zf:
+            for name in sorted(files):
+                info = zipfile.ZipInfo(name, (1980, 1, 1, 0, 0, 0))
+                info.compress_type = zipfile.ZIP_DEFLATED
+                info.create_system = 0
+                zf.writestr(info, (data / name).read_bytes(), compresslevel=9)
+        print(f"  {zip_name}: {path.stat().st_size / (1024 * 1024):.1f} MB")
+
+
+def game_data_problems(assets_data: dict) -> list:
+    """Files of AwowLab/data that the recorded assets release doesn't hold as they are now."""
+    group = assets_data.get('chunked_archives', {}).get(GAME_DATA_GROUP)
+    if not group:
+        return [f"assets-hashes.json has no {GAME_DATA_GROUP}; its files would reach nobody"]
+    recorded = {n: h for c in group.get('chunks', []) for n, h in c.get('files', {}).items()}
+    problems = []
+    for name in game_data_files():
+        path = REPO_ROOT / 'AwowLab' / 'data' / name
+        if not path.is_file():
+            problems.append(f"AwowLab/data/{name} is missing")
+        elif recorded.get(name) != sha256_file(path):
+            problems.append(f"AwowLab/data/{name} is not the one on {assets_data.get('assets_tag')}; "
+                            "cut a new assets release (--game-data, then --assets-tag/--assets-dir)")
+    return problems
 
 
 def direct_file_source(origin: str, rel: str, build_dir: Path) -> Path:
@@ -228,7 +293,7 @@ def stage_release(release_dir: Path, build_dir: Path, cache_dir: Path,
             staged.append(dst)
         for zip_name, config in ARCHIVE_SOURCES.items():
             src = archive_source(config, build_dir)
-            state = cached_zip_state(zip_name, src, cache_dir)
+            state = cached_zip_state(zip_name, src, cache_dir, left_out(config))
             if state == 'missing':
                 print(f"  would build {zip_name} from {src} once it exists, then copy to {release_dir / zip_name}")
             elif state == 'cached':
@@ -254,7 +319,8 @@ def stage_release(release_dir: Path, build_dir: Path, cache_dir: Path,
 
     print("\nProcessing archives...")
     for zip_name, config in ARCHIVE_SOURCES.items():
-        cached_zip = get_or_create_cached_zip(zip_name, archive_source(config, build_dir), cache_dir)
+        cached_zip = get_or_create_cached_zip(zip_name, archive_source(config, build_dir), cache_dir,
+                                              left_out(config))
         verify_archive_contents(cached_zip, config.get('required_files', []))
         shutil.copy2(cached_zip, release_dir / zip_name)
         print(f"    Copied to release: {cached_zip.stat().st_size / (1024 * 1024):.1f} MB")
@@ -265,7 +331,9 @@ def stage_release(release_dir: Path, build_dir: Path, cache_dir: Path,
 
 def main():
     parser = argparse.ArgumentParser(description='Stage the files for an AwowLab release.')
-    parser.add_argument('version', help='Version number (e.g. 1.1.2)')
+    parser.add_argument('version', nargs='?', help='Version number (e.g. 1.1.2)')
+    parser.add_argument('--game-data', type=Path, metavar='ASSETS_DIR',
+                        help='Only write the GameData archives into this assets folder')
     parser.add_argument('--build-dir', type=Path, default=DEFAULT_BUILD_DIR,
                         help='x64-release build folder (default: out/build/x64-release)')
     parser.add_argument('--out', type=Path, default=DEFAULT_RELEASE_DIR,
@@ -273,6 +341,14 @@ def main():
     parser.add_argument('--cache-dir', type=Path, default=DEFAULT_CACHE_DIR,
                         help='Where built archives are kept between runs (default: release-cache)')
     args = parser.parse_args()
+
+    if args.game_data:
+        if not args.game_data.is_dir():
+            parser.error(f"{args.game_data} is not a folder")
+        build_game_data(args.game_data)
+        return
+    if not args.version:
+        parser.error('a version is needed')
 
     print(f"Staging AwowLab v{args.version}")
     print("=" * 50)

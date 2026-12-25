@@ -1,0 +1,205 @@
+{
+ "Blightscale Viper": {
+  "customShapeName": "model_7456394",
+  "npcId": "261915",
+  "displayId": "142993",
+  "m2_fdid": 7456394,
+  "source": "boss"
+ },
+ "Blood of Ula'tek": {
+  "customShapeName": "model_7491708",
+  "npcId": "258558",
+  "displayId": "143436",
+  "m2_fdid": 7491708,
+  "source": "boss"
+ },
+ "Breath of Ula'tek": {
+  "customShapeName": "model_7491708",
+  "npcId": "258557",
+  "displayId": "143437",
+  "m2_fdid": 7491708,
+  "source": "boss"
+ },
+ "Broodling of Ithraz": {
+  "customShapeName": "model_7483288",
+  "npcId": "270898",
+  "displayId": "146494",
+  "m2_fdid": 7483288,
+  "source": "boss"
+ },
+ "Burning Venom": {
+  "customShapeName": "model_531411",
+  "npcId": "260905",
+  "displayId": "145354",
+  "m2_fdid": 531411,
+  "source": "boss"
+ },
+ "Clotting Venom": {
+  "customShapeName": "model_800898",
+  "npcId": "259408",
+  "displayId": "60284",
+  "m2_fdid": 800898,
+  "source": "boss"
+ },
+ "Clotting Venom (261678)": {
+  "customShapeName": "model_800898",
+  "npcId": "261678",
+  "displayId": "60284",
+  "m2_fdid": 800898,
+  "source": "boss"
+ },
+ "Clotting Venom (261679)": {
+  "customShapeName": "model_800898",
+  "npcId": "261679",
+  "displayId": "60284",
+  "m2_fdid": 800898,
+  "source": "boss"
+ },
+ "Doomscale Warden": {
+  "customShapeName": "model_7224879",
+  "npcId": "264045",
+  "displayId": "143901",
+  "m2_fdid": 7224879,
+  "source": "boss"
+ },
+ "Echo of Jawae": {
+  "customShapeName": "model_6366139",
+  "npcId": "263050",
+  "displayId": "143697",
+  "m2_fdid": 6366139,
+  "source": "boss"
+ },
+ "First Mate Nama": {
+  "customShapeName": "model_7531583",
+  "npcId": "261835",
+  "displayId": "144893",
+  "m2_fdid": 7531583,
+  "source": "boss"
+ },
+ "Furious Vilefiend": {
+  "customShapeName": "model_1581153",
+  "npcId": "234799",
+  "displayId": "84426",
+  "m2_fdid": 1581153,
+  "source": "boss"
+ },
+ "Gore Rattle": {
+  "customShapeName": "model_7234132",
+  "npcId": "259555",
+  "displayId": "141466",
+  "m2_fdid": 7234132,
+  "source": "boss"
+ },
+ "Gore Rattle (267418)": {
+  "customShapeName": "model_7234132",
+  "npcId": "267418",
+  "displayId": "141466",
+  "m2_fdid": 7234132,
+  "source": "boss"
+ },
+ "Hex Lord Malacrass": {
+  "customShapeName": "model_7539964",
+  "npcId": "259854",
+  "displayId": "142140",
+  "m2_fdid": 7539964,
+  "source": "boss"
+ },
+ "Ithraz": {
+  "customShapeName": "model_7377851",
+  "npcId": "257368",
+  "displayId": "141309",
+  "m2_fdid": 7377851,
+  "source": "boss"
+ },
+ "Manifestation of Dread": {
+  "customShapeName": "model_2530432",
+  "npcId": "261218",
+  "displayId": "90429",
+  "m2_fdid": 2530432,
+  "source": "boss"
+ },
+ "Mor'zahi": {
+  "customShapeName": "model_6875165",
+  "npcId": "261584",
+  "displayId": "143824",
+  "m2_fdid": 6875165,
+  "source": "boss"
+ },
+ "Scrollsage Iku": {
+  "customShapeName": "model_7531583",
+  "npcId": "261843",
+  "displayId": "144892",
+  "m2_fdid": 7531583,
+  "source": "boss"
+ },
+ "Shrouded Venom": {
+  "customShapeName": "model_1716470",
+  "npcId": "260895",
+  "displayId": "145355",
+  "m2_fdid": 1716470,
+  "source": "boss"
+ },
+ "Slithering Clutch": {
+  "customShapeName": "model_390813",
+  "npcId": "271194",
+  "displayId": "146650",
+  "m2_fdid": 390813,
+  "source": "boss"
+ },
+ "Spawn of Vexhul": {
+  "customShapeName": "model_7483288",
+  "npcId": "264023",
+  "displayId": "143971",
+  "m2_fdid": 7483288,
+  "source": "boss"
+ },
+ "Spiteful Soulcoiler": {
+  "customShapeName": "model_1695668",
+  "npcId": "261521",
+  "displayId": "146558",
+  "m2_fdid": 1695668,
+  "source": "boss"
+ },
+ "Sszorak": {
+  "customShapeName": "model_7446905",
+  "npcId": "257347",
+  "displayId": "142788",
+  "m2_fdid": 7446905,
+  "source": "boss"
+ },
+ "Trader Gebbo": {
+  "customShapeName": "model_7531583",
+  "npcId": "261848",
+  "displayId": "144894",
+  "m2_fdid": 7531583,
+  "source": "boss"
+ },
+ "Ula'tek": {
+  "customShapeName": "model_7234130",
+  "npcId": "257758",
+  "displayId": "140369",
+  "m2_fdid": 7234130,
+  "source": "boss"
+ },
+ "Ula'tek (268029)": {
+  "customShapeName": "model_7234130",
+  "npcId": "268029",
+  "displayId": "140369",
+  "m2_fdid": 7234130,
+  "source": "boss"
+ },
+ "Ula'tek (268956)": {
+  "customShapeName": "model_7234130",
+  "npcId": "268956",
+  "displayId": "140369",
+  "m2_fdid": 7234130,
+  "source": "boss"
+ },
+ "Vexhul": {
+  "customShapeName": "model_7377851",
+  "npcId": "257361",
+  "displayId": "140993",
+  "m2_fdid": 7377851,
+  "source": "boss"
+ }
+}

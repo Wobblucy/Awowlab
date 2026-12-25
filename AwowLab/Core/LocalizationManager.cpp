@@ -180,7 +180,7 @@ bool LocalizationManager::loadLocaleFromStream(std::istream& file, Locale locale
         if (locale != Locale::en_US) {
             auto existing = translations_.find(key);
             if (existing != translations_.end() && !existing->second[0].empty() &&
-                formatSignature(value) != formatSignature(existing->second[0])) {
+                !isSafeTranslation(key, existing->second[0], value)) {
                 existing->second[localeIdx].clear();
                 ++rejected;
                 continue;
@@ -192,6 +192,23 @@ bool LocalizationManager::loadLocaleFromStream(std::istream& file, Locale locale
     }
 
     return true;
+}
+
+bool LocalizationManager::isSafeTranslation(std::string_view key, std::string_view english, std::string_view value) {
+    const bool date = key.ends_with(".date_format") || key.ends_with(".date_short") || key.ends_with(".time_format");
+    if (!date) return formatSignature(value) == formatSignature(english);
+
+    // A date goes to strftime, which takes its parts in any order; one it
+    // doesn't know stops the app
+    bool any = false;
+    for (size_t i = 0; i < value.size(); ++i) {
+        if (value[i] != '%') continue;
+        ++i;
+        if (i < value.size() && value[i] == '#') ++i;   // without the leading zero
+        if (i >= value.size() || std::string_view("dmyYbBHIMp").find(value[i]) == std::string_view::npos) return false;
+        any = true;
+    }
+    return any;
 }
 
 std::string LocalizationManager::formatSignature(std::string_view format) {

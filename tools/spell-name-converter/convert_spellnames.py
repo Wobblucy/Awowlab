@@ -8,21 +8,21 @@ Input format (spellname.txt):
     17: Power Word: Shield
     ...
 
-Output format (spell_names_{locale}.csv.gz):
-    spell_id,{locale}
+Output format (spell_names.csv.gz):
+    spell_id,en_US
     1,Word of Recall (OLD)
     17,Power Word: Shield
     ...
 
 Usage:
-    # Default (English, reads spellname from AWOWLAB_DB2_DIR, else rawdb2/<version>)
+    # Reads spellname from AWOWLAB_DB2_DIR, else rawdb2/<version>)
     python convert_spellnames.py
 
-    # Korean spell names
-    python convert_spellnames.py "<koKR exports>/spellname.txt" --locale ko_KR
+    # Another export, or another place for the list
+    python convert_spellnames.py input.txt --output custom_path.csv.gz
 
-    # Custom output path
-    python convert_spellnames.py input.txt --locale de_DE --output custom_path.csv.gz
+The app reads the other languages' names from the player's own game
+(AwowLab/GameFiles/SpellNames.cpp).
 """
 
 import argparse
@@ -34,19 +34,6 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 from db2_layouts import find_export, resolve_db2_dir
-
-# Supported locales (matching LocalizationManager.h)
-VALID_LOCALES = [
-    'en_US',  # English (US) - Default
-    'es_MX',  # Spanish (Mexico)
-    'pt_BR',  # Portuguese (Brazil)
-    'de_DE',  # German
-    'fr_FR',  # French
-    'ru_RU',  # Russian
-    'ko_KR',  # Korean
-    'zh_TW',  # Chinese (Traditional)
-    'zh_CN',  # Chinese (Simplified)
-]
 
 def parse_spellname_file(input_path: Path) -> dict[int, str]:
     """Parse spellname.txt and return dict of spell_id -> name."""
@@ -67,8 +54,8 @@ def parse_spellname_file(input_path: Path) -> dict[int, str]:
 
     return spells
 
-def write_compressed_csv(spells: dict[int, str], output_path: Path, locale: str):
-    """Write spells to gzip-compressed CSV with locale header.
+def write_compressed_csv(spells: dict[int, str], output_path: Path):
+    """Write spells to gzip-compressed CSV.
 
     The gzip header normally records the file name and the time of writing, so
     two runs over the same export would differ. Leaving both out makes the
@@ -78,7 +65,7 @@ def write_compressed_csv(spells: dict[int, str], output_path: Path, locale: str)
     with open(output_path, 'wb') as raw, \
             gzip.GzipFile(filename='', mode='wb', fileobj=raw, compresslevel=9, mtime=0) as packed, \
             io.TextIOWrapper(packed, encoding='utf-8', newline='\r\n') as f:
-        f.write(f'spell_id,{locale}\n')
+        f.write('spell_id,en_US\n')
         for spell_id in sorted(spells.keys()):
             name = spells[spell_id]
             # Escape commas and quotes in names
@@ -92,9 +79,8 @@ def main():
         formatter_class=argparse.RawDescriptionHelpFormatter,
         epilog="""
 Examples:
-  %(prog)s                                    # English from default path
-  %(prog)s input.txt --locale ko_KR           # Korean spell names
-  %(prog)s input.txt -l de_DE -o output.csv.gz  # German with custom output
+  %(prog)s                             # from the default path
+  %(prog)s input.txt -o output.csv.gz  # another export and place
         """
     )
     parser.add_argument(
@@ -103,14 +89,8 @@ Examples:
         help='Input spellname.txt file (default: spellname from AWOWLAB_DB2_DIR, else rawdb2/<version>)'
     )
     parser.add_argument(
-        '-l', '--locale',
-        default='en_US',
-        choices=VALID_LOCALES,
-        help='Locale code for output (default: en_US)'
-    )
-    parser.add_argument(
         '-o', '--output',
-        help='Output file path (default: AwowLab/data/spellnames/spell_names_{locale}.csv.gz)'
+        help='Output file path (default: AwowLab/data/spellnames/spell_names.csv.gz)'
     )
 
     args = parser.parse_args()
@@ -130,20 +110,12 @@ Examples:
     if args.output:
         output_path = Path(args.output)
     else:
-        # For en_US, output to data/spellnames (included in builds)
-        # For other locales, output to optional_packs/{locale}/ (downloaded via updater)
-        if args.locale == 'en_US':
-            output_dir = repo_root / 'AwowLab' / 'data' / 'spellnames'
-            output_path = output_dir / 'spell_names.csv.gz'
-        else:
-            output_dir = repo_root / 'optional_packs' / args.locale
-            output_path = output_dir / f'spell_names_{args.locale}.csv.gz'
+        output_path = repo_root / 'AwowLab' / 'data' / 'spellnames' / 'spell_names.csv.gz'
 
     if not input_path.exists():
         print(f'Error: Input file not found: {input_path}')
         sys.exit(1)
 
-    print(f'Locale: {args.locale}')
     print(f'Reading: {input_path}')
     spells = parse_spellname_file(input_path)
     print(f'Parsed {len(spells):,} spell names')
@@ -152,7 +124,7 @@ Examples:
     output_path.parent.mkdir(parents=True, exist_ok=True)
 
     print(f'Writing: {output_path}')
-    write_compressed_csv(spells, output_path, args.locale)
+    write_compressed_csv(spells, output_path)
 
     # Report sizes
     input_size = input_path.stat().st_size

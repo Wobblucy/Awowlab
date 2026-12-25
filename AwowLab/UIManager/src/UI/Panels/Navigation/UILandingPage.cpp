@@ -55,6 +55,11 @@
 namespace {
 
 namespace T = awlui::theme;
+
+// Settings and the folder dialog hold paths as UTF-8
+std::filesystem::path pathOf(const std::string& utf8) {
+    return std::filesystem::path(std::u8string(utf8.begin(), utf8.end()));
+}
 using awlui::TextRole;
 
 // Capture runs neither read nor write the user's saved filters
@@ -210,33 +215,27 @@ void UILandingPage::lookForGameNames() {
     if (locale == Locale::en_US) {
         gameNames_.look({}, {}, {});   // these ship with the app
     } else {
-        gameNames_.look(game_files::likelyInstall(), LocalizationManager::getLocaleCode(locale),
+        gameNames_.look(game_files::likelyInstall(pathOf(SettingsCache::instance().get().gameFolder)),
+                        LocalizationManager::getLocaleCode(locale),
                         SpellNameDatabase::instance().playerFile(locale));
     }
-    buildLanguagePackText();
+    buildGameNamesText();
 }
 
 void UILandingPage::pollGameNames() {
-    std::string code;
-    const auto outcome = gameNames_.poll(code);
-    if (outcome == game_files::SpellNameSetup::Outcome::None) return;
-    const Locale locale = LocalizationManager::instance().getLocale();
-    const bool shown = code == LocalizationManager::getLocaleCode(locale);
-    if (outcome == game_files::SpellNameSetup::Outcome::Saved) {
-        AWOW_LOG_INFO("SPELLDB", "Read the game's spell names in " + code);
-        if (shown) SpellNameDatabase::instance().localeFileChanged(locale);
-    } else {
-        AWOW_LOG_WARNING("SPELLDB", "Could not read the game's spell names in " + code + ": " + gameNames_.error());
-        // After a patch the names of the one before are still there
-        if (shown && !SpellNameDatabase::instance().hasLocaleFile(locale)) {
-            gameNamesFailed_ = true;
-            setNotice(awlui::Status::Error, LocalizationManager::instance().getEnglish("langpack.game_failed"));
-        }
+    using Outcome = game_files::SpellNameSetup::Outcome;
+    bool current = false;
+    const Outcome outcome = pollGameSpellNames(&current);
+    if (outcome == Outcome::None) return;
+    // After a patch the names of the one before are still there
+    if (outcome == Outcome::Failed && current && gameNamesWanted()) {
+        gameNamesFailed_ = true;
+        setNotice(awlui::Status::Error, LocalizationManager::instance().getEnglish("langpack.game_failed"));
     }
-    buildLanguagePackText();
+    buildGameNamesText();
 }
 
-void UILandingPage::buildLanguagePackText() {
+void UILandingPage::buildGameNamesText() {
     // In English, which can be read on a PC without a font for this language
     const auto& strings = LocalizationManager::instance();
     const char* localeName = LocalizationManager::getLocaleDisplayName(strings.getLocale());
@@ -244,18 +243,15 @@ void UILandingPage::buildLanguagePackText() {
     if (gameNamesOffered()) {
         std::snprintf(text, sizeof(text),
                       strings.getEnglish(gameNames_.running() ? "langpack.game_reading" : "langpack.game_has"), localeName);
-        languagePackText_ = text;
+        gameNamesText_ = text;
         return;
     }
-    std::snprintf(text, sizeof(text), strings.getEnglish("langpack.desc"), localeName);
-    languagePackText_ = std::string(text) + ". ";
-#if AWOWLAB_ENABLE_UPDATER
-    std::snprintf(text, sizeof(text), strings.getEnglish("langpack.size_hint"), 4);
-    languagePackText_ += text;
-#else
-    // Packs come through the updater, which this build doesn't have
-    languagePackText_ += strings.getEnglish("langpack.disabled_build");
-#endif
+    if (gameFolderWanted()) {
+        const bool noGame = gameNames_.missing() == game_files::SpellNameSetup::Missing::Game;
+        std::snprintf(text, sizeof(text), strings.getEnglish(noGame ? "langpack.game_where" : "langpack.game_no_language"), localeName);
+        gameNamesText_ = text;
+        return;
+    }
 }
 
 void UILandingPage::rebuildRecent() {
@@ -370,13 +366,42 @@ void UILandingPage::rebuildRecent() {
     countColumn_ = awlui::TextWidth(TextRole::Number, "888");
 }
 
-bool UILandingPage::languagePackWanted() const {
+bool UILandingPage::gameNamesWanted() const {
     const Locale locale = LocalizationManager::instance().getLocale();
-    if (locale == Locale::en_US || languagePackPromptDismissed_ || SpellNameDatabase::instance().hasLocaleFile(locale)) {
+    if (locale == Locale::en_US || SpellNameDatabase::instance().hasPlayerFile(locale) ||
+        SettingsCache::instance().get().spellNamesDeclined == LocalizationManager::getLocaleCode(locale)) {
         return false;
     }
-    // Korean is the only language with a pack to download
-    return gameNamesOffered() || locale == Locale::ko_KR;
+    return gameNamesOffered() || gameFolderWanted();
+}
+
+bool UILandingPage::gameFolderWanted() const {
+    return !gameNamesFailed_ && gameNames_.missing() != game_files::SpellNameSetup::Missing::Nothing;
+}
+
+void UILandingPage::chooseGameFolder() {
+    auto& cache = SettingsCache::instance();
+    const std::string picked = FileDialog::selectToolsFolder(L("preview.setup_pick_title"), cache.get().gameFolder);
+    if (picked.empty()) return;
+    const std::filesystem::path install = game_files::installAround(pathOf(picked));
+    if (install.empty()) {
+        setNotice(awlui::Status::Error, LocalizationManager::instance().getEnglish("preview.setup_not_the_game"));
+        return;
+    }
+    const std::u8string folder = install.u8string();
+    cache.get().gameFolder.assign(folder.begin(), folder.end());
+    cache.markDirty();
+    lookForGameNames();
+    // They were asked for by picking the folder
+    if (gameNames_.available()) gameNames_.start();
+    buildGameNamesText();
+}
+
+void UILandingPage::declineSpellNames() {
+    // Until the language is changed again
+    auto& cache = SettingsCache::instance();
+    cache.get().spellNamesDeclined = LocalizationManager::getLocaleCode(LocalizationManager::instance().getLocale());
+    cache.markDirty();
 }
 
 // --- Layout ------------------------------------------------------------------
@@ -402,7 +427,7 @@ UILandingPage::Layout UILandingPage::computeLayout() const {
     layout.narrowBar = w < 900.0f;
 
     layout.strip = reportStrip_->isOpen() || toolResult_.open ? (shortWindow ? 48.0f : 52.0f) * s : 0.0f;
-    const bool banner = !noticeText_.empty() || languagePackWanted();
+    const bool banner = !noticeText_.empty() || gameNamesWanted();
     layout.bannerHeight = banner ? 36.0f * s : 0.0f;
     layout.contentTop = layout.bar + layout.strip + (banner ? layout.bannerHeight + 16.0f * s : 0.0f);
     layout.bottom = layout.height - layout.footer;
@@ -706,31 +731,26 @@ void UILandingPage::renderBanner(const Layout& layout) {
         const auto& strings = LocalizationManager::instance();
         const bool reading = gameNames_.running();
         const awlui::BannerResult picked =
-            awlui::Banner(awlui::Status::Info, languagePackText_.c_str(),
+            awlui::Banner(awlui::Status::Info, gameNamesText_.c_str(),
                           reading ? nullptr : strings.getEnglish("langpack.game_read"),
                           reading ? nullptr : strings.getEnglish("langpack.no_thanks"), width);
         if (picked == awlui::BannerResult::Action) {
             gameNames_.start();
-            buildLanguagePackText();
+            buildGameNamesText();
         } else if (picked == awlui::BannerResult::Dismissed) {
-            languagePackPromptDismissed_ = true;
+            declineSpellNames();
         }
         return;
     }
 
-#if AWOWLAB_ENABLE_UPDATER
-    const char* action = LocalizationManager::instance().getEnglish("langpack.download");
-#else
-    const char* action = nullptr;
-#endif
+    const auto& strings = LocalizationManager::instance();
     const awlui::BannerResult picked =
-        awlui::Banner(awlui::Status::Info, languagePackText_.c_str(), action,
-                      LocalizationManager::instance().getEnglish("langpack.no_thanks"), width);
+        awlui::Banner(awlui::Status::Info, gameNamesText_.c_str(), strings.getEnglish("langpack.game_choose"),
+                      strings.getEnglish("langpack.no_thanks"), width);
     if (picked == awlui::BannerResult::Action) {
-        launchUpdater(std::string("--optional-pack ") +
-                      LocalizationManager::getLocaleCode(LocalizationManager::instance().getLocale()));
+        chooseGameFolder();
     } else if (picked == awlui::BannerResult::Dismissed) {
-        languagePackPromptDismissed_ = true;
+        declineSpellNames();
     }
 }
 
@@ -1415,6 +1435,9 @@ void UILandingPage::toolsPreview(float width) {
     if (awlui::ActionRow("##bosspreview", L("preview.title"), width, true, L("home.preview_desc"))) {
         result_.choice = LandingPageChoice::BossPreview;
     }
+    if (awlui::ActionRow("##progress", L("progress.title"), width, true, L("progress.home_desc"), false, nullptr, L("common.alpha"))) {
+        result_.choice = LandingPageChoice::ProgressReport;
+    }
 }
 
 void UILandingPage::toolsOverlay(float width) {
@@ -2049,6 +2072,7 @@ void UILandingPage::setLanguage(int index) {
     SpellNameDatabase::instance().setSpellNameLocale(locale);
     auto& cache = SettingsCache::instance();
     cache.get().locale = LocalizationManager::getLocaleCode(locale);
+    cache.get().spellNamesDeclined.clear();
     cache.markDirty();
 }
 

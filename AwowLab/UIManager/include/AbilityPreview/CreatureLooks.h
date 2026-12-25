@@ -3,6 +3,7 @@
 #include <cstdint>
 #include <string>
 #include <string_view>
+#include <unordered_map>
 #include <utility>
 #include <vector>
 
@@ -24,8 +25,22 @@ private:
     std::vector<std::pair<std::string, const Caster*>> looks_;
 };
 
-// What to scale a creature by to take about the room its plain model does. At
-// their size in the game, bosses hide the raid they are fighting.
+// The server makes some creatures bigger than the game's files say. A pack has the size
+// from the files; this is the rest, by display, from data/creature_sizes.csv.
+class ServerScales {
+public:
+    bool load(const std::string& path);
+    float of(uint32_t display) const;              // 1 where none is known
+
+private:
+    std::unordered_map<uint32_t, float> scales_;
+};
+
+// The shipped file, read at first use
+const ServerScales& serverScales();
+
+// What to scale a creature by to take about the room its plain model does, for one
+// whose size in the game isn't known
 float plainSize(const Model& model);
 
 }  // namespace ability_preview

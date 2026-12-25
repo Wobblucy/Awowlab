@@ -148,6 +148,8 @@ private:
     std::unique_ptr<LogSession> logSession_;  // Manages log parsing state
     // Start (ms into the log) of the pull a recent-log row asked for
     int32_t pendingPullStartMs_ = INT32_MIN;
+    // Where in that pull the replay starts; INT32_MIN: at its beginning
+    int32_t pendingMomentMs_ = INT32_MIN;
     // The report pull being opened is packaged for AI rather than replayed
     bool packageNext_ = false;
     // The combat log open now, for indexing the pulls parsed from it

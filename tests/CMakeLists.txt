@@ -102,6 +102,7 @@ add_executable(database_tests
     database_regression_tests.cpp
     annotation_regression_tests.cpp
     boss_ability_roles_tests.cpp
+    spell_facts_tests.cpp
     energize_reallog_test.cpp
     resource_csv_test.cpp
     package_csv_test.cpp
@@ -190,7 +191,17 @@ add_executable(benchmark_tests
     setup_probe_tests.cpp
     cleanup_tests.cpp
     report_link_tests.cpp
+    progress_report_tests.cpp
     ${CMAKE_SOURCE_DIR}/AwowLab/Core/FightIndex.cpp
+    ${CMAKE_SOURCE_DIR}/AwowLab/Core/Progress/Assignments.cpp
+    ${CMAKE_SOURCE_DIR}/AwowLab/Core/Progress/EncounterNorms.cpp
+    ${CMAKE_SOURCE_DIR}/AwowLab/Core/Progress/ProgressLogs.cpp
+    ${CMAKE_SOURCE_DIR}/AwowLab/Core/Progress/ProgressReader.cpp
+    ${CMAKE_SOURCE_DIR}/AwowLab/Core/Progress/ProgressReport.cpp
+    ${CMAKE_SOURCE_DIR}/AwowLab/Core/Progress/ProgressTrend.cpp
+    ${CMAKE_SOURCE_DIR}/AwowLab/Core/Progress/AssignedHits.cpp
+    ${CMAKE_SOURCE_DIR}/AwowLab/Core/Progress/PullFacts.cpp
+    ${CMAKE_SOURCE_DIR}/AwowLab/Core/Progress/RaidNote.cpp
     ${CMAKE_SOURCE_DIR}/AwowLab/Core/ReportLink.cpp
     ${CMAKE_SOURCE_DIR}/AwowLab/Core/SetupProbe.cpp
     ${CMAKE_SOURCE_DIR}/AwowLab/Core/Cleanup.cpp

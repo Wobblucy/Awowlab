@@ -25,4 +25,14 @@ std::filesystem::path getExecutableDirectoryPath();
  */
 std::string getExecutableDirectory();
 
+// The big files an update shouldn't fetch again (enemy models, spell names, the
+// spell icon table) are installed in gamedata/, because the updater empties data/
+// whenever anything in it changed. A build from source has them in data/, where
+// they live in the repository. The list is GAME_DATA in
+// tools/release/package-release.py.
+inline constexpr const char* kGameDataFolder = "gamedata";
+
+// name under appDir's gamedata/ if it is there, else under its data/
+std::filesystem::path shippedDataFile(const std::filesystem::path& appDir, const std::filesystem::path& name);
+
 } // namespace awow

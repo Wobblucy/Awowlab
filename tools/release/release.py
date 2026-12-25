@@ -33,9 +33,11 @@ Other options:
     --stage-only        stop before signing; for checking the packaging
                         without the key. The folder cannot be published.
 
-Static assets (maps, spell icon chunks, triggers, demo replays) live on their
-own release tag, recorded in tools/release/assets-hashes.json. To cut a new
-one, put the complete set in a folder and add
+Static assets (maps, spell icon chunks, and the big files of AwowLab/data:
+enemy models, spell names, the spell icon table) live on their own release tag,
+recorded in tools/release/assets-hashes.json. To cut a new one, put the complete
+set in a folder, refresh the data files in it with
+`package-release.py --game-data DIR`, and add
     --assets-tag assets-vN --assets-dir DIR
 when preparing (assets-hashes.json is rewritten for the new tag) and again
 with --publish (the assets release is created before the app release).
@@ -50,6 +52,7 @@ import re
 import shlex
 import subprocess
 import sys
+import zipfile
 from pathlib import Path
 
 import awowlab_config
@@ -301,6 +304,12 @@ def verify_release(release_dir, version, config, assets_tag, expect_signed):
             elif static_hashes.get(name) != part['sha256']:
                 problems.append(f"{name} hash differs from assets-hashes.json")
 
+    # What data.zip leaves out has to be on the assets release, as it is now.
+    problems.extend(package.game_data_problems(assets))
+    with zipfile.ZipFile(root / 'data.zip') as zf:
+        doubled = set(zf.namelist()) & set(package.game_data_files())
+    problems.extend(f"data.zip still holds {name}, which ships on {assets_tag}" for name in sorted(doubled))
+
     # Nothing loose: every staged file is uploaded or is the in-place updater copy.
     uploads = set(upload_names(manifest, version))
     for rel in release_files(root):
@@ -372,8 +381,6 @@ def assets_upload(args):
     expected = dict((n, a['sha256']) for n, a in data.get('archives', {}).items())
     for group in data.get('chunked_archives', {}).values():
         expected.update((c['filename'], c['sha256']) for c in group.get('chunks', []))
-    for pack_id, pack in data.get('optional_packs', {}).items():
-        expected[pack.get('path') or f"{pack_id}.zip"] = pack['sha256']
     for name, digest in expected.items():
         path = folder / name
         if path.is_file() and package.sha256_file(path) != digest:

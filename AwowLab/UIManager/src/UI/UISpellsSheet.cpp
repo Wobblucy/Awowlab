@@ -36,6 +36,13 @@ using spell_places::Place;
 using Tab = UISpellsSheet::Tab;
 
 constexpr float kSpellRowHeight = 28.0f;
+// Across a row, at 100%
+constexpr float kNameX = 28.0f;      // after the icon
+constexpr float kNameRoom = 125.0f;  // the least a spell's name gets
+constexpr float kCastsGap = 10.0f;
+constexpr float kRoleGap = 8.0f;
+constexpr float kSourceGap = 12.0f;
+constexpr float kSourcePad = 8.0f;
 
 const Place kTabPlaces[3][3] = {
     {Place::RaidCds, Place::Cooldowns, Place::Recent},
@@ -303,6 +310,45 @@ void UISpellsSheet::drawRoleMenu(const Row& row, const char* menuId) {
     awlui::EndMenuPopup();
 }
 
+UISpellsSheet::ColumnWidths UISpellsSheet::columnWidths(Tab tab, float s) {
+    ColumnWidths w;
+    const bool debuffs = tab == Tab::Debuffs;
+    w.source = std::max(awlui::CellSourceWidth(L("spells.source_yours"),
+                                               L(debuffs ? "common.use_the_default" : "common.use_the_role")),
+                        awlui::CellSourceWidth(L(debuffs ? "mobweight.source_default" : "spells.source_roles"), nullptr));
+    // Each place as wide as its own label: one long word must not widen all three
+    for (int i = 0; i < 3; ++i) {
+        const char* label = L(placeKey(kTabPlaces[static_cast<int>(tab)][i]));
+        w.places[i] = std::max(64.0f * s, awlui::TextWidth(TextRole::Caption, label) + 12.0f * s);
+    }
+    if (tab == Tab::Casts) {
+        for (CastRole role : {CastRole::MajorCooldown, CastRole::MinorCooldown, CastRole::Trinket, CastRole::Defensive,
+                              CastRole::Utility, CastRole::Filler, CastRole::ResourceSpender, CastRole::ProcConsumer,
+                              CastRole::Cantrip, CastRole::Melee, CastRole::Ignored, CastRole::Unclassified}) {
+            w.role = std::max(w.role, awlui::TextWidth(TextRole::Body, L(benchmark_ui::castRoleKey(role))));
+        }
+    } else if (tab == Tab::Buffs) {
+        for (AuraRole role : kAuraChoices) {
+            w.role = std::max(w.role, awlui::TextWidth(TextRole::Body, L(benchmark_ui::auraRoleKey(role))));
+        }
+        w.role = std::max(w.role, awlui::TextWidth(TextRole::Body, L(benchmark_ui::auraRoleKey(AuraRole::Unclassified))));
+    } else {
+        w.role = 150.0f * s;
+    }
+    // The label, the menu button's padding and chevron
+    w.role = std::min(w.role + 36.0f * s, 200.0f * s);
+    w.casts = std::max(44.0f * s, awlui::TextWidth(TextRole::Caption, L("common.casts")) + 12.0f * s);
+    return w;
+}
+
+float UISpellsSheet::sheetWidthFor(Tab tab) {
+    const float s = awlui::Scale();
+    const ColumnWidths w = columnWidths(tab, s);
+    const float columns = w.source + w.places[0] + w.places[1] + w.places[2] + w.role + w.casts;
+    // The columns, the gaps between them and the window's own padding
+    return columns / s + kSourcePad + kSourceGap + kRoleGap + kCastsGap + kNameX + kNameRoom + 24.0f;
+}
+
 void UISpellsSheet::render(const Inputs& in) {
     if (!visible_) {
         wasVisible_ = false;
@@ -315,7 +361,11 @@ void UISpellsSheet::render(const Inputs& in) {
     replay::ReplayLayout::SheetSpec sheet;
     sheet.key = "spells";
     sheet.title = L("common.spells");
+    // Wider in a language whose words need it, the same on every tab
     sheet.preferredWidth = 660.0f;
+    for (Tab tab : {Tab::Casts, Tab::Buffs, Tab::Debuffs}) {
+        sheet.preferredWidth = std::max(sheet.preferredWidth, sheetWidthFor(tab));
+    }
     sheet.minWidth = 560.0f;
     sheet.open = &visible_;
     auto& layout = replay::ReplayLayout::instance();
@@ -431,34 +481,22 @@ void UISpellsSheet::render(const Inputs& in) {
     const char* yours = L("spells.source_yours");
     const char* fromRoles = tab_ == Tab::Debuffs ? L("mobweight.source_default") : L("spells.source_roles");
     const char* useRole = tab_ == Tab::Debuffs ? L("common.use_the_default") : L("common.use_the_role");
-    const float sourceW = std::max(awlui::CellSourceWidth(yours, useRole), awlui::CellSourceWidth(fromRoles, nullptr));
-    const float sourceR = width - 8.0f * s;
-    float placeW = 64.0f * s;
-    for (int i = 0; i < 3; ++i) {
-        placeW = std::max(placeW, awlui::TextWidth(TextRole::Caption, L(placeKey(tabPlaces[i]))) + 12.0f * s);
+    const ColumnWidths cols = columnWidths(tab_, s);
+    const float sourceR = width - kSourcePad * s;
+    float placeCentre[3] = {};
+    float placesLeft = sourceR - cols.source - kSourceGap * s;
+    for (int i = 2; i >= 0; --i) {
+        placesLeft -= cols.places[i];
+        placeCentre[i] = placesLeft + cols.places[i] * 0.5f;
     }
-    const float placesLeft = sourceR - sourceW - 12.0f * s - placeW * 3.0f;
-    float roleW = 0.0f;
-    if (tab_ == Tab::Casts) {
-        for (CastRole role : {CastRole::MajorCooldown, CastRole::MinorCooldown, CastRole::Trinket, CastRole::Defensive,
-                              CastRole::Utility, CastRole::Filler, CastRole::ResourceSpender, CastRole::ProcConsumer,
-                              CastRole::Cantrip, CastRole::Melee, CastRole::Ignored, CastRole::Unclassified}) {
-            roleW = std::max(roleW, awlui::TextWidth(TextRole::Body, L(benchmark_ui::castRoleKey(role))));
-        }
-    } else if (tab_ == Tab::Buffs) {
-        for (AuraRole role : kAuraChoices) {
-            roleW = std::max(roleW, awlui::TextWidth(TextRole::Body, L(benchmark_ui::auraRoleKey(role))));
-        }
-        roleW = std::max(roleW, awlui::TextWidth(TextRole::Body, L(benchmark_ui::auraRoleKey(AuraRole::Unclassified))));
-    } else {
-        roleW = 150.0f * s;
-    }
-    // The label, the menu button's padding and chevron
-    roleW = std::min(roleW + 36.0f * s, 200.0f * s);
-    const float roleX = placesLeft - roleW - 8.0f * s;
-    const float castsR = roleX - 10.0f * s;
-    const float nameX = 28.0f * s;
-    const float nameRight = castsR - 44.0f * s;
+    // On a screen too small for the width it asked for, the role is cut
+    // before the spell's name is
+    const float roleRoom = placesLeft - (kRoleGap + kCastsGap + kNameX + kNameRoom) * s - cols.casts;
+    const float roleW = std::min(cols.role, std::max(roleRoom, 90.0f * s));
+    const float roleX = placesLeft - roleW - kRoleGap * s;
+    const float castsR = roleX - kCastsGap * s;
+    const float nameX = kNameX * s;
+    const float nameRight = castsR - cols.casts;
 
     const awlui::ColumnLabel columns[] = {
         {L("common.spell"), nameX, false},
@@ -469,9 +507,8 @@ void UISpellsSheet::render(const Inputs& in) {
     awlui::ColumnLabels(columns, 3, width, 22.0f * s);
     for (int i = 0; i < 3; ++i) {
         const char* label = L(placeKey(tabPlaces[i]));
-        const float centre = placesLeft + placeW * (static_cast<float>(i) + 0.5f);
         const float w = awlui::TextWidth(TextRole::Caption, label);
-        const ImVec2 at(frame.min.x + centre - w * 0.5f, labelsTop + (22.0f * s - awlui::LineHeight(TextRole::Caption)) * 0.5f);
+        const ImVec2 at(frame.min.x + placeCentre[i] - w * 0.5f, labelsTop + (22.0f * s - awlui::LineHeight(TextRole::Caption)) * 0.5f);
         awlui::TextAt(at, TextRole::Caption, label, 0.0f, T::TextMuted);
         if (awlui::MouseIn(at, ImVec2(at.x + w, at.y + awlui::LineHeight(TextRole::Caption)))) {
             awlui::ShowTooltip(L(placeTipKey(tabPlaces[i])));
@@ -574,9 +611,8 @@ void UISpellsSheet::render(const Inputs& in) {
                 enabled = false;
                 tip = L("spells.raidcds_disabled");
             }
-            const float centre = placesLeft + placeW * (static_cast<float>(p) + 0.5f);
             awlui::PushId(p);
-            if (awlui::CellCheck(line, "##place", centre, on, tip, enabled)) {
+            if (awlui::CellCheck(line, "##place", placeCentre[p], on, tip, enabled)) {
                 places.setPlace(specId_, row.spellId, place, !on, byRole);
                 places.saveToSettings();
                 cursor_ = static_cast<int>(i);

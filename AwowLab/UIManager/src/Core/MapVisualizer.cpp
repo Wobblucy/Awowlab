@@ -2,6 +2,7 @@
 #include "Core/FrameDataProvider.h"
 #include "Core/RenderingCoordinator.h"
 #include "Core/UIWindowManager.h"
+#include "Core/NoteIconOverlay.h"
 #include "Core/HostileSpellCollector.h"
 #include "Geometry/CustomShapeRegistry.h"
 #include "Vulkan/Textures/VulkanTextureManager.h"
@@ -38,6 +39,7 @@
 #include "AssetResolver.h"
 #include <fstream>
 #include <iterator>
+#include <set>
 #include "Core/SpellNameDatabase.h"
 #include "AnnotationManager/include/AutoAnnotationTypes.h"
 #include "UI/SpellGCDDatabase.h"
@@ -230,15 +232,18 @@ bool MapVisualizer::initialize3D(VkDevice device, VkPhysicalDevice physicalDevic
     // old and the new season's ship. In name order, so the newer one counts
     // where they differ.
     {
-        std::error_code ec;
-        std::filesystem::path dataDir = awow::getExecutableDirectory() + "data";
-        std::filesystem::directory_iterator dit(dataDir, ec), dend;
-        std::vector<std::filesystem::path> packs;
-        for (; !ec && dit != dend; dit.increment(ec)) {
-            if (dit->path().extension() == ".awmp") packs.push_back(dit->path());
+        const std::filesystem::path appDir = awow::getExecutableDirectory();
+        std::set<std::filesystem::path> packs;
+        for (const char* folder : {awow::kGameDataFolder, "data"}) {
+            std::error_code ec;
+            std::filesystem::directory_iterator dit(appDir / folder, ec), dend;
+            for (; !ec && dit != dend; dit.increment(ec)) {
+                if (dit->path().extension() == ".awmp") packs.insert(dit->path().filename());
+            }
         }
-        std::sort(packs.begin(), packs.end());
-        for (const std::filesystem::path& pack : packs) customShapeRegistry->loadBakedPack(pack.string());
+        for (const std::filesystem::path& pack : packs) {
+            customShapeRegistry->loadBakedPack(awow::shippedDataFile(appDir, pack).string());
+        }
     }
 
     // A directory refresh destroys shape textures; drop the descriptor sets
@@ -767,6 +772,9 @@ void MapVisualizer::render() {
         playbackController_->update(currentFrameTime - lastFrameTime_);
         lastFrameTime_ = currentFrameTime;
     }
+#if AWOWLAB_UI_CAPTURE
+    if (heldTimeForCapture_) playbackController_->setCurrentTime(*heldTimeForCapture_);
+#endif
 
     // Setting up Play Along: its screen in place of the replay's view
     if (playAlongSetup_) {
@@ -931,6 +939,13 @@ void MapVisualizer::render() {
     {
         FRAME_PROFILE_SCOPE("Camera input");
         handleCameraInput();
+    }
+
+    // Play Along shows its own prompts over the scene
+    if (!playAlong_ && annotationManager_ && renderingCoordinator_->getSpellIconLoader()) {
+        FRAME_PROFILE_SCOPE("Note icons");
+        NoteIconOverlay::render(*annotationManager_, *camera3D_, *renderingCoordinator_->getSpellIconLoader(),
+                                playbackController_->getCurrentTime());
     }
 
     {
@@ -1440,6 +1455,27 @@ void MapVisualizer::standOverForCapture(float x, float y, float distance) {
 void MapVisualizer::moveCameraForCapture(float distance, float turn, float tilt) {
     camera3D_->zoom(distance - camera3D_->getDistance());
     camera3D_->orbit(turn, tilt);
+}
+
+std::optional<std::pair<float, float>> MapVisualizer::followPlayAlongForCapture() {
+    if (!playAlong_) return std::nullopt;
+    return playAlong_->followForCapture();
+}
+
+std::vector<std::pair<int32_t, int>> MapVisualizer::playAlongCastsForCapture() const {
+    if (!playAlong_) return {};
+    return playAlong_->castsForCapture();
+}
+
+void MapVisualizer::filmCameraForCapture(float x, float y, float distance, float turn, float tilt) {
+    if (camera3D_->isChaseMode()) {
+        // Behind Play Along's clone: all the way in, then out by half of what zoom is given
+        camera3D_->zoom(-1000.0f);
+        camera3D_->zoom((distance - 6.0f) * 2.0f);
+    } else {
+        standOverForCapture(x, y, distance);
+    }
+    camera3D_->orbit(turn - camera3D_->getYaw(), tilt - camera3D_->getPitch());
 }
 
 void MapVisualizer::addNoteAtForCapture(ImVec2 screenPos, bool marker) {

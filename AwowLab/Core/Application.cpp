@@ -50,6 +50,7 @@
 #include "Parser/Include/Encounter/EncounterSegment.h"
 #include "UIManager/include/Core/BrowserHelper.h"
 #include "UIManager/include/Core/UIManager.h"
+#include "UIManager/include/Progress/ProgressScreen.h"
 #include "UIManager/include/UI/SpellLinkOpener.h"
 #include "UIManager/include/UI/UISettings.h"
 #include "UIManager/include/UI/Panels/Navigation/UILandingPage.h"
@@ -309,7 +310,8 @@ Application::Application(int width, int height, const std::string& title)
 
     // Set spell name database directory and locale (lazy loading - names loaded on demand after parsing)
     auto& spellDb = SpellNameDatabase::instance();
-    spellDb.setDataDirectory("data/spellnames");
+    spellDb.setDataDirectory(
+        awow::shippedDataFile("", "spellnames/spell_names.csv.gz").parent_path().generic_string());
     spellDb.setPlayerDirectory(awow::getExecutableDirectoryPath() / "spellnames");
     spellDb.setSpellNameLocale(locMgr.getLocale());  // Match UI locale
 
@@ -591,6 +593,25 @@ int Application::run() {
             case LandingPageChoice::BossPreview: {
                 AWOW_LOG_INFO("APP", "Opening the boss preview");
                 uiManager_->runBossPreview();
+                continue;
+            }
+
+            case LandingPageChoice::ProgressReport: {
+                AWOW_LOG_INFO("APP", "Opening the progress report");
+                progress::ProgressScreen screen;
+                while (uiManager_->runProgressReport(screen)) {
+                    const progress::ProgressScreen::Pick& pick = screen.pick();
+                    if (!loadCombatLog(pick.log, true)) {
+                        AWOW_LOG_ERROR("APP", "Failed to load combat log: " + pick.log);
+                        break;   // the home page says why
+                    }
+                    pendingPullStartMs_ = pick.pullStartMs;
+                    pendingMomentMs_ = pick.atMs;
+                    const bool ok = runEncounterLoop();
+                    pendingMomentMs_ = INT32_MIN;
+                    if (!ok) return -1;
+                    clearCombatLog();
+                }
                 continue;
             }
 
@@ -971,6 +992,13 @@ bool Application::runEncounterLoop() {
 
 
         uiManager_->setExportCallback(exportSnapshot);
+
+        // From the progress report: a little before what is to be seen
+        if (pendingMomentMs_ != INT32_MIN) {
+            constexpr int32_t kLeadMs = 5000;
+            uiManager_->showReplayAt((std::max)(0, pendingMomentMs_ - kLeadMs));
+            pendingMomentMs_ = INT32_MIN;
+        }
 
         uiManager_->resetNavigationFlags();
         uiManager_->run();

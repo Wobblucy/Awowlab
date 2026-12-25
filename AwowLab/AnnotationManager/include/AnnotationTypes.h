@@ -55,6 +55,7 @@ enum class WorldMarkerType : uint8_t {
 
 struct Annotation {
     uint64_t id = 0;
+    uint32_t spellId = 0;                     // the ability an automatic note shows; 0 for a placed one (not persisted)
 
     // Visual properties
     AnnotationShape shape = AnnotationShape::Circle;

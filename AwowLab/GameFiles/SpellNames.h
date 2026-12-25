@@ -47,6 +47,9 @@ public:
 
     // The installed game has the language
     bool available() const { return found_; }
+    // What there is to ask the player for when it isn't available
+    enum class Missing { Nothing, Game, Language };
+    Missing missing() const { return missing_; }
     bool running() const { return job_.valid(); }
     void start();
 
@@ -62,6 +65,7 @@ private:
     Product product_;
     std::string locale_, jobLocale_, error_;
     bool found_ = false;
+    Missing missing_ = Missing::Nothing;
     std::future<std::string> job_;                         // what went wrong, or empty
 };
 

@@ -149,6 +149,7 @@ void SceneRenderer3D::renderActors(VkCommandBuffer commandBuffer,
         std::string customShapeName;
         float colorR, colorG, colorB;
         float scale = 1.0f;
+        float gameSize = 1.0f, height = 0.0f;
 
         if (appearanceSettings_) {
             uint16_t specId = colorGen->getSpecId(guid);
@@ -161,6 +162,8 @@ void SceneRenderer3D::renderActors(VkCommandBuffer commandBuffer,
             colorG = appearance.g;
             colorB = appearance.b;
             scale = appearance.scale;
+            gameSize = appearance.gameSize;
+            height = appearance.height * interpPos.scaleOverride;
         } else {
             // No appearance settings: players are spheres, everything else cubes
             shape = (actorType == ActorType::Player) ? ActorShape::Sphere : ActorShape::Cube;
@@ -173,7 +176,9 @@ void SceneRenderer3D::renderActors(VkCommandBuffer commandBuffer,
         if (appearanceSettings_ && appearanceSettings_->getRoleDefaults().enemyLook == EnemyLook::InGame &&
             !customShapeName.empty() && !interpPos.orientedShape && enemyArt_.place &&
             enemyArt_.place(customShapeName, actorName, interpPos.x, interpPos.y, interpPos.facing,
-                            scale * interpPos.scaleOverride)) {
+                            scale * interpPos.scaleOverride,
+                            height > 0.0f ? scale / gameSize * interpPos.scaleOverride : 0.0f)) {
+            if (height > 0.0f) enemyTops_[guid] = height;
             continue;
         }
 
@@ -183,6 +188,9 @@ void SceneRenderer3D::renderActors(VkCommandBuffer commandBuffer,
             customShapeName.clear();
         }
         scale *= interpPos.scaleOverride;
+        // Plain models are flattened: a full-size one is this tall at most (bake_season_models.py)
+        constexpr float kPlainModelHeight = 3.0f;
+        if (height > 0.0f) enemyTops_[guid] = std::min(height, kPlainModelHeight * scale);
 
         if (shape == ActorShape::ClassIcon) {
             continue;

@@ -233,6 +233,24 @@ TEST_CASE("The executable directory is read through the wide API",
     }
 }
 
+TEST_CASE("Big data files are read from gamedata, and from data where that has none", "[core][path]") {
+    namespace fs = std::filesystem;
+    const fs::path app = fs::temp_directory_path() / "awow_shipped_data";
+    fs::remove_all(app);
+    fs::create_directories(app / "data" / "spellnames");
+    fs::create_directories(app / awow::kGameDataFolder / "spellnames");
+    const auto touch = [&](const fs::path& file) { std::ofstream(app / file) << "x"; };
+    const fs::path names = "spellnames/spell_names.csv.gz";
+
+    CHECK(awow::shippedDataFile(app, names) == app / "data" / names);
+    touch("data" / names);
+    CHECK(awow::shippedDataFile(app, names) == app / "data" / names);
+    touch(awow::kGameDataFolder / names);
+    CHECK(awow::shippedDataFile(app, names) == app / awow::kGameDataFolder / names);
+    CHECK(awow::shippedDataFile(app, "season_models_12.1.awmp") == app / "data" / "season_models_12.1.awmp");
+    fs::remove_all(app);
+}
+
 // DebugDatabaseDumper exists only in debug builds
 #ifndef NDEBUG
 TEST_CASE("Damage taken dump counts each target's distinct sources",

@@ -1,5 +1,6 @@
 #include "UI/ActorAppearanceSettings.h"
 #include "../../Core/MobWeightSettings.h"  // npcIdFromGuid
+#include <fstream>
 #include <algorithm>
 #include <filesystem>
 #include <cstdio>
@@ -231,9 +232,10 @@ ResolvedAppearance ActorAppearanceSettings::resolve(const std::string& guid, con
     result.b = defaultB;
     result.scale = roleDefaults_.defaultScale;
 
-    // Apply health-based scaling for hostile/neutral Creatures
-    float healthScale = getHealthBasedScale(guid, actorType, reaction);
-    result.scale *= healthScale;
+    // As big as in the game where that is known. Otherwise hostile and neutral
+    // creatures are sized by their health.
+    const CreatureSize* known = actorType == ActorType::Player ? nullptr : getCreatureSize(guid);
+    if (!known) result.scale *= getHealthBasedScale(guid, actorType, reaction);
 
     // Apply role override (lowest priority after defaults)
     auto roleIt = roleOverrides_.find(static_cast<uint8_t>(role));
@@ -290,6 +292,12 @@ ResolvedAppearance ActorAppearanceSettings::resolve(const std::string& guid, con
         }
     }
 
+    // Last, so a size the user chose is times the real one
+    if (known) {
+        result.height = known->height * result.scale;
+        result.gameSize = known->width / kPlainModelWidth;
+        result.scale *= result.gameSize;
+    }
     return result;
 }
 
@@ -405,6 +413,28 @@ void ActorAppearanceSettings::setDefaultModelAssignments(
         defaultOverride.customShapeName = modelName;  // model only - color/scale stay resolved
         defaultNpcOverrides_.emplace(npcId, std::move(defaultOverride));
     }
+}
+
+bool ActorAppearanceSettings::loadCreatureSizes(const std::string& path) {
+    std::ifstream file(path);
+    std::string line;
+    if (!std::getline(file, line)) return false;    // the column names
+    creatureSizes_.clear();
+    while (std::getline(file, line)) {
+        unsigned int npcId = 0;
+        CreatureSize size;
+        if (sscanf_s(line.c_str(), "%u,%f,%f", &npcId, &size.width, &size.height) == 3 && size.width > 0.0f &&
+            size.height > 0.0f) {
+            creatureSizes_[npcId] = size;
+        }
+    }
+    return true;
+}
+
+const CreatureSize* ActorAppearanceSettings::getCreatureSize(const std::string& guid) const {
+    if (creatureSizes_.empty()) return nullptr;
+    const auto it = creatureSizes_.find(npcIdForGuid(guid));
+    return it == creatureSizes_.end() ? nullptr : &it->second;
 }
 
 void ActorAppearanceSettings::setNameGroupOverride(const std::string& name, const AppearanceOverride& override) {

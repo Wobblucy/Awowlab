@@ -56,6 +56,26 @@ Translations already in the file, including ones people corrected by hand,
 are kept. Each locale file is rewritten in `en_US.csv`'s order, so review the
 diff before committing.
 
+`--out DIR` writes the files to another folder as drafts. Running it again with
+the same folder carries on from what is there, so a stopped run costs nothing
+twice. When DeepL says there are too many requests, the script waits and tries
+again by itself.
+
+### The game's words
+
+`terms.csv` holds what a term is called in each language: "pull", "stack",
+"cooldown", the roles and the difficulties. The `use` column says how:
+
+- `word`: anywhere in a sentence, sent to DeepL as a glossary
+- `text`: only when it is the whole text
+- `key`: only for the text with that key
+
+The free plan allows one glossary at a time, so the script makes one per round
+and removes it at the end.
+
+DeepL is good with sentences and poor with one or two words that have no
+sentence round them ("Casts", "Lost", "Over time"). Read those before committing.
+
 ## Supported Locales
 
 | Locale | Language |

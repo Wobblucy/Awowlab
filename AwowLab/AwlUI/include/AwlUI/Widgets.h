@@ -406,8 +406,9 @@ bool PasteField(const char* id, char* buf, size_t size, const char* hint, float 
 // `selected` marks the row whose action is under way, such as the one
 // that started a pick. `figure` (may be null) is a number shown before the
 // chevron, such as how many things the action would affect.
+// `tag` is a word on how far along it is, such as Alpha, next to the label
 bool ActionRow(const char* id, const char* label, float width, bool enabled = true, const char* tooltip = nullptr,
-               bool selected = false, const char* figure = nullptr);
+               bool selected = false, const char* figure = nullptr, const char* tag = nullptr);
 
 // A small table of figures: a label at the left and right-aligned columns,
 // each `right` from the table's left edge

@@ -225,6 +225,13 @@ public:
     void standOverForCapture(float x, float y, float distance);
     // Moves the camera around what it looks at, following stays as it is.
     void moveCameraForCapture(float distance, float turn, float tilt);
+    // Puts the camera at an exact place and stops following
+    void filmCameraForCapture(float x, float y, float distance, float turn, float tilt);
+    // While set, a playing pull stands at this time instead of following the clock
+    void holdTimeForCapture(std::optional<int32_t> ms) { heldTimeForCapture_ = ms; }
+    // One frame of Play Along being filmed; where the clone stands, if it's on
+    std::optional<std::pair<float, float>> followPlayAlongForCapture();
+    std::vector<std::pair<int32_t, int>> playAlongCastsForCapture() const;
     MapNotesPanel* mapNotesForCapture() { return mapNotesPanel_.get(); }
     // A shipped rules file (data/triggers/<name>.json) in place of the pull's
     // rules, as a fight with them would load it. The next reset puts them back.
@@ -234,6 +241,7 @@ public:
 private:
 #if AWOWLAB_UI_CAPTURE
     std::shared_ptr<Camera3D> cameraForCapture_;
+    std::optional<int32_t> heldTimeForCapture_;
     uint64_t captureAnnotationId_ = 0;
     // The pull's rules as they were before the first screen, put back before each
     std::optional<std::string> captureRules_;

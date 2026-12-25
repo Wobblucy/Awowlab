@@ -504,8 +504,7 @@ def write_chunk_metadata(chunks: list[dict], output_dir: Path):
     else:
         assets_data = {
             'assets_tag': 'assets-v2',
-            'archives': {},
-            'optional_packs': {}
+            'archives': {}
         }
 
     # Add/update chunked_archives section

@@ -5,6 +5,7 @@
 #include "AwlUI/Colour.h"
 #include "AwlUI/Theme.h"
 #include <GLFW/glfw3.h>
+#include <cstdlib>
 
 #ifdef _WIN32
 #ifndef WIN32_LEAN_AND_MEAN
@@ -75,6 +76,11 @@ bool WindowManager::initialize() {
     glfwWindowHint(GLFW_CLIENT_API, GLFW_NO_API);  // Vulkan, so no OpenGL context
     glfwWindowHint(GLFW_RESIZABLE, GLFW_TRUE);
     glfwWindowHint(GLFW_VISIBLE, GLFW_FALSE);  // Until its title bar is dark, or it flashes white
+
+#if AWOWLAB_UI_CAPTURE
+    // Without a frame a window can be taller than the screen, for pictures bigger than it
+    if (std::getenv("AWOWLAB_CAPTURE_NO_FRAME")) glfwWindowHint(GLFW_DECORATED, GLFW_FALSE);
+#endif
 
     window = glfwCreateWindow(width, height, title.c_str(), nullptr, nullptr);
     if (!window) {

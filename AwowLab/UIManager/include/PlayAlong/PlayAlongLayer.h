@@ -48,6 +48,28 @@ public:
 
     const std::string& playerGuid() const { return playerGuid_; }
 
+#if AWOWLAB_UI_CAPTURE
+    // Filming: no sounds, and the clone walks after the player being practised.
+    // Returns where the clone stands.
+    std::pair<float, float> followForCapture() {
+        audioFeedback_ = false;
+        constexpr float kStep = 0.08f;
+        if (ghost_) {
+            clone_.setPosition(clone_.getX() + (ghost_->x - clone_.getX()) * kStep,
+                               clone_.getY() + (ghost_->y - clone_.getY()) * kStep);
+        }
+        return {clone_.getX(), clone_.getY()};
+    }
+    // The casts it waits for: when, and on which ImGuiKey
+    std::vector<std::pair<int32_t, int>> castsForCapture() const {
+        std::vector<std::pair<int32_t, int>> casts;
+        for (const ExpectedCast& cast : feedback_.getExpectedCasts()) {
+            casts.emplace_back(cast.timestampMs, keybinds_.getKeybind(cast.spellId).imguiKey);
+        }
+        return casts;
+    }
+#endif
+
 private:
     void startCountdown(PlaybackController& playback);
     void checkKeybindPresses(const PlaybackController& playback);

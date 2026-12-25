@@ -18,6 +18,7 @@
 #include "UI/CameraSettings.h"
 #include "UI/FacingIndicatorSettings.h"
 #include "UI/NameplateSettings.h"
+#include "Core/NoteIconOverlay.h"
 #include "AwlUI/Format.h"
 
 #include <algorithm>
@@ -251,6 +252,7 @@ int changedCount(const Context& context, Tab tab) {
                 count += context.appearance->classColourCount() > 0 ? 1 : 0;
             }
             if (context.camera) count += cameraDifferences(*context.camera);
+            count += NoteIconOverlay::shown() ? 0 : 1;
             return count;
         }
         case Tab::Nameplates:
@@ -272,6 +274,7 @@ void resetTab(Context& context, Tab tab) {
             context.appearance->clearClassColours();
             if (context.appearanceChanged) context.appearanceChanged();
         }
+        NoteIconOverlay::setShown(true);
         if (context.camera) {
             const CameraSettings fresh;
             context.camera->panSensitivity = fresh.panSensitivity;
@@ -503,6 +506,14 @@ bool displayRows(Context& context, bool free, float width) {
                       L("camera.follow_speed_hint"))) {
             camera.followSpeed = std::round(follow);
             sceneChanged = true;
+        }
+    }
+
+    {
+        section(L("facts.sec_abilities"), false, width);
+        bool icons = NoteIconOverlay::shown();
+        if (toggleRow(L("facts.note_icons"), "##note_icons", &icons, true, width, L("facts.note_icons_hint"))) {
+            NoteIconOverlay::setShown(icons);
         }
     }
 

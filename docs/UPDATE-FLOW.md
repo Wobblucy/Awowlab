@@ -185,7 +185,7 @@ names them. If a pair there stops matching, the run stops and says which.
 ## Step 4 - Spell names and icons
 
 ```bash
-# Spell names (en_US; --locale for others). Reads spellname from the export
+# English spell names. Reads spellname from the export
 # folder, or pass the file.
 python tools/spell-name-converter/convert_spellnames.py
 #    -> AwowLab/data/spellnames/spell_names.csv.gz
@@ -494,6 +494,27 @@ every journal spell of each boss and the spells each leads to, with what it is
 Automatic lists the ones no rule draws, unticked, so leaving an ability out of
 the rules never hides it from the user.
 
+## Step 6e - Kills for the Progress Report
+
+The Progress Report tells a mistake from a normal hit by how often each spell
+hits players in kills. A new raid has none on day one: until this is run, the
+page judges by the raid's own pulls and says so. Run it once every boss has
+15 kills on Heroic, and again when Mythic has them. It needs a debug build
+signed in to WarcraftLogs, and about 4 points a kill.
+
+```bash
+cd tools/spell-data-generator
+# 1. The kills: who was hit by what and when, no names. Skips those it has.
+python build_encounter_norms.py fetch <work folder> --encounters 3470,3445,...
+# 2. All of them put together
+python build_encounter_norms.py build <work folder>
+#    -> AwowLab/data/encounter_norms.json
+```
+
+Only encounters with kills in the work folder end up in the file, so keep the
+old raid's folder and add the new one's kills to it. `build` names the phases
+it found no start for; the page then counts those with the phase before.
+
 ### Season start
 
 There are no Mythic logs of a new season before the rules have to ship, so:
@@ -582,29 +603,41 @@ before signing, for checking the packaging without the key; that folder cannot
 be published.
 
 The app release carries the executables, `shaders.zip` and `data.zip`, which
-holds the map rules, so new rules ship with the app. Maps, icons and demo
-replays sit on a separate assets tag, recorded in
-`tools/release/assets-hashes.json`; they change rarely and are large. When they
-change, put the complete set in one folder (never in `release/`) and cut a new
-tag rather than editing the old one - manifests published earlier still point at
-it:
+holds the map rules, so new rules ship with the app. Maps, icons and the big
+files of `AwowLab/data` (enemy models, spell names, the spell icon table) sit on
+a separate assets tag, recorded in `tools/release/assets-hashes.json`; they
+change rarely and are large. When they change, put the complete set in one folder
+(never in `release/`; start from a copy of the last one) and cut a new tag rather
+than editing the old one - manifests published earlier still point at it:
 
 ```bash
+# The big data files, from AwowLab/data. Unchanged ones come out byte for byte the same.
+python tools/release/package-release.py --game-data release-assets
+
 python tools/release/release.py {VERSION} --assets-tag assets-v{N} --assets-dir release-assets
 python tools/release/release.py {VERSION} --publish --notes-file notes.md \
     --assets-tag assets-v{N} --assets-dir release-assets
 ```
 
 The first run rewrites `assets-hashes.json` for the new tag (commit it); it
-refuses if any archive, icon chunk or language pack the file lists is missing
+refuses if any archive or icon chunk the file lists is missing
 from the folder, or if `Worldmaps.zip` lacks `map_world_bounds.csv`. The publish
 run creates the assets release before the app release.
 `tools/release/generate-assets-hashes.py` is the same step on its own.
 
+**The big data files are left out of `data.zip`.** An update fetches `data.zip`
+whole when anything in it changed, but of the `GameData` parts only the ones that
+did. They install to `gamedata/`, since the updater empties `data/` first. The list
+is `GAME_DATA` in `package-release.py`; code opens them with
+`awow::shippedDataFile`. `release.py` stops if one of them differs from what the
+recorded assets tag holds, so a rebaked model pack can't be forgotten. Keep the part
+numbers, and note that a part can't delete: a season's model pack that is no longer
+shipped stays on installs, loads before the newer ones and does no harm.
+
 **Carry every archive forward.** An assets tag is a complete set, not a delta - the
-updater fetches all of them from whichever tag the manifest names. `langpack_ko_KR.zip`
-was left behind on assets-v3 and three later manifests pointed at a tag that did not
-have it, so Korean users got a 404 for two releases.
+updater fetches all of them from whichever tag the manifest names. A file was once
+left behind on assets-v3 and three later manifests pointed at a tag that did not have
+it, so everyone who needed it got a 404 for two releases.
 
 **The staging folder is not scratch space.** `generate-manifest.py` treats every loose
 file in `release/` as something to ship and writes it into the manifest with a URL on
@@ -673,6 +706,7 @@ Loaded at runtime:
 | `hero_talents_{version}.json` | `Core/HeroTalents.cpp` |
 | `haste_buffs_{version}.json` | `Database/HasteBuffData.cpp` |
 | `season_models_{version}.awmp` | `UIManager/src/Geometry/BakedModelPack.cpp` |
+| `creature_sizes.csv` | `UIManager/src/UI/ActorAppearanceSettings.cpp` |
 | `charge_spells.json` | `Core/EncounterDataLoader.cpp` |
 | `spell_icon_table.bin` | `UIManager/src/UI/SpellIconLoader.cpp` |
 | `spellnames/spell_names.csv.gz` | `Core/SpellNameDatabase.cpp` |

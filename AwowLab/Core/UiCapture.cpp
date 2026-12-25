@@ -2,6 +2,7 @@
 
 #include "UiCapture.h"
 #include "AbilityPreview/BossPreviewScreen.h"
+#include "Progress/ProgressScreen.h"
 #include "Core/FrameProfiler.h"
 #include "AwlUI/Layout.h"
 #include "MobWeightSettings.h"
@@ -22,6 +23,7 @@
 #include "UIManager/include/Core/ImGuiManager.h"
 #include "UIManager/include/Core/ImGuiItemLog.h"
 #include "UIManager/include/Core/MapVisualizer.h"
+#include "UIManager/include/Core/NoteIconOverlay.h"
 #include "AnnotationManager/include/AutoAnnotationTriggerManager.h"
 #include "UIManager/include/Core/UIWindowManager.h"
 #include "UIManager/include/Core/SnapshotSaveResult.h"
@@ -65,6 +67,7 @@
 #include <imgui.h>
 #include <imgui_internal.h>
 #include <algorithm>
+#include <array>
 #include <cfloat>
 #include <charconv>
 #include <cmath>
@@ -618,6 +621,18 @@ Step noteMenuAt(std::function<std::optional<ImVec2>(Driver&)> where, bool marker
 std::optional<ImVec2> bossCastOnBand(Driver& driver) {
     UIWindowManager* windows = driver.replay() ? driver.replay()->getWindowManager() : nullptr;
     return windows ? windows->bossCastPointForCapture() : std::nullopt;
+}
+
+// Everything the game's data says, in the boss preview
+Step advancedDetails() {
+    return call([](Driver&) { SettingsCache::instance().get().advancedSpellDetails = true; });
+}
+
+// The mouse over the first map note's icon
+Step pointAtNoteIcon() {
+    return call([](Driver&) {
+        if (const auto at = NoteIconOverlay::pointForCapture()) ImGui::GetIO().AddMousePosEvent(at->first, at->second);
+    });
 }
 
 // Lets two frames pass, for hover delays (a submenu's dwell, a tooltip's wait)
@@ -1773,6 +1788,158 @@ Step fightList() {
     });
 }
 
+// A raid that doesn't exist, over four nights on The Coiled Altar
+std::shared_ptr<const progress::Card> madeUpProgress(bool noted) {
+    using namespace progress;
+    struct Raider {
+        const char* name;
+        uint16_t spec;
+        int careless;            // how often they stand in things, of 100
+        int later = -1;          // the same by the last pull, when it changes
+    };
+    static constexpr Raider kRaid[] = {
+        {"Brackenhide", 104, 5}, {"Stonewake", 73, 5},   {"Lumenna", 257, 4},  {"Tidecaller", 264, 14}, {"Mirelle", 65, 8},
+        {"Quillon", 1468, 6},    {"Ashvane", 62, 60, 2},    {"Pyrrhic", 63, 12},  {"Duskfang", 259, 6},    {"Vexley", 265, 10},
+        {"Grimwald", 252, 9},    {"Sorrel", 253, 24, 26},    {"Thornby", 102, 7},  {"Kaelith", 577, 4, 30},    {"Emberlyn", 1467, 5},
+        {"Ravenna", 258, 9},     {"Hollis", 70, 13},     {"Zephyrine", 262, 6}, {"Marrow", 251, 8},     {"Oakenfist", 269, 62, 22},
+    };
+    // Who presses what, for which boss ability, and how often they miss it
+    struct Duty {
+        int phase, sec;
+        const char* who;
+        uint32_t spell, boss;
+        int misses, later, offMs;
+        int before = 0;          // when it was due for the first two nights, if elsewhere
+    };
+    static constexpr Duty kDuties[] = {
+        {1, 24, "Lumenna", 64843, 1299684, 6, 6, 0},   {1, 40, "Tidecaller", 108280, 1283290, 8, 8, 2600},
+        {1, 63, "Hollis", 31821, 1312132, 5, 5, 0},    {1, 66, "Marrow", 51052, 1299684, 55, 50, 0},
+        {1, 88, "Kaelith", 196718, 1312132, 7, 7, 0},  {1, 104, "Stonewake", 97462, 1300137, 6, 6, -1800, 80},
+        {1, 125, "Quillon", 363534, 1299684, 85, 0, 0}, {2, 18, "Mirelle", 31821, 1283606, 8, 8, 0},
+        {2, 26, "Tidecaller", 98008, 1299684, 10, 10, 0}, {2, 44, "Lumenna", 64843, 1312132, 9, 9, 0},
+        {2, 61, "Marrow", 51052, 1283606, 50, 50, 0},  {2, 75, "Quillon", 363534, 1300137, 8, 8, 0},
+    };
+    // The same numbers every time
+    uint32_t seed = 7;
+    const auto roll = [&seed](int below) {
+        seed = seed * 1664525u + 1013904223u;
+        return static_cast<int>((seed >> 16) % static_cast<uint32_t>(below));
+    };
+    constexpr int kPulls[] = {17, 25, 17, 20};
+    std::vector<PullFacts> pulls;
+    const auto carelessNow = [&pulls](const Raider& r) {
+        return r.later < 0 ? r.careless : r.careless + (r.later - r.careless) * static_cast<int>(pulls.size()) / 78;
+    };
+    for (int night = 0; night < 4; ++night) {
+        for (int n = 0; n < kPulls[night]; ++n) {
+            PullFacts pull;
+            pull.encounterId = 3429;
+            pull.difficulty = 16;
+            pull.startedAtMs = 1792013400000LL + night * 2 * 86400000LL + n * 540000LL;
+            pull.durationMs = 90000 + night * 45000 + roll(150000 + night * 60000);
+            const int64_t left = 1000 - pull.durationMs / 600 + roll(60);
+            pull.units = {{257911, 1000, (std::max)(int64_t{60}, left)}};
+            if (pull.durationMs > 200000) pull.marks.push_back({MarkKind::Cast, 1288624, {pull.durationMs / 2}});
+            const auto spell = [&](uint32_t id, const char* name, uint8_t wide) {
+                if (!pull.spell(id)) pull.spells.push_back({id, name, 1, wide});
+            };
+            for (const Raider& r : kRaid) {
+                const int careless = carelessNow(r);
+                PlayerFacts p;
+                p.guid = std::string("Player-") + r.name;
+                p.name = r.name;
+                p.specId = r.spec;
+                p.alive = {{0, pull.durationMs}};
+                const auto once = [&](uint32_t id, const char* name, int often) {
+                    if (roll(1000) >= often) return;
+                    const int32_t ms = 15000 + roll(pull.durationMs - 30000);
+                    p.hits.push_back({id, {{ms, ms, 1}}});
+                    spell(id, name, 5);
+                };
+                once(1300137, "Toxic Deluge", careless * 5);
+                once(1312132, "Malevolent Resonance", 20 + careless * (night < 2 ? 4 : 2));
+                SpellHits pool{1283290, {}};
+                for (int32_t ms = 12000; ms < pull.durationMs; ms += 60000 / (1 + careless / 5) + roll(4000)) pool.runs.push_back({ms, ms, 1});
+                p.hits.push_back(std::move(pool));
+                spell(1283290, "Noxious Ground", 10);
+                SpellHits axes{1285017, {}};
+                for (int32_t ms = 5000 + roll(9000); ms < pull.durationMs; ms += 6000 + roll(9000)) axes.runs.push_back({ms, ms, 1});
+                p.hits.push_back(std::move(axes));
+                spell(1285017, "Axegrinder", 10);
+                for (const Duty& duty : kDuties) {
+                    if (std::string_view(duty.who) != r.name) continue;
+                    const int sec = duty.before && pulls.size() < 42 ? duty.before : duty.sec;
+                    const int32_t from = duty.phase == 1 ? 0 : (pull.marks.empty() ? INT32_MAX / 2 : pull.marks.front().atMs.front());
+                    if (from + sec * 1000 + 9000 > pull.durationMs) continue;
+                    const int bad = duty.misses + (duty.later - duty.misses) * static_cast<int>(pulls.size()) / 78;
+                    if (roll(100) < bad && roll(3)) continue;
+                    const int32_t ms = from + sec * 1000 + duty.offMs + roll(3000) - 1500 + (roll(100) < bad ? 9000 + roll(8000) : 0);
+                    const auto same = std::ranges::find(p.casts, duty.spell, &SpellCasts::spellId);
+                    if (same == p.casts.end()) p.casts.push_back({duty.spell, {ms}});
+                    else same->atMs.push_back(ms);
+                }
+                pull.players.push_back(std::move(p));
+            }
+            for (int d = 0; d < 6; ++d) {
+                int who = roll(20);
+                for (int again = 0; again < 3 && roll(60) > carelessNow(kRaid[who]); ++again) who = roll(20);
+                pull.deaths.push_back({pull.durationMs - 30000 + d * 4000, static_cast<uint16_t>(who), d % 3 ? 1300137u : 1283290u});
+            }
+            if (n % 9 == 4) {
+                for (PlayerFacts& p : pull.players) p.hits.push_back({1283606, {{60000, 60000, 1}}});
+                spell(1283606, "Execution", 100);
+            }
+            pull.self = 6;
+            pulls.push_back(std::move(pull));
+        }
+    }
+    EncounterNorms norms;
+    norms.load((awow::getExecutableDirectoryPath() / "data" / "encounter_norms.json").string());
+    auto card = std::make_shared<Card>();
+    card->encounterId = 3429;
+    card->difficulty = 16;
+    std::vector<DatedNote> notes;
+    for (const bool first : {true, false}) {
+        if (!noted) break;
+        RaidNote plan{3429, 16, "The Coiled Altar", {}, {}};
+        for (const Duty& d : kDuties) plan.lines.push_back({static_cast<float>(d.phase), (first && d.before ? d.before : d.sec) * 1000, {d.who}, d.spell, d.boss});
+        plan.lines.push_back({1.0f, 30000, {"Wrenfield"}, 740, 0});
+        plan.lines.push_back({1.0f, 50000, {"Grimwald"}, 51052, 1283290});
+        plan.text = writeNote(plan) + "time:10;ph:1;tag:everyone;text:Spread;\n";
+        notes.push_back({first ? pulls.front().startedAtMs : pulls[42].startedAtMs, std::move(plan)});
+    }
+    fillCard(*card, pulls, norms.find(3429, 16), "The Coiled Altar", writeHistory(notes));
+    card->places.resize(pulls.size());
+    return card;
+}
+
+// The progress report about that raid. `column` counts the mechanics, -1 is
+// the early deaths; without a player nothing is chosen.
+Step progressReport(bool me, const char* player = nullptr, int column = -1) {
+    return call([me, player, column](Driver& driver) {
+        const std::shared_ptr<const progress::Card> card = madeUpProgress(true);
+        int chosen = -1;
+        for (size_t i = 0; player && i < card->report.players.size(); ++i) {
+            if (card->report.players[i].name == player) chosen = static_cast<int>(i);
+        }
+        auto screen = std::make_shared<progress::ProgressScreen>();
+        std::vector<progress::Boss> bosses{{3429, 16, "The Coiled Altar", 79, 0, 0}, {3420, 16, "Sszorak", 90, 4, 0}};
+        screen->showForCapture(std::move(bosses), card, me, chosen, column);
+        driver.showPanel([screen]() { screen->render(); });
+    });
+}
+
+// Its Assignments, by the raid's note or without one; `line` opens a cooldown
+Step progressPlan(bool noted, int line = -1) {
+    return call([noted, line](Driver& driver) {
+        auto screen = std::make_shared<progress::ProgressScreen>();
+        screen->setIcons(driver.icons());
+        std::vector<progress::Boss> bosses{{3429, 16, "The Coiled Altar", 79, 0, 0}, {3420, 16, "Sszorak", 90, 4, 0}};
+        screen->showPlanForCapture(std::move(bosses), madeUpProgress(noted), line);
+        driver.showPanel([screen]() { screen->render(); });
+    });
+}
+
 // The boss preview's first boss; with a spell, that ability stopped at `ms`
 Step bossPreview(uint32_t spell, double ms) {
     return call([spell, ms](Driver& driver) {
@@ -1869,8 +2036,20 @@ std::optional<CaptureView> captureView() {
     return view;
 }
 
+// Until the camera is where the picture is taken from and the icons are there
+std::vector<Step> whenStill() {
+    return std::vector<Step>{call([](Driver& driver) {
+        if (const auto view = captureView()) {
+            if (view->spot) driver.replay()->standOverForCapture(view->spot->first, view->spot->second, view->distance);
+            driver.replay()->moveCameraForCapture(view->distance, 0.0f, 0.0f);
+        }
+        driver.settle();
+    })} + waitFrames(30);
+}
+
 // Many frames of the boss preview, for making a video: clip_0001.png and on,
-// 20 a second. AWOWLAB_PREVIEW_CLIP holds the shots, "spell:from ms:to ms,...".
+// 20 a second. AWOWLAB_PREVIEW_CLIP holds the shots, "spell:from ms:to ms,...", with
+// ":frames a second" after a shot for another rate.
 Step bossPreviewClip() {
     return call([](Driver& driver) {
         std::istringstream shots(environment("AWOWLAB_PREVIEW_CLIP"));
@@ -1882,13 +2061,13 @@ Step bossPreviewClip() {
         int number = 0;
         for (std::string shot; std::getline(shots, shot, ',');) {
             uint32_t spell = 0;
-            int from = 0, to = 0;
-            if (sscanf_s(shot.c_str(), "%u:%d:%d", &spell, &from, &to) != 3) {
+            int from = 0, to = 0, rate = 20;
+            if (sscanf_s(shot.c_str(), "%u:%d:%d:%d", &spell, &from, &to, &rate) < 3 || rate < 1) {
                 reportError("AWOWLAB_PREVIEW_CLIP: can't read '" + shot + "'");
                 return;
             }
-            for (int ms = from; ms < to; ms += 50) {
-                if (!screen->show(spell, ms)) {
+            for (int i = 0; from + i * 1000 / rate < to; ++i) {
+                if (!screen->show(spell, from + i * 1000 / rate)) {
                     reportError("The boss preview has no ability " + std::to_string(spell));
                     return;
                 }
@@ -1999,6 +2178,147 @@ Step replayClip() {
             std::snprintf(name, sizeof(name), "play_%04d", i + 1);
             if (!driver.capture(Screen{name, "", Stage::Replay, {}})) return;
         }
+    });
+}
+
+// One moment of a film: when in the video, when in the pull, and where the camera
+// stands. The spot is the map's, the turn and tilt are the camera's own.
+struct FilmKey {
+    double video = 0, log = 0;
+    std::array<double, 5> camera{};  // x, y, distance, turn, tilt
+};
+
+// Camera points are joined by a curve, so it never jerks at one; the pull's time
+// goes in straight lines between them, forwards or backwards.
+FilmKey filmAt(const std::vector<FilmKey>& keys, double video) {
+    size_t i = 0;
+    while (i + 2 < keys.size() && video >= keys[i + 1].video) ++i;
+    const FilmKey &a = keys[i], &b = keys[i + 1];
+    const double span = b.video - a.video, t = std::clamp((video - a.video) / span, 0.0, 1.0);
+    FilmKey out{video, a.log + (b.log - a.log) * t, {}};
+    for (size_t c = 0; c < out.camera.size(); ++c) {
+        // The slope at a point is the one between its neighbours, flat at both ends
+        const auto slope = [&](size_t k) {
+            if (k == 0 || k + 1 == keys.size()) return 0.0;
+            return (keys[k + 1].camera[c] - keys[k - 1].camera[c]) / (keys[k + 1].video - keys[k - 1].video) * span;
+        };
+        const double t2 = t * t, t3 = t2 * t;
+        out.camera[c] = (2 * t3 - 3 * t2 + 1) * a.camera[c] + (t3 - 2 * t2 + t) * slope(i) +
+                        (3 * t2 - 2 * t3) * b.camera[c] + (t3 - t2) * slope(i + 1);
+    }
+    return out;
+}
+
+// Many frames of the replay filmed along a path: film_0001.png and on. AWOWLAB_FILM is
+// "file|frames a second|part|parts". Each line of the file is one FilmKey: "video ms,
+// ms from the pull, x, y, distance, turn, tilt". A line "scene" hides the panels, as H
+// does, and "notes FILE" films with that rules file. A film can be made in several
+// parts at once, each writing its own frames. With a line "play", Play Along is on
+// and its keys are pressed on time; the camera then looks at the clone, not at x and y.
+Step filmClip() {
+    return call([](Driver& driver) {
+        std::istringstream parts(environment("AWOWLAB_FILM"));
+        std::string path, numbers;
+        std::getline(parts, path, '|');
+        std::getline(parts, numbers);
+        int rate = 0, part = 0, count = 0;
+        std::vector<FilmKey> keys;
+        bool scene = false, playing = false;
+        std::string rulesPath;
+        std::ifstream file(path);
+        for (std::string line; std::getline(file, line);) {
+            FilmKey k;
+            if (line.starts_with("scene")) scene = true;
+            if (line.starts_with("play")) playing = true;
+            if (line.starts_with("notes ")) rulesPath = line.substr(6);
+            if (sscanf_s(line.c_str(), "%lf,%lf,%lf,%lf,%lf,%lf,%lf", &k.video, &k.log, &k.camera[0], &k.camera[1],
+                         &k.camera[2], &k.camera[3], &k.camera[4]) != 7) continue;
+            if (!keys.empty() && k.video <= keys.back().video) {
+                reportError("AWOWLAB_FILM: its lines go forward in video time");
+                return;
+            }
+            keys.push_back(k);
+        }
+        if (sscanf_s(numbers.c_str(), "%d|%d|%d", &rate, &part, &count) != 3 || rate < 1 || count < 1 || keys.size() < 2) {
+            reportError("AWOWLAB_FILM: needs a file with two lines or more, a rate and the part");
+            return;
+        }
+        MapVisualizer* replay = driver.replay();
+        if (!rulesPath.empty()) {
+            std::ifstream rulesFile(rulesPath);
+            const std::string rules((std::istreambuf_iterator<char>(rulesFile)), std::istreambuf_iterator<char>());
+            if (!replay->getAutoAnnotationTriggerManager()->loadFromJson(rules)) {
+                reportError("AWOWLAB_FILM: can't read the rules in " + rulesPath);
+                return;
+            }
+        }
+        const int32_t pull = replay->getPlaybackController()->getMinTime();
+        if (scene && !replay->getWindowManager()->sceneOnly()) replay->getWindowManager()->toggleSceneOnly();
+        std::vector<std::pair<int32_t, int>> presses;
+        if (playing) {
+            driver.playAlong(true);
+            // Three seconds of countdown, on the clock
+            const auto started = std::chrono::steady_clock::now();
+            do {
+                replay->followPlayAlongForCapture();
+                if (!driver.frame()) return;
+            } while (!replay->isPlaybackActive() && std::chrono::steady_clock::now() - started < std::chrono::seconds(20));
+            presses = replay->playAlongCastsForCapture();
+            // A person's timing: up to 80 ms to either side
+            for (size_t i = 0; i < presses.size(); ++i) presses[i].first += (static_cast<int>(i * 7 % 5) - 2) * 40;
+            std::ranges::sort(presses);
+        }
+        int32_t before = 0;
+        const auto place = [&](double video, double logOffset) {
+            FilmKey now = filmAt(keys, video);
+            const int32_t time = pull + static_cast<int32_t>((std::max)(now.log + logOffset, 0.0));
+            if (playing) {
+                replay->holdTimeForCapture(time);
+                for (const auto& [at, key] : presses) {
+                    if (before != 0 && at > before && at <= time) ImGui::GetIO().AddKeyEvent(static_cast<ImGuiKey>(key), true);
+                }
+                before = time;
+                if (const auto clone = replay->followPlayAlongForCapture()) {
+                    now.camera[0] = clone->first;
+                    now.camera[1] = clone->second;
+                }
+            }
+            replay->setCurrentTime(time);
+            replay->filmCameraForCapture(static_cast<float>(now.camera[0]), static_cast<float>(now.camera[1]),
+                                         static_cast<float>(now.camera[2]), static_cast<float>(now.camera[3]),
+                                         static_cast<float>(now.camera[4]));
+        };
+        const int frames = static_cast<int>((keys.back().video - keys.front().video) * rate / 1000);
+        const int first = frames * part / count, last = frames * (part + 1) / count;
+        const double begin = keys.front().video + first * 1000.0 / rate;
+        // A second and a half before the first frame, so what follows the raid has caught up
+        // Let go before the picture is taken: that draws frames of its own, and a key held
+        // through them would count again
+        const auto letGo = [&] {
+            for (int key = ImGuiKey_1; playing && key <= ImGuiKey_6; ++key) ImGui::GetIO().AddKeyEvent(static_cast<ImGuiKey>(key), false);
+        };
+        for (int ms = -1500; ms < 0; ms += 50) {
+            place(playing ? keys.front().video : begin, ms);
+            if (!driver.frame()) return;
+            letGo();
+        }
+        // Play Along's score and clone come from everything played so far, so each part
+        // plays the parts before it too
+        for (int i = 0; playing && i < first; ++i) {
+            place(keys.front().video + i * 1000.0 / rate, 0);
+            if (!driver.frame()) return;
+            letGo();
+        }
+        for (int i = first; i < last; ++i) {
+            place(keys.front().video + i * 1000.0 / rate, 0);
+            // Only the first has icons to wait for, the rest follow on from it
+            if (i == first ? !driver.settle() : !driver.frame()) return;
+            letGo();
+            char name[24];
+            std::snprintf(name, sizeof(name), "film_%04d", i + 1);
+            if (!driver.capture(Screen{name, "", Stage::Replay, {}})) return;
+        }
+        replay->holdTimeForCapture(std::nullopt);
     });
 }
 
@@ -2366,8 +2686,10 @@ const std::vector<Screen>& screenTable() {
                                        L("home.reason_unreadable")));
              }
          })}},
-        {"landing__langpack", "Korean without its language pack: the download banner",
+        {"landing__spell-names-korean", "Korean, spell names not read yet: the same question with a Korean name in it",
          Stage::Landing, {call([](Driver& d) { d.setLocale(Locale::ko_KR); })}},
+        {"landing__spell-names", "German, spell names not read yet: asks for the game folder, or says the game lacks German",
+         Stage::Landing, {german()}},
         {"landing__this-build", "The home page from this build's own fight index and cache (varies by machine)",
          Stage::Landing, {call([](Driver& d) { d.useBuildReportCache(); })}},
         {"landing__few", "Two fights so far",
@@ -2383,8 +2705,28 @@ const std::vector<Screen>& screenTable() {
         {"loading__unknown", "Loading screen with no known progress yet",
          Stage::Loading, {call([](Driver& d) { d.setLoading(L("loading.starting"), -1.0f); })}},
 
+        {"progress__everyone", "Progress report: the raid, with one player's hits opened", Stage::Panel, {progressReport(false, "Ashvane", 0)}},
+        {"progress__pick", "Progress report as it opens", Stage::Panel, {progressReport(false)}},
+        {"progress__plan", "Progress report: the raid's note against the pulls", Stage::Panel, {progressPlan(true, 4)}},
+        {"progress__plan-german", "The same in German", Stage::Panel, {german(), progressPlan(true, 4)}},
+        {"progress__habits", "Progress report: no note, so what the raid usually does", Stage::Panel, {progressPlan(false)}},
+        {"progress__me-plan", "Progress report: one player's cooldowns below their mistakes", Stage::Panel, {progressReport(true, "Marrow", -1)}},
+        {"progress__deaths", "Progress report: early deaths opened", Stage::Panel, {progressReport(false, "Oakenfist", -1)}},
+        {"progress__me", "Progress report: one player against the raid", Stage::Panel, {progressReport(true, "Ashvane", 1)}},
+        {"progress__me-german", "The same in German", Stage::Panel, {german(), progressReport(true, "Ashvane", 1)}},
+
         {"preview__first", "Boss preview opened from the home page (needs a pack in PNG/BossPreviews)",
          Stage::Panel, {bossPreview(0, 0)}},
+        {"preview__advanced", "Boss preview: a cast to interrupt, with its Advanced ability details", Stage::Panel,
+         {advancedDetails(), bossPreview(1325658, 2500)}},
+        {"preview__advanced-difficulty", "The same for one that differs by difficulty", Stage::Panel,
+         {advancedDetails(), bossPreview(1306935, 4000)}},
+        {"preview__advanced-german", "Its longer words", Stage::Panel,
+         {advancedDetails(), call([](Driver& d) { d.setLocale(Locale::de_DE); }), bossPreview(1306935, 4000)}},
+        {"preview__advanced-russian", "And in Russian", Stage::Panel,
+         {advancedDetails(), call([](Driver& d) { d.setLocale(Locale::ru_RU); }), bossPreview(1317550, 2500)}},
+        {"preview__advanced-korean", "And in Korean", Stage::Panel,
+         {advancedDetails(), call([](Driver& d) { d.setLocale(Locale::ko_KR); }), bossPreview(1317550, 2500)}},
         {"preview__heavenfall", "Boss preview: Heavenfall's beam falling", Stage::Panel, {bossPreview(1315638, 3500)}},
         {"preview__beam", "Boss preview: an ally's beam in the intermission", Stage::Panel, {bossPreview(1315612, 6000)}},
         {"preview__decal", "Boss preview: a marked circle on the floor, under a creature's heading", Stage::Panel, {bossPreview(1334477, 1500)}},
@@ -2490,8 +2832,13 @@ const std::vector<Screen>& screenTable() {
         // Replay view
         {"replay__main", "Replay view with the default panels, paused 30% into the fight",
          Stage::Replay, {}},
+        {"notes__icon", "A map note's icon pointed at; the pull and moment are AWOWLAB_CAPTURE_REPORT and _VIEW",
+         Stage::Replay, whenStill() + std::vector<Step>{pointAtNoteIcon()} + waitFrames(3)},
         {"notes__clip", "Replay: the frames of a video, see noteClip", Stage::Replay, {noteClip()}},
         {"replay__clip", "The replay playing: the frames of a video, see replayClip", Stage::Replay, {replayClip()}},
+        {"replay__film", "The replay filmed along a path: the frames of a video, see filmClip", Stage::Replay, {filmClip()}},
+        {"replay__film-deaths", "The same with the meter on deaths", Stage::Replay,
+         std::vector<Step>{showMeter1()} + meterView(MeterViewType::Deaths) + std::vector<Step>{filmClip()}},
         {"replay__clip-cooldowns", "The same with Raid cooldowns open", Stage::Replay,
          viewMenu("common.raid_cooldowns") + std::vector<Step>{replayClip()}},
         {"notes__speed", "Times the replay with notes as effects and as shapes, see noteSpeed", Stage::Replay, {noteSpeed()}},
@@ -3360,6 +3707,7 @@ bool Driver::enterStage(Stage stage) {
     perf::setEnabled(false);
     MobWeightSettings::instance().weights.clear();
     SettingsCache::instance().get().replayLayoutFree = false;
+    SettingsCache::instance().get().advancedSpellDetails = false;
     if (stage == Stage::Loading) {
         stage_ = Stage::Loading;
         setLocale(Locale::en_US);

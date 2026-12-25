@@ -18,8 +18,6 @@
 #include <filesystem>
 #include <optional>
 #include <vector>
-#include <algorithm>
-#include <cctype>
 
 #pragma comment(lib, "ole32.lib")
 #pragma comment(lib, "shell32.lib")
@@ -164,34 +162,11 @@ UpdateProgressCallback showProgressIn(ProgressWindow& progress) {
     };
 }
 
-// The locale after --optional-pack, or empty when the flag is absent.
-std::string parseOptionalPackArg(LPSTR lpCmdLine) {
-    std::string cmdLine(lpCmdLine);
-
-    size_t pos = cmdLine.find("--optional-pack");
-    if (pos == std::string::npos) {
-        return "";
-    }
-
-    pos += strlen("--optional-pack");
-    while (pos < cmdLine.size() && (cmdLine[pos] == ' ' || cmdLine[pos] == '\t')) {
-        pos++;
-    }
-
-    std::string locale;
-    while (pos < cmdLine.size() && cmdLine[pos] != ' ' && cmdLine[pos] != '\t') {
-        locale += cmdLine[pos++];
-    }
-
-    return locale;
-}
-
 // With no arguments the updater installs everything when AwowLab.exe is
 // missing, and otherwise applies a delta update. Run on its own with no
 // install beside it, it first asks where to install.
 //
-//   --optional-pack <locale>  download one language pack (ko_KR, zh_CN, zh_TW)
-//   --allow-downgrade         permit installing a release older than the current one
+//   --allow-downgrade  permit installing a release older than the current one
 int WINAPI WinMain(HINSTANCE /*hInstance*/, HINSTANCE /*hPrevInstance*/,
                    LPSTR lpCmdLine, int /*nCmdShow*/) {
 
@@ -200,7 +175,6 @@ int WINAPI WinMain(HINSTANCE /*hInstance*/, HINSTANCE /*hPrevInstance*/,
     // updater was downloaded to.
     SetDefaultDllDirectories(LOAD_LIBRARY_SEARCH_SYSTEM32);
 
-    std::string optionalPackLocale = parseOptionalPackArg(lpCmdLine);
     bool allowDowngrade = std::string(lpCmdLine).find("--allow-downgrade") != std::string::npos;
 
     Updater updater;
@@ -213,12 +187,6 @@ int WINAPI WinMain(HINSTANCE /*hInstance*/, HINSTANCE /*hPrevInstance*/,
     // A standalone copy with no install beside it is a new install, and must
     // not drop the app into wherever it was downloaded to.
     if (freshInstall && !updater.runsFromInstall()) {
-        if (!optionalPackLocale.empty()) {
-            showSetupError("AwowLab is not installed here.\n\n"
-                           "Install AwowLab first, then add language packs from inside the app.");
-            return 1;
-        }
-
         auto folder = chooseInstallFolder();
         if (!folder) {
             return 1;
@@ -231,9 +199,7 @@ int WINAPI WinMain(HINSTANCE /*hInstance*/, HINSTANCE /*hPrevInstance*/,
     ProgressWindow progress;
     std::string windowTitle;
 
-    if (!optionalPackLocale.empty()) {
-        windowTitle = "AwowLab Language Pack";
-    } else if (freshInstall) {
+    if (freshInstall) {
         windowTitle = SETUP_TITLE;
     } else {
         windowTitle = "AwowLab Updater";
@@ -242,51 +208,6 @@ int WINAPI WinMain(HINSTANCE /*hInstance*/, HINSTANCE /*hPrevInstance*/,
     if (!progress.create(windowTitle)) {
         MessageBoxA(nullptr, "Failed to create progress window", "Error", MB_ICONERROR);
         return 1;
-    }
-
-    if (!optionalPackLocale.empty()) {
-        // Pack ids are letters, digits, '_' and '-' only.
-        auto isValidPackId = [](const std::string& id) {
-            return !id.empty() && std::all_of(id.begin(), id.end(), [](char c) {
-                return std::isalnum(static_cast<unsigned char>(c)) || c == '_' || c == '-';
-            });
-        };
-
-        if (!isValidPackId(optionalPackLocale)) {
-            progress.showMessage("Invalid language pack identifier: " + optionalPackLocale,
-                                 "Error", true);
-            progress.close();
-            return 1;
-        }
-
-        progress.setProgress(0.0f, "Preparing to download language pack...");
-        progress.processMessages();
-
-        std::string packId = "langpack_" + optionalPackLocale;
-
-        auto result = updater.downloadOptionalPack(packId, showProgressIn(progress));
-
-        if (progress.isCancelled()) {
-            progress.showMessage("Download cancelled.", "Cancelled", true);
-            progress.close();
-            updater.launchMainApp();
-            return 1;
-        }
-
-        if (!result.success) {
-            progress.showMessage("Download failed: " + result.errorMessage,
-                                 "Download Failed", true);
-            progress.close();
-            updater.launchMainApp();
-            return 1;
-        }
-
-        progress.setProgress(1.0f, "Language pack installed! Launching AwowLab...");
-        std::this_thread::sleep_for(std::chrono::milliseconds(1500));
-
-        progress.close();
-        updater.launchMainApp();
-        return 0;
     }
 
     if (freshInstall) {

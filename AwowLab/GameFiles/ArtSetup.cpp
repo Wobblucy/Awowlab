@@ -59,11 +59,12 @@ fs::path installAround(fs::path picked) {
     return {};
 }
 
-fs::path likelyInstall() {
+fs::path likelyInstall(const fs::path& chosen) {
     wchar_t folder[MAX_PATH] = {};
     if (const DWORD length = GetEnvironmentVariableW(L"AWOWLAB_WOW_INSTALL", folder, MAX_PATH); length > 0) {
         return length < MAX_PATH ? installAround(folder) : fs::path{};
     }
+    if (const fs::path found = installAround(chosen); !found.empty()) return found;
     DWORD size = sizeof(folder);
     if (RegGetValueW(HKEY_LOCAL_MACHINE, L"SOFTWARE\\WOW6432Node\\Blizzard Entertainment\\World of Warcraft", L"InstallPath",
                      RRF_RT_REG_SZ, nullptr, folder, &size) == ERROR_SUCCESS) {

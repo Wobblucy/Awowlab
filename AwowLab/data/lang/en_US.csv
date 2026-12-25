@@ -6,6 +6,7 @@ key,value
 # =============================================================================
 # Common labels (shared by many screens)
 # =============================================================================
+common.alpha,Alpha
 common.ability,Ability
 common.add,Add
 common.amount,Amount
@@ -226,16 +227,15 @@ landing.title,AwowLab
 btn.check_updates,Check for updates
 update.disabled_build,Updates are off in this build
 
-# Language Pack Download
-langpack.desc,Download spell names for %s
-langpack.size_hint,~%d MB download
-langpack.download,Download Pack
+# Spell names from the player's own game
 langpack.no_thanks,No Thanks
 langpack.game_has,Your game has spell names in %s
 langpack.game_read,Read From Game
+langpack.game_where,Spell names in %s come from your own game. Where is it?
+langpack.game_no_language,"Your game isn't installed in %s. Add the language in Battle.net, or choose another game folder."
+langpack.game_choose,Choose Folder
 langpack.game_reading,Reading spell names in %s from your game
-langpack.game_failed,"Spell names couldn't be read from your game, so they stay in English"
-langpack.disabled_build,Language packs are installed by the updater, which is turned off in this build
+langpack.game_failed,"Spell names couldn't be read from your game, so they stay as they are"
 
 # Social Links
 
@@ -537,7 +537,7 @@ settings_export.file_exists_fmt,%s already exists - choose another name
 empty.select_encounter_hint,Pick an encounter or wait for combat
 
 # Death recap window
-death_recap.count_fmt,%zu deaths
+death_recap.count_fmt,Deaths: %zu
 death_recap.no_deaths,No deaths recorded.
 death_recap.select_death,Select a death to analyze.
 death_recap.died_at_fmt,Died at %s
@@ -1588,7 +1588,7 @@ look.enemies_plain,Plain models
 look.enemies_in_game,In-game look
 look.enemies_as_hint,The in-game look needs the art you make in Encounter Preview.
 look.unit_size,Unit size
-look.unit_size_help,Every player and enemy. Enemies also grow or shrink with their health.
+look.unit_size_help,"Every player and enemy. Enemies are as big as in the game, or sized by their health when that isn't known."
 camera.pan_speed,Pan speed
 camera.follow_speed_hint,How fast the camera catches up while Follow is on.
 look.sec_others,Enemies and pets
@@ -1657,6 +1657,7 @@ look.class_colour_yours,Class colour you set
 look.enemy_colour,Enemy colour
 look.size_all_fmt,Unit size for everyone: %s
 look.size_health_fmt,By health: %s next to a player
+look.size_game_fmt,In the game: %.1f yards wide and %.1f tall
 look.model_none,None
 look.model_game,Game model
 look.built_in,Built in
@@ -2048,6 +2049,14 @@ preview.fact_disease,Disease
 preview.fact_poison,Poison
 preview.fact_shields_caster,Shields the caster
 preview.adds,Creatures: %s
+preview.aims,Targets: %s
+preview.aim_tank,The tank
+preview.aim_one,1 player
+preview.aim_some_fmt,Up to %d players
+preview.aim_everyone,Everyone
+preview.aim_within_fmt,Everyone within %s yd
+preview.aim_cone_fmt,Everyone in a %s° cone
+preview.aim_line_fmt,Everyone in a %s yd wide line
 preview.key_play,Play or pause
 preview.key_choose,Next ability
 preview.play,Play (Space)
@@ -2098,3 +2107,226 @@ preview.setup_get_missing,Get %d missing encounters
 preview.setup_change,Change quality
 preview.none_title,No encounter previews yet
 preview.none_hint,Preview files go in the PNG\BossPreviews folder next to AwowLab.
+
+# =============================================================================
+# What the game's data says about a boss ability (Encounter Preview), and note icons
+# =============================================================================
+facts.sec_abilities,Boss abilities
+facts.note_icons,Spell icons on map notes
+facts.note_icons_hint,Shows which ability a shape is. Point at one for its name.
+facts.advanced,Advanced ability details
+facts.advanced_hint,"Everything the game's data says about the ability: how to stop it, what it ignores, its times and sizes, and what changes by difficulty."
+facts.dispel_magic,Magic: can be dispelled
+facts.dispel_curse,Curse: can be removed
+facts.dispel_disease,Disease: can be removed
+facts.dispel_poison,Poison: can be removed
+facts.bleed,Bleed
+facts.purge,Magic buff: can be purged
+facts.soothe,Enrage: can be soothed
+facts.dodge_parry,Can be dodged and parried
+facts.dodge,Can be dodged
+facts.parry,Can be parried
+facts.reflect,Can be reflected
+facts.immunity_removes,An immunity removes it
+facts.dispels_all,One dispel removes every stack
+facts.area,Hits an area: Avoidance helps
+facts.max_health_fmt,Hits for %s of maximum health
+facts.max_health_tick_fmt,%s of maximum health each time
+facts.slows_fmt,Slows by %s
+facts.pacifies,Stops attacks and spells
+facts.disorients,Disorients
+facts.disarms,Disarms
+facts.interrupts,Interrupts casting
+facts.shares_damage,Shares damage
+facts.charges,Caster charges
+facts.summons,Summons
+facts.player_taken_fmt,Damage taken %s
+facts.player_dealt_fmt,Damage done %s
+facts.player_healed_fmt,Healing received %s
+facts.player_healing_fmt,Healing done %s
+facts.player_haste_fmt,Haste %s
+facts.player_health_fmt,Maximum health %s
+facts.enemy_taken_fmt,Enemy takes %s damage
+facts.enemy_dealt_fmt,Enemy deals %s damage
+facts.enemy_haste_fmt,Enemy haste %s
+facts.self_heal_fmt,Heals the caster for %s
+facts.ignores_immunity,Immunities don't stop it
+facts.ignores_reductions,Damage reductions don't lower it
+facts.ignores_absorbs,Absorbs don't stop it
+facts.ignores_caster_debuffs,Weakening the caster doesn't lower it
+facts.ignores_feign,Feign Death doesn't avoid it
+facts.ignores_sight,Ignores line of sight
+facts.through_death,Stays through death
+facts.cannot_steal,Can't be stolen
+facts.players_only,"Hits players only, not pets"
+facts.caster_locked,Caster can't move or turn while casting
+facts.caster_immune,Caster is immune to damage
+facts.caster_uninterruptible,Caster can't be interrupted meanwhile
+facts.private,Private: addons can't see it
+facts.not_logged,Not in the combat log
+facts.cast_fmt,%s s cast
+facts.channel,Channeled
+facts.delay_fmt,Lands after %s s
+facts.speed_fmt,Flies %s yd/s
+facts.lasts_fmt,Lasts %s s
+facts.ticks_fmt,Every %s s
+facts.ticks_at_once_fmt,"Every %s s, starting at once"
+facts.stacks_fmt,Up to %d stacks
+facts.separate_stacks,Each stack runs out by itself
+facts.radius_fmt,%s yd radius
+facts.cone_fmt,%s° cone
+facts.width_fmt,%s yd wide
+facts.one_target,1 target
+facts.targets_fmt,Up to %d targets
+facts.jumps_fmt,Jumps to up to %d
+facts.range_fmt,%s yd range
+facts.school_physical,Physical
+facts.school_holy,Holy
+facts.school_fire,Fire
+facts.school_nature,Nature
+facts.school_frost,Frost
+facts.school_shadow,Shadow
+facts.school_arcane,Arcane
+facts.school_cosmic,Cosmic
+facts.school_chaos,Chaos
+facts.label_answers,Counters
+facts.label_does,Effect
+facts.label_limits,Good to know
+facts.label_numbers,Numbers
+facts.label_then,Then
+facts.block,Can be blocked
+facts.reflect_protects,A reflect protects you but doesn't hurt the caster
+facts.recasts_at_once,Can be cast again right after an interrupt
+facts.unbreakable_channel,The channel can't be interrupted
+facts.counts_as_tick,Counts as damage over time
+facts.needs_sight,Breaking line of sight stops it
+facts.no_icon,The game shows no icon for it
+facts.boss_aura,Shown large on raid frames
+
+# Progress report across pulls
+progress.title,Progress Report
+progress.home_desc,"Who keeps making the same mistake, across every pull of a boss. Still being tested, so check what it says before acting on it."
+progress.everyone,Everyone
+progress.me,Me
+progress.looking,Looking for raid pulls in your combat logs. The first time takes longer.
+progress.looking_more,Looking for more pulls: %d%%
+progress.reading,Reading pull %d of %d
+progress.none_title,No raid pulls found
+progress.none_hint,"Turn on combat logging in the game, or choose where its Logs folder is on the home page."
+progress.short_title,Only short pulls so far
+progress.short_hint,Pulls under a minute are left out.
+progress.short_left_out,Pulls under a minute left out: %d
+progress.unreadable,Pulls whose log can't be read: %d
+progress.phase,Phase %d
+progress.intermission,Intermission %d
+progress.killed,Killed in %s
+progress.best,Best: %s
+progress.early_deaths,Early deaths
+progress.early_tip,Pulls where they were one of the first two to die
+progress.group_mistakes,"Avoidable, pulls it hit them in"
+progress.group_long,Hits a minute
+progress.group_share,Share of their pulls
+progress.in_kills,%s in kills
+progress.jobs_apart,assigned hits left out
+progress.me_about,In %d of %d pulls
+progress.col_them,This player
+progress.col_raid,Others
+progress.col_kills,In kills
+progress.falling,Falling
+progress.melee,Boss melee
+progress.unknown,Not in the log
+progress.pick_title,What this goes by
+progress.pick_hint,"Only what luck can't explain is claimed, and older pulls count for less. Each player is held to what the others did after as many pulls. Red means they need help with it. An arrow is a clear change: down is better, up is worse. Click anything to see its pulls, or a name to see one player."
+progress.pick_hint_me,"Only what luck can't explain is claimed, and older pulls count for less. You are held to what the others did after as many pulls. Click a line to see its pulls."
+progress.say_early,Among the first two to die in %d of %d pulls.
+progress.say_killers,Killed by %s.
+progress.times,%s (%d)
+progress.say_assigned,"Not counted: %d hits at moments they are hit at in nearly every pull, which looks like an assignment."
+progress.say_tank,"This hits tanks in kills too, so it isn't counted for them."
+progress.say_long,%s hits a minute.
+progress.say_mistake,Hit them in %d of the %d pulls that got to it.
+progress.say_kills,"In other guilds' kills: %s of players, tanks not counted."
+progress.say_unmeasured,There are no kills of this boss to compare with yet.
+progress.list_deaths,THEIR EARLY DEATHS
+progress.list_hits,THE FIRST TIME IN EACH PULL
+progress.list_long,THE WORST MOMENT OF THEIR WORST PULLS
+progress.watch,Watch
+progress.col_latest,Now
+progress.say_latest,In the latest %d: %d.
+progress.say_latest_long,In the latest %d pulls: %s.
+progress.say_others,The others after as many pulls: %s.
+progress.say_kills_long,In other guilds' kills: %s.
+progress.trend_better,Clearly better than before
+progress.trend_better_still,"Better, but still needs help with this"
+progress.trend_worse,Clearly getting worse
+progress.trend_still,Needs help with this
+progress.trend_learning,Too few pulls to judge yet
+progress.chart_title,EVERY %d PULLS
+progress.chart_others,Others
+progress.chart_tip,Pulls %d to %d: %s. %s: %s.
+progress.latest_tip,In the latest %d pulls: %s
+progress.trend_worse_still,"Needs help with this, and it is getting worse"
+progress.trend_none,Nothing certain
+progress.find_help,Who needs help with what
+progress.find_help_none,Nobody stands out for certain
+progress.find_better,Clearly better than before
+progress.find_better_none,Nothing certain yet
+progress.find_others,"%s, others %s"
+progress.find_was,"%s, was %s"
+progress.say_luck,The chance that this is only luck is less than 1 in %d.
+progress.assignments,Assignments
+progress.note_paste,Paste note
+progress.note_replace,Paste a new note
+progress.note_copy,Copy as note
+progress.note_copied,Copied. Northern Sky Raid Tools can read it.
+progress.note_remove,Remove note
+progress.plan_title,Your raid's note
+progress.plan_about,"Cooldowns in it: %d. Within %s seconds of its time is full credit, then less and less, down to half at %d seconds and none beyond that."
+progress.habits_title,What your raid usually does
+progress.habits_about,"These are the big cooldowns used at the same moment in most pulls. To hold the pulls against your plan instead, copy your raid's note in WowUtils or Northern Sky Raid Tools and click Paste note."
+progress.habits_none,"Copy your raid's note in WowUtils or Northern Sky Raid Tools, then click Paste note."
+progress.note_back,The note before it is back.
+progress.plan_since,"It counts from %s on, when your raid began to follow it."
+progress.plan_since_before,It counts from %s on. Earlier pulls are held to the notes you pasted before it.
+progress.plan_no_pull,No pull has followed it yet. It counts from your next pull on.
+progress.note_none,There is no raid note on the clipboard. Copy one in WowUtils or Northern Sky Raid Tools first.
+progress.note_other,That note is for %s. It is kept for when you open that boss.
+progress.note_strangers,Not in these pulls: %s
+progress.note_groups,"Lines for a raid group, which combat logs don't have: %d"
+progress.note_unplaced,Lines for a phase of this boss that isn't known: %d
+progress.note_texts,Lines without a spell: %d
+progress.note_phase,Phase %s
+progress.col_due,When
+progress.col_for,For
+progress.col_cooldown,Cooldown
+progress.col_missed,Credit lost
+progress.col_usually,Usually
+progress.group_plan,"Cooldowns, credit lost"
+progress.on_time,on time
+progress.seconds,%s s
+progress.never_cast,Never seen using this
+progress.not_yet,Not used at this time yet
+progress.cast_often,Used all the time
+progress.nobody_there,No pull got there yet
+progress.say_due,Due at %s.
+progress.say_due_phase,Due at %s into phase %s.
+progress.say_due_for,It is for %s.
+progress.say_never,They never cast this in any of these pulls. The note may mean another spell than the one they play.
+progress.say_often,They cast this so often that its moment says nothing.
+progress.say_not_yet,"They haven't used it near this time so far. The line may be new in your note, so only pulls after you pasted it will count."
+progress.say_since,"It counts from %s on, when it came into use."
+progress.say_moved,"Until %s it was due at %s, and those pulls are held to that."
+progress.say_moves,In the note before it was due at %s.
+progress.say_used,On time in %d of %d pulls.
+progress.say_pressed_early,Too early: %d.
+progress.say_pressed_late,Too late: %d.
+progress.say_pressed_none,Not used: %d.
+progress.say_dead,"Dead by then, not counted: %d."
+progress.say_usually_late,They usually press it %s seconds late.
+progress.say_usually_early,They usually press it %s seconds early.
+progress.say_others_plan,"Credit lost: %s, the raid's other cooldowns %s. Recent pulls count most."
+progress.list_missed,PULLS IT WASN'T ON TIME
+progress.press_early,%s s early
+progress.press_late,%s s late
+progress.press_none,Not used
+progress.pick_hint_plan,"Every cooldown is held to its time in each pull that got there: the further off, the less credit. Older pulls count for less, and pulls where the player was already dead don't count. Click a line to see the pulls it wasn't on time in."

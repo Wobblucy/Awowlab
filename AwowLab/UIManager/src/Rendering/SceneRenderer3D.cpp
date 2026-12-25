@@ -285,9 +285,7 @@ void SceneRenderer3D::render(VkDevice device,
     updateCameraMatrices(device, camera, aspectRatio);
 
     nameplates_.clear();
-    if (showNameplates) {
-        projectNameplates(actorPositions, actorResources, guidToName, colorGen, camera, aspectRatio, extent, visibilitySettings);
-    }
+    enemyTops_.clear();
 
     vkCmdBindPipeline(commandBuffer, VK_PIPELINE_BIND_POINT_GRAPHICS, pipeline_->getPipeline());
 
@@ -316,7 +314,18 @@ void SceneRenderer3D::render(VkDevice device,
 
     renderTexturedModelActors(commandBuffer, actorPositions, colorGen, camera, visibilitySettings, selectedPlayerGuid);
 
+    // Players in front of every enemy: a boss at its full size would hide the raid fighting
+    // it. Their depths keep their order, in a nearer part of the range.
+    viewport.maxDepth = 0.9f;
+    vkCmdSetViewport(commandBuffer, 0, 1, &viewport);
     renderClassIconActors(commandBuffer, actorPositions, colorGen, camera, visibilitySettings, selectedPlayerGuid);
+    viewport.maxDepth = 1.0f;
+    vkCmdSetViewport(commandBuffer, 0, 1, &viewport);
+
+    // After the enemies, which say how tall they were drawn
+    if (showNameplates) {
+        projectNameplates(actorPositions, actorResources, guidToName, colorGen, camera, aspectRatio, extent, visibilitySettings);
+    }
 
     if (!selectedPlayerGuid.empty() && hasRingBuffers_) {
         auto it = actorPositions.find(selectedPlayerGuid);
@@ -360,27 +369,36 @@ void SceneRenderer3D::projectNameplates(const std::unordered_map<std::string_vie
             continue;
         }
 
-        float worldX = interpPos.x;
-        float worldY = interpPos.y;
-        float worldZ = 0.0f;
-        float viewX = viewMatrix[0] * worldX + viewMatrix[4] * worldY + viewMatrix[8] * worldZ + viewMatrix[12];
-        float viewY = viewMatrix[1] * worldX + viewMatrix[5] * worldY + viewMatrix[9] * worldZ + viewMatrix[13];
-        float viewZ = viewMatrix[2] * worldX + viewMatrix[6] * worldY + viewMatrix[10] * worldZ + viewMatrix[14];
-        float viewW = viewMatrix[3] * worldX + viewMatrix[7] * worldY + viewMatrix[11] * worldZ + viewMatrix[15];
-
-        float clipX = projMatrix[0] * viewX + projMatrix[4] * viewY + projMatrix[8] * viewZ + projMatrix[12] * viewW;
-        float clipY = projMatrix[1] * viewX + projMatrix[5] * viewY + projMatrix[9] * viewZ + projMatrix[13] * viewW;
-        float clipW = projMatrix[3] * viewX + projMatrix[7] * viewY + projMatrix[11] * viewZ + projMatrix[15] * viewW;
-
-        if (clipW <= 0.0f) {
+        struct Projected { float x, y, w; };
+        const auto project = [&](float worldZ) {
+            const float worldX = interpPos.x, worldY = interpPos.y;
+            float view[4], clip[4];
+            for (int k = 0; k < 4; ++k) {
+                view[k] = viewMatrix[k] * worldX + viewMatrix[4 + k] * worldY + viewMatrix[8 + k] * worldZ + viewMatrix[12 + k];
+            }
+            for (int k = 0; k < 4; ++k) {
+                clip[k] = projMatrix[k] * view[0] + projMatrix[4 + k] * view[1] + projMatrix[8 + k] * view[2] + projMatrix[12 + k] * view[3];
+            }
+            return Projected{(clip[0] / clip[3] + 1.0f) * 0.5f * extent.width, (clip[1] / clip[3] + 1.0f) * 0.5f * extent.height, clip[3]};
+        };
+        const Projected feet = project(0.0f);
+        if (feet.w <= 0.0f) {
             continue;
         }
+        float screenX = feet.x, screenY = feet.y;
+        const float clipW = feet.w;
 
-        float ndcX = clipX / clipW;
-        float ndcY = clipY / clipW;
-
-        float screenX = (ndcX + 1.0f) * 0.5f * extent.width;
-        float screenY = (ndcY + 1.0f) * 0.5f * extent.height;
+        // Above the head of an enemy drawn at its size in the game. When that is out of the
+        // picture and its feet aren't, the plate stays at the top edge.
+        const auto top = enemyTops_.find(guid);
+        const bool overhead = top != enemyTops_.end();
+        if (overhead) {
+            constexpr float kPlateHeight = 40.0f;
+            const Projected head = project(top->second);
+            const bool inView = head.w > 0.0f && head.y > kPlateHeight;
+            if (head.w > 0.0f) screenX = head.x;
+            screenY = inView ? head.y : (std::min)(feet.y, kPlateHeight);
+        }
 
         auto nameIt = guidToName.find(guid);
         std::string_view nameplate = (nameIt != guidToName.end())
@@ -398,7 +416,8 @@ void SceneRenderer3D::projectNameplates(const std::unordered_map<std::string_vie
         // Markers are made with a radius of one unit (VulkanBufferManager3D)
         const float markerScale =
             (appearanceSettings_ ? appearanceSettings_->getRoleDefaults().defaultScale : 1.0f) * interpPos.scaleOverride;
-        const float markerRadius = std::abs(projMatrix[5]) * markerScale * 0.5f * extent.height / clipW;
+        const float markerRadius =
+            overhead ? 0.0f : std::abs(projMatrix[5]) * markerScale * 0.5f * extent.height / clipW;
 
         nameplates_.push_back({guid, nameplate, screenX, screenY, markerRadius, healthPercent, hasHealth, true});
     }

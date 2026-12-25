@@ -3,16 +3,19 @@
 Refresh tools/release/assets-hashes.json from a folder holding an assets release.
 
 assets-hashes.json records the SHA256 and size of every file on the static
-assets release (maps, spell icon chunks, triggers, demo replays, optional
-language packs). generate-manifest.py copies those into each manifest, so the
+assets release (maps, spell icon chunks, triggers, demo replays).
+generate-manifest.py copies those into each manifest, so the
 ZIPs themselves are not needed when an app release is made.
 
 An assets tag is a complete set, not a delta: the updater fetches every
 archive from whichever tag the manifest names. So this script re-hashes every
-archive, chunk and optional pack the current assets-hashes.json lists, and
+archive and chunk the current assets-hashes.json lists, and
 refuses to write anything if one of them is missing from the folder, rather
 than writing a file that leaves it out. Everything else in the file
 (extract_to, display names, chunk part numbers) is kept as it is.
+
+The GameData archives are made from AwowLab/data first:
+    python tools/release/package-release.py --game-data <assets_dir>
 
 To add a new archive, add its entry to assets-hashes.json by hand first (and
 to STATIC_ARCHIVES in generate-manifest.py), then run this.
@@ -64,8 +67,6 @@ def expected_files(assets_data: dict) -> list:
     names = list(assets_data.get('archives', {}).keys())
     for group in assets_data.get('chunked_archives', {}).values():
         names.extend(chunk['filename'] for chunk in group.get('chunks', []))
-    for pack_id, pack in assets_data.get('optional_packs', {}).items():
-        names.append(pack.get('path') or f"{pack_id}.zip")
     return names
 
 
@@ -114,14 +115,11 @@ def regenerate(assets_dir: Path, assets_tag: str, assets_data: dict) -> dict:
             chunk['size'] = path.stat().st_size
             with zipfile.ZipFile(path) as zf:
                 chunk['file_count'] = sum(1 for i in zf.infolist() if not i.is_dir())
+                if 'files' in chunk:    # release.py compares these with AwowLab/data
+                    chunk['files'] = {i.filename: hashlib.sha256(zf.read(i)).hexdigest()
+                                      for i in zf.infolist() if not i.is_dir()}
             print(f"  {chunk['filename']}: {chunk['size'] / (1024 * 1024):.1f} MB, "
                   f"{chunk['file_count']} files ({group_name} part {chunk['part']})")
-
-    for pack_id, pack in data.get('optional_packs', {}).items():
-        path = assets_dir / (pack.get('path') or f"{pack_id}.zip")
-        pack['sha256'] = sha256_file(path)
-        pack['size'] = path.stat().st_size
-        print(f"  {path.name}: {pack['size'] / (1024 * 1024):.1f} MB (optional pack {pack_id})")
 
     return data
 
@@ -130,7 +128,6 @@ def total_size(data: dict) -> int:
     size = sum(a['size'] for a in data.get('archives', {}).values())
     for group in data.get('chunked_archives', {}).values():
         size += sum(c['size'] for c in group.get('chunks', []))
-    size += sum(p['size'] for p in data.get('optional_packs', {}).values())
     return size
 
 

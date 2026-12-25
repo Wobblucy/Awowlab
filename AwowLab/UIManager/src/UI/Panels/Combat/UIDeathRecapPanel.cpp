@@ -214,6 +214,11 @@ void UIDeathRecapPanel::loadSelectedDeath(const CombatDatabase* combatDb,
             cachedDefensives_.push_back(line);
         }
     }
+    if (defensiveSources && defensiveSources->loadSpells && !cachedDefensives_.empty()) {
+        std::unordered_set<uint32_t> spellIds;
+        for (const death_defensives::Line& line : cachedDefensives_) spellIds.insert(line.spellId);
+        defensiveSources->loadSpells(spellIds);
+    }
 
     if (combatDb) {
         // 0 = no cap on returned events; the UI filters via the slider.

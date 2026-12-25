@@ -2219,7 +2219,7 @@ bool PasteField(const char* id, char* buf, size_t size, const char* hint, float 
 }
 
 bool ActionRow(const char* id, const char* label, float width, bool enabled, const char* tooltip, bool selected,
-               const char* figure) {
+               const char* figure, const char* tag) {
     const float s = ImGui::GetIO().FontGlobalScale;
     ImGui::PushID(id);
     const ImVec2 min = ImGui::GetCursorScreenPos();
@@ -2245,6 +2245,13 @@ bool ActionRow(const char* id, const char* label, float width, bool enabled, con
     const float midY = min.y + height * 0.5f;
     TextAt(ImVec2(min.x, midY - LineHeight(TextRole::Body) * 0.5f), TextRole::Body, label, width - 20.0f * s,
            enabled ? T::TextPrimary : T::TextDisabled);
+    if (tag && tag[0]) {
+        const float x = min.x + (std::min)(TextWidth(TextRole::Body, label), width - 20.0f * s) + 8.0f * s;
+        const float w = TextWidth(TextRole::Caption, tag) + 12.0f * s, h = LineHeight(TextRole::Caption) + 4.0f * s;
+        draw->AddRectFilled(ImVec2(x, midY - h * 0.5f), ImVec2(x + w, midY + h * 0.5f),
+                            U32(ImVec4(T::Accent.x, T::Accent.y, T::Accent.z, 0.16f)), kRadiusTight * s);
+        TextAt(ImVec2(x + 6.0f * s, midY - LineHeight(TextRole::Caption) * 0.5f), TextRole::Caption, tag, 0.0f, T::Accent);
+    }
     const float chevron = 14.0f * s;
     icons::ChevronRight(draw, ImVec2(max.x - chevron, midY - chevron * 0.5f), chevron, U32(T::TextMuted));
     if (figure && figure[0]) {

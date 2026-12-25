@@ -212,9 +212,8 @@ TEST_CASE("Downgrade check uses the version it is given", "[updater][version]") 
     }
 }
 
-TEST_CASE("Optional pack paths must stay inside the install folder", "[updater][path]") {
-    // downloadOptionalPack resolves pack.path the same way as every other
-    // manifest path; these are the shapes a hostile manifest would use.
+TEST_CASE("Manifest paths must stay inside the install folder", "[updater][path]") {
+    // The shapes a hostile manifest would use
     const std::string appDir = std::filesystem::current_path().string();
 
     CHECK(PathValidator::validateAndCanonicalize(appDir, "../AwowLab.exe").empty());
@@ -228,33 +227,36 @@ TEST_CASE("Optional pack paths must stay inside the install folder", "[updater][
         appDir, "data/spellnames/spell_names_ko_KR.csv.gz").empty());
 }
 
-TEST_CASE("A language pack is unpacked where the manifest says", "[updater][pack]") {
-    Manifest manifest;
+TEST_CASE("A manifest that still lists a language pack is read without it", "[updater][manifest]") {
+    Manifest manifest;   // 2.0.0's does
     REQUIRE(ManifestParser::parseManifest(R"({
-        "version": "1.2.0",
+        "version": "2.0.0",
+        "files": [{"path": "AwowLab.exe", "sha256": "ab", "size": 1, "url": "https://x/AwowLab.exe"}],
         "optional_packs": {
             "langpack_ko_KR": {"path": "langpack_ko_KR.zip", "sha256": "ab", "size": 1, "url": "https://x/y.zip",
-                               "is_archive": true, "extract_to": "data/spellnames"},
-            "plain": {"path": "data/plain.bin", "sha256": "ab", "size": 1, "url": "https://x/plain.bin"}
+                               "is_archive": true, "extract_to": "data/spellnames"}
         }})", manifest));
-    CHECK(manifest.optionalPacks.at("langpack_ko_KR").extractTo == "data/spellnames");
-    CHECK(manifest.optionalPacks.at("plain").extractTo.empty());
+    CHECK(manifest.version == "2.0.0");
+    CHECK(manifest.files.size() == 1);
+    CHECK(manifest.archives.empty());
+}
 
+TEST_CASE("Archives unpack into their folder and never outside it", "[updater][zip]") {
     namespace fs = std::filesystem;
-    const fs::path dir = fs::temp_directory_path() / "awowlab_updater_pack";
+    const fs::path dir = fs::temp_directory_path() / "awowlab_updater_zip";
     fs::remove_all(dir);
     fs::create_directories(dir);
-    const std::string zipPath = (dir / "pack.zip").string();
-    const std::string names = "spell_id,name\n100,Sever\n";
-    REQUIRE(mz_zip_add_mem_to_archive_file_in_place(zipPath.c_str(), "spell_names_ko_KR.csv.gz", names.data(),
-                                                    names.size(), nullptr, 0, 6));
-
-    const fs::path target = dir / "data" / "spellnames";
-    CHECK_FALSE(ZipExtractor::extractVerified(zipPath, std::string(64, '0'), target.string()));
-    CHECK_FALSE(fs::exists(target));
-
-    REQUIRE(ZipExtractor::extractVerified(zipPath, HashVerifier::hashFile(zipPath), target.string()));
-    CHECK(readFile((target / "spell_names_ko_KR.csv.gz").string()) == names);
+    const auto zipWith = [&](const char* file, const char* entry, const std::string& text) {
+        const std::string path = (dir / file).string();
+        REQUIRE(mz_zip_add_mem_to_archive_file_in_place(path.c_str(), entry, text.data(), text.size(), nullptr, 0, 6));
+        return path;
+    };
+    const fs::path target = dir / "app" / "PNG" / "Worldmaps";
+    REQUIRE(ZipExtractor::extract(zipWith("good.zip", "maps/one.txt", "a map"), target.string()));
+    CHECK(readFile((target / "maps" / "one.txt").string()) == "a map");
+    CHECK_FALSE(ZipExtractor::extract(zipWith("bad.zip", "sub/../../../evil.txt", "x"), target.string()));
+    CHECK_FALSE(fs::exists(dir / "app" / "evil.txt"));
+    CHECK_FALSE(ZipExtractor::extract((dir / "missing.zip").string(), target.string()));
     fs::remove_all(dir);
 }
 

@@ -1,5 +1,7 @@
 #include "AbilityPreview/CreatureLooks.h"
 #include <algorithm>
+#include <cstdio>
+#include <fstream>
 
 namespace ability_preview {
 
@@ -20,6 +22,35 @@ float plainSize(const Model& model) {
     }
     const float footprint = std::max({high[0] - low[0], high[1] - low[1], 0.01f});
     return std::min(kFootprint / footprint, kTallest / std::max(high[2], 0.01f));
+}
+
+bool ServerScales::load(const std::string& path) {
+    std::ifstream file(path);
+    std::string line;
+    if (!std::getline(file, line)) return false;    // the column names
+    scales_.clear();
+    while (std::getline(file, line)) {
+        uint32_t display = 0;
+        float scale = 1.0f;
+        if (sscanf_s(line.c_str(), "%*u,%*f,%*f,%u,%f", &display, &scale) == 2 && scale > 0.0f && scale != 1.0f) {
+            scales_.try_emplace(display, scale);
+        }
+    }
+    return true;
+}
+
+float ServerScales::of(uint32_t display) const {
+    const auto it = scales_.find(display);
+    return it == scales_.end() ? 1.0f : it->second;
+}
+
+const ServerScales& serverScales() {
+    static const ServerScales shipped = [] {
+        ServerScales s;
+        s.load("data/creature_sizes.csv");
+        return s;
+    }();
+    return shipped;
 }
 
 CreatureLooks::CreatureLooks(const PreviewPack& pack, const std::vector<std::pair<uint32_t, uint32_t>>& files) {

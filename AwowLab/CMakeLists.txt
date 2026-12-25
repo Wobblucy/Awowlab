@@ -292,6 +292,22 @@ add_executable(AwowLab WIN32
     Core/ReplayNavigation.h
     Core/FightIndex.cpp
     Core/FightIndex.h
+    Core/Progress/Assignments.cpp
+    Core/Progress/Assignments.h
+    Core/Progress/EncounterNorms.cpp
+    Core/Progress/EncounterNorms.h
+    Core/Progress/ProgressLogs.cpp
+    Core/Progress/ProgressLogs.h
+    Core/Progress/ProgressReader.cpp
+    Core/Progress/ProgressReader.h
+    Core/Progress/ProgressReport.cpp
+    Core/Progress/ProgressTrend.cpp
+    Core/Progress/AssignedHits.cpp
+    Core/Progress/ProgressReport.h
+    Core/Progress/PullFacts.cpp
+    Core/Progress/PullFacts.h
+    Core/Progress/RaidNote.cpp
+    Core/Progress/RaidNote.h
     Core/FightIndexSources.cpp
     Core/SetupProbe.cpp
     Core/ReportLink.cpp
@@ -374,6 +390,11 @@ add_executable(AwowLab WIN32
     Core/Overlay/PullEndHook.h
     $<$<PLATFORM_ID:Windows>:AwowLab.rc>
 )
+
+# The capture mode's many small steps are past the compiler's usual limit in Debug
+if(MSVC)
+    set_source_files_properties(Core/UiCapture.cpp PROPERTIES COMPILE_OPTIONS /bigobj)
+endif()
 
 # Precompiled header for faster compilation
 target_precompile_headers(AwowLab PRIVATE

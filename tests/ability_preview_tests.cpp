@@ -47,6 +47,7 @@ struct PackOptions {
     uint8_t entryCaster = 0;
     uint8_t itemOn = 1;          // TimelineItem::On: 0 the caster, 1 the target
     uint32_t modelId = 5;
+    float reach = 0;             // how far its model goes to either side
 };
 
 // One model with one triangle, one ability that shows it, one 4x4 texture
@@ -89,6 +90,7 @@ std::vector<uint8_t> makePack(const PackOptions& o = {}) {
     };
     std::vector<uint8_t> vertices(3 * sizeof(EffectVertex), 0);
     for (int i = 0; i < 3; ++i) reinterpret_cast<EffectVertex*>(vertices.data())[i].bones[1] = o.vertexBone;
+    reinterpret_cast<EffectVertex*>(vertices.data())[1].position[1] = -o.reach;
     Bytes indices;
     indices.put<uint32_t>(0).put<uint32_t>(1).put<uint32_t>(2 + o.badIndex);
 
@@ -546,6 +548,66 @@ TEST_CASE("an enemy of the replay finds its look in the pack", "[preview][enemie
     REQUIRE(looks.find("model_1", "Boss (2)") == &pack.casters()[0]);     // the plain one is only its portrait
     REQUIRE(looks.find("model_1", "Bossy") == nullptr);
     REQUIRE(CreatureLooks{}.find("model_777", "Boss") == nullptr);
+}
+
+TEST_CASE("creatures an ability brings in stand apart, however big they are", "[preview][scene]") {
+    PackOptions o;
+    o.modelId = kCreature + 7;
+    o.reach = 2;
+    PreviewPack pack;
+    REQUIRE(loadFrom(pack, makePack(o)));
+    Ability a = pack.abilities()[0];
+    a.items.push_back(a.items[0]);
+    a.items[0].scale = 1;                                  // 4 yards wide
+    a.items[1].scale = 3;                                  // 12
+    for (int i = 0; i < 2; ++i) a.items[i].offset = {2, i * 4.0f - 2.0f, 0};
+    const auto across = [](EffectScene& scene, size_t i) { return transformPoint(scene.instances()[i].root, {0, 0, 0})[1]; };
+
+    EffectScene scene;
+    REQUIRE(scene.open(pack, a, pack.casters()[0]));       // the boss is 8 wide
+    REQUIRE(scene.instances().size() == 3);
+    scene.seek(1000, kCamera);
+    const float boss = across(scene, 0), small = across(scene, 1), big = across(scene, 2);
+    CHECK(small - big == Approx(2 + 6 + 2));               // two yards between them
+    CHECK(big - 6 >= Approx(boss + 4 + 2));                // and to the boss
+
+    // One alone stays where the ability lands, unless that is in the boss
+    a.items.pop_back();
+    REQUIRE(scene.open(pack, a, pack.casters()[0]));
+    scene.seek(1000, kCamera);
+    CHECK(across(scene, 1) == Approx(5.6));
+
+    // Anything else is left where the game has it
+    o.modelId = 5;
+    REQUIRE(loadFrom(pack, makePack(o)));
+    for (TimelineItem& i : a.items) i.model = 5;
+    REQUIRE(scene.open(pack, a, pack.casters()[0]));
+    scene.seek(1000, kCamera);
+    CHECK(across(scene, 1) == Approx(3.6));
+}
+
+TEST_CASE("a creature the server makes bigger is bigger in its pack", "[preview][enemies]") {
+    const auto path = std::filesystem::temp_directory_path() / "awowlab_server_scales_test.csv";
+    std::ofstream(path) << "npcId,width,height,display,server\n1,2.0,3.0,7,1.75\n2,2.0,3.0,8,1\nbroken\n3,2.0,3.0\n";
+    ServerScales scales;
+    CHECK_FALSE(scales.load(path.string() + ".missing"));
+    REQUIRE(scales.load(path.string()));
+    std::filesystem::remove(path);
+    CHECK(scales.of(7) == Approx(1.75));
+    CHECK(scales.of(8) == 1.0f);
+    CHECK(scales.of(9) == 1.0f);
+
+    const auto times = [&](uint32_t display) { return scales.of(display); };
+    PackOptions o;
+    PreviewPack pack;
+    REQUIRE(loadFrom(pack, makePack(o)));                  // not a creature
+    pack.enlarge(times);
+    CHECK(pack.casters()[0].scale == 2.0f);
+    o.modelId = kCreature + 7;
+    REQUIRE(loadFrom(pack, makePack(o)));
+    pack.enlarge(times);
+    CHECK(pack.casters()[0].scale == Approx(3.5));
+    CHECK(pack.abilities()[0].items[0].scale == Approx(1.75));
 }
 
 TEST_CASE("a creature takes the room of its plain model", "[preview][enemies]") {

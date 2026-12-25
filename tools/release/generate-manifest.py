@@ -106,17 +106,17 @@ def current_assets_tag() -> str:
 
 
 def load_assets_hashes(assets_tag: str) -> dict:
-    """Load assets-hashes.json for static asset hashes and optional packs.
+    """Load assets-hashes.json for static asset hashes.
 
     Returns:
-        Full assets data dict (archives, optional_packs, chunked_archives)
+        Full assets data dict (archives, chunked_archives)
     """
     assets_path = ASSETS_HASHES_PATH
 
     if not assets_path.exists():
         print(f"Warning: assets-hashes.json not found at {assets_path}")
         print("Static assets will not be included in manifest.")
-        return {'archives': {}, 'optional_packs': {}, 'chunked_archives': {}}
+        return {'archives': {}, 'chunked_archives': {}}
 
     with open(assets_path, 'r', encoding='utf-8') as f:
         assets_data = json.load(f)
@@ -153,7 +153,6 @@ def generate_manifest(release_dir: str, version: str, assets_tag: str, repo: str
 
     files = []
     archives = []
-    optional_packs = {}
 
     # Files to exclude from manifest (they're generated or not needed)
     exclude_patterns = [
@@ -175,10 +174,9 @@ def generate_manifest(release_dir: str, version: str, assets_tag: str, repo: str
         'AwowLabUpdater.exe',
     }
 
-    # Load static asset hashes, optional packs, and chunked archives
+    # Load static asset hashes and chunked archives
     assets_data = load_assets_hashes(assets_tag)
     static_hashes = assets_data.get('archives', {})
-    optional_packs_config = assets_data.get('optional_packs', {})
 
     # Combine all archive filenames for exclusion from files list
     all_archive_filenames = set(STATIC_ARCHIVES.keys()) | set(DYNAMIC_ARCHIVES.keys()) | set(LEGACY_SPELL_ICONS.keys())
@@ -188,26 +186,10 @@ def generate_manifest(release_dir: str, version: str, assets_tag: str, repo: str
     if icon_chunks:
         for chunk in icon_chunks.get('chunks', []):
             all_archive_filenames.add(chunk['filename'])
-
-    # Build optional packs for manifest
-    for pack_id, pack_info in optional_packs_config.items():
-        optional_packs[pack_id] = {
-            'id': pack_id,
-            'sha256': pack_info['sha256'],
-            'size': pack_info['size'],
-            'path': pack_info.get('path', ''),
-            'display_name': pack_info.get('display_name', pack_id),
-            'url': f"{assets_url}/{pack_id}.zip"
-        }
-        # Add archive extraction info if it's a ZIP
-        if pack_info.get('is_archive', False):
-            optional_packs[pack_id]['is_archive'] = True
-            optional_packs[pack_id]['extract_to'] = pack_info.get('extract_to', '.')
-        display = pack_info.get('display_name', pack_id)
-        try:
-            print(f"  Optional pack: {pack_id} ({display})")
-        except UnicodeEncodeError:
-            print(f"  Optional pack: {pack_id}")
+    other_chunked = [group for name, group in assets_data.get('chunked_archives', {}).items()
+                     if name != 'SpellIcons']
+    for group in other_chunked:
+        all_archive_filenames.update(chunk['filename'] for chunk in group['chunks'])
 
     # Files an archive must contain to be worth shipping. Worldmaps.zip is the
     # only source of map_world_bounds.csv, and without it the app has no way to
@@ -284,6 +266,16 @@ def generate_manifest(release_dir: str, version: str, assets_tag: str, repo: str
             else:
                 print(f"  Warning: {filename} not found in assets-hashes.json, skipping")
 
+    for group in other_chunked:
+        archives.append({
+            'extract_to': group['extract_to'],
+            'group': group['group'],
+            'chunks': [{'part': c['part'], 'sha256': c['sha256'], 'size': c['size'],
+                        'url': f"{assets_url}/{c['filename']}"} for c in group['chunks']],
+        })
+        print(f"  Chunked archive: {group['group']} -> {group['extract_to']} ({len(group['chunks'])} chunks, "
+              f"{sum(c['size'] for c in group['chunks']) / (1024*1024):.1f} MB total)")
+
     # Process files in release directory
     for filepath in release_path.rglob('*'):
         if filepath.is_file():
@@ -345,8 +337,7 @@ def generate_manifest(release_dir: str, version: str, assets_tag: str, repo: str
         'assets_tag': assets_tag,  # Track which assets release is used
         'files': files,
         'archives': archives,
-        'folders': REQUIRED_FOLDERS,
-        'optional_packs': optional_packs
+        'folders': REQUIRED_FOLDERS
     }
 
     return manifest
@@ -428,9 +419,8 @@ def verify_manifest_urls(manifest: dict, release_dir: str, version: str,
         it never gets uploaded. That happened when a working copy of
         map_world_bounds.csv was left in the release folder: the generator saw a
         loose file, wrote it into the manifest, and users got a 404.
-      - a static asset is referenced on a tag that does not carry it. The Korean
-        language pack sat on assets-v3 while three later manifests pointed at
-        the newest tag.
+      - a static asset is referenced on a tag that does not carry it, as three
+        manifests in a row once did.
 
     The first is checked against the staging folder; the second needs the GitHub
     CLI and is skipped with a warning when it is unavailable, since a missing

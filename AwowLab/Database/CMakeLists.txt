@@ -41,6 +41,7 @@ add_library(Database STATIC
     ${CMAKE_CURRENT_SOURCE_DIR}/ChargeManager.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/Encounter/BossAbilityRoles.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/Encounter/BossSpellList.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/Encounter/SpellFacts.cpp
 )
 
 target_include_directories(Database

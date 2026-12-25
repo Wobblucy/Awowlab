@@ -116,6 +116,7 @@ add_library(UIManager STATIC
     # Core - Window and UI Management
     ${CMAKE_CURRENT_SOURCE_DIR}/src/Core/BrowserHelper.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/Core/WindowManager.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/Core/GameSpellNames.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/Core/UIManager.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/Core/ImGuiManager.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/Core/MapVisualizer.cpp
@@ -127,6 +128,7 @@ add_library(UIManager STATIC
     ${CMAKE_CURRENT_SOURCE_DIR}/src/Core/MapChangeController.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/Core/HostileSpellCollector.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/UI/Replay/SubjectMenu.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/Core/NoteIconOverlay.cpp
 
     # Vulkan Core - Instance and Surface
     ${CMAKE_CURRENT_SOURCE_DIR}/src/Vulkan/Core/VulkanInstance.cpp
@@ -202,7 +204,11 @@ add_library(UIManager STATIC
     ${CMAKE_CURRENT_SOURCE_DIR}/src/AbilityPreview/AbilityPreviewRenderer.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/AbilityPreview/ArtSetupPage.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/AbilityPreview/BossPreviewScreen.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/AbilityPreview/SpellFactLines.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/AbilityPreview/NoteEffects.cpp
+
+    # Progress report
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/Progress/ProgressScreen.cpp
 
     # UI Panels
     ${CMAKE_CURRENT_SOURCE_DIR}/src/UI/Panels/Navigation/PlaybackBand.cpp

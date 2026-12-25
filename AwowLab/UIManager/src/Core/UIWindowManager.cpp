@@ -510,6 +510,9 @@ void UIWindowManager::setCustomShapeRegistry(CustomShapeRegistry* registry, cons
     // NameGroup overrides still win, and these are never saved to settings).
     if (appearanceSettings_ && registry) {
         appearanceSettings_->setDefaultModelAssignments(registry->getBakedAssignments());
+        if (!appearanceSettings_->loadCreatureSizes(awow::getExecutableDirectory() + "data/creature_sizes.csv")) {
+            AWOW_LOG_WARNING("Models", "Could not read data/creature_sizes.csv; enemies are sized by their health");
+        }
 
         // Saved overrides can reference models that no longer exist (renamed or
         // removed between sessions); without a validity check those dead
@@ -1865,6 +1868,10 @@ void UIWindowManager::renderModalPanels(FrameDataProvider* dataProvider,
         };
         defensives.baseline = [specOf](const std::string& guid) {
             return baselineDefensives(benchmark::shippedClassSpells(), specOf(guid));
+        };
+        defensives.loadSpells = [spellIconLoader](const std::unordered_set<uint32_t>& spellIds) {
+            SpellNameDatabase::instance().loadSpellIds(spellIds);
+            if (spellIconLoader) spellIconLoader->loadMappingsForIds(spellIds);
         };
         deathRecapPanel_->setPullStart(playbackController_ ? playbackController_->getMinTime() : 0);
         deathRecapPanel_->render(

@@ -16,9 +16,10 @@ namespace game_files {
 // picks _retail_. Empty when it isn't in one.
 std::filesystem::path installAround(std::filesystem::path picked);
 
-// Where the game's installer says it is, or its usual place. Empty when it isn't
-// there. AWOWLAB_WOW_INSTALL names the folder instead, for a copy or a test.
-std::filesystem::path likelyInstall();
+// The folder the player `chose` before, where the game's installer says it is,
+// or its usual place. Empty when it isn't there. AWOWLAB_WOW_INSTALL names the
+// folder instead, for a copy or a test.
+std::filesystem::path likelyInstall(const std::filesystem::path& chosen = {});
 
 // The version to offer first: the one the recipes were made from, or else the
 // newest. -1 without any.

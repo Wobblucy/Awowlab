@@ -5,6 +5,7 @@
 #include <functional>
 #include <optional>
 #include <unordered_map>
+#include <unordered_set>
 #include <cstdint>
 #include <vector>
 #include <imgui.h>
@@ -58,6 +59,9 @@ public:
         const SpellCastDatabase* casts = nullptr;
         std::function<bool(const std::string& guid, uint32_t spellId)> isDefensive;
         std::function<std::vector<uint32_t>(const std::string& guid)> baseline;
+        // Gets names and icons ready. A defensive nobody pressed isn't in the
+        // log, and only the log's own spells have theirs loaded.
+        std::function<void(const std::unordered_set<uint32_t>& spellIds)> loadSpells;
     };
 
     // Called every frame; no-ops when closed. combatDb + resourceDb

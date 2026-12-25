@@ -46,6 +46,9 @@ public:
     Locale getSpellNameLocale() const { return currentLocale_; }
 
     bool hasLocaleFile(Locale locale) const;
+    // They were read from the player's own game. A Korean list that 2.0.0
+    // downloaded isn't: it is used until then, and never gets newer.
+    bool hasPlayerFile(Locale locale) const;
 
     // Parses the names of any ids not already cached, in English where the
     // language's file has no name for one. Returns how many were added.

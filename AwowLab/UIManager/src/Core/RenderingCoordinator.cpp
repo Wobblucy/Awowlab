@@ -42,8 +42,9 @@ bool RenderingCoordinator::initialize3D(VkDevice device, VkPhysicalDevice physic
     noteEffects_->setUp(physicalDevice, device, graphicsQueue, commandPool, renderPass, srgbTarget);
     ability_preview::NoteEffects* art = noteEffects_.get();
     sceneRenderer3D_->setEnemyArt(
-        {[art](std::string_view plainModel, std::string_view name, float x, float y, float facing, float scale) {
-             return art->placeEnemy(plainModel, name, x, y, facing, scale);
+        {[art](std::string_view plainModel, std::string_view name, float x, float y, float facing, float scale,
+               float ofGameSize) {
+             return art->placeEnemy(plainModel, name, x, y, facing, scale, ofGameSize);
          },
          [art](VkCommandBuffer cmd, VkExtent2D extent, Camera3D& camera) { art->drawEnemies(cmd, extent, camera); }});
 
@@ -71,7 +72,7 @@ bool RenderingCoordinator::initializeSpellIcons(VkDevice device, VkPhysicalDevic
     }
 
     // Only the path is set here; mappings load on demand after parsing
-    std::string mappingPath = awow::getExecutableDirectory() + "data\\spell_icon_table.bin";
+    std::string mappingPath = awow::shippedDataFile(awow::getExecutableDirectory(), "spell_icon_table.bin").string();
     spellIconLoader_->setBinaryMappingPath(mappingPath);
 
     return true;

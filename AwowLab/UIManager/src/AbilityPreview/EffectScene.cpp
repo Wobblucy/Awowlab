@@ -17,6 +17,7 @@ constexpr Vec3 kBoss{25.0f, -5.0f, 0.0f};
 constexpr float kTargetChest = 1.2f;
 constexpr float kTowering = 6.0f;             // yards; a caster this tall hovers
 constexpr float kHover = 1.0f;
+constexpr float kApart = 2.0f;                // yards between creatures an ability brings in
 // How long effect_meshes.py makes a beam, along +X
 constexpr float kBeamLength = 14.0f;
 constexpr int32_t kGroundAttachment = 19;     // -1 is the unit's own origin
@@ -267,6 +268,33 @@ void EffectScene::add(const Model& model, const TimelineItem* source, float lift
     instances_.push_back(std::move(n));
 }
 
+// How far a model reaches to either side
+float halfWidth(const Model& model, float scale) {
+    float most = 0.0f;
+    for (uint32_t i = 0; i < model.vertexCount; ++i) most = std::max(most, std::abs(model.vertices[i].position[1]));
+    return most * scale;
+}
+
+// The creatures an ability brings in stand in a row, each with the room it takes and clear
+// of the boss. A pack has them a few yards apart whatever their size.
+void EffectScene::lineUp() {
+    std::vector<std::pair<Instance*, float>> row;
+    float across = -kApart;
+    for (Instance& n : instances_) {
+        if (!n.source || !isCreature(n.source->model) || n.source->on != TimelineItem::On::Target) continue;
+        row.emplace_back(&n, halfWidth(*n.model, n.source->scale));
+        across += 2.0f * row.back().second + kApart;
+    }
+    if (row.empty()) return;
+    const Place& at = stage_.places.front();
+    float left = across / 2.0f;
+    if (body_) left += std::max(0.0f, at.caster[1] + halfWidth(*body_, bodyScale_) + kApart - (at.target[1] - left));
+    for (auto& [n, half] : row) {
+        n->aside = left - half - n->source->offset[1];
+        left -= 2.0f * half + kApart;
+    }
+}
+
 void EffectScene::addItems(const PreviewPack& pack, const Ability& ability, float lift) {
     for (const TimelineItem& item : ability.items) {
         // Keeps coplanar ground effects from flickering through each other
@@ -278,6 +306,7 @@ void EffectScene::addItems(const PreviewPack& pack, const Ability& ability, floa
         if (const Model* model = pack.model(item.model)) add(*model, &item, lift);
     }
     lengthMs_ = ability.lengthMs;
+    lineUp();
     for (Instance& n : instances_) {
         if (n.source) aim(n, stage_.places.front());
     }
@@ -308,6 +337,7 @@ void EffectScene::aim(Instance& n, const Place& at) const {
     n.item.yaw = source.yaw + (caster || missile ? at.casterYaw : 0.0f);
     n.to = caster ? onCaster(source.attachment) : onTarget(source.attachment);
     for (int k = 0; k < 3; ++k) n.to[k] += source.offset[k];
+    n.to[1] += n.aside;
     n.to[2] += n.lift;
     n.from = n.to;
     if (missile) {

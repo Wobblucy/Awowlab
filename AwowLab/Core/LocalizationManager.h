@@ -173,6 +173,13 @@ public:
     static std::string formatSignature(std::string_view format);
 
     /**
+     * Whether a translation can stand in for the English text: the same printf
+     * conversions in the same order, or, for a date pattern (a key ending in
+     * .date_format, .date_short or .time_format), date parts strftime knows.
+     */
+    static bool isSafeTranslation(std::string_view key, std::string_view english, std::string_view value);
+
+    /**
      * Check if a translation key exists.
      */
     bool hasKey(std::string_view key) const;

@@ -1,7 +1,7 @@
 #pragma once
 
 #include "UI/Panels/WarcraftLogs/ReportStrip.h"
-#include "GameFiles/SpellNames.h"
+#include "Core/GameSpellNames.h"
 #include "Core/Tools/BaselineRun.h"
 #include "UI/LandingPage/RecentFights.h"
 #include "Core/FightIndex.h"
@@ -46,6 +46,8 @@ enum class LandingPageChoice {
     RecentLog,
     // What a boss's abilities look like, played without a log
     BossPreview,
+    // Repeated mistakes across every pull of a boss
+    ProgressReport,
     // Where WoW's Logs folder is, for an install outside the default place
     ChooseLogsFolder,
     Exit
@@ -168,7 +170,7 @@ public:
         float rowHeight = 40.0f;
         float dayHeight = 30.0f;
         float strip = 0.0f;         // the report strip under the bar, 0 when closed
-        float bannerHeight = 0.0f;  // the notice or language pack banner, 0 when none
+        float bannerHeight = 0.0f;  // the notice or spell names banner, 0 when none
         float contentTop = 0.0f;    // under the bar and any banner
         float tools = 300.0f;       // the tools column's width
         bool toolsAsMenu = false;   // under 1100 wide: the tools fold into a menu
@@ -221,11 +223,14 @@ public:
 
 private:
     Layout computeLayout() const;
-    bool languagePackWanted() const;
+    bool gameNamesWanted() const;
     bool gameNamesOffered() const { return gameNames_.available() && !gameNamesFailed_; }
+    bool gameFolderWanted() const;
+    void chooseGameFolder();
+    void declineSpellNames();
     void lookForGameNames();
     void pollGameNames();
-    void buildLanguagePackText();
+    void buildGameNamesText();
 
     void renderCommandBar(const Layout& layout);
     void renderBanner(const Layout& layout);
@@ -390,17 +395,16 @@ private:
 
     // Spell names in the app's language: read from the player's game when it
     // has them, else a pack to download (Korean only)
-    game_files::SpellNameSetup gameNames_;
+    game_files::SpellNameSetup& gameNames_ = gameSpellNames();
     int gameNamesLocale_ = -1;                  // the language it was last asked about
-    bool gameNamesFailed_ = false;              // so the download is offered instead
-    bool languagePackPromptDismissed_ = false;  // User clicked "No thanks" this session
+    bool gameNamesFailed_ = false;              // so it isn't offered again until asked
 
     // Formatted strings, rebuilt when the language or the counts change
     int textLocale_ = -1;
     size_t textCachedCount_ = static_cast<size_t>(-1);
     size_t textReferenceCount_ = static_cast<size_t>(-1);
     std::string referencesSaved_;
-    std::string languagePackText_;
+    std::string gameNamesText_;
 
     // Every fight seen, the recent rows built from it, and the widths of
     // their measured columns

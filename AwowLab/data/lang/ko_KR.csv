@@ -4,66 +4,146 @@
 # Lines starting with # are comments
 key,value
 
+
 # =============================================================================
 # Common labels (shared by many screens)
 # =============================================================================
-common.ability,능력
+common.ability,기술
 common.add,추가
-common.amount,금액
-common.aura_debug,아우라 디버그
+common.amount,양
+common.aura_debug,오라 디버그
 common.auto_attack,자동 공격
+common.avoided,회피
 common.back,뒤로
-common.buffs,버프
+common.backup,백업
+common.boss_casts_shown,표시할 우두머리 시전
+common.bosses,우두머리
+common.buffs,강화 효과
 common.camera,카메라
 common.cancel,취소
-common.casts,출연진
+common.casts,시전
 common.change_spell_roles,주문 역할 변경
 common.circle,원
-common.classes,수업
+common.classes,직업
+common.colour,색상
+common.compare,비교
+common.compare_a_pull,시도 비교
 common.cone,원뿔
+common.cooldown_windows,재사용 대기시간 구간
 common.cooldowns,재사용 대기시간
+common.copy_the_top_5_for_chat,채팅에 상위 5개 복사
+common.crit,치명타
 common.damage,피해
 common.damage_per_second,초당 피해량
-common.deaths,사망자
-common.debuffs,디버프
-common.enemy_grid,적 그리드
-common.every_spell_has_a_role,모두 확인됨
-common.hatched,부화
-common.healer,치유사
+common.damage_taken,받은 피해
+common.death_analysis,사망 분석
+common.deaths,죽음
+common.debuffs,약화 효과
+common.defaults,기본값
+common.delete,삭제
+common.difference,차이점
+common.dispels,해제
+common.download,다운로드
+common.downloads,다운로드
+common.dps,DPS
+common.dtps,DTPS
+common.edit,편집
+common.enemy_grid,적 목록
+common.every_spell_has_a_role,모든 주문에 역할이 있음
+common.facing_cone,시선 방향 원뿔
+common.from_trash,일반 몬스터에게서
+common.hatched,빗금
+common.healer,치유 담당
+common.healers,치유 담당
 common.healing,치유
+common.height,높이
+common.hits,적중
+common.home,홈
+common.hps,HPS
+common.last_cast,마지막 시전
+common.length,길이
 common.lfr,LFR
-common.meter_1,미터 1
-common.meter_2,미터 2
-common.meter_3,미터 3
-common.mob_weights,무리의 무게
-common.models_folder,Models 폴더
-common.mythic_plus,미스틱+
-common.nameplates,명판
+common.load,불러오기
+common.loading,불러오는 중
+common.map_notes,지도 메모
+common.melee,근접
+common.meter_1,미터기 1
+common.meter_2,미터기 2
+common.meter_3,미터기 3
+common.mob_weights,몬스터 가중치
+common.mob_weights_more,몬스터 가중치…
+common.models_folder,모델 폴더
+common.more,더 보기
+common.mythic_plus,신화+
+common.nameplates,이름표
+common.names,이름
 common.next,다음
-common.not_classified,비기밀
+common.next_cast,다음 시전
+common.not_casting,시전 없음
+common.not_classified,분류되지 않음
+common.not_in_this_pull,이번 시도에 없음
+common.not_signed_in,로그인되지 않음
+common.notes,메모
+common.open_folder,폴더 열기
+common.overheal,초과 치유
+common.package_a_fight_for_ai,AI용 전투 패키지 만들기
 common.pause,일시 정지
+common.per_min,분당
+common.pet,소환수
+common.pets,소환수
+common.phase,단계
 common.phases,단계
 common.player,플레이어
-common.player_buffs,플레이어 버프
-common.player_debuffs,플레이어 디버프
-common.proc,Proc
-common.raid,레이드
-common.raid_frames,레이드 프레임
+common.player_buffs,플레이어 강화 효과
+common.player_debuffs,플레이어 약화 효과
+common.points,포인트
+common.proc,발동
+common.pulls,시도
+common.raid,공격대
+common.raid_cooldowns,공격대 생존기
+common.raid_frames,공격대창
+common.ranged,원거리
 common.rectangle,직사각형
+common.role,역할
+common.rotation,주력 기술
+common.save_a_reference,기준 저장
 common.settings,설정
 common.shape,모양
+common.share,비중
+common.show_in_folder,폴더에 표시
+common.show_on_the_map,지도에 표시
+common.signed_in,로그인됨
 common.size,크기
-common.solid,단단한
-common.space,공간
+common.snapshot,클립
+common.solid,단색
+common.space,스페이스 바
 common.speed,속도
 common.spell,주문
 common.spells,주문
+common.star,별표
+common.start,시작
 common.striped,줄무늬
-common.tank,탱크
+common.suggested_from_this_pull,이번 시도에서 추천된 항목
+common.tank,방어 담당
+common.tanks,방어 담당
+common.target,대상
+common.this_pull,이번 시도
 common.time,시간
+common.today,오늘
 common.tools,도구
+common.try_again,다시 시도
+common.units,개체
+common.use_as_reference,기준으로 사용
+common.use_default,기본값 사용
+common.use_the_default,기본값 사용
+common.use_the_defaults,기본값 사용
+common.use_the_role,역할 사용
 common.utility,유틸리티
-common.watch_live,실시간으로 시청하기
+common.warcraftlogs,WarcraftLogs
+common.watch_live,실시간 보기
+common.whole_pull,전체 시도
+common.window,구간
+common.you,나
 
 # =============================================================================
 # Menu Bar - File Menu
@@ -74,62 +154,62 @@ menu.file,파일
 # Menu Bar - View Menu
 # =============================================================================
 menu.minimap_2d,2D 미니맵
-menu.reset_layout,레이아웃 재설정
+menu.reset_layout,배치 초기화
 
 # =============================================================================
 # Nameplate Settings Modal
 # =============================================================================
-nameplate.last_cast_icon_size,마지막 캐스트 아이콘 크기
+nameplate.last_cast_icon_size,마지막 시전 아이콘 크기
 
 # =============================================================================
 # Facing Indicator Settings
 # =============================================================================
-facing.enabled,페이싱 표시
+facing.enabled,시선 방향 표시
 facing.opacity,불투명도
 facing.color,색상
 
 # =============================================================================
 # Raid Cooldown Panel
 # =============================================================================
-panel.raid_cd1,공격대 재사용 대기시간 - 주요
-panel.raid_cd2,공격대 재사용 대기시간 - 마이너
-panel.raid_cd3,공격대 재사용 대기시간 - 유틸리티
+panel.raid_cd1,공격대 생존기: 주요
+panel.raid_cd2,공격대 생존기: 보조
+panel.raid_cd3,공격대 생존기: 유틸리티
 
 # =============================================================================
 # Combat Meters
 # =============================================================================
 meter.environment,환경
 meter.total,합계
-meter.avoidance_dodge,닷지
-meter.avoidance_parry,패리
-meter.avoidance_miss,미스
-meter.avoidance_block,차단
-meter.avoidance_deflect,회피
+meter.avoidance_dodge,회피
+meter.avoidance_parry,무기 막기
+meter.avoidance_miss,빗나감
+meter.avoidance_block,방패 막기
+meter.avoidance_deflect,튕겨냄
 meter.avoidance_immune,면역
-meter.avoidance_resist,저항하다
-meter.avoidance_reflect,반성하다
-meter.avoidance_absorb,흡수하다
+meter.avoidance_resist,저항
+meter.avoidance_reflect,반사
+meter.avoidance_absorb,흡수
 meter.avoidance_other,기타
 
 # =============================================================================
 # Status Messages
 # =============================================================================
-status.no_deaths,사망자 기록 없음
-status.no_player_deaths,플레이어 사망 없음
-status.no_creatures,생물이 보이지 않음
+status.no_deaths,기록된 죽음 없음
+status.no_player_deaths,플레이어 죽음 없음
+status.no_creatures,보이는 생물 없음
 status.no_enemies,현재 보이는 적 없음
-status.no_friendly_players,레이드에 아군 플레이어 없음
-status.not_visible,현재 시간 창에 표시되지 않음
-status.dead,사망
-status.click_for_gcd,GCD 기록을 보려면 클릭합니다
+status.no_friendly_players,공격대에 아군 플레이어 없음
+status.not_visible,현재 구간에서는 보이지 않음
+status.dead,죽음
+status.click_for_gcd,클릭하면 글로벌 쿨 기록에 표시
 
 # =============================================================================
 # Format Strings
 # =============================================================================
-format.total_dps,총합: %s  | DPS: %s
-format.health_full,건강:  %llu/  %llu(%.0f%%)
+format.total_dps,합계: %s  |  DPS: %s
+format.health_full,생명력: %llu / %llu (%.0f%%)
 format.power_full,%s: %u / %u (%.0f%%)
-format.player_deaths,플레이어 사망: %zu
+format.player_deaths,플레이어 죽음: %zu
 format.spell_id,주문 %u
 
 # =============================================================================
@@ -146,54 +226,58 @@ landing.title,AwowLab
 # Updater / Updates
 # =============================================================================
 btn.check_updates,업데이트 확인
-update.disabled_build,이 빌드에서는 자동 업데이트가 비활성화되어 있습니다.
+update.disabled_build,이 빌드에서는 업데이트가 꺼져 있습니다
 
-# Language Pack Download
-langpack.desc,%s용 현지화된 주문 이름 및 글꼴 다운로드
-langpack.size_hint,~%d MB 다운로드
-langpack.download,패키지 다운로드
+# Spell names from the player's own game
 langpack.no_thanks,"아니요, 괜찮습니다"
-langpack.disabled_build,"언어 팩은 업데이트 프로그램을 통해 설치되는데, 이 빌드에서는 해당 프로그램이 비활성화되어 있습니다."
+langpack.game_has,%s에 주문 이름이 있는 게임
+langpack.game_read,게임에서 읽기
+langpack.game_where,%s의 주문 이름은 귀하의 게임에서 가져온 것입니다. 게임이 어디에 있나요?
+langpack.game_no_language,%s에 게임이 설치되어 있지 않습니다. Battle.net에서 언어를 추가하거나 다른 게임 폴더를 선택하세요.
+langpack.game_choose,폴더 선택
+langpack.game_reading,게임에서 %s의 주문 이름을 불러오고 있습니다
+langpack.game_failed,게임에서 주문 이름을 읽을 수 없으므로 기존대로 유지됩니다
 
 # Social Links
 
 # =============================================================================
 # Play Along Mode
 # =============================================================================
-playalong.streak,연승
+playalong.last_15_s,지난 15초
+playalong.streak,연속 성공
 
 # =============================================================================
 # WarcraftLogs Dialog
 # =============================================================================
 wcl.user_points_spent,"이번 시간 동안의 워크래프트 로그 포인트가 모두 소진되었습니다. 포인트는 %d 분 후에 다시 충전되며, 이전에 열었던 전투 기록은 캐시에서 계속 불러옵니다."
 wcl.user_points_spent_unknown,"이번 시간대의 워크래프트 로그 포인트가 모두 소진되었습니다. 1시간 이내에 포인트가 다시 충전되며, 이전에 열었던 전투 기록은 캐시에서 계속 불러옵니다."
-wcl.points_used_hint,"AwowLab에 등록된 전투 기록을 바탕으로 추산된 수치입니다. WarcraftLogs에서는 남은 포인트가 몇 개인지 표시하지 않으며, 다른 사이트에서는 로그인하여 동일한 포인트를 사용해 포인트를 소모할 수 있습니다."
+wcl.points_used_hint,"AwowLab이 불러온 전투로 추산한 값입니다. WarcraftLogs는 남은 포인트를 알려 주지 않으며, 로그인해 쓰는 다른 사이트도 같은 포인트를 사용합니다."
 wcl.points_intro,"WarcraftLogs에서 데이터를 불러오면 본인의 WarcraftLogs 포인트가 소모되며, 이 포인트는 매시간 재충전됩니다. 이전에 열었던 전투 기록은 캐시에서 무료로 불러올 수 있습니다."
-wcl.points_col_per_minute,분당 득점
+wcl.points_col_per_minute,분당 포인트
 wcl.points_col_per_hour,시간당 포인트
 wcl.points_tier_none,없음
-wcl.points_shared,귀하의 기록은 WarcraftLogs를 통해 로그인하는 다른 모든 사이트 및 앱과 공유됩니다.
+wcl.points_shared,WarcraftLogs로 로그인한 다른 모든 사이트 및 앱에서도 포인트가 공유됩니다.
 wcl.points_third_party,"구독 서비스는 Archon(WarcraftLogs)에서 판매합니다. AwowLab은 해당 업체와 아무런 관련이 없으며, 그로부터 어떠한 수익도 얻지 않습니다."
 wcl.points_more,더 많은 포인트
 
 # =============================================================================
 # Full Difficulty Names (with raid size)
 # =============================================================================
-difficulty.10_player,10 플레이어
-difficulty.25_player,25 플레이어
-difficulty.10_heroic,10 영웅
-difficulty.25_heroic,25 영웅
-difficulty.40_player,40 플레이어
+difficulty.10_player,10인
+difficulty.25_player,25인
+difficulty.10_heroic,10인 영웅
+difficulty.25_heroic,25인 영웅
+difficulty.40_player,40인
 difficulty.heroic_scenario,영웅 시나리오
 difficulty.normal_scenario,일반 시나리오
-difficulty.mythic_keystone,신화 열쇠석
-difficulty.timewalking,시간 여행
+difficulty.mythic_keystone,신화 쐐기돌
+difficulty.timewalking,시간여행
 difficulty.unknown,알 수 없음
 
 # =============================================================================
 # Difficulty Names
 # =============================================================================
-difficulty.normal,보통
+difficulty.normal,일반
 difficulty.heroic,영웅
 difficulty.mythic,신화
 
@@ -202,19 +286,20 @@ difficulty.mythic,신화
 # =============================================================================
 power.mana,마나
 power.rage,분노
-power.focus,초점
-power.energy,에너지
-power.combo_points,콤보 포인트
-power.runic_power,룬 파워
-power.soul_shards,영혼 파편
-power.lunar_power,달의 힘
+power.focus,집중
+power.energy,기력
+power.combo_points,연계 점수
+power.runic_power,룬 마력
+power.soul_shards,영혼의 조각
+power.lunar_power,천공의 힘
 power.holy_power,신성한 힘
 power.maelstrom,소용돌이
 power.insanity,광기
-power.fury,퓨리
-power.essence,에센스
-power.chi,치
-power.power,전원
+power.fury,격노
+power.essence,정수
+power.chi,기
+power.arcane_charges,비전 충전물
+power.power,자원
 
 # =============================================================================
 # Actor Appearance Panel
@@ -224,15 +309,15 @@ appearance.reset_default,기본값으로 재설정
 # =============================================================================
 # Shape Names
 # =============================================================================
-shape.sphere,구체
-shape.cube,큐브
+shape.sphere,구
+shape.cube,정육면체
 shape.shield,방패
 shape.sword,검
 shape.bow,활
-shape.cylinder,실린더
-shape.diamond,다이아몬드
+shape.cylinder,원기둥
+shape.diamond,마름모
 shape.pyramid,피라미드
-appearance.tab_custom_models,맞춤형 모델
+appearance.tab_custom_models,사용자 지정 모델
 appearance.override_level_default,기본값
 appearance.trace_system,시스템
 appearance.preset_roles,역할
@@ -242,18 +327,18 @@ appearance.color_right_click_save,마우스 오른쪽 버튼을 클릭하여 현
 # =============================================================================
 # Aura Debug Panel
 # =============================================================================
-aura.filter_label,GUID 또는 이름으로 필터링합니다:
-aura.active_only,활성 전용
-aura.targets_with_auras,오라가 있는 대상입니다: %zu
-aura.current_time,현재 시간입니다: %s
-aura.no_data,아우라 데이터 없음
+aura.filter_label,GUID 또는 이름으로 필터:
+aura.active_only,활성만
+aura.targets_with_auras,오라가 있는 대상: %zu
+aura.current_time,현재 시간: %s
+aura.no_data,오라 데이터 없음
 aura.no_target,선택한 플레이어 없음
 aura.col_type,유형
 aura.col_source,출처
-aura.col_stacks,스택
-aura.col_duration,기간
-aura.col_applied,적용됨
-aura.type_buff,BUFF
+aura.col_stacks,중첩
+aura.col_duration,지속시간
+aura.col_applied,적용
+aura.type_buff,강화 효과
 aura.type_debuff,디버프
 aura.status_active,활성
 
@@ -263,11 +348,11 @@ aura.status_active,활성
 deaths.unknown,알 수 없음
 deaths.filter_threshold,최소 이벤트 %
 deaths.filter_tooltip,최대 체력의 이 비율보다 작은 이벤트 숨기기
-deaths.right_click_hint,자세한 사망 분석을 보려면 마우스 오른쪽 버튼을 클릭하세요
-deaths.killing_ability,살상 능력
-deaths.health_chart,건강 연표
-deaths.no_health_data,건강 관련 데이터가 없습니다.
-deaths.no_events,기록된 피해/치유 이벤트 없음
+deaths.right_click_hint,오른쪽 클릭하면 죽음을 자세히 분석합니다
+deaths.killing_ability,죽인 기술
+deaths.health_chart,생명력 변화
+deaths.no_health_data,생명력 데이터 없음
+deaths.no_events,기록된 피해나 치유 없음
 
 # =============================================================================
 # Spell Data Version Selector
@@ -293,28 +378,28 @@ help.key_4,4
 help.key_5,5
 help.key_wasd,W/A/S/D
 help.key_r,R
-help.key_lmb,LMB 드래그
-help.key_rmb,RMB 드래그
-help.key_scroll,스크롤
+help.key_lmb,왼쪽 버튼 끌기
+help.key_rmb,오른쪽 버튼 끌기
+help.key_scroll,마우스 휠
 help.key_f1,F1 / ?
 help.key_f5,F5
 
 # Descriptions
-help.space,재생/일시 정지 토글
-help.q,5초 뒤로 건너뛰기
-help.e,5초 앞으로 건너뛰기
+help.space,재생/일시 정지
+help.q,5초 뒤로
+help.e,5초 앞으로
 help.speed_1,속도 0.25배
 help.speed_2,속도 0.5배
 help.speed_3,속도 1배
 help.speed_4,속도 2배
 help.speed_5,속도 4배
 help.wasd,카메라 이동
-help.r,자동 팔로우 토글
-help.lmb,팬 카메라
+help.r,자동 따라가기 켜기/끄기
+help.lmb,카메라 이동
 help.rmb,카메라 회전
 help.scroll,확대/축소
-help.f1,이 패널 토글
-help.f5,만남 새로 고침
+help.f1,이 패널 표시/숨기기
+help.f5,전투 새로 고침
 help.close_hint,F1 또는 ? 키를 눌러 닫습니다
 
 # =============================================================================
@@ -323,58 +408,64 @@ help.close_hint,F1 또는 ? 키를 눌러 닫습니다
 Circle,원
 Rectangle,직사각형
 Cone,원뿔
-Line,Line
+Line,선
 Star,별
-Donut,도넛
+Donut,고리
+
+# =============================================================================
+# Auto Annotations - Motion
+# =============================================================================
+annotation.shape.line,선
+annotation.menu.spell_display,주문 표시 설정
 
 # =============================================================================
 # Settings Hub
 # =============================================================================
 settings.hub.display,표시
 settings.hub.appearance,외관
-settings.hub.import_export,수입/수출
-settings.hub.actors,배우들
-settings.hub.facing,정면 표시기
-camera.pan_sensitivity,팬 감도
-camera.follow_speed,Speed 팔로우하기
-camera.orthographic,정투영도 (2D)
-actor.melee_dps_shape,근접 DPS
-actor.ranged_dps_shape,원거리 DPS
+settings.hub.import_export,가져오기/내보내기
+settings.hub.actors,캐릭터
+settings.hub.facing,시선 방향 표시
+camera.pan_sensitivity,이동 감도
+camera.follow_speed,따라가기 속도
+camera.orthographic,평면 보기 (2D)
+actor.melee_dps_shape,근접 공격 담당
+actor.ranged_dps_shape,원거리 공격 담당
 
 # =============================================================================
 # Annotation Wizard
 # =============================================================================
 
 # Wizard Step Indicator
-wizard.step.visual,시각적
+wizard.step.visual,모양
 
 # Step 1: Trigger Source
 wizard.source.select_spell,추적할 주문을 선택하세요:
-wizard.tooltip.damage_taken,이 주문으로 피해를 입은 플레이어에게 발동되는 트리거
+wizard.tooltip.damage_taken,이 주문으로 피해를 입은 플레이어에게 발동됩니다
 
 # Step 2: Event Type
 wizard.event.debuff_timing,주석을 표시할 시점을 선택하세요:
 wizard.event.on_applied,적용 시
-wizard.event.while_active,활성 상태일 때 (대상을 추적 중)
+wizard.event.while_active,유지되는 동안 (대상을 따라감)
 wizard.event.on_end,제거 시
-wizard.event.trail_interval,등산로 표지판 간격:
+wizard.event.trail_interval,이동 자취 표시 간격:
 
 # Step 3: Positioning
-wizard.position.facing_hint,방향 지정 시: 원뿔 및 직사각형 도형만 사용할 수 있습니다.
+wizard.position.facing_hint,시선 방향 사용 시: 원뿔과 직사각형만 쓸 수 있습니다
 wizard.position.offset_x,X (동/서)
 wizard.position.offset_hint,X축 양의 방향 = 동쪽. Y축 양의 방향 = 북쪽.
 wizard.position.lead_time,이벤트 시작 전에 주석 표시:
 
 # Step 4: Shape & Size
-wizard.shape.line,Line
-wizard.shape.donut,도넛
+wizard.shape.line,선
+wizard.shape.donut,고리
 wizard.shape.radius,반지름
 wizard.shape.cone_angle,원뿔 각도
 
 # Step 5: Visual Style
-wizard.visual.pattern,시각적 패턴:
-wizard.visual.ripple,물결 무늬
-wizard.visual.ripple_count,리플 주기
+wizard.visual.pattern,무늬:
+wizard.visual.ripple,물결 고리
+wizard.visual.ripple_count,물결 횟수
 wizard.visual.rotation_speed,회전 속도
 
 # Step 6: Duration & Advanced
@@ -382,8 +473,8 @@ wizard.visual.rotation_speed,회전 속도
 # =============================================================================
 # Auto Annotations Panel - Trigger Config
 # =============================================================================
-Fixate,고정하다
-Tether,테더
+Fixate,시선 고정
+Tether,연결
 
 # Trigger Config - Headers and Preview
 
@@ -396,7 +487,7 @@ Tether,테더
 # Trigger Config - Cast Timing Tooltips
 
 # Trigger Config - Dimensions
-Points,포인트
+Points,꼭짓점
 
 # Trigger Config - Stack Filtering
 
@@ -411,7 +502,7 @@ Points,포인트
 # Shared
 Shape,모양
 Delete,삭제
-Encounter,만남
+Encounter,전투
 Striped,줄무늬
 Timed,시간 제한
 Add,추가
@@ -439,7 +530,7 @@ settings_export.no_valid_settings,파일에 유효한 설정이 없습니다
 settings_export.found_fmt,%zu개 카테고리를 찾았습니다
 settings_export.not_in_file,(파일에 없음)
 settings_export.invalid_filename,폴더나 특수 문자가 포함되지 않은 간단한 파일 이름을 사용하세요.
-settings_export.file_exists_fmt,%s는 이미 존재합니다. 다른 이름을 선택하세요.
+settings_export.file_exists_fmt,%s이(가) 이미 있습니다. 다른 이름을 선택하세요
 
 # Playback shortcut hints
 
@@ -448,27 +539,29 @@ empty.select_encounter_hint,전투를 선택하거나 전투를 기다리세요
 
 # Death recap window
 death_recap.count_fmt,죽음 %zu회
-death_recap.no_deaths,사망자는 보고되지 않았다.
-death_recap.select_death,분석할 사망 사례를 선택하세요.
-death_recap.died_at_fmt,%s에서 사망했다.
+death_recap.no_deaths,기록된 죽음이 없습니다.
+death_recap.select_death,분석할 죽음을 선택하세요.
+death_recap.died_at_fmt,%s에 죽음
 death_recap.killing_blow,결정타:
-death_recap.hide_hits_under,'히트' 항목 숨기기
-death_recap.max_hp_fmt,%.0f%% 최대 HP
+death_recap.hide_hits_under,이보다 작은 피해 숨기기
+death_recap.max_hp_fmt,최대 생명력의 %.0f%%
 death_recap.hide_hits_tooltip,"아래의 이벤트 목록을 필터링합니다. 사후 분석에 중요하지 않은 작은 타격은, 그 피해량이 플레이어의 최대 HP 대비 이 비율 미만일 경우 숨겨집니다."
-death_recap.hp_timeline,HP 타임라인 (30초 구간)
-death_recap.no_hp_data,이 창에는 HP 데이터가 기록되어 있지 않습니다.
-death_recap.events_fmt,행사  (%zu)
-death_recap.events_filtered_fmt,이벤트  (%zu의 %zu 표시됨)
-death_recap.no_events,지난 30초 동안 피해/치유 사건이 발생하지 않았습니다.
+death_recap.hp_timeline,생명력 변화 (30초)
+death_recap.no_hp_data,이 구간의 생명력 데이터가 없습니다.
+death_recap.events_fmt,이벤트  (%zu)
+death_recap.events_filtered_fmt,이벤트  (%zu / %zu 표시)
+death_recap.no_events,최근 30초 동안 피해나 치유가 없습니다.
 
 # Landing page extras toggle
 
 # Landing page links to the project page (project_url in awowlab.config.json)
 landing.report_issue,문제 신고하기
-landing.releases,보도자료
+landing.releases,버전 목록
 landing.translate_hint,AwowLab/data/lang 디렉터리에 있는 해당 언어의 파일을 편집한 후 풀 리퀘스트를 제출해 주세요.
 
 # Mob weighting panel
+mobweight.explainer,"선택 사항. 몬스터에게 가해진 피해는 해당 가중치에 따라 계산됩니다. 가중치는 몬스터에 고유하며, 미터기와 모든 비교 기능에서도 이를 사용합니다."
+mobweight.reset_confirm_msg,다른 전투에서 저장된 몬스터 가중치를 포함하여 모든 저장된 몬스터 가중치가 초기화됩니다. 해당 몬스터에게 가한 피해는 다시 전액 집계됩니다.
 mobweight.hits_fmt,%zu회 적중
 
 # Boss phase tracking and meter report
@@ -476,109 +569,124 @@ context_menu.set_phase_trigger,여기서 새 단계 시작
 meter.phase_all,모든 단계
 
 # Boss phase editor
+phases.title,우두머리 단계
 phases.kind_cast,첫 시전:
-phases.kind_time,시점
-phases.kind_emote,감정 표현
+phases.kind_time,시각
+phases.kind_emote,우두머리 대사
+phases.not_this_pull,이번 시도에 없음
 phases.time_hint,분:초
 phases.split_here,여기서 분할
 meter.class_colors,직업별로 막대 색상 표시
-defensives.title,방어형 종목 (최근 10초)
-defensives.none,사용되지 않음
-settings.tracked_defensives,추적형 방어주
-settings.tracked_defensives_hint,사망 요약에서 확인해야 할 스펠 ID
+defensives.title,생존기 (최근 10초)
+defensives.none,사용 안 함
+defensives.used_at_fmt,%s에 사용
+defensives.ready,준비됨
+defensives.on_cooldown,재사용 대기시간 중
+settings.tracked_defensives,추적하는 생존기
+settings.tracked_defensives_hint,죽음 요약에서 확인할 주문 ID
 settings.add_spell_id,주문 ID 추가
 
 # =============================================================================
 # BENCHMARK - comparing a pull against a reference log
 # =============================================================================
-benchmark.window_died,%s - %s 지점에서 절단됨
-benchmark.window_survived,완전 당기기 - %s
-benchmark.stat.cpm,분당 주조 횟수
-benchmark.stat.burst,쿨타임 DPS
-benchmark.stat.filler,필러 DPS
+benchmark.window_died,%s에서 끊김 - %s 죽음
+benchmark.window_survived,전체 시도 - %s
+benchmark.stat.cpm,분당 시전 횟수
+benchmark.stat.burst,쿨기 구간 DPS
+benchmark.stat.filler,쿨기 사이 DPS
 benchmark.tab.findings,차이점
-benchmark.weight.major,대형
-benchmark.weight.notable,주목할 만한
-benchmark.weight.info,사소한
-benchmark.no_findings,유의미한 차이는 없음
+benchmark.weight.major,큼
+benchmark.weight.notable,눈에 띔
+benchmark.weight.info,작음
+benchmark.no_findings,의미 있는 차이 없음
+benchmark.no_cooldowns,어느 쪽도 주요 재사용 대기시간 기술을 사용하지 않았습니다.
 benchmark.unknown_spell,주문 %u
 benchmark.unknown_npc,적 %u
-benchmark.finding.cd_delayed,%s는 기준치보다 %.1f의 %s만큼 더 높았다.
-benchmark.finding.cd_weaker,%s 그것이 올라와 있는 %s동안 했던 일 — 그 참고 자료는 %s
-benchmark.finding.cd_unused,사용된 참조 %s %d 횟수; 귀하의 풀은
-benchmark.finding.cd_fewer,"%s은 %d 번 사용되었으며, 해당 참고 문헌에서는 이를 %d로 인용했습니다."
-benchmark.finding.filler_dps,"재사용 대기시간 사이에는 초당 %s을 기록했는데, 기준값은 %s이었습니다."
-benchmark.finding.filler_idle,재사용 대기시간 사이의 %.0f%% 동안 시전이 이루어지지 않았습니다. 참조 지점은 %.0f%%이었습니다.
-benchmark.finding.cast_rate,"%s은 분당 %.1f회 시전되었으며, 기준 값은 %.1f회였다."
-benchmark.finding.damage_taken,%s에서 %s을 가져왔습니다. 참조는 %s를 가져왔습니다.
-benchmark.finding.target,%s은 당신의 피해 중 %.0f%%를 흡수했습니다. 참조 항목에 %.0f%%가 표시되어 있습니다.
-benchmark.finding.proc_wasted,%s은(는) 사용되지 않은 채로 유효기간이 만료되었습니다. %d 회
-benchmark.finding.uptime,"%s은 그 시간 중 %.0f%% 동안 지속되었으며, 기준값은 %.0f%%를 유지했다."
-benchmark.finding.resource_capped,%.0f 초 동안 최대 자원 상태를 유지했습니다.
+benchmark.finding.cd_delayed,%s: 기준보다 %.1f초 %s 사용
+benchmark.finding.cd_weaker,"%s: 유지되는 동안 %s, 기준은 %s"
+benchmark.finding.cd_unused,"기준은 %s을(를) %d회 사용했지만, 이번 시도에서는 쓰지 않았습니다"
+benchmark.finding.cd_fewer,"%s: %d회 사용, 기준은 %d회"
+benchmark.finding.filler_dps,"쿨기 사이 초당 %s, 기준은 %s"
+benchmark.finding.filler_idle,쿨기 사이 시간의 %.0f%% 동안 시전이 없었습니다. 기준은 %.0f%%
+benchmark.finding.cast_rate,"%s: 분당 %.1f회 시전, 기준은 %.1f회"
+benchmark.finding.damage_taken,"받은 피해 %s (%s), 기준은 %s"
+benchmark.finding.target,%s에게 피해의 %.0f%%를 주었습니다. 기준은 %.0f%%
+benchmark.finding.proc_wasted,%s: 사용하지 않고 %d회 사라짐
+benchmark.finding.uptime,"%s: %.0f%% 동안 유지, 기준은 %.0f%%"
+benchmark.finding.resource_capped,자원이 가득 찬 채로 %.0f초를 보냈습니다
 benchmark.blocked.generic,이 비교는 아직 실행할 수 없습니다.
-benchmark.blocked.unconfirmed_hint,이 비교 기능은 사용자가 지정한 분류 기준을 바탕으로 무엇이 재사용 대기시간으로 간주되는지 파악합니다. 임의로 추측하지 않습니다.
-benchmark.blocked.spec_hint,"두 사양은 각기 다른 이유로 서로 다른 버튼을 누르기 때문에, 두 가지를 비교하는 것은 아무런 의미가 없을 것입니다."
-benchmark.blocked.phases_hint,해당 레퍼런스는 다른 위상 규칙을 적용하여 분할되었습니다. 현재 분할 결과와 비교할 수 있도록 다시 생성해 주세요.
+benchmark.blocked.unconfirmed_hint,무엇을 쿨기로 볼지는 지정한 주문 역할을 따릅니다. 추측하지 않습니다.
+benchmark.blocked.spec_hint,"두 전문화는 서로 다른 이유로 다른 버튼을 누르기 때문에, 비교하는 것은 아무런 의미가 없습니다."
+benchmark.blocked.phases_hint,기준이 다른 단계 규칙으로 나뉘어 있습니다. 현재 구분과 비교하려면 다시 만드세요.
 
 # =============================================================================
 # BENCHMARK - spell classification review
 # =============================================================================
-classify.title,주문 분류하기
+classify.title,주문 역할
 classify.confirm,확인
-classify.empty,아직 분류할 항목이 없습니다
-classify.role.filler,필러
-classify.role.proc,Proc 소비자
-classify.role.spender,자원 소모자
-classify.role.major,주요 재사용 대기시간
-classify.role.minor,짧은 재사용 대기시간
-classify.role.defensive,수비형
-classify.role.ignored,이 주문을 무시하세요
-classify.aura.maintenance,계속 힘내세요
-classify.aura.cdbuff,재사용 대기시간 감소 버프
-classify.aura.unimportant,별것 아니에요
+classify.empty,아직 지정할 것이 없습니다. 먼저 기준을 저장하면 그 주문이 여기에 표시됩니다.
+classify.role.filler,기본 기술
+classify.role.proc,발동 효과 소모
+classify.role.spender,자원 소모
+classify.role.major,주요 쿨기
+classify.role.minor,보조 쿨기
+classify.role.defensive,생존기
+classify.role.ignored,이 주문 무시
+classify.aura.maintenance,계속 유지
+classify.aura.cdbuff,쿨기 강화 효과
+classify.aura.unimportant,중요하지 않음
 
 # =============================================================================
 # LANDING - compare pulls
 # =============================================================================
-mentorpicker.unknown_encounter,만남 %u
+mentorpicker.unknown_encounter,전투 %u
 prepare.subtitle,%s - %s
-prepare.source_local,지역 전투 기록에서 발췌
+prepare.source_local,로그 파일에서…
 classify.filter_hint,주문 검색
-benchmark.stale_rulings,이 비교 자료가 작성된 이후 주문의 역할이 변경되었습니다. 현재 수치를 확인하려면 다시 생성해 주세요.
-benchmark.live_waiting,%s에 대한 풀 요청 로그 확인
-classify.role.trinket,사용형 장신구
-classify.role.cantrip,비글로벌 (캔트립)
-benchmark.action.rebuild,지금 다시 구축하기
+benchmark.stale_rulings,이 비교를 만든 뒤 주문 역할이 바뀌었습니다. 현재 수치를 보려면 다시 만드세요.
+benchmark.live_waiting,로그에서 %s 시도를 기다리는 중
+benchmark.live_reading,%d번째 시도 읽는 중…
+benchmark.live_skipped,%d번째 시도를 비교하지 못했습니다: %s
+classify.role.trinket,사용 장신구
+classify.role.cantrip,글로벌 쿨 없음
+benchmark.action.rebuild,지금 다시 만들기
 classify.spell_id,(#%d)
-preview.ignored,무시된 주문
-preview.action.accept,맞는 것 같네요
-classify.aura.major,주요 재사용 대기시간 (로그에 시전 기록 없음)
-benchmark.no_sources,기록된 피해 원인이 없음
-benchmark.tab.movement,운동
+preview.ignored,무시한 주문
+preview.off_global,전역 재사용 대기시간 제외
+preview.no_cooldowns_warning,정해진 것이 없어 전체 시도가 일반 구간으로 계산됩니다.
+preview.action.accept,완료
+classify.window_pair,강화 효과가 구간
+classify.window_pair_idle,강화 효과 보유
+classify.window_pair_buff,시전 결과
+classify.aura.major,주요 쿨기 (기록에 시전 없음)
+benchmark.section.targets,대상별
+benchmark.no_sources,기록된 피해 원인 없음
+benchmark.section.taken_by_spell,기술별 입은 피해
+benchmark.tab.movement,이동
 benchmark.movement_hint,상대 모드에서는 보스가 화면 중앙에 위치합니다.
-benchmark.movement_relative,상사와 비교하여
+benchmark.movement_relative,우두머리 기준
 benchmark.no_positions,위치 데이터 없음
-benchmark.no_positions_hint,움직임을 포착할 수 있도록 참조를 재구성하십시오.
+benchmark.no_positions_hint,이동을 기록하려면 기준을 다시 만드세요.
 benchmark.movie.play,재생
-benchmark.movie.restart,다시 시작
+benchmark.movie.restart,처음부터
 benchmark.movie.speed,%.0f×
 benchmark.trail.full,전체 경로
-benchmark.trail.5s,지난 5초
-benchmark.trail.10s,지난 10초
-benchmark.trail.20s,20대 후반
-benchmark.trail.30s,지난 30초
-benchmark.downtime_cancelled,취소됨 %s
-benchmark.downtime_none,보고할 만한 차이는 없음
-classify.aura.channel,채널 (현재 모집 중)
-benchmark.downtime_caveat,채널링 효과는 해당 버프가 ‘채널링’으로 판정되지 않는 한 가동 중지 상태로 표시됩니다. 시전 기록이 남지 않고 전역 대기 시간을 소모하는 능력은 항상 가동 중지 상태로 표시됩니다.
+benchmark.trail.5s,최근 5초
+benchmark.trail.10s,최근 10초
+benchmark.trail.20s,최근 20초
+benchmark.trail.30s,최근 30초
+benchmark.downtime_cancelled,%s 취소
+benchmark.downtime_none,눈에 띄는 공백 없음
+classify.aura.channel,정신 집중 (시전 중)
+benchmark.downtime_caveat,정신 집중 주문은 강화 효과가 '정신 집중'으로 지정되지 않으면 공백으로 표시됩니다. 기록에 남지 않고 글로벌 쿨을 쓰는 기술은 항상 공백으로 표시됩니다.
 benchmark.section.phases,단계별
-benchmark.window_mentor_end,"완전 인출 - %s, 기준값으로 상한 설정"
-benchmark.verdict_behind,"%.1f%% %s 뒤, 비교 대상 창 위에"
-benchmark.verdict_ahead,%.1f%%이 비교 대상 창에서 %s보다 앞서 있다
-benchmark.shortfall_burst,%s 쿨타임 기간 중
-benchmark.shortfall_filler,%s 재사용 대기시간 사이에
-benchmark.not_used,사용되지 않음
-prepare.finish,준비하기
+benchmark.window_mentor_end,"전체 시도 - %s, 기준 길이까지"
+benchmark.verdict_behind,%.1f%% 차이로 %s보다 뒤처짐
+benchmark.verdict_ahead,%.1f%% 차이로 %s보다 앞섬
+benchmark.shortfall_burst,%s 쿨기 구간
+benchmark.shortfall_filler,%s 쿨기 사이
+benchmark.not_used,사용 안 함
+prepare.finish,기준 만들기
 
 # Auto-annotation wizard: source filter
 
@@ -592,18 +700,1497 @@ prepare.finish,준비하기
 
 # Landing page: package a fight for AI analysis
 btn.baseline_dungeon,던전
-btn.baseline_dummy,표적 마네킹
-tooltip.baseline_dungeon,"이번 시즌의 던전 중 하나를 골라, 그 던전의 최고 기록들을 확인해 보세요."
-tooltip.baseline_raid,"이번 시즌의 레이드 보스 중 하나를 골라, 해당 보스의 상위 처치 기록을 확인해 보세요."
-tooltip.baseline_dummy,각 대상 더미 구성에 대해 상위 로그를 추출합니다. 각 대상의 개수는 별도로 표본 추출됩니다.
+btn.baseline_dummy,훈련용 허수아비
+tooltip.baseline_dungeon,이번 시즌 던전을 골라 최고 기록을 내려받습니다.
+tooltip.baseline_raid,이번 시즌 공격대 우두머리를 골라 최고 처치 기록을 내려받습니다.
+tooltip.baseline_dummy,허수아비 구성마다 상위 로그를 내려받습니다. 대상 수마다 따로 표본을 모읍니다.
 tooltip.baseline_rebuild,시즌 목록을 다시 불러옵니다. 패치로 인해 던전이나 레이드가 변경된 경우에만 필요합니다.
 
 # Baseline: spec, hero talent and content picker
-baseline.class,수업
-baseline.spec,전공
-baseline.hero,영웅의 특기
-baseline.hero_any,모든 나무
-baseline.hero_unknown,이 특화에는 영웅 재능이 등록되어 있지 않습니다. 제공된 재능 데이터가 게임 버전보다 오래된 것일 수 있습니다.
-baseline.content,내용
-error.gpu_lost_title,그래픽 장치 손실
+baseline.class,직업
+baseline.spec,전문화
+baseline.hero,영웅 특성
+baseline.hero_any,모든 영웅 특성
+baseline.hero_unknown,이 전문화에는 영웅 특성이 없습니다. 포함된 특성 데이터가 게임보다 오래된 것일 수 있습니다.
+baseline.content,콘텐츠
+error.gpu_lost_title,그래픽 장치 연결 끊김
 error.gpu_lost_message,그래픽 드라이버가 응답을 중단하여 AwowLab을 종료해야 합니다. GPU 드라이버를 업데이트하면 문제가 해결될 수 있습니다.
+home.open_log,전투 기록 열기
+home.open_snapshot,클립(.awsnap) 열기
+home.filter_other,기타
+home.open_shortcut,Ctrl+O
+home.wcl_hint,WarcraftLogs 보고서 링크를 붙여넣으세요
+home.open_snapshot_short,클립 열기
+home.tab_all,전체
+home.col_fight,전투
+home.col_group,파티
+home.col_result,결과
+home.col_played,진행 시각
+home.kills,처치 %d회
+home.kill_one,처치 1회
+home.refs,기준
+home.refs_saved,%d 저장됨
+home.refs_empty,"플레이어의 전투 진행 방식을 기준으로 저장한 다음, 자신의 전투 진행 방식과 비교해 보세요."
+home.section_preview,우두머리
+home.preview_desc,적과 교전하기 전에 각 기술이 어떻게 보이는지 확인하세요
+home.section_overlay,오버레이
+home.launch_overlay,오버레이 실행
+home.section_export,내보내기
+home.start_title,전투 기록으로 시작하기
+home.start_sub,WoW은 플레이하는 동안 로그를 기록합니다. 다음은 AwowLab이 이 PC에서 발견한 내용입니다.
+home.step_acl,고급 전투 기록
+home.step_acl_where,옵션 › 네트워크 › 고급 전투 기록
+home.step_slash,게임 내 로그 기록
+home.step_slash_detail,전투 시작 전에 %s를 입력하세요. 로그아웃할 때까지 유지됩니다.
+home.step_folder,로그 폴더
+home.step_newest,가장 최근 로그
+home.state_on,켜짐
+home.state_off,꺼짐
+home.state_unknown,확인할 수 없음
+home.state_found,찾았습니다
+home.state_not_found,찾을 수 없음
+home.change,변경
+home.choose_folder,폴더 선택
+home.size_mb,%dMB
+home.open_this_log,이 로그 열기
+home.no_logs_yet,이 폴더에는 아직 로그가 없습니다.
+home.or_paste,또는 상단의 입력란에 WarcraftLogs 보고서 링크를 붙여넣으세요.
+home.filter_difficulty_any,모든 난이도
+home.filter_key_any,모든 단수
+home.filter_key_min,+%d 이상
+home.filter_date_any,전체 기간
+home.filter_date_days,최근 %d일
+home.filter_date_tip,전투가 진행된 시점
+home.filter_clear_all,기본값으로 돌아가기
+home.filter_empty,이 필터에 맞는 전투가 없습니다.
+home.season_empty,이번 시즌의 전투는 아직 없습니다.
+home.season_older,이전 전투 보기
+home.group_counts,방어 %d · 치유 %d · 근접 %d · 원거리 %d
+home.group_unknown_specs,%d명이 두 가지 이상의 스펙을 사용했습니다
+home.group_which,처치 파티 또는 최근 시도 파티
+home.group_unknown,이 전투의 한 번의 시도가 열리면 클래스가 여기에 표시됩니다.
+home.yesterday,어제
+home.days_ago,%d일 전
+home.date_format,%Y. %m. %d.
+home.date_short,%m. %d.
+home.time_format,%H:%M
+home.pulls,%d회 시도
+home.pull_one,1회 시도
+home.runs,%d회 진행
+home.run_one,1회 진행
+home.keystone,신화+ %d
+home.kill,처치
+home.wipe,전멸
+home.completed,완료됨
+home.abandoned,포기됨
+home.pull_tip,%d번째 시도
+home.pull_click,이 전투를 다시보기하려면 클릭하세요
+home.replays_kill,처치한 전투를 재생합니다
+home.replays_latest,마지막 시도를 재생합니다
+home.replays_completed,완료한 진행을 재생합니다
+home.replays_latest_run,마지막 진행을 재생합니다
+home.downloads_first,먼저 WarcraftLogs에서 전투 데이터를 다운로드합니다.
+home.file_missing,파일이 이동되었거나 삭제되었습니다
+home.replay,다시보기
+menu.compare_with_reference,기준 자료와 비교
+menu.open_on_wcl,WarcraftLogs에서 열기
+menu.locate_file,파일 찾기…
+menu.remove_from_list,목록에서 제거
+badge.normal,일
+badge.heroic,영
+badge.mythic,신
+home.add_reference,다른 항목 추가
+home.needs_reference,먼저 기준 자료를 준비하세요.
+home.overlay_desc,WoW 화면에 표시되는 미터기와 타이머는 플레이하는 동안 전투 기록에서 읽어옵니다.
+home.package_desc,ZIP 파일 내 CSV 테이블 형식의 전투 1건
+home.baselines_title,시즌 기준값
+home.baselines_desc,비교할 만한 상위 WarcraftLogs 기록
+home.quit,종료
+home.help_translate,번역 돕기
+home.load_failed,%s를 열 수 없음: %s
+home.dismiss,닫기
+home.reason_unreadable,파일을 읽을 수 없습니다
+loading.starting,준비 중
+loading.wait,잠시만 기다려 주세요
+loading.fight,%s 로딩 중
+loading.snapshot,클립 가져오기: %s
+wcl.progress_cache_report,캐시에서 보고서를 불러오는 중
+wcl.progress_cached_report,캐시에서 보고서가 불러왔습니다
+wcl.progress_metadata,보고서 불러오기 중
+wcl.progress_query,WarcraftLogs에 요청 중
+wcl.progress_parse,응답 읽는 중
+wcl.progress_report_done,보고서 불러옴
+wcl.progress_cache_fight,캐시에서 전투를 불러오는 중
+wcl.progress_convert,캐시된 이벤트 읽기 중
+wcl.progress_cached_fight,캐시에서 전투가 불러왔습니다
+wcl.progress_page,%d페이지 다운로드 중
+wcl.progress_events,이벤트 처리 중
+wcl.progress_fight_done,전투가 로드되었습니다
+menu.compare_needs_ref,이 우두머리에 대한 기준이 아직 없습니다
+home.order,정렬
+home.order_date,날짜별
+home.order_encounter,전투별
+home.kind_dungeon,던전
+home.kind_other,기타
+home.fights,%d회 전투
+home.fight_one,1회 전투
+home.completed_n,%d회 완료
+home.best_key,최고 %s
+home.col_when,시간
+pick.reference,기준 저장:
+pick.how,"전투를 선택하세요. 행을 클릭하면 해당 행의 최적의 시도가 선택되고, 막대를 클릭하면 하나의 시도가 선택됩니다."
+pick.bar_reference,이번 시도를 기준으로 사용하려면 클릭하세요
+prepare.source_list,목록에 있는 전투에서
+home.filter_date_season,이번 시즌
+home.section_cleanup,정리
+cleanup.sizes,%s · 로그 %s
+cleanup.dead_logs,이동되거나 삭제된 로그 제거
+cleanup.dead_done,%d개 항목 제거됨
+cleanup.dead_none,모든 로그는 원래 위치에 그대로 있습니다.
+cleanup.purge,사용하지 않은 보고서 삭제
+cleanup.src_logs,로컬 로그
+cleanup.src_both,둘 다
+cleanup.not_modified,수정 안 된 기간
+cleanup.days,%d일
+cleanup.col_reports,보고서
+cleanup.col_logs,로그
+cleanup.mixed,혼합
+cleanup.mixed_note,"혼합 로그에는 공격대와 신화+가 포함되어 있으며, ‘모두’ 옵션에서만 선택할 수 있습니다."
+cleanup.what,보고서는 영구적으로 삭제됩니다. 링크를 붙여넣으면 복원할 수 있습니다. 로그는 휴지통으로 이동합니다. 해당 행이 목록에서 제거됩니다.
+cleanup.what_wcl,보고서는 영구적으로 삭제됩니다. 링크를 붙여넣으면 복원할 수 있습니다. 해당 행이 목록에서 제거됩니다.
+cleanup.what_logs,로그가 휴지통으로 이동합니다. 해당 행이 목록에서 제거됩니다.
+cleanup.delete_reports,보고서 %d개 삭제
+cleanup.delete_logs,로그 %d개
+cleanup.nothing,삭제할 항목이 없습니다
+cleanup.deleting,삭제 중…
+cleanup.done_reports,%d개의 보고서(%s)를 삭제했습니다.
+cleanup.done_logs,%d개의 로그가 휴지통으로 이동되었습니다 (%s)
+cleanup.partial,로그 %d개를 옮기지 못해 그대로 두었습니다.
+home.keep,유지
+compare.watch_live,%s와(과) 실시간 비교
+compare.pulls_of,%s 시도
+compare.bar_tip,클릭하여 이번 시도를 %s와 비교하세요
+compare.no_pulls,아직 %s의 시도가 없습니다. 이 우두머리가 포함된 로그를 열거나 보고서 링크를 붙여넣으세요.
+compare.delete_ref,이 기준 삭제
+compare.delete_ref_confirm,이 기준을 삭제하시겠습니까?
+compare.needs_report,비교 중: WarcraftLogs 보고서를 읽어들이고 있습니다; 이번 시도는 전투 기록에서 가져온 것입니다.
+compare.no_class,이 파티에는 %s의 직업을 플레이하는 사람이 없습니다.
+wcl.strip_label,WarcraftLogs 보고서
+wcl.fight_n, · 전투 %d
+wcl.sign_in_to_load,로드하려면 로그인하세요. 무료 계정으로도 충분합니다.
+wcl.signed_out_saved,로그인되지 않았습니다. 이전에 열었던 전투는 여전히 로드됩니다.
+wcl.ready,로그인되었습니다. Enter 키를 눌러 불러오세요.
+wcl.load,보고서 불러오기
+wcl.load_public,로그인 없이 불러오기
+wcl.load_anyway,그래도 불러오기
+wcl.sign_in,로그인
+wcl.sign_out,로그아웃
+wcl.sign_in_again,다시 로그인
+wcl.waiting,방금 열린 브라우저 창에서 AwowLab을 승인하세요.
+wcl.stop_waiting,그만 기다리기
+wcl.err_sign_in,WarcraftLogs에서 로그인이 승인되지 않았습니다. 이 보고서를 불러오려면 다시 로그인하십시오.
+wcl.err_sign_in_failed,로그인이 완료되지 않았습니다: %s
+wcl.err_sign_in_timeout,2분 후 로그인 시간 초과가 발생했습니다.
+wcl.err_report,WarcraftLogs에서 이 보고서를 불러올 수 없습니다: “%s”
+wcl.err_no_fights,이 보고서에는 전투 기록이 없습니다.
+wcl.err_no_report,해당 링크에는 보고서가 없습니다. 보고서 페이지의 주소를 복사하세요.
+wcl.err_short,보고서 코드는 %d자입니다. WarcraftLogs 코드는 16자입니다. 링크가 전체적으로 복사되었는지 확인하십시오.
+wcl.err_long,보고서 코드는 %d자입니다; WarcraftLogs 코드는 16자입니다.
+wcl.err_char,보고서 코드에 WarcraftLogs 코드에서 허용하지 않는 문자가 포함되어 있습니다: %s
+wcl.footer_waiting,로그인 중
+wcl.points_short,이번 시간 약 %d 포인트
+baseline.lead,우두머리나 던전별로 한 스펙에 대한 상위 3개 시도를 다운로드하여 하나의 zip 파일로 저장합니다.
+baseline.sec_spec,전문화
+baseline.sec_run,이번 작업
+baseline.season,시즌
+baseline.season_value,%s · 전투 %d개
+baseline.season_one,%s · 전투 1개
+baseline.no_list,아직 시즌 목록이 없습니다. 시작하려면 목록을 다시 생성하십시오.
+baseline.rebuild,재구축
+baseline.rebuilding,목록 재구성 중…
+baseline.rebuilt,방금 재구축됨
+baseline.rebuild_failed,재구축할 수 없음: “%s”
+baseline.rebuild_sign_in,재구축하려면 로그인하세요
+baseline.downloads_value,%d개의 랭킹 리스트와 %d개의 시도
+baseline.downloads_one_list,"순위 목록 1개를 수락하지 않았으며, 이후 %d개의 시도"
+baseline.saved_part, · 이미 %d개 저장됨
+baseline.points_value,WarcraftLogs 포인트 약 %d점
+baseline.points_none,없음: 모든 항목이 이미 저장됨
+baseline.points_used, · 이번 시간에 약 %d를 사용했습니다
+baseline.needs_sign_in,풀을 다운로드하려면 WarcraftLogs에 로그인해야 합니다.
+baseline.spec_class,%s %s
+baseline.step_season,시즌 목록
+baseline.step_rankings,순위 목록
+baseline.step_zip,ZIP 파일 작성
+baseline.rankings_done,"%d개 이미 저장됨, %d개 다운로드됨"
+baseline.pulls_done,"%d개 이미 저장됨, %d개 다운로드됨, %d개 건너뜀"
+baseline.skip_rankings,순위 목록 없음
+baseline.skip_report,보고서를 열 수 없음
+baseline.skip_not_in_report,더 이상 해당 보고서에 없습니다
+baseline.skip_empty,다운로드 결과가 비어 있음
+baseline.skip_failed,다운로드 실패
+baseline.done,시도 %d개 저장됨 · %s
+baseline.stopped,%d개 중 %d번째 시도에서 중지됨. 다운로드된 내용은 유지됨; 다시 시작하면 해당 항목은 건너뜁니다.
+baseline.err_sign_in,WarcraftLogs에서 로그인을 허용하지 않았습니다. 다시 로그인한 후 다시 시작하십시오.
+baseline.err_no_dungeon,WarcraftLogs에 현재 Mythic+ 시즌이 없습니다.
+baseline.err_no_raid,WarcraftLogs에 현재 공격대가 없습니다.
+baseline.err_no_dummy,WarcraftLogs에 훈련용 허수아비 지역이 없습니다.
+baseline.err_no_rankings,이 스펙에 대한 랭킹 시도 결과가 반환되지 않았습니다.
+baseline.err_points,이 시간대의 WarcraftLogs 포인트가 %d개 중 %d번째 시도에서 소진되었습니다. 다운로드된 내용은 유지됩니다.
+baseline.err_no_fights,%d개의 시도 중 어느 것도 다운로드할 수 없었습니다.
+baseline.change_choices,선택 항목 변경
+tool.save_to,저장 위치
+tool.choose_folder,도구가 파일을 어디에 저장해야 합니까?
+tool.stop,중지
+tool.stopping,중지 중…
+tool.stop_note_before,언제든지 중지할 수 있습니다; 다운로드된 내용은 유지됩니다.
+tool.stop_note,중지하면 다운로드된 내용이 유지됩니다; 다시 시작하면 해당 부분은 건너뜁니다.
+tool.running,실행 중
+tool.saved_copy, · 저장된 사본
+tool.n_files,파일 %d개
+tool.skipped,건너뜀
+tool.start_again,다시 시작
+tool.err_network,WarcraftLogs가 응답하지 않았습니다: “%s”
+tool.err_write,ZIP 파일 작성 실패: “%s”
+pick.role_unknown,역할 미확인
+pick.pick_player,플레이어 선택
+pick.key_choose,선택
+pick.nobody,이번 시도에 플레이어 세부 정보가 있는 사람은 없습니다.
+pick.for_package,AI용으로 묶기
+pick.for_play_along,따라 하기
+pick.ask_reference,자신의 풀을 비교할 플레이어를 선택하세요.
+pick.ask_compare,기준과 비교할 플레이어를 선택하세요.
+pick.ask_package,패키지의 대상이 되는 플레이어를 선택하세요.
+pick.ask_self,어느 쪽이 당신인가요? 완료한 각 시도는 이 플레이어와 비교됩니다.
+pick.ask_play_along,추적할 플레이어를 선택하세요.
+pick.act_package,묶기
+pick.act_self,나예요
+pick.act_play_along,이 캐릭터로 따라 하기
+pick.combat_log,전투 기록
+pick.pick_pull,시도 선택
+pick.key_read_again,새 시도 찾기
+pick.for_open,로그 열기
+pick.ask_pull,"풀을 선택하세요. 행은 가장 좋은 풀을 선택하고, 막대는 해당 풀을 선택합니다."
+pick.act_pull,열기
+pick.no_pulls,이 로그에는 아직 우두머리나 던전 시도가 없습니다. F5를 누르면 다시 확인합니다.
+pick.pick_fight,전투 선택
+pick.for_report,보고서 열기
+pick.ask_fight,"전투를 선택하세요. 행은 가장 좋은 시도를 선택하고, 막대는 해당 시도를 선택합니다; 빈 막대가 먼저 다운로드됩니다."
+pick.costs_points,아직 저장되지 않았습니다: 다운로드 시 %d의 WarcraftLogs 포인트가 소모됩니다.
+benchmark.crumb_against,%s 상대
+benchmark.verdict_even,%s와(과) 동률
+benchmark.missing,%s 부족
+benchmark.col_at,시점
+benchmark.who_ref,기준
+benchmark.live_caption,실시간 비교 중
+benchmark.stale_caption,주문 역할 변경
+benchmark.needs_caption,비교에 필요한 사항
+benchmark.need_spec,두 플레이어 모두 동일한 전문화로 플레이 중입니다
+benchmark.need_boss,두 시도 모두 같은 우두머리입니다
+benchmark.need_boss_hint,기준 데이터는 해당 데이터가 저장된 우두머리와의 전투 기록만을 측정합니다.
+benchmark.need_phases,단계 규칙이 기준과 같습니다
+benchmark.need_overlap,풀링 시점이 겹칩니다
+benchmark.need_overlap_hint,기준의 보스가 아무런 행동을 취하기도 전에 당신의 시도가 종료되었습니다.
+benchmark.spells_waiting,역할이 정해지지 않은 주문이 %d개 있습니다.
+benchmark.fix_spells,주문 역할 정하기
+benchmark.fix_other_reference,돌아가서 이 전문화와 우두머리에 대해 저장된 기준을 선택하세요.
+classify.show,표시
+classify.tab_waiting,대기 중
+classify.tab_ruled,지정됨
+classify.tab_all,전체
+classify.confirm_n,제안 %d개 확인
+classify.col.why,이유
+classify.col.apart,간격
+classify.col.spends,소모
+classify.spends_amount,%d %s
+classify.col.applied,적용
+classify.col.up,유지
+classify.col.each,각각
+classify.suggested,제안됨
+classify.ruled,지정됨
+classify.irregular,불규칙
+classify.note.single,한 번 시전
+classify.note.fast,너무 빠름
+classify.group.other,기타
+classify.scope,"스펙당 한 번만 적용되며, 해당 스펙에 대한 모든 기준 및 비교에 사용됩니다."
+classify.no_match,“%s”와 일치하는 주문이 없습니다.
+classify.none_waiting,역할을 기다리는 항목이 없습니다.
+classify.none_ruled,아직 판정된 항목이 없습니다.
+classify.key_role,역할 설정
+classify.n_of_m,%d/%d
+prepare.step.check,확인
+prepare.step_n,%d  %s
+prepare.state_waiting,%d개 대기 중
+prepare.next_phases,다음: 단계
+prepare.next_weights,다음: 몬스터 가중치
+prepare.build_disabled,먼저 모든 주문에 역할을 지정하세요.
+prepare.explain_phases,"선택 사항. 구분은 새로운 단계를 시작하며, 각 단계는 개별적으로 비교됩니다."
+package.done,"%s 저장됨, %s의 보기 · %d개 파일 · %s"
+package.err_no_pulls,해당 로그에는 패키징할 우두머리나 던전 시도가 없습니다.
+package.err_no_players,해당 전투 기록에는 플레이어 세부 정보가 없습니다. 기록 당시 고급 전투 로깅 기능이 꺼져 있었습니다.
+overlay.err_missing,AwowLabOverlay.exe가 AwowLab 옆에 없습니다. 업데이트 프로그램을 실행하여 다시 제자리에 배치하세요.
+overlay.err_start,오버레이가 시작되지 않았습니다 (Windows 오류 %d).
+preview.pull_caption,비교에 사용될 %s의 시도
+preview.lane_phases_sum,구분 %d/%d개 작동
+preview.lane_windows_sum,구간 %d개 · %s
+preview.lane_damage_sum,최대 %s
+preview.lane_idle_sum,공백 %d개 · %s
+preview.checks,확인 항목
+preview.checks_state,%d 괜찮음 · %d 확인 필요
+preview.checks_all_fine,모두 정상
+preview.fix_step,%d단계
+preview.check_major,주요 기술
+preview.windows_ok,모든 주요 기술이 구간을 열었습니다
+preview.windows_missing,%s: 열린 구간 없음
+preview.check_phases,단계 구분
+preview.phases_none,구분 없음; 풀은 하나의 단계입니다
+preview.phases_fired,%d개 모두 작동
+preview.phases_unfired,%s 작동하지 않아 여기에는 단계가 없습니다
+preview.check_gpm,분당 글로벌 쿨
+preview.gpm_ok,"60 미만, 정상"
+preview.gpm_high,"60을 초과하면 대개 오프-글로벌 주문이 포함된 것입니다. 가장 많이 시전된 주문: %s, 분당 %s."
+preview.weights_detail,%s 반영 / 전체 %s
+preview.weights_none,설정 없음
+preview.check_idle,시전하지 않은 시간
+preview.idle_detail,"공백 %d개, 가장 긴 것 %s, %s"
+preview.none,없음
+preview.col_opened,시작
+preview.col_globals,글로벌 쿨
+preview.window_tip,"구간 %d, %s ~ %s"
+preview.window_buffs,강화 효과 적용: %s
+preview.no_windows,구간 없음: 주요 기술로 정해진 주문이 없습니다.
+preview.gaps,시전 없는 공백
+preview.gaps_state,%d · 가장 긴 것부터
+preview.col_at,시점
+preview.col_between,사이
+preview.col_why,왜
+preview.gap_debuff,나에게 %s
+preview.gap_cancelled,%s 취소됨
+preview.gap_window,주요 기술 구간 중
+preview.casts_state,주문 %d개 · %d회 시전
+preview.lane_phases_none,구분 없음
+phases.add_at,구분 추가 시점
+phases.time_bad,m:ss 형식(예: 1:30)을 사용하세요.
+phases.time_exists,이미 구분이 설정되어 있습니다
+phases.col_starts_on,시작 지점:
+phases.col_shift,이동량
+phases.col_starts,시작
+phases.pull_start,시도 시작
+phases.state,단계 %d개 · 구분 %d개
+phases.state_unfired,", %d개는 이번 시도에 없음"
+phases.state_none,1개 단계 · 구분 없음
+phases.remove,제거
+phases.remove_tip,이 구분 제거
+phases.remove_q,%s에서 구분을 제거하시겠습니까? 이 구분은 이 우두머리의 모든 시도에 적용됩니다.
+phases.same_time,%s와(과) 동시에
+phases.abilities_caption,이번 시도의 우두머리 기술과 대사
+phases.abilities_state,구분은 첫 시전 시점에 시작됩니다
+phases.col_first,첫 시전
+phases.emotes,우두머리 대사
+phases.starts_phase,%s 시작
+phases.tick_first,"%s, 첫 시전 %s"
+phases.tick_first_detail,여기서 구분: 시도마다 이 기술의 첫 시전에 단계가 시작됩니다. 이번 시도는 %s입니다.
+phases.tick_nth,"%s, 시전 %d/%d, %s"
+phases.tick_nth_detail,구분은 첫 시전을 기준으로 합니다. Shift 키를 사용하여 위치를 이동하세요.
+phases.nothing_to_split,이번 시도에 우두머리 시전이나 대사가 없습니다. 시간으로 구분하세요.
+phases.shift_tip,구분 지점을 시작 지점의 앞이나 뒤로 이동합니다. 드래그하거나 클릭한 후 화살표 키를 사용하세요.
+mobweight.weighting,가중치
+mobweight.on,켜짐
+mobweight.off,꺼짐
+mobweight.caption,%s이(가) 공격한 적
+mobweight.caption_all,이 전투에 참여하는 몬스터
+mobweight.state,%s 반영 / 전체 %s (%d%%)
+mobweight.state_off,꺼짐: 모든 몬스터가 전체로 집계됨
+mobweight.col_mob,몬스터
+mobweight.col_weight,가중치
+mobweight.col_counts,반영
+mobweight.cell_tip,드래그하여 설정합니다. 화살표 키: 5%.
+mobweight.cell_tip_keys,"0은 무시, Delete는 전부 반영합니다."
+mobweight.spawns,%d회 등장
+mobweight.not_in_pull,이 전투에 참여하지 않은 몬스터에 대한 가중치가 저장됨
+mobweight.no_name,이 로그에 이름이 없습니다
+mobweight.no_mobs,이번 시도에서 %s로 인해 피해를 입은 적이 없습니다.
+benchmark.tab.over_time,시간 흐름
+benchmark.damage_order,가장 큰 손실부터
+benchmark.cd_when,시점
+benchmark.cd_totals,구간 · 지속 시간
+benchmark.col_you_opened,내 시작
+benchmark.col_later_by,늦음
+benchmark.col_your_damage,내 피해
+benchmark.cd_casts,%d회 시전
+benchmark.cd_fewer,더 적음
+benchmark.cd_same_casts,기준과 시전 횟수 같음
+benchmark.cd_buff_only_ref,", 기준만"
+benchmark.cd_buff_only_you,", 나만"
+benchmark.cd_defensives,생존기
+benchmark.cd_defensives_state,효과 중 받은 피해
+benchmark.col_your_uses,내 사용 횟수
+benchmark.col_you_took,받은 피해
+benchmark.cd_no_defensives,둘 다 생존기를 사용하지 않았습니다.
+benchmark.damage_counting,가한 피해의 %s 중 %s를 집계 중: %s.
+benchmark.damage_weight_part,%s %d%% 반영
+benchmark.section.by_spell,주문별
+benchmark.damage_total,총 %s · 상위 3개 %s
+benchmark.col_your_casts,내 시전
+benchmark.col_your_hits,내 적중
+benchmark.col_your_length,내 길이
+benchmark.col_your_dps,내 DPS
+benchmark.col_lost,손실
+benchmark.col_gained,이득
+benchmark.col_less,더 적음
+benchmark.damage_spell_you,"나: %d회 시전, 회당 %s"
+benchmark.damage_spell_ref,"%s: %d회 시전, 회당 %s"
+benchmark.damage_cast_fewer_one,시전 횟수가 하나 적음: 약 %s
+benchmark.damage_cast_fewer,%d회 덜 시전: 약 %s
+benchmark.phase_not_reached,도달하지 않음
+benchmark.gap_fastest,"%s에서 %s까지 격차가 가장 빠르게 벌어졌습니다: %s, 반면 %s."
+benchmark.gap_fastest_plain,%s에서 %s까지 격차가 가장 빠르게 벌어졌습니다: %s.
+benchmark.gap_why_ref_cd,%s의 %s 효과가 있었고 나는 없었음
+benchmark.gap_why_idle,그중 %s 동안 시전하지 않음
+benchmark.gap_why_moving,그중 %s 동안 이동함
+benchmark.gap_ahead,%s부터 끝까지 앞서 나갔습니다.
+benchmark.gap_level,차이는 어느 쪽으로도 %s를 넘지 않았습니다.
+benchmark.gap_caption,피해량 차이
+benchmark.gap_sub,나와 %s의 차이
+benchmark.gap_end,끝에서
+benchmark.lane_moving,이동 중
+benchmark.lane_no_data,위치 데이터 없음
+benchmark.moving_tip,%d미터 이동; %s / %s 이동 중; 우두머리와 평균 %.0f미터
+benchmark.hair_behind,%s 뒤처짐
+benchmark.hair_ahead,%s 앞섬
+benchmark.hair_up_since,"%s: %s 활성, %s부터"
+benchmark.hair_moving,이동 중이었습니다
+benchmark.hair_idle,시전하지 않았습니다
+benchmark.section.gaps,"시전 간격, 가장 긴 것부터"
+benchmark.gaps_totals,나 %s (%d회) · %s %s (%d회)
+benchmark.col_where,위치
+benchmark.col_on_you,나에게
+benchmark.gap_in_cd,주요 기술 구간 중
+benchmark.gap_between,사이
+benchmark.order_hint,차이가 큰 것부터
+benchmark.later,늦게
+benchmark.earlier,일찍
+benchmark.finding.uncomparable,이 단계는 비교할 수 없습니다: 풀 중 하나에서 구분이 발생하지 않았습니다.
+benchmark.live_pull,%d번째 시도
+benchmark.live_gap_behind,%.1f%% 뒤처짐 (%s 대비)
+benchmark.live_gap_ahead,%.1f%% 앞섬 (%s 대비)
+benchmark.live_closer,%.1f포인트 더 가까움 (%d번째 시도 대비)
+benchmark.live_further,%.1f포인트 더 멀어짐 (%d번째 시도 대비)
+benchmark.live_best,"최고: %d번째 시도, %s"
+benchmark.live_tip_result,%s에서 전멸
+benchmark.live_tip_kill,"처치, %s"
+benchmark.live_tip_click,클릭하여 이번 시도의 전투 기록 보기
+benchmark.live_waiting_next,다음 시도를 기다리는 중
+benchmark.live_no_pull,아직 시도 없음
+benchmark.live_no_pull_hint,"%s의 시도가 종료되면, 여기서 비교가 이루어집니다."
+benchmark.window_live,"%d번째 시도, %s"
+benchmark.skip_no_reference,활성화된 기준이 없습니다.
+benchmark.skip_other_boss,기준과 다른 우두머리였습니다.
+benchmark.skip_unreadable,해당 전투에 대한 로그를 다시 읽을 수 없습니다.
+benchmark.skip_not_in_pull,%s는 이번 시도에서 해당 전투에 참여하지 않았습니다.
+benchmark.skip_no_roster,해당 전투에서 로그에 기록된 플레이어가 없습니다.
+benchmark.skip_no_pick,선택된 캐릭터가 없습니다.
+classify.note.spike,피해량 증가
+playalong.step_keys,키
+playalong.next_keys,다음: 키
+playalong.explain_player,사용자의 키 입력은 이 플레이어의 시전과 비교하여 점수가 매겨집니다.
+menu.play_along,따라 하기
+menu.play_along_as,%s(으)로 함께 플레이
+menu.play_along_stop,'따라 하기' 중지
+wcl.spend_title,이 전투를 다운로드할까요?
+wcl.spend_body,%s는 아직 이 PC에 저장되어 있지 않습니다. 이를 다운로드하면 이번 시간대 WarcraftLogs 포인트 중 약 %d가 소모됩니다.
+wcl.spend_used,이번 시간에 이 앱이 약 %d 포인트를 사용했습니다.
+wcl.spend_dont_ask,다시 묻지 않기
+pick.bar_package,이 풀을 패키지로 묶으려면 클릭하세요 이번 시도에서 이 풀을 패키지로 묶으려면 클릭하세요
+baseline.encounter,전투
+baseline.encounter_all,이번 시즌 전체
+baseline.paused,이 시간대의 WarcraftLogs 포인트를 유지하기 위해 %d개 중 %d번째 풀에서 일시 중지되었습니다. 다운로드된 모든 내용은 저장됩니다.
+baseline.continue,지금 계속하기
+baseline.resumes_in,이 페이지가 열려 있는 동안 약 %d분 동안 자동으로 진행됩니다.
+home.refs_all,모든 기준
+home.settings_tip,"설정 (Ctrl+,)"
+settings.lead,변경 사항은 적용하는 즉시 저장됩니다.
+settings.sec_logs,전투 기록
+settings.logs_newest,"최신: %s, %s %s"
+settings.logs_empty,이 폴더에는 아직 전투 기록이 없습니다
+settings.logs_gone,이 폴더가 없습니다. WoW 설치 폴더 내의 'Logs' 폴더를 선택하세요.
+settings.acl,고급 로깅
+settings.on,켜짐
+settings.off,꺼짐
+settings.acl_where,WoW에서: 옵션 › 네트워크 › 고급 전투 기록
+settings.acl_off,가장 최근 로그에서 꺼짐. WoW에서 켜기: 설정 › 네트워크
+settings.sec_display,화면
+settings.text_size,텍스트 크기
+settings.sec_files,파일
+settings.tool_files,도구 파일 저장 위치
+settings.tool_files_detail,AI 및 시즌 기준선을 위한 패키지
+settings.account,계정
+settings.account_needed,이 PC에 아직 설치되지 않은 보고서를 작성하는 데 필요합니다
+settings.ask_points_detail,전투에 포인트를 사용하기 전에 확인 요청
+settings.points,이번 시간의 포인트
+settings.points_detail,AwowLab에 로드된 전투 데이터를 바탕으로 추정됨
+settings.sec_about,정보
+settings.version,버전
+settings.text_size_reset,Ctrl+0: 초기화
+home.state_no_log,첫 로그 이후
+settings.acl_on_detail,가장 최근 로그에서
+settings.acl_no_log,이 폴더에 로그 파일이 있으면 한 번 표시됨
+classify.note.game_defensive,방어용으로 표시됨
+classify.note.not_on_bar,바에 없음
+classify.note.game_utility,보조 기술 바
+classify.note.game_essential,핵심 기술 바
+playalong.start,따라 하기 시작
+playalong.key_tip,클릭한 후 키를 누르세요. 백스페이스로 지울 수 있습니다.
+playalong.press_a_key,키를 누르세요
+playalong.set_a_key,키 설정
+playalong.key_reserved,‘따라 하기’는 %s를 사용합니다
+playalong.col_key,키
+playalong.keys_left,%d개 남음
+playalong.start_blocked,"이번 시도에서 시전된 %d개의 주문에 키를 지정하거나, ‘무시’로 설정하세요."
+playalong.keys_saved,%s에 대한 키 설정이 저장되었습니다.
+key.right_mouse,마우스 오른쪽 버튼
+key.right_shift,오른쪽 Shift
+playalong.at,%s
+playalong.best,최고 %d
+playalong.counts,%d 정시 · %d 오류 · %d 놓침
+playalong.first_up,첫 기술: %s
+playalong.keep_playing,계속하기
+playalong.key_move,이동
+playalong.key_stop,다시보기로 돌아가기
+playalong.key_turn,회전
+playalong.ms_early,"%s, %dms 빠름"
+playalong.ms_late,"%s, %dms 늦음"
+playalong.not_needed_detail,%s 키를 눌렀습니다; 해당 키에 할당된 동작이 없습니다
+playalong.on_player,플레이어 위치
+playalong.on_time,제때
+playalong.paused,일시 정지됨
+playalong.playing,재생 중
+playalong.res_missed,놓침
+playalong.res_not_needed,필요 없음
+playalong.res_on_time,제때
+playalong.return_q,다시보기로 돌아가시겠습니까? 화면은 %s에 고정됩니다.
+playalong.return_yes,다시보기로 돌아가기
+playalong.sound,소리
+playalong.space_cancels,스페이스 키로 취소
+playalong.space_starts,"스페이스 또는 시작: 3-2-1, 그 후 여기서부터 진행."
+playalong.starting,시작
+playalong.too_far,%d미터 떨어짐 · 오른쪽 Shift로 복귀
+playalong.yd_away,%d미터 떨어짐
+layout.locked_tip,초보자 배치에서는 창이 고정됩니다. 옮기려면 위에서 자유를 선택하세요.
+playback.back_tip,5초 전으로 돌아가기 (Q)
+playback.forward_tip,5초 앞으로 이동 (E)
+playback.play_tip,재생 (스페이스)
+playback.pause_tip,일시 정지 (스페이스)
+playback.replay_tip,처음부터 다시 재생
+playback.follow,따라가기
+playback.follow_tip,카메라가 선택한 플레이어를 따라갑니다 (R)
+playback.topdown,위에서 보기
+playback.topdown_tip,지도를 바로 위에서 보기 (T)
+playback.casts_at,시전 %d회: %s
+playback.watch_from,클릭하면 %s부터 봅니다
+playback.casts_between,"시전 %d회, %s ~ %s"
+playback.died_at,"%s 사망, %s"
+playback.no_boss_casts,선택된 우두머리 시전 효과가 없습니다. 오른쪽 메뉴의 ‘표시된 우두머리 시전 효과’에서 선택하세요.
+replay.keys_tip,키 및 단축키 (F1)
+replay.tools_fight,이번 전투
+replay.panels_n,창 %d
+replay.panels_fight,전투
+replay.panels_raid,공격대
+replay.panels_player,선택된 플레이어
+replay.panels_meters,미터기
+layout.label,배치
+layout.beginner,초보자
+layout.free,자유
+layout.mode_tip,초보자는 모든 창을 제자리에 고정합니다. 자유는 옮기고 크기를 바꿀 수 있습니다.
+layout.reset_beginner_q,배치를 초기화할까요? 미터기 1과 공격대 창은 제자리에 열리고 다른 창은 모두 닫힙니다.
+layout.reset_free_q,자유 배치를 초기화할까요? 모든 창이 초보자 배치의 위치와 크기로 돌아갑니다.
+layout.reset,배치 초기화
+btn.keep,유지
+help.t,지도를 바로 위에서 보기
+help.h,"장면만 표시; H 키를 다시 누르면 바, 패널 및 재생 기능이 다시 나타납니다"
+help.ctrl_numbers,"미터 1, 공격대창, 사망 횟수, 우두머리의 다음 시전, GCD 기록"
+meter.view.damage_done,피해량
+meter.view.damage_taken_by_spell,주문별 받은 피해
+meter.view.damage_to_target,대상에게 입힌 피해
+meter.view.friendly_fire,아군 피해
+meter.view.enemy_damage,적이 준 피해
+meter.view.healing_done,치유량
+meter.view.overhealing,초과 치유
+meter.view.healing_taken,받은 치유
+meter.view.absorbs,흡수
+meter.view.enemy_healing,적 치유
+meter.view.interrupts,차단
+meter.view.cc_breaks,군중 제어 해제
+meter.view.avoidance,방어 행동
+meter.category.survival,생존
+meter.time.up_to_now,지금까지
+meter.time.no_phases,이번 시도에는 단계가 없습니다
+meter.time.edit_phases,단계 편집…
+meter.col.share,%
+meter.col.kicks,차단
+meter.col.breaks,제어 해제
+meter.col.first_at,처음 시점
+meter.col.prevented,방지됨
+meter.col.over_share,초과 %
+meter.footer.dps,%s DPS
+meter.footer.hps,%s HPS
+meter.footer.dtps,%s DTPS
+meter.footer.prevented,%s 방지됨
+meter.copied_tip,복사됨: %s
+meter.menu.realms,서버 이름 표시
+meter.row.tip_most,최대: %s
+meter.row.tip_hint,내역 보기를 클릭하세요 · 자세한 내용을 보려면 마우스 오른쪽 버튼을 클릭하세요
+meter.empty.nothing_yet,%s에는 아직 데이터가 없습니다.
+meter.empty.adds_up,시도가 진행되는 동안 수치가 여기에 누적됩니다.
+meter.empty.show_whole,전체 시도 표시
+meter.empty.no_damage,이번 시도에서 입힌 피해가 없습니다.
+meter.empty.no_healing,이번 시도에서 치유가 발생하지 않았습니다.
+meter.empty.no_damage_taken,이번 시도에서 받은 피해 없음.
+meter.empty.no_dispels,이번 시도에서 해제 효과가 발생하지 않았습니다.
+meter.empty.no_interrupts,이번 시도에서 차단은 발생하지 않았습니다.
+meter.empty.no_cc_breaks,이번 시도에서 군중 제어 효과가 해제된 적이 없습니다.
+meter.empty.no_deaths,이번 시도에서 사망자가 없습니다.
+meter.empty.no_avoidance,이번 시도에서 피한 공격이 없습니다.
+meter.empty.no_absorbs,이번 시도에서 흡수 효과는 발생하지 않았습니다.
+meter.empty.no_overhealing,이번 시도에서 초과 치유가 발생하지 않았습니다.
+meter.empty.no_healing_taken,이번 시도에서 치유받은 피해가 없습니다.
+meter.empty.no_friendly_fire,이번 시도에서 아군에게 가해진 피해는 없습니다.
+meter.empty.no_enemy_damage,이번 시도에서 적의 피해는 발생하지 않았습니다.
+meter.empty.no_enemy_healing,이번 시도에서 적의 치유는 발생하지 않았습니다.
+meter.empty.no_damage_to_target,이 적에게 입힌 피해 없음.
+meter.empty.no_enemies,이번 시도에서 피해를 입은 적이 없습니다.
+meter.target.pick,누가 피해를 입혔는지 확인하려면 적을 선택하세요.
+meter.target.chosen,%s에게 입힌 피해
+meter.target.change,변경
+meter.mobweights.note,가중치가 적용된 몬스터에게 가한 피해는 비례하여 조정됩니다.
+# Breakdown beside the meter
+breakdown.title_fmt,세부 내역 · %s
+breakdown.stat.taken,받음
+breakdown.tab.targets,대상
+breakdown.list,목록
+breakdown.by_role,역할별
+breakdown.col.share,%
+breakdown.col.mitigated,경감
+breakdown.hit.type,적중 유형
+breakdown.hit.min,최소
+breakdown.hit.average,평균
+breakdown.hit.max,최대
+breakdown.hit.normal,일반
+breakdown.hit.critical,치명타
+breakdown.hit.glancing,빗맞음
+breakdown.hit.blocked,방어
+breakdown.hit.resisted,저항
+breakdown.hit.absorbed,흡수
+breakdown.graph_tip,여기서부터 보려면 클릭 · 드래그하여 범위 선택
+breakdown.graph_value_fmt,%s · 초당 %s
+breakdown.range,범위
+breakdown.range_fmt,%s–%s · %d s
+breakdown.clear_range,범위 해제
+breakdown.yours,내 설정
+breakdown.group.items,트링킷 및 아이템
+breakdown.group.passive,패시브 및 발동 효과
+breakdown.group.pet_fmt,소환수: %s
+breakdown.group.other,기타
+breakdown.role_from_fmt,역할별: %s
+breakdown.leave_out,미터기에서 제외
+breakdown.put_back,다시 포함
+breakdown.left_out,미터기에서 제외됨
+breakdown.empty_window_fmt,%s에는 아직 데이터가 없습니다.
+breakdown.empty_range_fmt,%s에 데이터가 없습니다.
+ctx.open_breakdown,상세 내역 열기
+ctx.select,씬에서 선택
+ctx.follow,카메라로 따라가기
+ctx.watch_death,사망 장면 보기
+ctx.reason.no_death,죽지 않음
+ctx.reason.no_death_tip,%s는 이번 시도에서 죽지 않았습니다.
+ctx.play_along_fmt,%s(으)로 함께 플레이…
+ctx.reason.no_spell_list,주문 목록 없음
+ctx.reason.no_spell_list_tip,따라 하기에는 아직 %s에 대한 주문 목록이 없습니다.
+ctx.reason.offline,오버레이에 없음
+ctx.copy_line,이 줄 복사
+ctx.add_to_map,지도에 추가
+ctx.at_time_fmt,%s
+ctx.from_time_fmt,%s부터
+ctx.follows_fmt,%s를 따라갑니다
+ctx.at_their_spot,현재 위치에
+ctx.map_notes,지도 메모…
+ctx.boss,우두머리
+ctx.edit,편집…
+ctx.delete_note_q,이 메모를 삭제할까요?
+ctx.hide_on_timeline,타임라인에서 숨기기
+ctx.hide_on_timeline_back_tip,재생 메뉴의 ‘우두머리 시전 표시’ 항목 아래로 다시 이동시키세요.
+ctx.marker.star,별 징표
+ctx.marker.circle,동그라미 징표
+ctx.marker.diamond,다이아몬드 징표
+ctx.marker.triangle,세모 징표
+ctx.marker.moon,달 징표
+ctx.marker.square,네모 징표
+ctx.marker.cross,가위표 징표
+ctx.marker.skull,해골 징표
+warnings.header,경고
+warnings.caption,경고
+warnings.count_one,경고 1건
+warnings.count_fmt,%d개의 경고
+warnings.details,상세 정보
+warnings.hide_tip,숨기기. 막대가 횟수를 기록합니다.
+warnings.chip_tip_fmt,%d개의 경고. 세부 정보를 보려면 클릭하세요.
+warnings.kept_fmt,%s에 저장됨
+warnings.kept_tip,이 문제가 계속 발생하면 이 파일을 버그 보고서에 첨부해 주세요.
+warnings.copy_all,모두 복사
+warnings.clear_list,목록 지우기
+warnings.cat.parser,로그 읽기
+warnings.cat.icons,주문 아이콘
+warnings.cat.maps,지도
+warnings.cat.other,기타
+snapshot.menu,클립 저장…
+snapshot.hint,타임라인을 드래그하여 범위를 변경하세요
+snapshot.save,클립 저장…
+snapshot.saved,클립 저장됨
+snapshot.in_folder_fmt,%s 후
+snapshot.not_saved,저장되지 않음
+help.key_shift_drag,Shift+드래그
+help.shift_drag,클립 구간 선택
+help.brackets,클립 구간: 재생 헤드를 시작점 또는 끝점으로 설정
+help.shift_f10,선택한 플레이어의 메뉴
+help.del_note,선택한 지도 메모 삭제
+death_recap.col_hp,HP
+deaths.last_events_fmt,최근 이벤트 (%zu)
+deaths.last_events_filtered_fmt,최근 이벤트 (%zu of %zu)
+avoidance.title,방어 행동 상세
+avoidance.damage_avoided,회피한 피해
+avoidance.attacks_avoided,회피한 공격
+avoidance.by_enemy,적별
+avoidance.by_spell,주문별
+avoidance.no_attackers,공격자가 기록되지 않음.
+avoidance.no_spells,기록된 주문 없음.
+avoidance.col_count,공격
+overlay.close,오버레이 닫기
+overlay.segment_current,현재
+overlay.segment_live,현재 (실시간)
+overlay.scanning,로그 스캔 중...
+overlay.scanning_found_fmt,스캔 중... (%zu 발견됨)
+overlay.no_log_writes,로그 기록 없음
+overlay.parsing,분석 중...
+overlay.select_segment,데이터를 확인하려면 구간을 선택하세요
+overlay.wait_for_events,또는 새로운 전투 이벤트가 발생할 때까지 기다리세요
+overlay.waiting_for_log,전투 기록을 기다리는 중...
+# Round 9: spells and the fight's data
+menu.spells,주문…
+panel.player,선택된 플레이어
+panels.player_cds,재사용 대기시간과 시전
+raidcd.tab_major,주요
+raidcd.tab_minor,보조
+raidcd.dead,사망
+raidcd.nobody_major,여기 있는 누구도 주요 재사용 대기시간이 있는 스킬을 가지고 있지 않습니다.
+raidcd.nobody_minor,여기 있는 누구도 사소 재사용 대기시간이 없습니다.
+raidcd.nobody_utility,여기에는 생존기나 보조용 주문을 가진 사람이 없습니다.
+raidcd.pick,주문 선택…
+raidcd.split,"주요, 보조, 유틸리티를 나란히 열기"
+raidcd.join,한 창으로 합치기
+raidcd.spec_unknown_fmt,이 로그에 전문화가 포함되지 않은 플레이어: %d
+raidcd.tip_ready_used_fmt,"준비됨 · %d회 사용, 마지막 사용 위치: %s"
+raidcd.tip_ready_once_fmt,준비됨 · %s에서 한 번 사용됨
+raidcd.tip_ready_unused,준비됨 · 아직 사용되지 않음
+raidcd.tip_cooling_fmt,%s 후 준비 · 마지막 사용 %s
+raidcd.tip_active_fmt,%d초 더 지속
+raidcd.tip_from_roles_fmt,"%s, 역할 기준"
+raidcd.tip_yours_fmt,"%s, 내 설정"
+raidcd.tip_click,클릭하면 마지막 사용 시점을 봅니다 · 오른쪽 클릭: 더 보기
+raidcd.tip_not_used,아직 사용되지 않음 · 자세한 내용을 보려면 마우스 오른쪽 버튼을 클릭하세요
+player.recent,최근 시전
+player.recent_window_fmt,최근 %d초
+player.show_last,최근 표시
+player.nobody,선택된 플레이어 없음
+player.nobody_hint,"여기, 미터기, 공격대창 또는 화면 내에서 이름을 클릭하세요."
+player.not_player,플레이어가 아님
+player.roles_players_only,역할은 플레이어에게만 적용됩니다.
+player.dead_at_fmt,%s에 사망
+player.no_casts_yet,아직 시전 없음
+player.cast_tip_fmt,"%s · %.1f초 전, %s"
+spells.where_this,이 주문이 표시되는 곳…
+spells.use_roles_all,모든 항목에 역할 적용
+spells.nothing_yours,아직 본인에게 할당된 항목이 없습니다.
+spells.reset_confirm_fmt,%s의 모든 주문을 원래 역할로 되돌릴까요? 변경 내용이 손실됨: %d.
+spells.keep,유지
+spells.search,주문 찾기
+spells.place_raidcds,공격대 생존기
+spells.place_recent,최근
+spells.place_raidframes,공격대창
+spells.place_raidcds_tip,"공격대 생존기입니다. 주문의 역할에 따라 ‘주요’, ‘보조’ 또는 ‘유틸리티’에 표시됩니다."
+spells.place_cooldowns_tip,선택한 플레이어의 재사용 대기시간.
+spells.place_recent_tip,선택한 플레이어의 최근 시전 내역.
+spells.place_raidframes_tip,오라가 활성화된 동안 공격대창에 표시되는 아이콘.
+spells.place_nameplates_tip,오라가 활성화된 상태에서 장면 내 유닛 상단에 표시되는 아이콘.
+spells.place_buffs_tip,선택한 플레이어의 강화 효과 패널입니다.
+spells.place_debuffs_tip,선택한 플레이어의 약화 효과 패널.
+spells.raidcds_disabled,"공격대 생존기에는 재사용 대기시간, 생존기 및 유틸리티만 표시될 수 있습니다. 먼저 역할을 변경하십시오."
+spells.group_defutil,방어 및 유틸리티
+spells.group_hidden,표시되지 않음
+spells.group_cdbuffs,재사용 대기시간 강화 효과
+spells.group_procs,발동 효과 및 유지 효과
+spells.group_from_bosses,우두머리로부터
+spells.group_from_players,플레이어로부터
+spells.from_unit_fmt,%s로부터
+spells.from_player,플레이어로부터
+spells.source_roles,역할별
+spells.source_yours,내 설정
+spells.suggested,제안
+spells.put_back,제안 다시 표시
+spells.casts_tip_fmt,"이번 시도에서 %d회, %s"
+spells.footer,역할 정보는 분석 및 벤치마크와 공유됩니다.
+spells.footer_debuffs,우두머리로부터 받은 약화 효과는 설정을 변경할 때까지 공격대창에 표시됩니다.
+spells.no_match_fmt,"""%s""와 일치하는 주문이 없습니다."
+spells.clear_search,검색 지우기
+spells.nothing_here,이번 시도에서는 이와 같은 항목이 없습니다.
+band.next_secs_fmt,%.0fs
+band.next_tenths_fmt,%.1fs
+band.next_none_fmt,앞으로 %d초간 우두머리 시전 없음
+band.next_none_picked,선택된 우두머리 시전 없음
+band.pick,선택
+band.next_tip_in_fmt,"%.1f초 후, %s"
+band.on_timeline,타임라인 상에
+band.boss_casts,우두머리 시전
+band.boss_casts_shown,표시할 우두머리 시전…
+band.group_within,시전 묶기 간격
+band.next_within,다음 시전 표시 범위
+band.seconds_fmt,%d s
+bosscasts.note,"띠와 다음 항목에 표시됩니다. 바꾸기 전까지 우두머리는 켜짐, 일반 몹은 꺼짐입니다."
+bosscasts.search,적이나 주문을 찾으세요
+bosscasts.trash,일반 몬스터
+bosscasts.shown_fmt,%d/%d개 표시
+bosscasts.of_fmt,%d/%d
+bosscasts.casts_fmt,%d회 시전
+bosscasts.reset_confirm_fmt,"모든 적을 다시 우두머리 표시, 일반 몬스터 비표시로 되돌릴까요? 변경 사항 손실: %d."
+mobweight.explainer_short,가중치는 미터기가 집계하는 항목을 변경합니다.
+mobweight.tab_all,전체
+mobweight.tab_changed,변경됨
+mobweight.search,몬스터 찾기
+mobweight.source_default,기본값
+mobweight.use_defaults_all,모두 기본값 사용
+mobweight.no_match_fmt,"여기에는 ""%s""와 일치하는 몬스터가 없습니다.;"
+mobweight.none_changed,여기에는 아직 변경된 가중치가 없습니다.
+player.ago_fmt,-%d s
+player.now,지금
+# Settings: Display, Nameplates and Backup; the Shape and colour sheet
+settings.tab_display,화면
+settings.changed_fmt,%d개 변경됨
+settings.use_defaults_none_tip,이 탭의 설정은 기본값과 다릅니다.
+settings.reset_q_fmt,이 탭의 설정을 기본값으로 되돌릴까요?%d개의 변경 사항이 사라집니다.
+settings.yours,내 설정
+settings.sec_text,텍스트
+settings.free_more,"자유 배치에서는 적과 소환수의 모양, 직업 색상, 사용자 모델도 볼 수 있습니다."
+settings.switch_free,자유로 전환
+look.players_as,플레이어 표시 방식
+look.role_shapes,역할 모양
+look.spec_icons,전문화 아이콘
+look.players_as_hint,"모양은 역할을, 색상은 직업을 나타냅니다."
+look.enemies_as,적 표시 방식
+look.enemies_plain,단순 모델
+look.enemies_in_game,게임 속 모습
+look.enemies_as_hint,게임 속 모습은 전투 미리보기에서 만든 그래픽이 필요합니다.
+look.unit_size,개체 크기
+look.unit_size_help,모든 플레이어와 적. 적도 체력에 따라 크기가 커지거나 작아집니다.
+camera.pan_speed,이동 속도
+camera.follow_speed_hint,따라가기가 켜져 있을 때 카메라가 따라잡는 속도입니다.
+look.sec_others,적 및 소환수
+look.enemies,적 및 NPC
+look.vehicles,탈것
+look.sec_class_colours,직업 색상
+look.sec_models,사용자 정의 모델
+look.models_count_fmt,모델 %d개 · .obj 파일을 여기에 넣으세요
+look.sec_changed,개별 변경
+look.older_fmt,"역할, 직업 또는 전문화별 이전 변경 내역: %d"
+look.clear_them,모두 지우기
+look.clear_them_q_fmt,%d개 이전 변경 사항을 지우시겠습니까? 해당 유닛들은 기본값으로 돌아갑니다.
+look.preset_saved,저장됨
+look.preset_saved_tip,우클릭하여 현재 색상을 여기에 저장
+nameplates.sec_over,각 개체 위
+nameplates.health,생명력 바
+nameplates.auras,강화 효과와 약화 효과
+nameplates.auras_hint,'주문(도구 메뉴 내)'에서 표시할 주문을 결정합니다.
+nameplates.icon_size,아이콘 크기
+nameplates.player_names,플레이어 이름
+nameplates.other_names,기타 이름
+nameplates.name_length,이름 길이
+nameplates.full,전체
+nameplates.letters,문자
+facing.hint,선택된 유닛 앞의 원뿔 모양이 유닛의 방향을 나타냅니다.
+backup.sec_save,저장
+backup.home_lead,하나의 파일에 담긴 다시보기 설정입니다. 보관하거나 다른 사람에게 보낼 수 있습니다.
+backup.cat_shapes,모양과 색상
+backup.cat_layout,창 배치
+backup.change_one,1개 변경
+backup.changes_fmt,%d개 변경
+backup.layout_fmt,"%s, 창 %d개"
+backup.save,파일에 저장…
+backup.save_hint,선택된 모든 항목은 하나의 파일에 포함됩니다.
+backup.save_none_tip,적어도 하나를 선택하십시오.
+backup.saved,저장됨
+backup.file_name_fmt,AwowLab 설정 %s
+backup.date_format,%Y. %m. %d.
+backup.choose,파일 선택…
+backup.choose_hint,사용자가 저장한 파일이나 다른 사람이 보낸 파일입니다.
+backup.choose_another,다른 파일 선택…
+backup.file_detail_fmt,%s 저장됨 · %d개 중 %d개가 포함되어 있습니다
+backup.not_in_file,이 파일에 없음
+backup.replaces,사용자의 변경 사항을 덮어씁니다
+backup.load_one,설정 1개 불러오기
+backup.load_fmt,%d개 설정 불러오기
+backup.load_q_fmt,"로딩 중이며, 사용자 변경 사항 중 %d가 덮어쓰입니다."
+backup.keep_mine,내 설정 유지
+backup.loaded_fmt,설정 %d개를 불러왔습니다: %s
+backup.err_not_settings,이 파일은 AwowLab 설정 파일이 아닙니다.
+backup.err_newer_fmt,더 최신 버전의 AwowLab(%s)에서 저장된 파일입니다. 불러오려면 업데이트하십시오.
+backup.err_part_fmt,%s를 읽을 수 없습니다; 나머지는 불러왔습니다.
+backup.err_save_fmt,해당 위치(%s)에 저장할 수 없습니다.
+ctx.shape_colour,모양 및 색상…
+ctx.reset_camera,카메라 재설정
+look.title,모양 및 색상
+look.model,모델
+look.applies,적용 대상
+look.every_fmt,모든 %s
+look.only_this,이것만
+look.role_default_fmt,%s의 기본값: %s
+look.role_unknown,아직 역할이 없음
+look.enemy_count_fmt,적 · 이번 시도에 %d명
+look.class_colour_fmt,%s 직업 색상
+look.class_colour_yours,직접 정한 직업 색상
+look.enemy_colour,적 색상
+look.size_all_fmt,모든 유닛 크기: %s
+look.size_health_fmt,생명력 기준: 플레이어 대비 %s
+look.model_none,없음
+look.model_game,게임 모델
+look.built_in,내장
+look.shape_unused,모델이 선택되어 모양은 쓰이지 않습니다.
+look.shape_game_model,게임 모델 그대로 표시됨.
+look.turn_pitch,위/아래 회전
+look.turn_yaw,왼쪽/오른쪽 회전
+look.tilt,기울이기
+look.model_rows_fmt,이 네 가지 설정은 이를 사용하는 모든 유닛의 %s를 변경합니다.
+look.every_fight_fmt,변경 사항은 모든 전투에서 %s에 적용됩니다.
+look.not_in_scene,현재 씬에 없음
+look.own_look_free,이 항목은 ‘자유 레이아웃’에서 설정된 고유한 외관을 가지고 있습니다.
+look.use_kind,종족의 외형 사용
+look.what_shape,모양
+look.what_model,모델
+look.what_colour,색상
+look.what_size,크기
+look.what_turn,회전
+shape.cross,십자
+shape.spec_icon,전문화 아이콘
+# Map notes: markers and shapes placed on the map, and rules that draw a boss ability's effects
+mapnotes.tab.placed,배치됨
+mapnotes.tab.automatic,자동
+mapnotes.menu.on_map,지도에서
+mapnotes.menu.placed,직접 놓은 메모
+mapnotes.menu.automatic,자동 메모
+mapnotes.menu.all_off,모든 규칙 끄기
+mapnotes.menu.all_on,모든 규칙 켜기
+mapnotes.menu.dismissed,닫은 제안 표시
+mapnotes.menu.none,없음
+mapnotes.menu.save_placed,배치된 메모를 파일로 저장
+mapnotes.menu.save_placed_tip,지면에 작성된 메모를 manual_annotations 폴더에 저장하여 공유하거나 보관할 수 있습니다.
+mapnotes.menu.load_placed,파일에서 배치된 메모 불러오기
+mapnotes.menu.load_placed_tip,이 전투에 대해 저장된 메모를 manual_annotations 폴더에 추가합니다.
+mapnotes.menu.clear_placed,배치된 메모 지우기…
+mapnotes.confirm.clear_placed_fmt,%d개의 배치된 메모를 모두 삭제하시겠습니까?
+mapnotes.on_ground,지면 위
+mapnotes.on_ground_cap,지면 위
+mapnotes.follows,따라감
+mapnotes.whole_pull,전체 시도
+mapnotes.whole_pull_shows,전체 시도
+mapnotes.only_while,일시적으로만
+mapnotes.shows_tmpl,{start}부터 {time} 동안
+mapnotes.pin,지면에 고정
+mapnotes.go_to_fmt,%s(으)로 이동
+mapnotes.confirm.delete_note_fmt,%s 삭제할까요?
+mapnotes.place_hint,지도를 마우스 오른쪽 버튼으로 클릭하여 배치하세요.
+mapnotes.empty.placed,지도에 메모가 없습니다
+mapnotes.empty.placed_hint,지도를 마우스 오른쪽 버튼으로 클릭하여 마커나 도형을 배치하세요.
+mapnotes.prop.marker,마커
+mapnotes.prop.shows,표시
+mapnotes.prop.follows,따라감
+mapnotes.prop.style,스타일
+mapnotes.prop.edges,가장자리
+mapnotes.prop.thickness,두께
+mapnotes.prop.thickness_tip,도형이 지면에서 얼마나 높이 솟아 있는지
+mapnotes.name.ring,링
+mapnotes.name.line,선
+mapnotes.colour.red,빨강
+mapnotes.colour.orange,주황색
+mapnotes.colour.yellow,노랑
+mapnotes.colour.green,녹색
+mapnotes.colour.blue,파랑
+mapnotes.colour.purple,보라색
+mapnotes.colour.white,흰색
+mapnotes.style.ripples,물결
+mapnotes.style.swirl,소용돌이
+mapnotes.edge.outline,윤곽선
+mapnotes.edge.soft,부드러운 가장자리
+mapnotes.edge.glow,광효
+mapnotes.edge.shading,음영
+mapnotes.edge.outline_width,윤곽선 너비
+mapnotes.edge.soft_width,부드러운 가장자리 너비
+mapnotes.edge.glow_strength,광채 강도
+mapnotes.more_free,자유에서 더 보기
+mapnotes.more_free_tip,"위치 이동, 선행 시간, 중첩, 스타일, 가장자리는 자유 배치에 있습니다."
+mapnotes.also_uses_fmt,추가 사용: %s
+mapnotes.uses.offset,오프셋
+mapnotes.uses.lead_fmt,선행 시간 %s
+mapnotes.uses.stacks,중첩
+mapnotes.uses.edges,가장자리
+mapnotes.uses.colours,보조 색상
+mapnotes.uses.motion,모션
+mapnotes.uses.skips_early,시작 시 시전 건너뜀
+mapnotes.uses.clears,다른 메모 지움
+mapnotes.uses.rotation,회전
+mapnotes.uses.extend,캐스팅 후에도 계속 그려짐
+mapnotes.uses.until,이후 이벤트에 사라짐
+mapnotes.empty.auto,자동 메모 없음
+mapnotes.empty.auto_hint,"타임라인에서 우두머리 시전을 마우스 오른쪽 버튼으로 클릭하고 모양을 선택하거나, 여기에 규칙을 추가하세요."
+mapnotes.no_rules,"아직 규칙이 없습니다. 위에 하나를 추가하거나, 우두머리 시전을 마우스 오른쪽 버튼으로 클릭하세요."
+mapnotes.add_all,모두 추가
+mapnotes.dismiss_tip,저에게는 맞지 않습니다. 이 우두머리전에서는 다시는 추천되지 않을 것입니다.
+mapnotes.dismissed,거부된 제안
+mapnotes.bring_back,다시 제안
+mapnotes.evidence.soak_fmt,"모여 있는 %d명 적중, %d회"
+mapnotes.evidence.spread_fmt,"동시에 %d명에게, %d회"
+mapnotes.evidence.frontal_fmt,"%d명 적중, %s 앞, %d회"
+mapnotes.evidence.journal_cone_fmt,"모험 안내서: %d미터, %d도"
+mapnotes.evidence.journal_fmt,모험 안내서: %d미터
+mapnotes.evidence.pool_fmt,떨어진 자리에서 %d회 적중
+mapnotes.no_positions,게임 내에서 고급 전투 기록 기능을 켜면 크기 제안 사항을 확인할 수 있습니다.
+mapnotes.reading,시도 읽는 중…
+mapnotes.rules_fmt,규칙 %d개
+mapnotes.rules_one,규칙 1개
+mapnotes.any_enemy,모든 적
+mapnotes.count_fmt,%d×
+mapnotes.count_tip_fmt,이번 시도에서 %d회 표시
+mapnotes.draw_tip,표시하기
+mapnotes.look,모양
+mapnotes.look.soak,나눠 맞기
+mapnotes.look.spread,산개
+mapnotes.look.frontal,전방 기술
+mapnotes.look.pool,장판
+mapnotes.look.beam,광선
+mapnotes.look.tether,연결
+mapnotes.look.yours,직접 설정
+mapnotes.draw_as,표시 방식
+mapnotes.draw_as.shape,도형
+mapnotes.draw_as.effect,게임 속 효과
+mapnotes.draw_as.effect_detail,"게임 내 실제 모습, 사용자 게임 파일에서 가져온 이미지"
+mapnotes.draw_as.both,둘 다
+mapnotes.draw_as.both_detail,도형의 크기가 표시된 효과
+mapnotes.look.soak_detail,"대상 위치에 8미터 원, 6초"
+mapnotes.look.spread_detail,"약화 효과가 있는 각 플레이어에게 6미터 원, 지속되는 동안"
+mapnotes.look.frontal_detail,"시전자 앞 30미터, 90° 원뿔, 3초"
+mapnotes.look.pool_detail,"맞은 자리에 10미터 원, 20초"
+mapnotes.look.beam_detail,"시전자에서 대상까지 이어지는 선, 4초"
+mapnotes.look.tether_detail,약화 효과가 지속되는 동안 시전자와 약화 효과를 받은 각 플레이어 사이를 연결하는 선
+mapnotes.figure.circle,원
+mapnotes.figure.cone,콘
+mapnotes.figure.line,선
+mapnotes.watch_next,다음 장면 보기
+mapnotes.delete_rule,규칙 삭제
+mapnotes.confirm.delete_rule_fmt,이 규칙을 삭제하시겠습니까? 이 규칙은 %d개의 메모를 그립니다.
+mapnotes.add_rule,규칙 추가
+mapnotes.new_rule,새 규칙
+mapnotes.add_rule_button,규칙 추가
+mapnotes.pick_ability,기술 선택
+mapnotes.pick_ability_first,먼저 기술을 선택하세요
+mapnotes.find_ability,기술 찾기
+mapnotes.others,기타
+mapnotes.casts_fmt,%d 시전
+mapnotes.casts_one,1회 시전
+mapnotes.first_seen,이번 시도에서 처음 나온 순서
+mapnotes.spells.title,이 전투의 다른 주문들
+mapnotes.spells.hint,"표시되지 않는 주문입니다. 체크하면 표시되고, 클릭하면 방식을 고를 수 있습니다."
+mapnotes.spells.find,주문 또는 ID 찾기
+mapnotes.spells.no_match,일치하는 주문이 없습니다
+mapnotes.spells.debuff,플레이어에게 걸리는 약화 효과
+mapnotes.spells.buff,적에게 걸리는 강화 효과
+mapnotes.spells.raid,공격대 전체 적중
+mapnotes.spells.tank,방어 담당 타격
+mapnotes.spells.target,하나의 대상
+mapnotes.spells.script,"서버 스크립트의 경우, 로그에 다른 주문으로 표시될 수 있습니다"
+mapnotes.spells.cast,시전
+mapnotes.spells.hit,플레이어 적중
+mapnotes.spells.from_fmt,%s에서
+mapnotes.spells.not_logged,전투 기록에 표시되지 않음
+mapnotes.spells.not_logged_tip,"이 게임은 이 주문을 전투 기록에 기록하지 않으므로, 이를 그릴 수 없습니다."
+mapnotes.kept_for_fmt,"%s 동안 유지, 매 시도 시"
+mapnotes.from_snapshot,이 클립에 포함되어 있습니다. 변경 사항을 저장하려면 새 클립을 저장하세요.
+mapnotes.save_failed,규칙을 저장할 수 없습니다. 앱을 닫을 때까지만 적용됩니다.
+mapnotes.rule_menu.turn_off,끄기
+mapnotes.rule_menu.turn_on,켜기
+mapnotes.rule_menu.duplicate,복제
+mapnotes.rule_menu.delete,삭제…
+# A rule read as a sentence. Translators: reorder freely; keep every {name}.
+mapnotes.rule.casts,"{who}이(가) {spell} 시전 시, {place}에 {size} {shape} 표시 ({time} 동안)"
+mapnotes.rule.starts,"{who}이(가) {spell} 시전 시작 시, {place}에 {size} {shape} 표시 ({time} 동안)"
+mapnotes.rule.during_cast,"{who}이(가) {spell} 시전하는 동안, {interval}마다 그 자리에 {size} {shape} 남기기 (각각 {time} 동안)"
+mapnotes.rule.hits,"{who}의 {spell}에 누군가 맞으면, {place}에 {size} {shape} 표시 ({time} 동안)"
+mapnotes.rule.takes,"누군가 {spell} 피해를 받으면, 그 자리에 {size} {shape} 표시 ({time} 동안)"
+mapnotes.rule.puts_on_once,"{who}이(가) 누군가에게 {spell} 효과를 걸면, {place}에 {size} {shape} 표시 ({time} 동안)"
+mapnotes.rule.puts_on,"{who}이(가) 누군가에게 {spell} 효과를 걸면, 효과가 있는 각 플레이어에게 {size} {shape} 표시 (지속되는 동안)"
+mapnotes.rule.ends,"누군가의 {spell} 효과가 끝나면, 그 자리에 {size} {shape} 표시 ({time} 동안)"
+mapnotes.rule.fixates,"{who}이(가) {spell} 효과로 누군가를 추적하는 동안, 대상까지 {size} {shape} 표시"
+mapnotes.rule.tethers,"{who}이(가) {spell} 효과로 누군가와 연결된 동안, 대상까지 {size} {shape} 표시"
+mapnotes.rule.gains_once,"{who}이(가) {spell} 효과를 얻으면, {place}에 {size} {shape} 표시 ({time} 동안)"
+mapnotes.rule.gains,"{who}이(가) {spell} 효과를 얻으면, 대상에게 {size} {shape} 표시 (지속되는 동안)"
+mapnotes.rule.loses,"{who}의 {spell} 효과가 사라지면, 그 자리에 {size} {shape} 표시 ({time} 동안)"
+mapnotes.rule.follow,모든 {actor}에게 {size} {shape} 표시
+mapnotes.rule.trail,{actor}의 이동 경로에 {interval}마다 {size} {shape} 남기기 (각각 {time} 동안)
+mapnotes.rule.appears,"{actor} 등장 시, 그 자리에 {size} {shape} 표시 ({time} 동안)"
+mapnotes.rule.dies,"{actor} 사망 시, 죽은 자리에 {size} {shape} 표시 ({time} 동안)"
+mapnotes.rule.casts_until,"{who}이(가) {spell} 시전 시, {place}에 {size} {shape} 표시 ({until}, 최대 {time})"
+mapnotes.rule.starts_until,"{who}이(가) {spell} 시전 시작 시, {place}에 {size} {shape} 표시 ({until}, 최대 {time})"
+mapnotes.rule.hits_until,"{who}의 {spell}에 누군가 맞으면, {place}에 {size} {shape} 표시 ({until}, 최대 {time})"
+mapnotes.rule.takes_until,"누군가 {spell} 피해를 받으면, 그 자리에 {size} {shape} 표시 ({until}, 최대 {time})"
+mapnotes.rule.puts_on_once_until,"{who}이(가) 누군가에게 {spell} 효과를 걸면, {place}에 {size} {shape} 표시 ({until}, 최대 {time})"
+mapnotes.rule.ends_until,"누군가의 {spell} 효과가 끝나면, 그 자리에 {size} {shape} 표시 ({until}, 최대 {time})"
+mapnotes.rule.gains_once_until,"{who}이(가) {spell} 효과를 얻으면, {place}에 {size} {shape} 표시 ({until}, 최대 {time})"
+mapnotes.rule.loses_until,"{who}의 {spell} 효과가 사라지면, 그 자리에 {size} {shape} 표시 ({until}, 최대 {time})"
+mapnotes.rule.appears_until,"{actor} 등장 시, 그 자리에 {size} {shape} 표시 ({until}, 최대 {time})"
+mapnotes.rule.dies_until,"{actor} 사망 시, 죽은 자리에 {size} {shape} 표시 ({until}, 최대 {time})"
+mapnotes.until.hit_near,누군가 닿을 때까지
+mapnotes.until.hit_same,대상이 {spell}에 맞을 때까지
+mapnotes.until.aura_near,근처의 누군가 {spell} 효과를 받을 때까지
+mapnotes.until.aura_same,대상이 {spell} 효과를 받을 때까지
+mapnotes.until.cast_near,근처에서 {spell} 시전될 때까지
+mapnotes.until.cast_same,대상이 {spell} 시전할 때까지
+mapnotes.until.hit_oldest,{spell} 다음 적중 때까지(오래된 것부터)
+mapnotes.until.aura_oldest,{spell} 다음 효과 적용 때까지(오래된 것부터)
+mapnotes.until.cast_oldest,{spell} 다음 시전 때까지(오래된 것부터)
+mapnotes.suggest.casts,{place}에 {size} {shape} 표시 ({time} 동안)
+mapnotes.suggest.hits,{place}에 {size} {shape} 표시 ({time} 동안)
+mapnotes.suggest.puts_on,효과가 있는 각 플레이어에게 {size} {shape} 표시 (지속되는 동안)
+mapnotes.suggest.takes,맞은 자리에 {size} {shape} 표시 ({time} 동안)
+mapnotes.suggest.tethers,시전자부터 효과가 있는 각 플레이어까지 {shape} 표시 (지속되는 동안)
+mapnotes.shape.circle,원
+mapnotes.shape.ring,고리
+mapnotes.shape.cone,원뿔
+mapnotes.shape.rect,직사각형
+mapnotes.shape.line,선
+mapnotes.shape.star,별
+mapnotes.size.circle,반경 {r}
+mapnotes.size.ring,"반경 {r}, 안쪽 {hollow} 비움"
+mapnotes.size.cone,"길이 {len}, 각도 {angle}"
+mapnotes.size.rect,{w} x {len}
+mapnotes.size.line,"길이 {len}, 너비 {w}"
+mapnotes.size.star,"반경 {r}, 꼭짓점 {points}개"
+mapnotes.place.target,대상 위치
+mapnotes.place.caster,시전자 위치
+mapnotes.place.caster_facing,시전자 앞
+mapnotes.place.target_facing,대상 앞
+mapnotes.place.source_to_target,시전자와 대상 사이
+mapnotes.who.any,적
+mapnotes.who.environment,환경
+mapnotes.who.its_caster,시전자
+mapnotes.actor.any,개체
+mapnotes.actor.every,모든 개체
+mapnotes.whole_pull_time,전체 시도
+mapnotes.unit.yd_fmt,%s미터
+mapnotes.unit.s_fmt,%s초
+mapnotes.unit.deg_fmt,%s°
+mapnotes.unit.yd,미터
+mapnotes.unit.s,초
+mapnotes.unit.deg,°
+# The rule editor: the same sentence with its words as controls
+mapnotes.edit.spell,"{who} {event}: {spell} → {place}에 {size} {shape} 표시, {time}"
+mapnotes.edit.actor,"{actor} {event} 시 {size} {shape} 표시, {time}"
+mapnotes.event.casts,시전
+mapnotes.event.starts,시전 시작
+mapnotes.event.debuffs,약화 효과 부여
+mapnotes.event.hits,적중
+mapnotes.event.keeps_casting,계속 시전
+mapnotes.event.hurts,플레이어에게 피해
+mapnotes.event.debuff_ends,약화 효과 종료
+mapnotes.event.fixates,시선 고정
+mapnotes.event.tethers,연결
+mapnotes.event.gains,효과 획득
+mapnotes.event.loses,효과 상실
+mapnotes.event.abilities,기술
+mapnotes.event.is_around,존재
+mapnotes.event.walks,이동
+mapnotes.event.appears,등장
+mapnotes.event.dies,사망
+mapnotes.time.for,지속
+mapnotes.time.lasts,지속되는 동안
+mapnotes.time.whole,전체 시도 동안
+mapnotes.free.source,다음 시전자만
+mapnotes.free.source_tip,어떤 시전자의 오라를 표시할지
+mapnotes.free.source_any,모든 출처
+mapnotes.free.source_creature,이 생물
+mapnotes.free.source_environment,환경
+mapnotes.free.offset_east,동쪽으로
+mapnotes.free.offset_north,북쪽으로
+mapnotes.free.offset_tip,메모가 그려질 위치에서 메모를 이동합니다
+mapnotes.free.lead,미리 표시
+mapnotes.free.lead_tip,이벤트 시작 전 이만큼의 시간 동안 메모를 표시합니다
+mapnotes.free.every,간격
+mapnotes.free.every_tip,새로운 표시가 남는 빈도
+mapnotes.free.extend,계속 표시
+mapnotes.free.extend_tip,시전이 끝난 후에도 이만큼 오랫동안 흔적을 남깁니다
+mapnotes.free.when_it_dies,사망 시
+mapnotes.free.dies_goes,바로 사라짐
+mapnotes.free.dies_stays,죽은 자리에 남음
+mapnotes.free.dies_fades,서서히 사라짐
+mapnotes.free.stacks,중첩일 때만
+mapnotes.free.stacks_tip,오라에 이만큼의 중첩이 쌓여 있을 때만 그리기
+mapnotes.free.no_limit,제한 없음
+mapnotes.free.to,~
+mapnotes.free.stack_colours,중첩별 색상
+mapnotes.free.stacks_suffix,중첩
+mapnotes.free.remove_colour,이 색상 제거
+mapnotes.free.add_colour,더 많은 중첩을 위해 색상을 추가하세요
+mapnotes.free.stripe_spacing,줄무늬 간격
+mapnotes.free.ripple_speed,물결 속도
+mapnotes.free.ripple_count,물결 고리
+mapnotes.free.second_colour,두 번째 색상
+mapnotes.free.second_colour_tip,"윤곽선, 줄무늬 및 음영의 경우"
+mapnotes.free.inner_colour,내부 색상
+mapnotes.free.inner_colour_tip,"가운데의 안전 지대, 별도 색상"
+mapnotes.free.motion,모션
+mapnotes.free.early,시작 시
+mapnotes.free.skip_early,처음 0.5초 내 시전 건너뛰기
+mapnotes.free.clears,메모 지우기
+mapnotes.free.clears_tip,"이 기능이 실행되면, 그 안에 있는 해당 기술의 메모가 제거됩니다."
+mapnotes.free.clears_on,안쪽의 다른 메모 지우기
+mapnotes.free.clears_hint,주문 ID
+mapnotes.free.clears_none,아직 없음
+mapnotes.free.until,일찍 사라짐
+mapnotes.free.until_tip,"정해진 시간이 다 지나기를 기다리지 않고, 이후의 이벤트가 발생하면 각 메모를 제거합니다. 이때 메모가 남아 있는 시간이 바로 해당 메모의 최대 지속 시간입니다."
+mapnotes.free.until_on,나중에 이벤트가 발생하면
+mapnotes.free.until_spell_tip,메모를 제거하는 이벤트를 발생시키는 주문의 ID
+mapnotes.free.until_event,이벤트
+mapnotes.free.until_event_hit,플레이어 적중
+mapnotes.free.until_event_aura,오라 적용
+mapnotes.free.until_event_cast,누군가 시전
+mapnotes.free.until_match,대상 메모
+mapnotes.free.until_match_near,가장 가까운 것
+mapnotes.free.until_match_same,같은 플레이어의 것
+mapnotes.free.until_match_oldest,"가장 오래된 것, 순간당 한 번"
+mapnotes.free.until_radius,범위
+mapnotes.free.until_radius_tip,메모와 이벤트 간의 최소 거리
+mapnotes.motion.none,없음
+mapnotes.motion.rotate,회전
+mapnotes.motion.projectile,이동
+mapnotes.motion.raindrops,빗방울
+mapnotes.motion.turn_speed,회전 속도
+mapnotes.motion.turn_speed_tip,시계 방향; 0보다 작으면 반대 방향
+mapnotes.motion.ends,이동 위치
+mapnotes.motion.end_offset,설정된 거리
+mapnotes.motion.end_target,대상
+mapnotes.motion.end_facing,시전자가 보는 방향
+mapnotes.motion.distance,거리
+mapnotes.motion.facing_offset,시선 기준 각도
+mapnotes.motion.facing_offset_tip,"0은 정면, 90은 오른쪽, -90은 왼쪽"
+mapnotes.motion.end_east,동쪽
+mapnotes.motion.end_north,북쪽
+mapnotes.motion.fallback_east,대상 없을 때 동쪽
+mapnotes.motion.fallback_north,대상 없을 때 북쪽
+mapnotes.motion.travel,소요 시간
+mapnotes.motion.at_end,끝에서
+mapnotes.motion.stays,남음
+mapnotes.motion.goes,사라짐
+mapnotes.motion.comes_back,돌아옴
+mapnotes.motion.drops,방울 수
+mapnotes.motion.drop_size,방울 크기
+mapnotes.motion.drop_lasts,방울 지속 시간
+# Making a note from a boss cast's menu
+ctx.draw_on_map,시전 시 지도에 그리기
+ctx.draw.looks,모양
+ctx.draw.other_looks,다른 모양
+ctx.draw.drawn_now,현재 표시 중
+ctx.draw.setup,지도 메모에서 설정…
+ctx.draw.edit,지도 메모에서 편집…
+ctx.draw.stop,표시 중지
+ctx.draw.again,다시 표시
+strip.mapnote_added,지도 메모 추가됨
+strip.mapnote_changed,지도 메모 변경됨
+strip.undo,되돌리기
+overlay.log_fresh,최신
+overlay.log_slightly_behind,약간 지연됨
+overlay.log_stale,오래됨
+overlay.log_very_stale,매우 오래됨
+overlay.log_flush_note,"WoW는 우두머리 전투가 아닌 상황에서는 대략 2분마다, 우두머리 전투 중에는 끝날 때 단 한 번만 전투 기록을 디스크에 기록합니다. 표시된 시간은 마지막 기록 이후 경과한 시간입니다."
+overlay.locked,잠김
+overlay.unlocked,잠금 해제됨
+overlay.locked_tip,클릭하여 잠금 해제하세요. 잠금 상태에서는 이 버튼을 제외한 모든 곳에서 클릭이 게임으로 전달됩니다.
+overlay.unlocked_tip,오버레이가 마우스 입력을 차단합니다. 클릭하여 잠금을 해제하면 클릭이 게임으로 전달됩니다. Ctrl+Left/Right 키를 누르면 미터기 표시가 순환됩니다.
+enemygrid.tab_enemies,적
+enemygrid.tab_others,기타
+enemygrid.unnamed,이름 없음
+preview.title,전투 미리보기
+preview.mythic_only,신화 전용
+preview.heroic_up,영웅 이상
+preview.damage_note,"피해량은 LFR/일반/영웅/신화 난이도 기준이며, 방어구 및 생존기 적용 전 추정치입니다. 공유된 타격은 총합을 표시합니다."
+preview.mark_deadly,치명적
+preview.mark_important,중요
+preview.mark_interrupt,차단 가능
+preview.mark_tanks,방어 담당
+preview.mark_healers,치유 담당
+preview.mark_damage,공격 담당
+preview.fact_mind_control,정신 지배
+preview.fact_absorbs_healing,치유 흡수
+preview.fact_cuts_healing,치유 감소
+preview.fact_stuns,기절
+preview.fact_silences,침묵
+preview.fact_roots,이동 불가
+preview.fact_fears,공포
+preview.fact_slows,이동 속도 감소
+preview.fact_knocks_back,밀쳐냄
+preview.fact_pulls_in,끌어당김
+preview.fact_kills,즉사
+preview.fact_magic,마법
+preview.fact_curse,저주
+preview.fact_disease,질병
+preview.fact_poison,독
+preview.fact_shields_caster,시전자 보호막
+preview.adds,생물: %s
+preview.key_play,재생 또는 일시 정지
+preview.key_choose,다음 기술
+preview.play,플레이 (스페이스)
+preview.pause,일시 정지 (스페이스)
+preview.restart,처음부터 재생
+preview.name_match,이름으로 일치
+preview.name_match_note,이름으로 일치: 게임 파일에서 이 효과가 기술과 연결되어 있지 않지만 이름이 같습니다.
+preview.text_only,텍스트만
+preview.text_only_note,게임 파일에는 이에 대한 시각적 효과가 포함되어 있지 않습니다.
+preview.no_renderer,"이 그래픽 카드에서는 미리보기를 표시할 수 없거나, 프로그램의 일부가 누락되었습니다."
+preview.setup_crumb,설정
+preview.setup_title,게임에서 애니메이션을 가져오기
+preview.setup_body,"전투 미리보기에서는 게임 자체의 효과와 함께 각 우두머리의 기술을 재현합니다. AwowLab은 이러한 효과를 포함할 수 없으므로, 사용자의 World of Warcraft 폴더에서 복사본을 생성합니다. 해당 폴더의 내용은 변경되지 않습니다."
+preview.setup_folder,게임 폴더
+preview.setup_no_folder,아직 발견되지 않음
+preview.setup_choose,선택...
+preview.setup_pick_title,World of Warcraft 폴더를 선택하세요
+preview.setup_not_the_game,해당 폴더는 World of Warcraft 설치 폴더에 속하지 않습니다.
+preview.setup_version,게임 버전
+preview.setup_live,정식 서버
+preview.setup_ptr,공개 테스트 서버
+preview.setup_ptr2,공개 테스트 서버 2
+preview.setup_beta,베타
+preview.setup_no_version,이 폴더에는 해당 전투를 포함할 수 있는 게임 버전이 없습니다.
+preview.setup_other_version,"이 전투 정보는 %s에서 준비되었으므로, 다른 버전에서는 약간 다르게 표시되거나 아직 포함되지 않을 수 있습니다."
+preview.setup_quality,품질
+preview.setup_standard,표준
+preview.setup_high,높음
+preview.setup_full,전체
+preview.setup_room,%s 정도 소요됩니다. 화질이 높을수록 텍스처가 더 선명합니다.
+preview.setup_start,애니메이션 받기
+preview.setup_again,다시 받기
+preview.setup_working,게임에서 복사하는 중
+preview.setup_reading,게임 폴더 읽는 중
+preview.setup_progress,%s: 파일 %d/%d
+preview.setup_stop,중지
+preview.setup_open,미리보기 열기
+preview.setup_done,%u개의 전투가 준비되었습니다.
+preview.setup_stopped,중지됨. 전투 %u/%d개가 준비되었습니다.
+preview.setup_not_in_game,"이 게임 버전에는 아직 %u개의 전투가 포함되어 있지 않습니다. 다른 버전이 설치되어 있다면, 해당 버전을 사용해 보세요."
+preview.setup_some_missing,게임 폴더에 파일 %u개가 없어 일부 효과가 단순하게 보일 수 있습니다.
+preview.setup_damaged,게임 폴더의 파일 %u개가 손상되었습니다. Battle.net 앱에서 검사 및 복구를 실행한 뒤 다시 시도하세요.
+preview.setup_wrong,전투 %u개가 예상과 달라 저장하지 않았습니다. 다시 시도하세요.
+preview.setup_no_room,드라이브에 공간이 부족합니다. 이 작업에는 약 %s의 공간이 필요합니다.
+preview.setup_unreadable,"게임 폴더를 읽을 수 없습니다. 게임이 업데이트 중이라면 완료될 때까지 기다리세요. 그렇지 않은 경우, Battle.net 앱에서 ‘스캔 및 복구’를 실행하세요."
+preview.setup_cant_save,AwowLab이 %s에 저장할 수 없습니다.
+preview.setup_get_missing,%d의 누락된 전투 확인
+preview.setup_change,품질 변경
+preview.none_title,아직 전투 미리보기가 없습니다
+preview.none_hint,미리보기 파일은 AwowLab 옆의 PNG\BossPreviews 폴더에 저장합니다.
+
+# =============================================================================
+# What the game's data says about a boss ability (Encounter Preview), and note icons
+# =============================================================================
+facts.sec_abilities,우두머리 기술
+facts.note_icons,지도 메모에 주문 아이콘 표시
+facts.note_icons_hint,도형이 어떤 기술인지 보여 줍니다. 가리키면 이름이 표시됩니다.
+facts.advanced,고급 기술 정보
+facts.advanced_hint,"기술에 대한 게임 데이터의 모든 정보: 막는 방법, 무시하는 것, 시간과 크기, 난이도별 차이."
+facts.dispel_magic,마법: 해제 가능
+facts.dispel_curse,저주: 해제 가능
+facts.dispel_disease,질병: 해제 가능
+facts.dispel_poison,독: 해제 가능
+facts.bleed,출혈
+facts.purge,마법 강화 효과: 제거 가능
+facts.soothe,격노: 진정 가능
+facts.dodge_parry,회피 및 무기 막기 가능
+facts.dodge,회피 가능
+facts.parry,무기 막기 가능
+facts.reflect,반사 가능
+facts.immunity_removes,면역 효과로 제거됨
+facts.dispels_all,한 번 해제하면 모든 중첩 제거
+facts.area,광역 피해: 광역회피 적용
+facts.max_health_fmt,최대 생명력의 %s 피해
+facts.max_health_tick_fmt,매번 최대 생명력의 %s
+facts.slows_fmt,이동 속도 %s 감소
+facts.pacifies,공격과 주문 불가
+facts.disorients,방향 감각 상실
+facts.disarms,무장 해제
+facts.interrupts,시전 차단
+facts.shares_damage,피해 분담
+facts.charges,시전자 돌진
+facts.summons,소환
+facts.player_taken_fmt,받는 피해 %s
+facts.player_dealt_fmt,주는 피해 %s
+facts.player_healed_fmt,받는 치유 %s
+facts.player_healing_fmt,주는 치유 %s
+facts.player_haste_fmt,가속 %s
+facts.player_health_fmt,최대 생명력 %s
+facts.enemy_taken_fmt,적이 받는 피해 %s
+facts.enemy_dealt_fmt,적이 주는 피해 %s
+facts.enemy_haste_fmt,적 가속 %s
+facts.self_heal_fmt,시전자 %s 치유
+facts.ignores_immunity,면역으로 막을 수 없음
+facts.ignores_reductions,피해 감소 무시
+facts.ignores_absorbs,보호막 무시
+facts.ignores_caster_debuffs,시전자 약화 효과 무시
+facts.ignores_feign,죽은척하기로 피할 수 없음
+facts.ignores_sight,시야 무시
+facts.through_death,죽어도 유지됨
+facts.cannot_steal,훔칠 수 없음
+facts.players_only,"플레이어만 적중, 소환수 제외"
+facts.caster_locked,시전 중 시전자는 이동과 회전 불가
+facts.caster_immune,시전자 피해 면역
+facts.caster_uninterruptible,유지되는 동안 시전자 차단 불가
+facts.private,비공개: 애드온이 볼 수 없음
+facts.not_logged,전투 기록에 없음
+facts.cast_fmt,시전 %s초
+facts.channel,정신 집중
+facts.delay_fmt,%s초 후 적중
+facts.speed_fmt,초당 %s미터 비행
+facts.lasts_fmt,%s초 지속
+facts.ticks_fmt,%s초마다
+facts.ticks_at_once_fmt,"즉시 시작, %s초마다"
+facts.stacks_fmt,최대 %d중첩
+facts.separate_stacks,중첩마다 따로 사라짐
+facts.radius_fmt,반경 %s미터
+facts.cone_fmt,%s° 부채꼴
+facts.width_fmt,너비 %s미터
+facts.one_target,대상 1명
+facts.targets_fmt,최대 %d명
+facts.jumps_fmt,최대 %d명에게 연쇄
+facts.range_fmt,사거리 %s미터
+facts.school_physical,물리
+facts.school_holy,신성
+facts.school_fire,화염
+facts.school_nature,자연
+facts.school_frost,냉기
+facts.school_shadow,암흑
+facts.school_arcane,비전
+facts.school_cosmic,우주
+facts.school_chaos,혼돈
+facts.label_answers,대응
+facts.label_does,효과
+facts.label_limits,참고
+facts.label_numbers,수치
+facts.label_then,이후
+facts.block,방패 막기 가능
+facts.reflect_protects,반사하면 막지만 시전자는 피해를 입지 않음
+facts.recasts_at_once,차단 직후 다시 시전 가능
+facts.unbreakable_channel,정신 집중을 차단할 수 없음
+facts.counts_as_tick,지속 피해로 취급
+facts.needs_sight,시야에서 벗어나면 막을 수 있음
+facts.no_icon,게임에 아이콘이 표시되지 않음
+facts.boss_aura,공격대 창에 크게 표시

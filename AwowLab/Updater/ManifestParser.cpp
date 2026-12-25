@@ -160,25 +160,6 @@ bool ManifestParser::parseManifest(const std::string& json, Manifest& outManifes
         }
     }
 
-    if (doc.HasMember("optional_packs") && doc["optional_packs"].IsObject()) {
-        const auto& packs = doc["optional_packs"];
-        for (auto it = packs.MemberBegin(); it != packs.MemberEnd(); ++it) {
-            const auto& packObj = it->value;
-            if (!packObj.IsObject()) continue;
-
-            OptionalPack pack;
-            pack.id = it->name.GetString();
-            readString(packObj, "path", pack.path);
-            readString(packObj, "sha256", pack.sha256);
-            readSize(packObj, "size", pack.size);
-            readString(packObj, "url", pack.url);
-            readString(packObj, "display_name", pack.displayName);
-            readString(packObj, "extract_to", pack.extractTo);
-
-            outManifest.optionalPacks[pack.id] = std::move(pack);
-        }
-    }
-
     return true;
 }
 

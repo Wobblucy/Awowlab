@@ -48,6 +48,11 @@ public:
         std::string toolsFolder;
         std::string baselineLast;
 
+        // The World of Warcraft folder the user picked, where the app didn't
+        // find it by itself; and the language they don't want spell names in
+        std::string gameFolder;
+        std::string spellNamesDeclined;
+
         // Ask before a fight is downloaded from WarcraftLogs, saying what it
         // costs from the user's points; off once "Don't ask again" is ticked
         bool wclAskBeforeSpending = true;
@@ -106,6 +111,11 @@ public:
         // Breakdowns opened from a meter; its row tooltip stops saying how
         // to open one after the third
         int meterBreakdownsOpened = 0;
+
+        // The spell's icon on each automatic map note, and everything the
+        // game's data says about an ability in the Encounter Preview
+        bool noteIcons = true;
+        bool advancedSpellDetails = false;
 
         // Custom model rotations, as key=value lines
         std::string customModelRotationsJson;

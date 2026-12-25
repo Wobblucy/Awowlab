@@ -34,7 +34,10 @@ Format (little-endian, offsets absolute, blobs 4-byte aligned):
 Usage:
   python bake_season_models.py [--models season_models] [--assign season_nameGroup_assignments.json]
                                [--out ../../AwowLab/data/season_models_12.2.awmp]
-                               [--budget 6000]
+                               [--budget 6000] [--base <earlier .awmp>] [--drop npcId ...]
+
+--base starts from a pack made before: its models and assignments stay, except for the
+creatures the key names again and those in --drop. Models nothing uses any more go.
 """
 
 import argparse
@@ -236,12 +239,34 @@ def bake_model(job):
     return obj.stem, bytes(vb), bytes(ib), len(verts), len(faces) * 3, read
 
 
+def read_pack(path):
+    """([(name, vertex bytes, index bytes, vertices, indices)], [(npcId, model name)]) of a pack"""
+    data = Path(path).read_bytes()
+    magic, version, models, assigns = struct.unpack_from("<4sIII", data)
+    if magic != b"AWMP" or version != 2:
+        sys.exit(f"{path} is not a version 2 model pack")
+    at, baked, table = 16, [], []
+    for _ in range(models):
+        n, = struct.unpack_from("<H", data, at)
+        name = data[at + 2:at + 2 + n].decode("utf-8")
+        v, i, vo, io = struct.unpack_from("<IIQQ", data, at + 2 + n)
+        baked.append((name, data[vo:vo + 44 * v], data[io:io + 4 * i], v, i))
+        at += 26 + n
+    for _ in range(assigns):
+        npc, n = struct.unpack_from("<IH", data, at)
+        table.append((npc, data[at + 6:at + 6 + n].decode("utf-8")))
+        at += 6 + n
+    return baked, table
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--models", default=str(HERE / "season_models"))
     ap.add_argument("--assign", default=str(HERE / "season_nameGroup_assignments.json"))
     ap.add_argument("--out", default=str(HERE.parent.parent / "AwowLab" / "data" / "season_models_12.2.awmp"))
     ap.add_argument("--budget", type=int, default=6000)
+    ap.add_argument("--base", help="keep this pack's models and assignments, see above")
+    ap.add_argument("--drop", type=int, nargs="*", default=[], help="with --base: creatures to leave without a model")
     args = ap.parse_args()
 
     model_dir = Path(args.models)
@@ -281,6 +306,12 @@ def main():
                 skipped_no_npc += 1
                 continue
             assigns.append((int(npc), model))
+    if args.base:
+        kept, before = read_pack(args.base)
+        again = {npc for npc, _ in assigns} | set(args.drop)
+        assigns += [row for row in before if row[0] not in again]
+        used = {model for _, model in assigns}
+        baked = sorted([b for b in kept if b[0] in used and b[0] not in have] + [b for b in baked if b[0] in used])
     assigns.sort()
 
     # ---- write pack ----

@@ -52,6 +52,16 @@ private:
         std::string sourceName;       // the boss, for a debuff from one
         std::string casters;          // who cast it, for the tooltip
     };
+    // How wide a tab's columns are in this language; the spell's name takes the rest
+    struct ColumnWidths {
+        float source = 0.0f;
+        float places[3] = {};
+        float role = 0.0f;
+        float casts = 0.0f;
+    };
+    static ColumnWidths columnWidths(Tab tab, float scale);
+    static float sheetWidthFor(Tab tab);
+
     void rebuild(const Inputs& in);
     uint8_t defaultOf(const Row& row) const;
     void drawRoleMenu(const Row& row, const char* menuId);

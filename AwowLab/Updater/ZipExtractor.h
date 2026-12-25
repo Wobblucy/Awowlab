@@ -15,11 +15,6 @@ public:
                         const std::string& destDir,
                         ZipProgressCallback progress = nullptr);
 
-    // The same, after checking the ZIP is the one expected.
-    static bool extractVerified(const std::string& zipPath,
-                                const std::string& sha256,
-                                const std::string& destDir);
-
     static const std::string& getLastError();
 
 private:

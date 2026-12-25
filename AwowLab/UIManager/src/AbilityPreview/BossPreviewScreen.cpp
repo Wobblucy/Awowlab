@@ -1,4 +1,5 @@
 #include "AbilityPreview/BossPreviewScreen.h"
+#include "AbilityPreview/CreatureLooks.h"
 #include "AwlUI/Components.h"
 #include "AwlUI/Layout.h"
 #include "AwlUI/Ledger.h"
@@ -8,6 +9,7 @@
 #include "Core/ErrorLogger.h"
 #include "Core/LocalizationManager.h"
 #include "Core/Utils/ExecutablePath.h"
+#include "AbilityPreview/SpellFactLines.h"
 #include <algorithm>
 #include <iterator>
 #include <system_error>
@@ -29,6 +31,7 @@ constexpr float kIndent = 14.0f;
 constexpr int kDeepest = 3;                    // indents, so names keep their room
 constexpr float kControlsHeight = 44.0f;
 constexpr float kTextHeight = 132.0f;
+constexpr float kAdvancedTextHeight = 262.0f;
 
 // Behind the raid, looking up at the boss across what it aims at
 constexpr Vec3 kEye{0.0f, 0.0f, 8.0f};
@@ -155,6 +158,7 @@ void BossPreviewScreen::chooseBoss(int index) {
     closeBoss();
     boss_ = index;
     if (!pack_.load(bosses_[index].path.string())) return;
+    pack_.enlarge([](uint32_t display) { return serverScales().of(display); });
 
     const MapWorldBounds floor = floors_.setCurrentEncounter(pack_.encounterId());
     if (floor.valid) {
@@ -331,9 +335,12 @@ void BossPreviewScreen::renderPreview(ImVec2 min, ImVec2 max) {
     const Ability& a = pack_.abilities()[entry.ability];
     const float width = max.x - min.x;
     float textTop = min.y;
+    const spell_facts::Spell* facts = spell_facts::store().find(a.spell);
+    const bool known = facts != nullptr;
+    bool advanced = known && spell_facts::advancedShown();
 
     if (onStage_) {
-        const float imageBottom = max.y - (kControlsHeight + kTextHeight) * s;
+        const float imageBottom = max.y - (kControlsHeight + (advanced ? kAdvancedTextHeight : kTextHeight)) * s;
         const float height = imageBottom - min.y;
         if (width >= 64.0f && height >= 64.0f) {
             if (playing_) {
@@ -363,16 +370,32 @@ void BossPreviewScreen::renderPreview(ImVec2 min, ImVec2 max) {
 
     awlui::MoveTo(ImVec2(min.x, textTop));
     awlui::BeginArea("##about", ImVec2(width, max.y - textTop));
+    if (known) {
+        // Always in the same place, whatever the text under it needs
+        const float box = awlui::TextWidth(TextRole::Body, L("facts.advanced")) + 40.0f * s;
+        const ImVec2 at = ImGui::GetCursorScreenPos();
+        awlui::MoveTo(ImVec2(at.x + awlui::Available().x - box, at.y));
+        if (awlui::Checkbox(L("facts.advanced"), &advanced)) spell_facts::setAdvancedShown(advanced);
+        if (awlui::LastItemHovered()) awlui::ShowTooltip(L("facts.advanced_hint"));
+        awlui::MoveTo(at);
+    }
     awlui::Text(TextRole::Heading, "%s", a.name.c_str());
     std::string under = pack_.casters()[entry.caster].name;
     if (const char* only = onlyOnKey(entry)) under += (under.empty() ? "" : " · ") + std::string(L(only));
     if (const std::string m = marks(entry.flags); !m.empty()) under += (under.empty() ? "" : " · ") + m;
     if (const std::string f = factLine(a); !f.empty()) under += (under.empty() ? "" : " · ") + f;
     if (!under.empty()) awlui::Text(TextRole::Secondary, "%s", under.c_str());
+    if (const std::string to = facts ? spell_facts::aimText(facts->aims) : std::string(); !to.empty()) {
+        awlui::Text(TextRole::Secondary, L("preview.aims"), to.c_str());
+    }
     awlui::Gap(4.0f * s);
     if (!a.description.empty()) awlui::TextWrapped(TextRole::Body, "%s", a.description.c_str());
     if (!a.adds.empty()) awlui::TextWrapped(TextRole::Secondary, L("preview.adds"), a.adds.c_str());
     if (a.estimated) awlui::TextWrapped(TextRole::Muted, "%s", L("preview.damage_note"));
+    if (advanced) {
+        awlui::Gap(6.0f * s);
+        spell_facts::drawLines(spell_facts::lines(spell_facts::store(), a.spell));
+    }
     if (a.confidence == Confidence::NameMatch) awlui::TextWrapped(TextRole::Muted, "%s", L("preview.name_match_note"));
     if (!onStage_) {
         awlui::Gap(8.0f * s);

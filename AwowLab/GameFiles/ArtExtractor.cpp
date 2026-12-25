@@ -75,10 +75,10 @@ bool Recipe::load(std::span<const uint8_t> bytes) {
         } else {
             m.request.file = r.get<uint32_t>();
             m.request.posed = kind == 1;
-            if (kind == 1) for (uint32_t& s : m.request.skins) s = r.get<uint32_t>();
-            else for (uint16_t s = r.get<uint16_t>(); s > 0 && r.ok; --s) m.request.sequences.push_back(r.get<uint16_t>());
+            if (kind != 0) for (uint32_t& s : m.request.skins) s = r.get<uint32_t>();
+            if (kind != 1) for (uint16_t s = r.get<uint16_t>(); s > 0 && r.ok; --s) m.request.sequences.push_back(r.get<uint16_t>());
         }
-        r.ok = r.ok && kind <= 2;
+        r.ok = r.ok && kind <= 3;
         next.models_.push_back(std::move(m));
     }
     for (uint32_t n = r.get<uint32_t>(); n > 0 && r.ok; --n) {

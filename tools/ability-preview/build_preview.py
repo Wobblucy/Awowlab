@@ -537,6 +537,7 @@ def main():
     ids = {x["model"] for r in traced.values() for s in r["spells"] for v in s["visuals"]
            for e in v["events"] for x in e["effects"] if x.get("model")}
     ids |= {m for r in traced.values() for s in r["spells"] for v in s["visuals"] for m in v["missiles"] if m}
+    worn = {f: s for r in traced.values() for f, s in r["skins"].items()}
     models, failed = {}, {}
 
     def load(fdid):
@@ -620,7 +621,7 @@ def main():
         jobs.append((model.fdid, model, {0}, skins))
     for fdid, m2, keep, posed in jobs:
         m2.seqs = [q for q in m2.seqs if posed is not False or q["index"] in keep]
-        textures |= m2.export(args.out, lowest=True, pose=posed is not False, skins=posed or [])
+        textures |= m2.export(args.out, lowest=True, pose=posed is not False, skins=posed or worn.get(fdid, []))
         kind = "boss" if posed is not False else "effect"
         for ext in ("vtx", "idx", "json"):
             sizes[f"{kind} mesh and animation"] += len(zlib.compress((args.out / f"{fdid}.{ext}").read_bytes()))
@@ -655,7 +656,8 @@ def main():
     if args.boss:
         shown = [d if d in posed_scale else args.boss for _, d in casters]
         info = {"build": args.build, "phases": phases,
-                "casters": [{"name": n, "model": POSED + d, "scale": posed_scale[d]} for (n, _), d in zip(casters, shown)]}
+                "casters": [{"name": n, "model": POSED + d, "scale": posed_scale[d]} for (n, _), d in zip(casters, shown)],
+                "skins": {f: s for f, s in worn.items() if f in used}}
         if encounter:
             info |= {"encounter": int(encounter["DungeonEncounterID"]), "name": encounter["Name_lang"]}
         if args.floor:

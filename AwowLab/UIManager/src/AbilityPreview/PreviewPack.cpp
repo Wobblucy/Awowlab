@@ -369,6 +369,17 @@ bool PreviewPack::load(std::shared_ptr<const uint8_t> bytes, size_t size) {
     return true;
 }
 
+void PreviewPack::enlarge(const std::function<float(uint32_t display)>& times) {
+    for (Caster& c : casters_) {
+        if (isCreature(c.model)) c.scale *= times(c.model - kCreature);
+    }
+    for (Ability& a : abilities_) {
+        for (TimelineItem& i : a.items) {
+            if (isCreature(i.model)) i.scale *= times(i.model - kCreature);
+        }
+    }
+}
+
 const Model* PreviewPack::model(uint32_t id) const {
     if (const auto known = models_.find(id); known != models_.end()) return known->second.get();
     std::unique_ptr<Model>& slot = models_[id];

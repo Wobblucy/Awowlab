@@ -499,16 +499,18 @@ void UnitLookSheet::render(const Inputs& in) {
     {
         awlui::PushId("##size");
         awlui::FormRowSpec spec = rowSpec(L("common.size"), edit.scale.has_value());
+        const CreatureSize* known = appearance.getCreatureSize(guid_);
         const float healthScale = appearance.getHealthBasedScale(guid_, type, reaction);
         const std::string hint =
-            std::fabs(healthScale - 1.0f) > 0.001f
+            known ? LF("look.size_game_fmt", known->width, known->height)
+            : std::fabs(healthScale - 1.0f) > 0.001f
                 ? LF("look.size_health_fmt", timesText(healthScale).c_str())
                 : LF("look.size_all_fmt", timesText(appearance.getRoleDefaults().defaultScale).c_str());
         spec.hint = hint.c_str();
         const awlui::FormRowFrame row = awlui::FormRow(spec, width);
         if (row.reverted) edit.scale.reset();
-        float size = std::clamp(edit.scale.value_or(inherited.scale), kUnitSizeMin, kUnitSizeMax);
-        const float fallback = std::clamp(inherited.scale, kUnitSizeMin, kUnitSizeMax);
+        float size = std::clamp(edit.scale.value_or(inherited.scale / inherited.gameSize), kUnitSizeMin, kUnitSizeMax);
+        const float fallback = std::clamp(inherited.scale / inherited.gameSize, kUnitSizeMin, kUnitSizeMax);
         awlui::SliderSpec slider;
         slider.lo = kUnitSizeMin;
         slider.hi = kUnitSizeMax;

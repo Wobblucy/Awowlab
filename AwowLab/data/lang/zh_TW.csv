@@ -4,65 +4,146 @@
 # Lines starting with # are comments
 key,value
 
+
 # =============================================================================
 # Common labels (shared by many screens)
 # =============================================================================
-common.ability,能力
+common.ability,技能
 common.add,新增
-common.amount,金額
-common.aura_debug,Aura 除錯
-common.auto_attack,普通攻擊
+common.amount,數量
+common.aura_debug,光環除錯
+common.auto_attack,自動攻擊
+common.avoided,已避開
 common.back,返回
+common.backup,備份
+common.boss_casts_shown,顯示的首領施法
+common.bosses,首領
 common.buffs,增益效果
+common.camera,鏡頭
 common.cancel,取消
-common.casts,演員陣容
-common.change_spell_roles,變更法術角色
-common.circle,圓圈
-common.classes,課程
-common.cooldowns,冷卻時間
-common.damage,損害
+common.casts,施法
+common.change_spell_roles,變更法術類型
+common.circle,圓形
+common.classes,職業
+common.colour,顏色
+common.compare,比較
+common.compare_a_pull,比較一波嘗試
+common.cone,錐形範圍
+common.cooldown_windows,爆發時段
+common.cooldowns,冷卻技能
+common.copy_the_top_5_for_chat,將前 5 項複製至聊天視窗
+common.crit,致命
+common.damage,傷害
 common.damage_per_second,每秒傷害
+common.damage_taken,承受傷害
 common.death_analysis,死亡分析
-common.deaths,死亡人數
-common.debuffs,削弱
+common.deaths,死亡
+common.debuffs,減益效果
+common.defaults,預設值
+common.delete,刪除
+common.difference,差異
+common.dispels,驅散
+common.download,下載
+common.downloads,下載
+common.dps,DPS
+common.dtps,DTPS
+common.edit,編輯
 common.enemy_grid,敵人網格
-common.every_spell_has_a_role,全部已確認
-common.hatched,孵化
+common.every_spell_has_a_role,每個法術都有類型
+common.facing_cone,面向錐形
+common.from_trash,來自小怪
+common.hatched,斜線網紋
 common.healer,治療者
-common.healing,療癒
+common.healers,治療者
+common.healing,治療
+common.height,高度
+common.hits,命中
+common.home,首頁
+common.hps,HPS
+common.last_cast,上次施放
+common.length,時長
 common.lfr,LFR
-common.meter_1,計量表 1
-common.meter_2,計量表 2
-common.meter_3,計量表 3
-common.mob_weights,群眾的份量
-common.models_folder,「Models」資料夾
-common.mythic_plus,神話+
-common.nameplates,銘牌
-common.next,下一頁
+common.load,載入
+common.loading,載入中
+common.map_notes,地圖標註
+common.melee,近戰
+common.meter_1,統計視窗 1
+common.meter_2,統計視窗 2
+common.meter_3,統計視窗 3
+common.mob_weights,怪物權重
+common.mob_weights_more,怪物權重…
+common.models_folder,模型資料夾
+common.more,更多
+common.mythic_plus,傳奇+
+common.nameplates,名條
+common.names,名稱
+common.next,下一個
+common.next_cast,下次施放
+common.not_casting,未施法
 common.not_classified,未分類
+common.not_in_this_pull,不在本次嘗試中
+common.not_signed_in,未登入
+common.notes,標註
+common.open_folder,開啟資料夾
+common.overheal,過量治療
+common.package_a_fight_for_ai,為 AI 打包一場戰鬥
 common.pause,暫停
+common.per_min,每分鐘
+common.pet,寵物
+common.pets,寵物
+common.phase,階段
 common.phases,階段
-common.player,球員
-common.player_buffs,玩家 Buffs
-common.player_debuffs,玩家 Debuffs
-common.proc,Proc
-common.raid,突襲
-common.raid_frames,突擊框架
+common.player,玩家
+common.player_buffs,玩家增益效果
+common.player_debuffs,玩家減益效果
+common.points,點數
+common.proc,觸發
+common.pulls,嘗試
+common.raid,團隊
+common.raid_cooldowns,團隊減傷
+common.raid_frames,團隊框架
+common.ranged,遠程
 common.rectangle,矩形
+common.role,角色
+common.rotation,循環
+common.save_a_reference,儲存參考
 common.settings,設定
 common.shape,形狀
-common.size,尺寸
-common.solid,實心
-common.space,空間
+common.share,佔比
+common.show_in_folder,在資料夾中顯示
+common.show_on_the_map,在地圖上顯示
+common.signed_in,已登入
+common.size,大小
+common.snapshot,片段
+common.solid,純色
+common.space,空白鍵
 common.speed,速度
-common.spell,咒語
-common.spells,咒語
+common.spell,法術
+common.spells,法術
+common.star,星標
+common.start,開始
 common.striped,條紋
+common.suggested_from_this_pull,由本次嘗試建議
 common.tank,坦克
+common.tanks,坦克
+common.target,目標
+common.this_pull,本次嘗試
 common.time,時間
+common.today,今日
 common.tools,工具
-common.utility,實用性
-common.watch_live,觀看直播
+common.try_again,重試
+common.units,單位
+common.use_as_reference,用作參考
+common.use_default,使用預設值
+common.use_the_default,使用預設值
+common.use_the_defaults,使用預設值
+common.use_the_role,使用類型
+common.utility,輔助技能
+common.warcraftlogs,WarcraftLogs
+common.watch_live,即時觀看
+common.whole_pull,整場戰鬥
+common.window,窗口
+common.you,你
 
 # =============================================================================
 # Menu Bar - File Menu
@@ -72,64 +153,64 @@ menu.file,檔案
 # =============================================================================
 # Menu Bar - View Menu
 # =============================================================================
-menu.minimap_2d,2D 最小地圖
-menu.reset_layout,重設佈局
+menu.minimap_2d,2D 小地圖
+menu.reset_layout,重設版面
 
 # =============================================================================
 # Nameplate Settings Modal
 # =============================================================================
-nameplate.last_cast_icon_size,最後投射圖示大小
+nameplate.last_cast_icon_size,上次施放圖示大小
 
 # =============================================================================
 # Facing Indicator Settings
 # =============================================================================
-facing.enabled,顯示面版
+facing.enabled,顯示面向
 facing.opacity,不透明度
 facing.color,顏色
 
 # =============================================================================
 # Raid Cooldown Panel
 # =============================================================================
-panel.raid_cd1,襲擊冷卻時間 - 主要
-panel.raid_cd2,突擊冷卻時間 - 輕微
-panel.raid_cd3,突襲冷卻 - 工具
+panel.raid_cd1,團隊減傷：大技能
+panel.raid_cd2,團隊減傷：小技能
+panel.raid_cd3,團隊減傷：輔助技能
 
 # =============================================================================
 # Combat Meters
 # =============================================================================
 meter.environment,環境
 meter.total,總計
-meter.avoidance_dodge,道奇
-meter.avoidance_parry,帕里
-meter.avoidance_miss,小姐
-meter.avoidance_block,區塊
-meter.avoidance_deflect,偏轉
+meter.avoidance_dodge,閃躲
+meter.avoidance_parry,招架
+meter.avoidance_miss,未命中
+meter.avoidance_block,格擋
+meter.avoidance_deflect,偏斜
 meter.avoidance_immune,免疫
 meter.avoidance_resist,抵抗
-meter.avoidance_reflect,反思
+meter.avoidance_reflect,反射
 meter.avoidance_absorb,吸收
 meter.avoidance_other,其他
 
 # =============================================================================
 # Status Messages
 # =============================================================================
-status.no_deaths,無死亡記錄
+status.no_deaths,沒有死亡紀錄
 status.no_player_deaths,沒有玩家死亡
 status.no_creatures,看不到生物
 status.no_enemies,目前看不到敵人
-status.no_friendly_players,突襲中沒有友好玩家
+status.no_friendly_players,團隊中沒有友方玩家
 status.not_visible,在目前的時間視窗中不可見
-status.dead,已死亡
-status.click_for_gcd,按一下以選取 GCD 歷史
+status.dead,死亡
+status.click_for_gcd,點擊以顯示共用冷卻紀錄
 
 # =============================================================================
 # Format Strings
 # =============================================================================
-format.total_dps,總計: %s  | DPS: %s
-format.health_full,健康：%llu/ %llu (%.0f%%)
-format.power_full,%s：%u/ %u (%.0f%%)
+format.total_dps,總計：%s  |  DPS：%s
+format.health_full,生命值：%llu / %llu (%.0f%%)
+format.power_full,%s：%u / %u (%.0f%%)
 format.player_deaths,玩家死亡：%zu
-format.spell_id,咒語 %u
+format.spell_id,法術 %u
 
 # =============================================================================
 # Buttons
@@ -144,76 +225,81 @@ landing.title,AwowLab
 # =============================================================================
 # Updater / Updates
 # =============================================================================
-btn.check_updates,檢查是否有更新
-update.disabled_build,在此版本中，自動更新功能已關閉
+btn.check_updates,檢查更新
+update.disabled_build,此版本已關閉更新
 
-# Language Pack Download
-langpack.desc,下載 %s 的本地化咒語名稱與字型
-langpack.size_hint,~%d MB 下載
-langpack.download,下載套裝
+# Spell names from the player's own game
 langpack.no_thanks,不用了，謝謝
-langpack.disabled_build,語言套件是由更新程式安裝的，而此版本中該更新程式已被關閉
+langpack.game_has,你的遊戲中含有 %s 的法術名稱
+langpack.game_read,從遊戲讀取
+langpack.game_where,%s 中的法術名稱來自你自己的遊戲。它在哪裡？
+langpack.game_no_language,你的遊戲未安裝在 %s 中。請在 Battle.net 中新增該語言，或選擇其他遊戲資料夾。
+langpack.game_choose,選擇資料夾
+langpack.game_reading,正在從你的遊戲中讀取 %s 中的法術名稱
+langpack.game_failed,無法從你的遊戲中讀取法術名稱，因此將維持原樣
 
 # Social Links
 
 # =============================================================================
 # Play Along Mode
 # =============================================================================
-playalong.streak,連續
+playalong.last_15_s,最後 15 秒
+playalong.streak,連擊
 
 # =============================================================================
 # WarcraftLogs Dialog
 # =============================================================================
-wcl.user_points_spent,您本小時的《魔獸世界》日誌積分已用罄。積分將於 %d 分鐘後恢復；您先前開啟過的戰鬥仍會從快取中載入。
-wcl.user_points_spent_unknown,您本小時的 WarcraftLogs 點數已用完。這些點數將於一小時內恢復；您先前開啟的戰鬥仍會從快取中載入。
-wcl.points_used_hint,此數值是根據 AwowLab 上傳的戰鬥紀錄估算得出的。WarcraftLogs 並未顯示您還剩多少點數，而您登入的其他網站則是使用相同的點數進行消費。
-wcl.points_intro,從 WarcraftLogs 載入戰鬥紀錄會消耗您自身的 WarcraftLogs 點數，這些點數每小時會自動補充一次。您先前開啟過的戰鬥紀錄將從快取中免費載入。
-wcl.points_col_per_minute,每分鐘得分
-wcl.points_col_per_hour,每小時積分
+wcl.user_points_spent,你這一小時的 WarcraftLogs 點數已用完，%d 分鐘後恢復；以前開啟過的戰鬥仍會從快取載入。
+wcl.user_points_spent_unknown,你這一小時的 WarcraftLogs 點數已用完，一小時內恢復；以前開啟過的戰鬥仍會從快取載入。
+wcl.points_used_hint,根據 AwowLab 載入的戰鬥估算。WarcraftLogs 不會告知你還剩多少點數，而你登入的其他網站也會消耗同樣的點數。
+wcl.points_intro,從 WarcraftLogs 載入會消耗你自己的 WarcraftLogs 點數，點數每小時恢復一次。以前開啟過的戰鬥會從快取免費載入。
+wcl.points_col_per_minute,每分鐘點數
+wcl.points_col_per_hour,每小時點數
 wcl.points_tier_none,無
-wcl.points_shared,您的積分會與您使用 WarcraftLogs 登入的每個其他網站和應用程式共享。
-wcl.points_third_party,訂閱服務由 Archon（WarcraftLogs）提供。AwowLab 與其並無任何關聯，亦未從中獲取任何收益。
+wcl.points_shared,你的點數由你用 WarcraftLogs 登入的所有其他網站和應用程式共用。
+wcl.points_third_party,訂閱由 Archon（WarcraftLogs）銷售。AwowLab 與其沒有關聯，也不會從中獲得任何收益。
 wcl.points_more,更多積分
 
 # =============================================================================
 # Full Difficulty Names (with raid size)
 # =============================================================================
-difficulty.10_player,10 名玩家
-difficulty.25_player,25 名玩家
-difficulty.10_heroic,10 英雄級
-difficulty.25_heroic,25 英雄級
-difficulty.40_player,40 名玩家
-difficulty.heroic_scenario,英雄情境
-difficulty.normal_scenario,正常情況
-difficulty.mythic_keystone,神話鑰匙石
-difficulty.timewalking,時光漫步
+difficulty.10_player,10人
+difficulty.25_player,25人
+difficulty.10_heroic,10人英雄
+difficulty.25_heroic,25人英雄
+difficulty.40_player,40人
+difficulty.heroic_scenario,英雄事件
+difficulty.normal_scenario,普通事件
+difficulty.mythic_keystone,傳奇鑰石
+difficulty.timewalking,時光漫遊
 difficulty.unknown,未知
 
 # =============================================================================
 # Difficulty Names
 # =============================================================================
-difficulty.normal,正常
+difficulty.normal,普通
 difficulty.heroic,英雄
-difficulty.mythic,神話
+difficulty.mythic,傳奇
 
 # =============================================================================
 # Power Types
 # =============================================================================
-power.mana,瑪娜
-power.rage,憤怒
-power.focus,焦點
-power.energy,能源
-power.combo_points,組合點數
-power.runic_power,符文力量
-power.soul_shards,靈魂碎片
-power.lunar_power,月球動力
-power.holy_power,神聖力量
-power.maelstrom,漩渦
-power.insanity,精神錯亂
-power.fury,憤怒
+power.mana,法力
+power.rage,怒氣
+power.focus,集中值
+power.energy,能量
+power.combo_points,連擊點數
+power.runic_power,符文能量
+power.soul_shards,靈魂裂片
+power.lunar_power,星能
+power.holy_power,聖能
+power.maelstrom,漩渦值
+power.insanity,瘋狂值
+power.fury,魔怒
 power.essence,精華
-power.chi,池
-power.power,電源
+power.chi,真氣
+power.arcane_charges,秘法充能
+power.power,能量
 
 # =============================================================================
 # Actor Appearance Panel
@@ -225,16 +311,16 @@ appearance.reset_default,重設為預設值
 # =============================================================================
 shape.sphere,球體
 shape.cube,立方體
-shape.shield,保護罩
+shape.shield,盾牌
 shape.sword,劍
-shape.bow,弓形
-shape.cylinder,滾筒
-shape.diamond,鑽石
-shape.pyramid,金字塔
-appearance.tab_custom_models,客製化模型
+shape.bow,弓
+shape.cylinder,圓柱體
+shape.diamond,菱形
+shape.pyramid,角錐
+appearance.tab_custom_models,自訂模型
 appearance.override_level_default,預設
 appearance.trace_system,系統
-appearance.preset_roles,角色
+appearance.preset_roles,職責
 appearance.preset_custom,自訂
 appearance.color_right_click_save,右鍵點擊以儲存當前顏色
 
@@ -242,31 +328,31 @@ appearance.color_right_click_save,右鍵點擊以儲存當前顏色
 # Aura Debug Panel
 # =============================================================================
 aura.filter_label,依 GUID 或名稱篩選：
-aura.active_only,僅活躍
+aura.active_only,僅生效中
 aura.targets_with_auras,有光環的目標：%zu
 aura.current_time,目前時間：%s
-aura.no_data,沒有先兆資料
-aura.no_target,未選取任何球員
+aura.no_data,沒有光環資料
+aura.no_target,未選擇玩家
 aura.col_type,類型
 aura.col_source,來源
-aura.col_stacks,堆疊
-aura.col_duration,時間長度
-aura.col_applied,應用
-aura.type_buff,BUFF
-aura.type_debuff,減益效果
-aura.status_active,活躍
+aura.col_stacks,層數
+aura.col_duration,持續時間
+aura.col_applied,施加
+aura.type_buff,增益效果
+aura.type_debuff,減益
+aura.status_active,生效中
 
 # =============================================================================
 # Deaths Panel
 # =============================================================================
 deaths.unknown,未知
 deaths.filter_threshold,最小事件 %
-deaths.filter_tooltip,隱藏小於此最大健康值百分比的事件
+deaths.filter_tooltip,隱藏低於最大生命值此百分比的事件
 deaths.right_click_hint,右鍵點擊以查看詳細死亡分析
-deaths.killing_ability,殺戮能力
-deaths.health_chart,健康時間軸
-deaths.no_health_data,沒有相關健康資料
-deaths.no_events,未記錄任何傷害／治療事件
+deaths.killing_ability,致死技能
+deaths.health_chart,生命值變化
+deaths.no_health_data,沒有生命值資料
+deaths.no_events,沒有傷害或治療紀錄
 
 # =============================================================================
 # Spell Data Version Selector
@@ -278,7 +364,7 @@ settings.language,語言
 # =============================================================================
 # Help Panel (Keyboard Shortcuts)
 # =============================================================================
-help.title,鍵盤捷徑
+help.title,鍵盤快速鍵
 help.playback,播放
 help.other,其他
 
@@ -292,60 +378,66 @@ help.key_4,4
 help.key_5,5
 help.key_wasd,W/A/S/D
 help.key_r,R
-help.key_lmb,LMB 拖曳
-help.key_rmb,人民幣拖曳
-help.key_scroll,捲軸
+help.key_lmb,左鍵拖曳
+help.key_rmb,右鍵拖曳
+help.key_scroll,滾輪
 help.key_f1,F1 / ?
 help.key_f5,F5
 
 # Descriptions
-help.space,切換播放/暫停
-help.q,跳回 5 秒
-help.e,向前跳 5 秒
+help.space,播放/暫停
+help.q,後退 5 秒
+help.e,前進 5 秒
 help.speed_1,速度 0.25 倍
 help.speed_2,速度 0.5 倍
-help.speed_3,速度 1x
+help.speed_3,速度 1 倍
 help.speed_4,速度 2 倍
-help.speed_5,速度 4x
-help.wasd,移動相機
-help.r,切換自動跟隨
-help.lmb,平移攝影機
-help.rmb,旋轉相機
+help.speed_5,速度 4 倍
+help.wasd,移動鏡頭
+help.r,開關自動跟隨
+help.lmb,平移鏡頭
+help.rmb,旋轉鏡頭
 help.scroll,放大/縮小
-help.f1,切換此面板
-help.f5,刷新邂逅
+help.f1,顯示/隱藏此面板
+help.f5,重新整理首領戰
 help.close_hint,按 F1 或 ? 關閉
 
 # =============================================================================
 # Auto Annotations - Shapes
 # =============================================================================
-Circle,圓圈
+Circle,圓形
 Rectangle,矩形
-Cone,錐體
-Line,行
+Cone,錐形
+Line,直線
 Star,星
-Donut,甜甜圈
+Donut,環形
+
+# =============================================================================
+# Auto Annotations - Motion
+# =============================================================================
+annotation.shape.line,直線
+annotation.menu.spell_display,法術顯示設定
 
 # =============================================================================
 # Settings Hub
 # =============================================================================
 settings.hub.display,顯示
 settings.hub.appearance,外觀
-settings.hub.import_export,進口／出口
-settings.hub.actors,演員
-settings.hub.facing,朝向指示器
-camera.pan_sensitivity,泛敏感性
-camera.follow_speed,追蹤 Speed
-camera.orthographic,正投影圖（2D）
-actor.melee_dps_shape,近戰傷害輸出
-actor.ranged_dps_shape,遠程傷害輸出
+settings.hub.import_export,匯入/匯出
+settings.hub.actors,角色
+settings.hub.facing,面向指示
+camera.pan_sensitivity,平移靈敏度
+camera.follow_speed,跟隨速度
+camera.orthographic,正交視圖（2D）
+actor.melee_dps_shape,近戰輸出
+actor.ranged_dps_shape,遠程輸出
 
 # =============================================================================
 # Annotation Wizard
 # =============================================================================
 
 # Wizard Step Indicator
-wizard.step.visual,視覺
+wizard.step.visual,外觀
 
 # Step 1: Trigger Source
 wizard.source.select_spell,選擇要追蹤的法術：
@@ -353,36 +445,36 @@ wizard.tooltip.damage_taken,當玩家受到此法術造成的傷害時觸發
 
 # Step 2: Event Type
 wizard.event.debuff_timing,選擇何時顯示註解：
-wizard.event.on_applied,當應用時
-wizard.event.while_active,處於活躍狀態時（追蹤目標）
+wizard.event.on_applied,施加時
+wizard.event.while_active,生效期間（跟隨目標）
 wizard.event.on_end,移除時
-wizard.event.trail_interval,步道標記間距：
+wizard.event.trail_interval,軌跡標記間隔：
 
 # Step 3: Positioning
-wizard.position.facing_hint,使用朝向：僅提供「圓錐」和「矩形」兩種形狀
+wizard.position.facing_hint,使用面向時，只能選擇錐形和矩形
 wizard.position.offset_x,X（東／西）
 wizard.position.offset_hint,X 軸正方向 = 東方。Y 軸正方向 = 北方。
 wizard.position.lead_time,在事件發生前顯示註解：
 
 # Step 4: Shape & Size
-wizard.shape.line,行
-wizard.shape.donut,甜甜圈
+wizard.shape.line,直線
+wizard.shape.donut,環形
 wizard.shape.radius,半徑
 wizard.shape.cone_angle,錐角
 
 # Step 5: Visual Style
-wizard.visual.pattern,視覺圖案：
-wizard.visual.ripple,漣漪環
-wizard.visual.ripple_count,漣漪週期
-wizard.visual.rotation_speed,轉速
+wizard.visual.pattern,圖案：
+wizard.visual.ripple,波紋圓環
+wizard.visual.ripple_count,波紋次數
+wizard.visual.rotation_speed,旋轉速度
 
 # Step 6: Duration & Advanced
 
 # =============================================================================
 # Auto Annotations Panel - Trigger Config
 # =============================================================================
-Fixate,執著
-Tether,Tether
+Fixate,鎖定
+Tether,連線
 
 # Trigger Config - Headers and Preview
 
@@ -395,7 +487,7 @@ Tether,Tether
 # Trigger Config - Cast Timing Tooltips
 
 # Trigger Config - Dimensions
-Points,要點
+Points,角數
 
 # Trigger Config - Stack Filtering
 
@@ -410,7 +502,7 @@ Points,要點
 # Shared
 Shape,形狀
 Delete,刪除
-Encounter,邂逅
+Encounter,首領戰
 Striped,條紋
 Timed,定時
 Add,新增
@@ -447,27 +539,29 @@ empty.select_encounter_hint,選擇一場戰鬥或等待戰鬥開始
 
 # Death recap window
 death_recap.count_fmt,%zu 次死亡
-death_recap.no_deaths,未錄得任何死亡病例。
-death_recap.select_death,請選擇一則死亡案例進行分析。
-death_recap.died_at_fmt,於 %s 逝世
+death_recap.no_deaths,沒有死亡紀錄。
+death_recap.select_death,選擇一次死亡進行分析。
+death_recap.died_at_fmt,死亡時間：%s
 death_recap.killing_blow,致命一擊：
-death_recap.hide_hits_under,將點擊數隱藏於
+death_recap.hide_hits_under,隱藏低於此值的命中
 death_recap.max_hp_fmt,%.0f%% 最大生命值
 death_recap.hide_hits_tooltip,篩選下方事件清單。當傷害值低於玩家最大生命值的此百分比時，對事後分析無關緊要的小傷害將被隱藏。
-death_recap.hp_timeline,HP 時間軸（30 秒視窗）
-death_recap.no_hp_data,此視窗中未記錄任何 HP 資料。
-death_recap.events_fmt,活動  (%zu)
-death_recap.events_filtered_fmt,事件  （顯示 %zu 中的 %zu）
-death_recap.no_events,過去 30 秒內未發生任何傷害／治療事件。
+death_recap.hp_timeline,生命值變化（30 秒）
+death_recap.no_hp_data,此時間段沒有生命值資料。
+death_recap.events_fmt,事件  (%zu)
+death_recap.events_filtered_fmt,事件  （顯示 %zu / %zu）
+death_recap.no_events,最近 30 秒內沒有傷害或治療。
 
 # Landing page extras toggle
 
 # Landing page links to the project page (project_url in awowlab.config.json)
 landing.report_issue,回報問題
-landing.releases,新聞稿
-landing.translate_hint,請在 AwowLab/data/lang 目錄中編輯您所選語言的檔案，並提交拉取請求
+landing.releases,版本發佈
+landing.translate_hint,編輯 AwowLab/data/lang 中你所用語言的檔案，並提交拉取請求
 
 # Mob weighting panel
+mobweight.explainer,可選。對怪物造成的傷害將按其權重計入。權重屬於該怪物：傷害計量表及所有比較運算皆會使用此權重。
+mobweight.reset_confirm_msg,所有已儲存的怪物權重均已清除，包括來自其他首領戰的權重。對這些怪物的傷害將再次全額計入。
 mobweight.hits_fmt,%zu 次命中
 
 # Boss phase tracking and meter report
@@ -475,109 +569,124 @@ context_menu.set_phase_trigger,從此處開始新階段
 meter.phase_all,全部階段
 
 # Boss phase editor
-phases.kind_cast,首次施放
-phases.kind_time,於
-phases.kind_emote,表情
+phases.title,首領階段
+phases.kind_cast,首次施放：
+phases.kind_time,時間
+phases.kind_emote,首領喊話
+phases.not_this_pull,不在本次嘗試中
 phases.time_hint,分:秒
 phases.split_here,在此分段
 meter.class_colors,依職業為長條著色
-defensives.title,防守型球員（過去10秒）
+defensives.title,防禦技能（最近 10 秒）
 defensives.none,未使用
-settings.tracked_defensives,追蹤型防禦型基金
-settings.tracked_defensives_hint,死亡回顧中需檢查的法術 ID
+defensives.used_at_fmt,於%s使用
+defensives.ready,就緒
+defensives.on_cooldown,冷卻時間
+settings.tracked_defensives,追蹤的防禦技能
+settings.tracked_defensives_hint,死亡回顧中要檢查的法術 ID
 settings.add_spell_id,新增法術 ID
 
 # =============================================================================
 # BENCHMARK - comparing a pull against a reference log
 # =============================================================================
-benchmark.window_died,在 %s 處剪接 — %s 已逝世
-benchmark.window_survived,完全拉出 - %s
-benchmark.stat.cpm,每分鐘鑄造次數
-benchmark.stat.burst,冷卻時間內每秒傷害 (DPS)
-benchmark.stat.filler,填充型 DPS
+benchmark.window_died,截至 %s - %s 死亡
+benchmark.window_survived,整場戰鬥 - %s
+benchmark.stat.cpm,每分鐘施法次數
+benchmark.stat.burst,爆發 DPS
+benchmark.stat.filler,間隔期 DPS
 benchmark.tab.findings,差異
 benchmark.weight.major,大
-benchmark.weight.notable,值得注意的
+benchmark.weight.notable,明顯
 benchmark.weight.info,次要
-benchmark.no_findings,沒有顯著差異
-benchmark.unknown_spell,咒語 %u
+benchmark.no_findings,沒有明顯差異
+benchmark.no_cooldowns,兩名拉怪者均未使用主要冷卻技能。
+benchmark.unknown_spell,法術 %u
 benchmark.unknown_npc,敵人 %u
-benchmark.finding.cd_delayed,%s 的 %.1f 比參考值 %s 更強
-benchmark.finding.cd_weaker,%s 在其運作期間執行了 %s —— 該參考執行了 %s
-benchmark.finding.cd_unused,所使用的參考資料 %s %d 次；您的拉取並未
-benchmark.finding.cd_fewer,%s 被使用 %d 次——該參考文獻曾引用它 %d
-benchmark.finding.filler_dps,在冷卻時間之間，你的每秒輸出為 %s —— 參考值則是 %s
-benchmark.finding.filler_idle,在冷卻時間之間的 %.0f%% 期間，並未發動任何施法——該參考點位於 %.0f%%
-benchmark.finding.cast_rate,每分鐘施放 %s 次——參考值為 %.1f 次，實際施放次數為 %.1f 次
-benchmark.finding.damage_taken,您從 %s 移除了 %s —— 該參考資料移至 %s
-benchmark.finding.target,%s 承受了你造成的 %.0f%% 傷害——該參考資料將 %.0f%% 放在那裡
-benchmark.finding.proc_wasted,%s 在未被使用的情況下已過期 %d 次
-benchmark.finding.uptime,%s 當時有 %.0f%% 的時間——該參考資料維持了 %.0f%%
-benchmark.finding.resource_capped,您以最大資源狀態運行了 %.0f 秒
+benchmark.finding.cd_delayed,%s 與參考相差 %.1f 秒（%s）
+benchmark.finding.cd_weaker,%s 生效期間你造成 %s，參考為 %s
+benchmark.finding.cd_unused,參考使用了 %s %d 次；你這次沒有使用
+benchmark.finding.cd_fewer,%s 使用了 %d 次，參考為 %d 次
+benchmark.finding.filler_dps,冷卻技能之間你每秒造成 %s，參考為 %s
+benchmark.finding.filler_idle,冷卻技能之間有 %.0f%% 的時間沒有施法，參考為 %.0f%%
+benchmark.finding.cast_rate,%s 每分鐘施放 %.1f 次，參考為 %.1f 次
+benchmark.finding.damage_taken,你受到 %s 傷害（%s），參考為 %s
+benchmark.finding.target,%s 承受了你 %.0f%% 的傷害，參考為 %.0f%%
+benchmark.finding.proc_wasted,%s 有 %d 次未使用就消失了
+benchmark.finding.uptime,%s 覆蓋了 %.0f%% 的時間，參考為 %.0f%%
+benchmark.finding.resource_capped,你的資源有 %.0f 秒處於滿值
 benchmark.blocked.generic,目前還無法執行這項比較
-benchmark.blocked.unconfirmed_hint,此比較功能會依據您的分類來判斷哪些情況屬於冷卻時間，不會自行推測。
-benchmark.blocked.spec_hint,這兩項規格基於不同原因而採取不同的做法，因此進行比較並無意義。
-benchmark.blocked.phases_hint,該參考資料是根據不同的相位規則進行分割的。請重新建構它，以便與您目前的分割結果進行比較。
+benchmark.blocked.unconfirmed_hint,比較會根據你設定的法術類型判斷哪些算冷卻技能，不會自行猜測。
+benchmark.blocked.spec_hint,兩種專精出於不同原因按不同的技能，比較沒有意義。
+benchmark.blocked.phases_hint,參考是按不同的階段規則劃分的。請重新產生，以便與目前分段比較。
 
 # =============================================================================
 # BENCHMARK - spell classification review
 # =============================================================================
-classify.title,法術分類
+classify.title,法術類型
 classify.confirm,確認
-classify.empty,目前尚無需分類的內容
-classify.role.filler,填充物
-classify.role.proc,Proc 消費者
-classify.role.spender,資源消耗者
-classify.role.major,主要冷卻時間
-classify.role.minor,較短的冷卻時間
-classify.role.defensive,防守型
-classify.role.ignored,忽略這個咒語
-classify.aura.maintenance,繼續保持下去
-classify.aura.cdbuff,冷卻時間增益
+classify.empty,還沒有可確定的內容。請先儲存一個參考，它的法術會顯示在這裡。
+classify.role.filler,填充技能
+classify.role.proc,消耗觸發
+classify.role.spender,消耗資源
+classify.role.major,主要冷卻技能
+classify.role.minor,次要冷卻技能
+classify.role.defensive,防禦技能
+classify.role.ignored,忽略這個法術
+classify.aura.maintenance,需要保持
+classify.aura.cdbuff,冷卻技能增益
 classify.aura.unimportant,不重要
 
 # =============================================================================
 # LANDING - compare pulls
 # =============================================================================
-mentorpicker.unknown_encounter,遭遇 %u
+mentorpicker.unknown_encounter,首領戰 %u
 prepare.subtitle,%s - %s
-prepare.source_local,摘自一份當地戰鬥日誌
-classify.filter_hint,搜尋咒語
-benchmark.stale_rulings,自此比較建立以來，法術角色已有所變更。請重新建立此比較以查看最新數據。
-benchmark.live_waiting,查看針對 %s 的拉取日誌
-classify.role.trinket,使用型飾品
-classify.role.cantrip,非全球性（小咒）
+prepare.source_local,從日誌檔案…
+classify.filter_hint,搜尋法術
+benchmark.stale_rulings,建立此比較後，法術類型已變更。請重新產生以查看最新數據。
+benchmark.live_waiting,正在監看日誌，等待對 %s 的嘗試
+benchmark.live_reading,正在讀取第%d次嘗試…
+benchmark.live_skipped,無法比較第%d次嘗試：%s
+classify.role.trinket,主動飾品
+classify.role.cantrip,無共用冷卻
 benchmark.action.rebuild,立即重建
 classify.spell_id,(#%d)
 preview.ignored,被忽略的法術
-preview.action.accept,看起來沒問題
-classify.aura.major,主要冷卻時間（日誌中未顯示施法時間）
-benchmark.no_sources,未記錄任何損害來源
-benchmark.tab.movement,運動
+preview.off_global,不佔用公共冷卻
+preview.no_cooldowns_warning,未指定任何大技能，整場戰鬥都算作填充。
+preview.action.accept,完成
+classify.window_pair,增益即窗口
+classify.window_pair_idle,擁有增益效果
+classify.window_pair_buff,來自施法
+classify.aura.major,主要冷卻技能（紀錄中無施法）
+benchmark.section.targets,依目標
+benchmark.no_sources,沒有傷害來源紀錄
+benchmark.section.taken_by_spell,按技能分類的承受傷害
+benchmark.tab.movement,移動
 benchmark.movement_hint,相對模式會將頭目置於畫面中央。
-benchmark.movement_relative,與老闆相比
+benchmark.movement_relative,相對於首領
 benchmark.no_positions,無位置資料
-benchmark.no_positions_hint,重新建構參考點以捕捉動作。
+benchmark.no_positions_hint,重新產生參考以記錄移動。
 benchmark.movie.play,播放
-benchmark.movie.restart,重新啟動
+benchmark.movie.restart,重新播放
 benchmark.movie.speed,%.0f×
 benchmark.trail.full,完整路徑
-benchmark.trail.5s,最後 5 秒
-benchmark.trail.10s,過去 10 秒
-benchmark.trail.20s,20多歲末期
-benchmark.trail.30s,最後 30 秒
-benchmark.downtime_cancelled,已取消 %s
-benchmark.downtime_none,沒有值得報告的差距
-classify.aura.channel,頻道（仍在徵選中）
-benchmark.downtime_caveat,除非其增益效果被判定為「蓄力」，否則蓄力效果會顯示為「停機時間」。那些消耗全局冷卻時間卻未記錄施法時間的技能，始終會如此顯示。
+benchmark.trail.5s,最近 5 秒
+benchmark.trail.10s,最近 10 秒
+benchmark.trail.20s,最近 20 秒
+benchmark.trail.30s,最近 30 秒
+benchmark.downtime_cancelled,取消 %s
+benchmark.downtime_none,沒有值得一提的空檔
+classify.aura.channel,引導（仍在施法）
+benchmark.downtime_caveat,引導法術會顯示為空檔，除非其增益被定為「引導」。觸發共用冷卻但不記錄施法的技能始終顯示為空檔。
 benchmark.section.phases,按階段
-benchmark.window_mentor_end,完整拉取 - %s，以參考值為上限
-benchmark.verdict_behind,%.1f%% 位於 %s 後方，並覆蓋在對比視窗上
-benchmark.verdict_ahead,%.1f%% 在 %s 之前，於所比較之視窗範圍內
-benchmark.shortfall_burst,%s 在冷卻時間內
-benchmark.shortfall_filler,%s 冷卻時間之間
+benchmark.window_mentor_end,整場戰鬥 - %s，以參考的長度為限
+benchmark.verdict_behind,以 %.1f%% 之差落後於 %s
+benchmark.verdict_ahead,以 %.1f%% 的優勢領先 %s
+benchmark.shortfall_burst,%s 在爆發時段內
+benchmark.shortfall_filler,%s 在爆發時段之間
 benchmark.not_used,未使用
-prepare.finish,準備
+prepare.finish,產生參考
 
 # Auto-annotation wizard: source filter
 
@@ -590,19 +699,1498 @@ prepare.finish,準備
 # Auto-annotation wizard: visual polish
 
 # Landing page: package a fight for AI analysis
-btn.baseline_dungeon,地牢
-btn.baseline_dummy,靶人偶
-tooltip.baseline_dungeon,從本季的地下城中挑選一個，並列出其最佳通關紀錄。
-tooltip.baseline_raid,從本季中挑選一位團隊副本首領，並列出其最高擊殺次數。
-tooltip.baseline_dummy,針對每個目標模擬配置，擷取頂層日誌。每個目標的計數皆會分別進行抽樣。
-tooltip.baseline_rebuild,重新載入季節清單。僅在補丁變更地下城或團隊副本後才需要執行此操作。
+btn.baseline_dungeon,地城
+btn.baseline_dummy,訓練假人
+tooltip.baseline_dungeon,選擇本賽季的一個地城，下載其最佳紀錄。
+tooltip.baseline_raid,選擇本賽季的一個團隊首領，下載其最佳擊殺紀錄。
+tooltip.baseline_dummy,下載每種訓練假人配置的最佳日誌。每種目標數量分別取樣。
+tooltip.baseline_rebuild,重新載入賽季清單。只有在更新檔變更地城或團隊副本後才需要。
 
 # Baseline: spec, hero talent and content picker
-baseline.class,班級
-baseline.spec,專業領域
+baseline.class,職業
+baseline.spec,專精
 baseline.hero,英雄天賦
-baseline.hero_any,每一棵樹
-baseline.hero_unknown,此專精未列出任何英雄天賦。所提供的天賦資料可能比遊戲版本更舊。
+baseline.hero_any,所有天賦樹
+baseline.hero_unknown,此專精沒有列出英雄天賦。隨附的天賦資料可能比遊戲舊。
 baseline.content,內容
 error.gpu_lost_title,圖形裝置遺失
-error.gpu_lost_message,顯示卡驅動程式已停止回應，AwowLab 必須關閉。更新您的 GPU 驅動程式可能會有所幫助。
+error.gpu_lost_message,圖形驅動程式已停止回應，AwowLab 必須關閉。更新顯示卡驅動程式可能會有幫助。
+home.open_log,開啟戰鬥紀錄
+home.open_snapshot,開啟片段（.awsnap）
+home.filter_other,其他
+home.open_shortcut,Ctrl+O
+home.wcl_hint,貼上WarcraftLogs報告連結
+home.open_snapshot_short,開啟片段
+home.tab_all,全部
+home.col_fight,戰鬥
+home.col_group,隊伍
+home.col_result,結果
+home.col_played,時間
+home.kills,%d次擊殺
+home.kill_one,1次擊殺
+home.refs,參考
+home.refs_saved,已儲存 %d
+home.refs_empty,將玩家的拉怪過程儲存為參考，然後將自己的拉怪過程與之比較。
+home.section_preview,首領
+home.preview_desc,在嘗試拉怪前先查看每項技能的樣貌
+home.section_overlay,懸浮視窗
+home.launch_overlay,啟動懸浮視窗
+home.section_export,匯出
+home.start_title,從戰鬥紀錄開始
+home.start_sub,WoW會在你遊玩時寫入日誌。以下是 AwowLab 在這台電腦上偵測到的內容。
+home.step_acl,進階戰鬥紀錄
+home.step_acl_where,選項 › 網路 › 進階戰鬥紀錄
+home.step_slash,遊戲內記錄
+home.step_slash_detail,在嘗試拉怪前輸入 %s。此狀態將持續至你登出為止。
+home.step_folder,日誌資料夾
+home.step_newest,最新日誌
+home.state_on,開
+home.state_off,關
+home.state_unknown,無法檢查
+home.state_found,已找到
+home.state_not_found,未找到
+home.change,變更
+home.choose_folder,選擇資料夾
+home.size_mb,%dMB
+home.open_this_log,開啟此日誌
+home.no_logs_yet,此資料夾中尚無日誌。
+home.or_paste,或將 WarcraftLogs 報告連結貼至頂部的方框中。
+home.filter_difficulty_any,任何難度
+home.filter_key_any,任何層數
+home.filter_key_min,+%d及以上
+home.filter_date_any,任何時間
+home.filter_date_days,過去 %d 天
+home.filter_date_tip,戰鬥進行時間
+home.filter_clear_all,還原預設值
+home.filter_empty,沒有任何戰鬥符合這些篩選條件。
+home.season_empty,本賽季尚無任何戰鬥記錄。
+home.season_older,顯示較早的戰鬥
+home.group_counts,坦克%d · 治療%d · 近戰%d · 遠程%d
+home.group_unknown_specs,%d 位玩家曾使用超過一個專精
+home.group_which,擊殺團隊，或最近一波嘗試拉怪的團隊
+home.group_unknown,開啟此戰鬥的任何一次嘗試後，職業列表便會顯示於此處。
+home.yesterday,昨天
+home.days_ago,%d天前
+home.date_format,%Y/%m/%d
+home.date_short,%m/%d
+home.time_format,%H:%M
+home.pulls,%d次嘗試
+home.pull_one,1次嘗試
+home.runs,%d次通關
+home.run_one,1次通關
+home.keystone,傳奇+ %d
+home.kill,擊殺
+home.wipe,滅團
+home.completed,已完成
+home.abandoned,已放棄
+home.pull_tip,第%d次嘗試
+home.pull_click,點擊重播本次嘗試
+home.replays_kill,重播擊殺的那次嘗試
+home.replays_latest,重播最近一次嘗試
+home.replays_completed,重播已完成的那次
+home.replays_latest_run,重播最近一次
+home.downloads_first,首先從 WarcraftLogs 下載該戰鬥紀錄。
+home.file_missing,檔案已移動或刪除
+home.replay,重播
+menu.compare_with_reference,與參考資料比較
+menu.open_on_wcl,在 WarcraftLogs 上開啟
+menu.locate_file,尋找檔案……
+menu.remove_from_list,從清單中移除
+badge.normal,普
+badge.heroic,英
+badge.mythic,傳
+home.add_reference,新增另一項
+home.needs_reference,請先準備一份參考資料。
+home.overlay_desc,在WoW畫面中疊加顯示的統計視窗與計時器，於遊戲過程中直接從戰鬥紀錄讀取數據。
+home.package_desc,一場戰鬥，以 CSV 表格形式封裝於 ZIP 檔案中
+home.baselines_title,賽季基準
+home.baselines_desc,頂級 WarcraftLogs 戰績供比較
+home.quit,離開
+home.help_translate,協助翻譯
+home.load_failed,無法開啟 %s：%s
+home.dismiss,關閉
+home.reason_unreadable,無法讀取該檔案
+loading.starting,準備中
+loading.wait,請稍候
+loading.fight,正在載入%s
+loading.snapshot,正在匯入片段：%s
+wcl.progress_cache_report,從快取中載入報告
+wcl.progress_cached_report,報告已從快取中載入
+wcl.progress_metadata,正在擷取報告
+wcl.progress_query,正在請求WarcraftLogs
+wcl.progress_parse,正在讀取回應
+wcl.progress_report_done,報告已載入
+wcl.progress_cache_fight,正在從快取中載入戰鬥紀錄
+wcl.progress_convert,讀取快取事件
+wcl.progress_cached_fight,戰鬥紀錄已從快取中載入
+wcl.progress_page,正在下載第%d頁
+wcl.progress_events,處理事件中
+wcl.progress_fight_done,戰鬥已載入
+menu.compare_needs_ref,此首領尚無參考資料
+home.order,排序
+home.order_date,依日期
+home.order_encounter,依首領戰
+home.kind_dungeon,地城
+home.kind_other,其他
+home.fights,%d場戰鬥
+home.fight_one,1 場戰鬥
+home.completed_n,%d次完成
+home.best_key,最佳%s
+home.col_when,時間
+pick.reference,儲存參考資料：
+pick.how,選擇一場戰鬥。點擊一行以取得該行的最佳拉怪嘗試記錄，或點擊一欄以取得單次拉怪嘗試記錄。
+pick.bar_reference,點擊將此拉怪用作參考
+prepare.source_list,來自清單中的戰鬥
+home.filter_date_season,本賽季
+home.section_cleanup,清理
+cleanup.sizes,%s · 日誌 %s
+cleanup.dead_logs,移除已移動或已刪除的日誌
+cleanup.dead_done,已移除%d筆記錄
+cleanup.dead_none,每個日誌都保留在原處。
+cleanup.purge,刪除你未曾使用過的報告
+cleanup.src_logs,本機日誌
+cleanup.src_both,兩者皆然
+cleanup.not_modified,未修改時間
+cleanup.days,%d天
+cleanup.col_reports,報告
+cleanup.col_logs,日誌
+cleanup.mixed,混合
+cleanup.mixed_note,混合日誌包含 團隊 和 傳奇+；僅「全部」選項會將其納入。
+cleanup.what,報告將被永久刪除；請貼上連結以恢復報告。日誌將移至資源回收筒。其列項將從清單中移除。
+cleanup.what_wcl,報告將被永久刪除；請貼上連結以恢復報告。其列項將從清單中移除。
+cleanup.what_logs,日誌將移至資源回收筒。其列將從清單中移除。
+cleanup.delete_reports,刪除%d份報告
+cleanup.delete_logs,%d個日誌
+cleanup.nothing,無項目可刪除
+cleanup.deleting,正在刪除…
+cleanup.done_reports,已刪除 %d 份報告 (%s)
+cleanup.done_logs,%d 則日誌已移至資源回收筒 (%s)
+cleanup.partial,%d個日誌無法移動，已保留。
+home.keep,保留
+compare.watch_live,與%s即時比較
+compare.pulls_of,對%s的嘗試
+compare.bar_tip,點擊以將本次嘗試與%s進行比較
+compare.no_pulls,目前尚無%s的拉怪紀錄。請開啟日誌或貼上包含此首領之報告連結。
+compare.delete_ref,刪除此參考資料
+compare.delete_ref_confirm,刪除此參考資料？
+compare.needs_report,「正在比較」會讀取一份 WarcraftLogs 報告；本次嘗試讀取戰鬥紀錄。
+compare.no_class,本團隊中無人遊玩%s的職業。
+wcl.strip_label,WarcraftLogs 報告
+wcl.fight_n, · 戰鬥 %d
+wcl.sign_in_to_load,請登入以載入該報告。免費帳戶即可。
+wcl.signed_out_saved,尚未登入。你先前開啟的戰鬥仍會載入。
+wcl.ready,已登入。按下 Enter 鍵以載入報告。
+wcl.load,載入報告
+wcl.load_public,不登入直接載入
+wcl.load_anyway,仍然載入
+wcl.sign_in,登入
+wcl.sign_out,登出
+wcl.sign_in_again,重新登入
+wcl.waiting,請在剛開啟的瀏覽器視窗中核准 AwowLab。
+wcl.stop_waiting,停止等待
+wcl.err_sign_in,WarcraftLogs 未接受你的登入。請重新登入以載入此報告。
+wcl.err_sign_in_failed,登入未完成：%s
+wcl.err_sign_in_timeout,登入已於 2 分鐘後超時。
+wcl.err_report,WarcraftLogs 無法載入此報告：「%s」
+wcl.err_no_fights,此報告中沒有任何戰鬥記錄。
+wcl.err_no_report,該連結中沒有報告。請複製報告頁面的網址。
+wcl.err_short,報告代碼長度為 %d 個字元；WarcraftLogs 的代碼長度為 16 個字元。請確認已完整複製該連結。
+wcl.err_long,報告代碼長度為 %d 個字元；WarcraftLogs 的代碼長度為 16。
+wcl.err_char,報告代碼中包含 WarcraftLogs 代碼不使用的字元：%s
+wcl.footer_waiting,登入中
+wcl.points_short,本小時約%d點
+baseline.lead,針對每個首領或地城，下載單一專精的前 3 名戰鬥紀錄，並將其儲存為一個 ZIP 檔案。
+baseline.sec_spec,專精
+baseline.sec_run,本次執行
+baseline.season,賽季
+baseline.season_value,%s · %d個首領戰
+baseline.season_one,%s · 1個首領戰
+baseline.no_list,目前尚無賽季清單。請重新建立清單以開始。
+baseline.rebuild,重建
+baseline.rebuilding,正在重建清單……
+baseline.rebuilt,剛才重建
+baseline.rebuild_failed,無法重建： “%s”
+baseline.rebuild_sign_in,登入以重建
+baseline.downloads_value,%d 份排行榜，以及 %d 嘗試拉取
+baseline.downloads_one_list,1 份排行榜，接著是 %d 嘗試
+baseline.saved_part, · 已儲存%d
+baseline.points_value,約%d點WarcraftLogs點數
+baseline.points_none,無：所有資料已儲存完畢
+baseline.points_used, · 你本小時已使用約 %d
+baseline.needs_sign_in,下載嘗試需要WarcraftLogs登入。
+baseline.spec_class,%s %s
+baseline.step_season,賽季清單
+baseline.step_rankings,排行榜
+baseline.step_zip,寫入 ZIP 檔案
+baseline.rankings_done,已儲存 %d，已下載 %d
+baseline.pulls_done,已儲存 %d，已下載 %d，已跳過 %d
+baseline.skip_rankings,無排行榜
+baseline.skip_report,無法開啟報告
+baseline.skip_not_in_report,已不在該報告中
+baseline.skip_empty,下載結果為空
+baseline.skip_failed,下載失敗
+baseline.done,已儲存%d次嘗試 · %s
+baseline.stopped,在%d/%d的拉取處停止。已下載的內容將保留；重新開始時會跳過此部分。
+baseline.err_sign_in,WarcraftLogs 未接受你的登入。請重新登入，然後重新開始。
+baseline.err_no_dungeon,WarcraftLogs沒有目前的Mythic+賽季。
+baseline.err_no_raid,WarcraftLogs沒有目前的團隊副本。
+baseline.err_no_dummy,WarcraftLogs沒有訓練假人區域。
+baseline.err_no_rankings,此專精未回傳本次嘗試的排名拉怪紀錄。
+baseline.err_points,你本小時的 WarcraftLogs 點數在第 %d 次嘗試（共 %d 次）時用罄。已下載的內容將保留。
+baseline.err_no_fights,%d 本次嘗試均無法下載。
+baseline.change_choices,變更選項
+tool.save_to,儲存至
+tool.choose_folder,工具應將檔案儲存至何處？
+tool.stop,停止
+tool.stopping,正在停止……
+tool.stop_note_before,你可以隨時停止；已下載的內容將予以保留。
+tool.stop_note,停止會保留已下載的內容；重新開始則會跳過該部分。
+tool.running,執行中
+tool.saved_copy, · 已儲存副本
+tool.n_files,%d個檔案
+tool.skipped,已跳過
+tool.start_again,重新開始
+tool.err_network,WarcraftLogs 未回應：「%s」
+tool.err_write,無法寫入 ZIP 檔案：「%s」
+pick.role_unknown,角色未知
+pick.pick_player,選擇一名玩家
+pick.key_choose,選擇
+pick.nobody,本次嘗試中無人具備玩家詳細資料。
+pick.for_package,為 AI 打包
+pick.for_play_along,跟練
+pick.ask_reference,選擇用來作為基準、用以衡量你自身拉怪表現的玩家。
+pick.ask_compare,選擇要與參考對象進行比對的玩家。
+pick.ask_package,選擇此封裝所對應的玩家。
+pick.ask_self,哪一個是你？每次你完成的拉怪嘗試都會與該玩家進行比對。
+pick.ask_play_along,選擇你想追蹤其動作的玩家。
+pick.act_package,打包
+pick.act_self,這是我
+pick.act_play_along,扮演
+pick.combat_log,戰鬥紀錄
+pick.pick_pull,選擇一次嘗試
+pick.key_read_again,尋找新的嘗試
+pick.for_open,開啟日誌
+pick.ask_pull,選擇一個拉怪。每行會選取最佳的拉怪，每個欄位則選取該拉怪。
+pick.act_pull,開啟
+pick.no_pulls,此日誌中目前尚無首領或地城嘗試紀錄。按 F5 重新檢視。
+pick.pick_fight,選擇一場戰鬥
+pick.for_report,開啟報告
+pick.ask_fight,選擇一場戰鬥。每行會選取最佳的拉怪嘗試記錄，每個欄位對應本次嘗試；空欄位會優先下載。
+pick.costs_points,尚未儲存：下載將消耗你約 %d 的 WarcraftLogs 點數。
+benchmark.crumb_against,對抗 %s
+benchmark.verdict_even,與%s持平
+benchmark.missing,缺少%s
+benchmark.col_at,時間
+benchmark.who_ref,參考
+benchmark.live_caption,即時比較中
+benchmark.stale_caption,法術類型已變更
+benchmark.needs_caption,比較所需條件
+benchmark.need_spec,兩名玩家使用相同的專精
+benchmark.need_boss,兩次嘗試都是同一個首領
+benchmark.need_boss_hint,參考值僅會測量其儲存來源之首領嘗試拉怪的數據。
+benchmark.need_phases,階段規則與參考相同
+benchmark.need_overlap,拉怪時間重疊
+benchmark.need_overlap_hint,你的嘗試在參考資料採取任何行動前便已結束，無法進行比較。
+benchmark.spells_waiting,%d個法術等待指定類型。
+benchmark.fix_spells,指定法術類型
+benchmark.fix_other_reference,返回並選擇此專精與首領的已儲存參考值。
+classify.show,顯示
+classify.tab_waiting,待處理
+classify.tab_ruled,已確定
+classify.tab_all,全部
+classify.confirm_n,確認 %d 項建議
+classify.col.why,原因
+classify.col.apart,施放間隔
+classify.col.spends,消耗
+classify.spends_amount,%d %s
+classify.col.applied,施加
+classify.col.up,覆蓋
+classify.col.each,每次
+classify.suggested,建議
+classify.ruled,已確定
+classify.irregular,不規則
+classify.note.single,施法一次
+classify.note.fast,過快
+classify.group.other,其他
+classify.scope,每種專精僅判定一次，且所有相關的參考與比較皆以此為準。
+classify.no_match,沒有法術與「%s」匹配。
+classify.none_waiting,沒有任何項目正在等待類型分配。
+classify.none_ruled,尚未有任何裁決。
+classify.key_role,設定類型
+classify.n_of_m,%d/%d
+prepare.step.check,檢查
+prepare.step_n,%d  %s
+prepare.state_waiting,%d個待處理
+prepare.next_phases,接下來：階段
+prepare.next_weights,下一步：怪物權重
+prepare.build_disabled,請先為每個法術指定類型。
+prepare.explain_phases,可選。分段會開啟新階段；每個階段皆獨立評估。
+package.done,已儲存 %s，%s 的檢視 · %d 個檔案 · %s
+package.err_no_pulls,該日誌中沒有可供打包的首領或地城嘗試紀錄。
+package.err_no_players,該拉怪紀錄中沒有玩家詳細資訊。記錄時「進階戰鬥紀錄」功能已關閉。
+overlay.err_missing,AwowLabOverlay.exe 並未位於 AwowLab 旁邊。請執行更新程式以將其放回原處。
+overlay.err_start,懸浮視窗未啟動（Windows 錯誤 %d）。
+preview.pull_caption,比較所用的%s的嘗試
+preview.lane_phases_sum,已觸發%d/%d個分段
+preview.lane_windows_sum,%d 個時段 · %s
+preview.lane_damage_sum,峰值%s
+preview.lane_idle_sum,%d 個空檔 · %s
+preview.checks,檢查項目
+preview.checks_state,%d 沒問題 · %d 值得關注
+preview.checks_all_fine,一切正常
+preview.fix_step,步驟 %d
+preview.check_major,大技能
+preview.windows_ok,每個大技能都開啟了一個窗口
+preview.windows_missing,%s沒有開啟窗口
+preview.check_phases,階段劃分
+preview.phases_none,不分段；拉怪為單一階段
+preview.phases_fired,%d個全部觸發
+preview.phases_unfired,%s從未觸發，因此這裡沒有該階段
+preview.check_gpm,每分鐘公共冷卻次數
+preview.gpm_ok,低於 60，如預期
+preview.gpm_high,超過 60 通常表示計入了非全球冷卻的法術。施法次數最多：%s，每分鐘 %s 次。
+preview.weights_detail,計入%s，共%s
+preview.weights_none,未設定
+preview.check_idle,未施法時間
+preview.idle_detail,%d個空檔，最長%s，在%s
+preview.none,無
+preview.col_opened,開啟
+preview.col_globals,公共冷卻
+preview.window_tip,時段 %d，%s 至 %s
+preview.window_buffs,增益效果生效：%s
+preview.no_windows,沒有窗口：沒有法術被指定為大技能。
+preview.gaps,未施法的空檔
+preview.gaps_state,%d · 最長在前
+preview.col_at,時間
+preview.col_between,間隔
+preview.col_why,原因
+preview.gap_debuff,你身上有%s
+preview.gap_cancelled,已取消%s
+preview.gap_window,處於大技能窗口內
+preview.casts_state,%d個法術 · %d次施放
+preview.lane_phases_none,無分段
+phases.add_at,新增分段的時間
+phases.time_bad,請使用 m:ss 格式，例如 1:30
+phases.time_exists,已存在分段
+phases.col_starts_on,起始於
+phases.col_shift,偏移
+phases.col_starts,開始
+phases.pull_start,開怪
+phases.state,%d 個階段 · %d 個分段
+phases.state_unfired,，%d個不在本次嘗試中
+phases.state_none,1 個階段 · 無分段
+phases.remove,移除
+phases.remove_tip,移除此分段
+phases.remove_q,是否要移除%s的分段？此分段適用於首領本次嘗試拉怪。
+phases.same_time,與 %s 同時
+phases.abilities_caption,本次嘗試中的首領技能與喊話
+phases.abilities_state,分段自首次施放開始
+phases.col_first,首次
+phases.emotes,首領喊話
+phases.starts_phase,開始%s
+phases.tick_first,%s，首次施放於 %s
+phases.tick_first_detail,在此分段：每次嘗試中，此技能首次施放時開始一個階段，本次為%s。
+phases.tick_nth,%s，第%d/%d次施放，%s
+phases.tick_nth_detail,分段以首次施放為基準；按住 Shift 鍵可移動分段點。
+phases.nothing_to_split,本次嘗試沒有首領施法或喊話。請改為按時間分段。
+phases.shift_tip,將分段點移至起始點之前或之後。拖曳，或點擊並使用方向鍵。
+mobweight.weighting,權重
+mobweight.on,開
+mobweight.off,關
+mobweight.caption,%s擊中的怪物
+mobweight.caption_all,本場戰鬥中的怪物
+mobweight.state,計入%s，共%s（%d%%）
+mobweight.state_off,關閉：每個怪物均以全數計入
+mobweight.col_mob,怪物
+mobweight.col_weight,權重
+mobweight.col_counts,計入
+mobweight.cell_tip,拖曳即可設定。方向鍵每次調整 5%.
+mobweight.cell_tip_keys,0表示忽略；Delete表示全額計入。
+mobweight.spawns,出現%d次
+mobweight.not_in_pull,已儲存權重但未出現在此戰鬥中的怪物
+mobweight.no_name,此日誌中無名稱
+mobweight.no_mobs,本次嘗試中，沒有敵人受到來自 %s 的傷害。
+benchmark.tab.over_time,隨時間變化
+benchmark.damage_order,最大損失優先
+benchmark.cd_when,何時
+benchmark.cd_totals,窗口 · 生效時間
+benchmark.col_you_opened,你的開啟
+benchmark.col_later_by,延遲時間
+benchmark.col_your_damage,你的傷害
+benchmark.cd_casts,%d次施放
+benchmark.cd_fewer,較少
+benchmark.cd_same_casts,施放次數與參考相同
+benchmark.cd_buff_only_ref,，僅參考
+benchmark.cd_buff_only_you,，僅你
+benchmark.cd_defensives,防禦技能
+benchmark.cd_defensives_state,生效期間承受的傷害
+benchmark.col_your_uses,你的使用次數
+benchmark.col_you_took,你承受
+benchmark.cd_no_defensives,你們雙方都未使用防禦技能。
+benchmark.damage_counting,統計你造成的%s中的%s：%s。
+benchmark.damage_weight_part,%s按%d%%計入
+benchmark.section.by_spell,由法術
+benchmark.damage_total,共%s · 前三%s
+benchmark.col_your_casts,你的施放
+benchmark.col_your_hits,你的命中
+benchmark.col_your_length,你的時長
+benchmark.col_your_dps,你的 DPS
+benchmark.col_lost,損失
+benchmark.col_gained,領先
+benchmark.col_less,較少
+benchmark.damage_spell_you,你：%d次施放，每次%s
+benchmark.damage_spell_ref,%s：%d次施放，每次%s
+benchmark.damage_cast_fewer_one,少施法一次：約 %s
+benchmark.damage_cast_fewer,少施法 %d 次：約 %s
+benchmark.phase_not_reached,未達到
+benchmark.gap_fastest,差距從 %s 到 %s 期間增長最快：%s，而 %s。
+benchmark.gap_fastest_plain,差距從 %s 到 %s 期間增長最快：%s。
+benchmark.gap_why_ref_cd,%s的%s生效而你的沒有
+benchmark.gap_why_idle,你有%s沒有施法
+benchmark.gap_why_moving,你有%s在移動
+benchmark.gap_ahead,你從%s開始一直領先到結束。
+benchmark.gap_level,差距無論如何都未曾超過%s。
+benchmark.gap_caption,傷害差距
+benchmark.gap_sub,你與%s之差
+benchmark.gap_end,結尾處
+benchmark.lane_moving,移動中
+benchmark.lane_no_data,無位置資料
+benchmark.moving_tip,移動%d碼；%s / %s在移動；平均距首領%.0f碼
+benchmark.hair_behind,落後%s
+benchmark.hair_ahead,領先%s
+benchmark.hair_up_since,%s：%s生效，自%s起
+benchmark.hair_moving,你當時正在移動
+benchmark.hair_idle,你當時並未施法
+benchmark.section.gaps,施法間隙，最長者優先
+benchmark.gaps_totals,你%s（%d次）· %s %s（%d次）
+benchmark.col_where,位置
+benchmark.col_on_you,你身上
+benchmark.gap_in_cd,大技能窗口內
+benchmark.gap_between,之間
+benchmark.order_hint,先顯示差異較大的項目
+benchmark.later,較晚
+benchmark.earlier,較早
+benchmark.finding.uncomparable,無法比較此階段：其中一波拉怪中未發生分段。
+benchmark.live_pull,第%d次嘗試
+benchmark.live_gap_behind,落後%.1f%%（對比%s）
+benchmark.live_gap_ahead,領先%.1f%%（對比%s）
+benchmark.live_closer,領先%.1f點（對比第%d次嘗試）
+benchmark.live_further,落後%.1f點（對比第%d次嘗試）
+benchmark.live_best,最佳：第%d次嘗試，%s
+benchmark.live_tip_result,滅團於%s
+benchmark.live_tip_kill,擊殺，%s
+benchmark.live_tip_click,點擊顯示本次嘗試的拉怪紀錄
+benchmark.live_waiting_next,等待下波嘗試
+benchmark.live_no_pull,尚未嘗試
+benchmark.live_no_pull_hint,當一波%s的嘗試結束時，會在此進行比對。
+benchmark.window_live,第%d次嘗試，%s
+benchmark.skip_no_reference,目前沒有任何參考值生效。
+benchmark.skip_other_boss,這與參考資料中的首領不同。
+benchmark.skip_unreadable,無法讀取該波戰鬥的日誌。
+benchmark.skip_not_in_pull,%s 並未參與本次嘗試。
+benchmark.skip_no_roster,該戰鬥日誌中沒有本次嘗試的玩家紀錄。
+benchmark.skip_no_pick,未選取任何角色。
+classify.note.spike,傷害上升
+playalong.step_keys,按鍵
+playalong.next_keys,下一項：按鍵
+playalong.explain_player,你的按鍵操作將與此玩家的施法動作進行比對。
+menu.play_along,跟練
+menu.play_along_as,作為%s同步演練
+menu.play_along_stop,停止跟練
+wcl.spend_title,下載這場戰鬥？
+wcl.spend_body,%s 尚未儲存於這台電腦上。下載此檔案將消耗你本小時約 %d 的 WarcraftLogs 點數。
+wcl.spend_used,本應用程式本小時已使用約%d點。
+wcl.spend_dont_ask,不再詢問
+pick.bar_package,點擊以打包本次嘗試的拉怪紀錄傳統中文 (台灣)
+baseline.encounter,首領戰
+baseline.encounter_all,整個賽季
+baseline.paused,暫停於%d/%d次嘗試，以保留你本小時的WarcraftLogs點數。所有已下載的內容均已儲存。
+baseline.continue,現在繼續
+baseline.resumes_in,在該頁面開啟期間，系統將自動繼續執行約 %d 分鐘。
+home.refs_all,所有參考資料
+home.settings_tip,"設定（Ctrl+,）"
+settings.lead,變更會在你進行時即時儲存。
+settings.sec_logs,戰鬥紀錄
+settings.logs_newest,最新：%s、%s %s
+settings.logs_empty,此資料夾中尚無戰鬥紀錄
+settings.logs_gone,此資料夾已不存在。請選擇你WoW安裝目錄中的「Logs」資料夾。
+settings.acl,進階記錄
+settings.on,開
+settings.off,關
+settings.acl_where,在WoW中：選項 › 網路 › 進階戰鬥紀錄
+settings.acl_off,你最新的日誌中未啟用。在WoW中開啟：選項 › 網路
+settings.sec_display,顯示
+settings.text_size,文字大小
+settings.sec_files,檔案
+settings.tool_files,將工具檔案儲存至
+settings.tool_files_detail,AI 與賽季基準的套件
+settings.account,帳號
+settings.account_needed,此功能適用於尚未安裝於本電腦上的報告
+settings.ask_points_detail,在戰鬥中消耗點數前先詢問
+settings.points,本小時點數
+settings.points_detail,根據 AwowLab 載入的戰鬥資料估算
+settings.sec_about,關於
+settings.version,版本
+settings.text_size_reset,Ctrl+0 重設
+home.state_no_log,有首份日誌後
+settings.acl_on_detail,在你的最新日誌中
+settings.acl_no_log,當此資料夾中有日誌時顯示一次
+classify.note.game_defensive,標記為防禦型技能
+classify.note.not_on_bar,不在技能欄上
+classify.note.game_utility,輔助技能列
+classify.note.game_essential,核心技能列
+playalong.start,開始跟練
+playalong.key_tip,點擊，然後按下該鍵。Backspace 鍵可清除。
+playalong.press_a_key,按下一個鍵
+playalong.set_a_key,設定按鍵
+playalong.key_reserved,「跟練」功能使用 %s
+playalong.col_key,按鍵
+playalong.keys_left,剩餘%d個
+playalong.start_blocked,為本次嘗試中施法的 %d 法術設定按鍵，或將其設為「忽略」。
+playalong.keys_saved,已為 %s 儲存鍵位設定。
+key.right_mouse,滑鼠右鍵
+key.right_shift,右 Shift 鍵
+playalong.at,%s
+playalong.best,最佳%d
+playalong.counts,%d 準時 · %d 錯誤 · %d 錯過
+playalong.first_up,首個：%s
+playalong.keep_playing,繼續
+playalong.key_move,移動
+playalong.key_stop,返回重播
+playalong.key_turn,轉向
+playalong.ms_early,%s，提前 %d 毫秒
+playalong.ms_late,%s，延遲 %d 毫秒
+playalong.not_needed_detail,按下%s；該鍵位無預定動作
+playalong.on_player,在玩家上
+playalong.on_time,準時
+playalong.paused,已暫停
+playalong.playing,正在播放
+playalong.res_missed,漏按
+playalong.res_not_needed,不需要
+playalong.res_on_time,準時
+playalong.return_q,返回重播？畫面將停留在%s處。
+playalong.return_yes,返回重播
+playalong.sound,聲音
+playalong.space_cancels,空格鍵取消
+playalong.space_starts,空格鍵或 Start 鍵：3-2-1，接著從此處繼續。
+playalong.starting,開始
+playalong.too_far,相距%d碼 · 右Shift返回
+playalong.yd_away,相距%d碼
+layout.locked_tip,「新手」版面中面板位置固定。在頂部選擇「自由」即可移動。
+playback.back_tip,回溯 5 秒 (Q)
+playback.forward_tip,快進 5 秒 (E)
+playback.play_tip,播放（空格鍵）
+playback.pause_tip,暫停（空格鍵）
+playback.replay_tip,從頭開始播放
+playback.follow,跟隨
+playback.follow_tip,鏡頭跟隨選定的玩家 (R)
+playback.topdown,俯視
+playback.topdown_tip,從正上方俯視地圖（T）
+playback.casts_at,%d次施放：%s
+playback.watch_from,點擊從 %s 開始觀看
+playback.casts_between,%d次施放，%s至%s
+playback.died_at,%s陣亡，%s
+playback.no_boss_casts,未選取首領施法。請在右側選單的「顯示的首領施法」中進行選擇。
+replay.keys_tip,鍵盤快捷鍵與快捷方式 (F1)
+replay.tools_fight,這場戰鬥
+replay.panels_n,面板 %d
+replay.panels_fight,這場戰鬥
+replay.panels_raid,團隊
+replay.panels_player,選中的玩家
+replay.panels_meters,統計視窗
+layout.label,版面
+layout.beginner,新手
+layout.free,自由
+layout.mode_tip,「新手」固定每個面板的位置。「自由」可移動和縮放面板。
+layout.reset_beginner_q,重設版面？統計1和團隊框架會在原位開啟，其他面板都會關閉。
+layout.reset_free_q,重設「自由」版面？每個面板都會恢復「新手」版面中的位置和大小。
+layout.reset,重設版面
+btn.keep,保留
+help.t,從正上方俯視地圖
+help.h,僅顯示場景；再次按下 H 鍵可恢復顯示進度條、面板及「播放」功能
+help.ctrl_numbers,計量表 1、團隊框架、死亡次數、即將施法的首領法術、GCD 歷史紀錄
+meter.view.damage_done,造成傷害
+meter.view.damage_taken_by_spell,按法術統計承受傷害
+meter.view.damage_to_target,對目標造成的傷害
+meter.view.friendly_fire,友軍誤傷
+meter.view.enemy_damage,敵人造成的傷害
+meter.view.healing_done,治療量
+meter.view.overhealing,過量治療
+meter.view.healing_taken,承受治療
+meter.view.absorbs,吸收
+meter.view.enemy_healing,敵方治療
+meter.view.interrupts,中斷
+meter.view.cc_breaks,打破控場
+meter.view.avoidance,迴避
+meter.category.survival,生存
+meter.time.up_to_now,截至目前為止
+meter.time.no_phases,本次嘗試無任何階段
+meter.time.edit_phases,編輯階段…
+meter.col.share,%
+meter.col.kicks,中斷
+meter.col.breaks,打破控場
+meter.col.first_at,首次時間
+meter.col.prevented,已阻止
+meter.col.over_share,過量 %
+meter.footer.dps,%s DPS
+meter.footer.hps,%s HPS
+meter.footer.dtps,%s DTPS
+meter.footer.prevented,已阻止%s
+meter.copied_tip,已複製：%s
+meter.menu.realms,顯示伺服器
+meter.row.tip_most,最多：%s
+meter.row.tip_hint,點擊查看詳細資料 · 右鍵點擊查看更多
+meter.empty.nothing_yet,%s時尚無資料。
+meter.empty.adds_up,這些數值會隨著本次嘗試的進行而累積。
+meter.empty.show_whole,顯示整場戰鬥
+meter.empty.no_damage,本次嘗試未造成任何傷害。
+meter.empty.no_healing,本次嘗試中無治療。
+meter.empty.no_damage_taken,本次嘗試未受到任何傷害。
+meter.empty.no_dispels,本次嘗試中無驅散。
+meter.empty.no_interrupts,本次嘗試中沒有中斷。
+meter.empty.no_cc_breaks,本次嘗試拉怪中沒有群控效果被解除。
+meter.empty.no_deaths,本次嘗試中無人陣亡。
+meter.empty.no_avoidance,本次嘗試中沒有閃避攻擊。
+meter.empty.no_absorbs,本次嘗試拉怪中無吸收效果。
+meter.empty.no_overhealing,本次嘗試中無過量治療。
+meter.empty.no_healing_taken,本次嘗試未受到任何治療。
+meter.empty.no_friendly_fire,本次嘗試無友軍誤傷。
+meter.empty.no_enemy_damage,本次嘗試拉怪中沒有敵方造成的傷害。
+meter.empty.no_enemy_healing,本次嘗試拉怪中沒有敵方治療。
+meter.empty.no_damage_to_target,此敵人未受到傷害。
+meter.empty.no_enemies,本次嘗試中沒有敵人受到傷害。
+meter.target.pick,選擇一名敵人以查看誰對其造成傷害。
+meter.target.chosen,對 %s 造成的傷害
+meter.target.change,變更
+meter.mobweights.note,對加權怪物造成的傷害會進行比例調整。
+# Breakdown beside the meter
+breakdown.title_fmt,細項分析 · %s
+breakdown.stat.taken,承受
+breakdown.tab.targets,目標
+breakdown.list,清單
+breakdown.by_role,依類型分類
+breakdown.col.share,%
+breakdown.col.mitigated,減傷
+breakdown.hit.type,命中類型
+breakdown.hit.min,最小值
+breakdown.hit.average,平均值
+breakdown.hit.max,最大值
+breakdown.hit.normal,普通
+breakdown.hit.critical,致命
+breakdown.hit.glancing,偏斜
+breakdown.hit.blocked,格擋
+breakdown.hit.resisted,抵抗
+breakdown.hit.absorbed,吸收
+breakdown.graph_tip,點擊從此處觀看 · 拖曳以選擇範圍
+breakdown.graph_value_fmt,%s · 每秒 %s
+breakdown.range,範圍
+breakdown.range_fmt,%s–%s · %d s
+breakdown.clear_range,清除範圍
+breakdown.yours,你的
+breakdown.group.items,飾品與物品
+breakdown.group.passive,被動技能與觸發效果
+breakdown.group.pet_fmt,寵物：%s
+breakdown.group.other,其他
+breakdown.role_from_fmt,來自類型：%s
+breakdown.leave_out,不計入統計
+breakdown.put_back,重新納入
+breakdown.left_out,未計入統計
+breakdown.empty_window_fmt,%s 目前在此處尚無資料。
+breakdown.empty_range_fmt,%s 中沒有資料。
+ctx.open_breakdown,開啟細項分析
+ctx.select,在場景中選取
+ctx.follow,鏡頭跟隨
+ctx.watch_death,觀看死亡過程
+ctx.reason.no_death,未死亡
+ctx.reason.no_death_tip,%s在本次嘗試中並未陣亡。
+ctx.play_along_fmt,作為%s同步演練…
+ctx.reason.no_spell_list,沒有法術清單
+ctx.reason.no_spell_list_tip,「跟練」目前尚未為 %s 建立法術清單。
+ctx.reason.offline,不在懸浮視窗中
+ctx.copy_line,複製此行
+ctx.add_to_map,新增至地圖
+ctx.at_time_fmt,於 %s
+ctx.from_time_fmt,從%s起
+ctx.follows_fmt,跟隨 %s
+ctx.at_their_spot,在其位置
+ctx.map_notes,地圖標註…
+ctx.boss,首領
+ctx.edit,編輯…
+ctx.delete_note_q,刪除此標註？
+ctx.hide_on_timeline,在時間軸上隱藏
+ctx.hide_on_timeline_back_tip,在「播放」選單中，將其恢復至「首領施法」下方。
+ctx.marker.star,星星標記
+ctx.marker.circle,圓圈標記
+ctx.marker.diamond,鑽石標記
+ctx.marker.triangle,三角標記
+ctx.marker.moon,月亮標記
+ctx.marker.square,方塊標記
+ctx.marker.cross,十字標記
+ctx.marker.skull,骷髏標記
+warnings.header,警告
+warnings.caption,警告
+warnings.count_one,1 則警告
+warnings.count_fmt,%d 則警告
+warnings.details,詳細資訊
+warnings.hide_tip,隱藏。進度條會記錄計數。
+warnings.chip_tip_fmt,%d 則警告。點擊查看詳細資訊。
+warnings.kept_fmt,儲存於 %s
+warnings.kept_tip,若此情況持續發生，請將此檔案附加至錯誤回報中。
+warnings.copy_all,全部複製
+warnings.clear_list,清空清單
+warnings.cat.parser,讀取日誌
+warnings.cat.icons,法術圖示
+warnings.cat.maps,地圖
+warnings.cat.other,其他
+snapshot.menu,儲存片段……
+snapshot.hint,拖曳時間軸以調整範圍
+snapshot.save,儲存片段…
+snapshot.saved,片段已儲存
+snapshot.in_folder_fmt,%s後
+snapshot.not_saved,未儲存
+help.key_shift_drag,Shift+拖曳
+help.shift_drag,選擇片段範圍
+help.brackets,片段範圍：從播放頭開始或結束
+help.shift_f10,所選玩家的選單
+help.del_note,刪除選中的地圖標註
+death_recap.col_hp,HP
+deaths.last_events_fmt,近期事件（%zu）
+deaths.last_events_filtered_fmt,近期事件（%zu 中的 %zu）
+avoidance.title,迴避明細
+avoidance.damage_avoided,避免的傷害
+avoidance.attacks_avoided,迴避的攻擊
+avoidance.by_enemy,按敵人分類
+avoidance.by_spell,按法術分類
+avoidance.no_attackers,未記錄攻擊者。
+avoidance.no_spells,未記錄法術。
+avoidance.col_count,攻擊
+overlay.close,關閉懸浮視窗
+overlay.segment_current,當前
+overlay.segment_live,當前（即時）
+overlay.scanning,正在掃描日誌……
+overlay.scanning_found_fmt,正在掃描……（已找到 %zu）
+overlay.no_log_writes,日誌未寫入
+overlay.parsing,正在解析……
+overlay.select_segment,選擇一個區段以檢視資料
+overlay.wait_for_events,或等待新的戰鬥事件
+overlay.waiting_for_log,正在等待戰鬥紀錄……
+# Round 9: spells and the fight's data
+menu.spells,法術…
+panel.player,選取的玩家
+panels.player_cds,冷卻時間與施法
+raidcd.tab_major,大技能
+raidcd.tab_minor,小技能
+raidcd.dead,死亡
+raidcd.nobody_major,此處無人擁有主要冷卻時間技能。
+raidcd.nobody_minor,此處無人擁有次要冷卻時間。
+raidcd.nobody_utility,此處無人擁有防禦技能或輔助法術。
+raidcd.pick,選擇法術…
+raidcd.split,並排開啟大技能、小技能和功能技能
+raidcd.join,放回單一面板
+raidcd.spec_unknown_fmt,此日誌中未列出專精的玩家：%d
+raidcd.tip_ready_used_fmt,已就緒 · 已使用 %d 次，最後使用於 %s
+raidcd.tip_ready_once_fmt,已就緒 · 曾使用一次，地點為 %s
+raidcd.tip_ready_unused,已就緒 · 尚未使用
+raidcd.tip_cooling_fmt,%s後就緒 · 上次使用%s
+raidcd.tip_active_fmt,還將持續%d秒
+raidcd.tip_from_roles_fmt,%s，來自類型
+raidcd.tip_yours_fmt,%s，你的設定
+raidcd.tip_click,點擊查看上次使用紀錄 · 右鍵點擊查看更多
+raidcd.tip_not_used,尚未使用 · 右鍵點擊查看更多
+player.recent,最近施法
+player.recent_window_fmt,最近%d秒
+player.show_last,顯示最近
+player.nobody,未選取任何人
+player.nobody_hint,請點擊此處、統計視窗上、團隊框架中或場景內的任一名稱。
+player.not_player,非玩家
+player.roles_players_only,類型資訊僅針對玩家保留。
+player.dead_at_fmt,於%s死亡
+player.no_casts_yet,尚無施放
+player.cast_tip_fmt,%s · %.1f秒前，%s
+spells.where_this,此法術顯示的位置…
+spells.use_roles_all,全部使用類型
+spells.nothing_yours,此處尚無屬於你的項目。
+spells.reset_confirm_fmt,將 %s 的所有法術都還原至其類型嗎？已遺失的變更：%d。
+spells.keep,保留
+spells.search,尋找法術
+spells.place_raidcds,團隊減傷
+spells.place_recent,最近
+spells.place_raidframes,團隊框架
+spells.place_raidcds_tip,團隊減傷，依法術的類型歸入「大技能」、「小技能」或「輔助技能」。
+spells.place_cooldowns_tip,所選玩家的冷卻技能。
+spells.place_recent_tip,所選玩家的近期施法紀錄。
+spells.place_raidframes_tip,當光環生效時，團隊框架上的圖示。
+spells.place_nameplates_tip,當光環生效時，場景中單位上方的圖示。
+spells.place_buffs_tip,所選玩家的增益效果面板。
+spells.place_debuffs_tip,所選玩家的「減益效果」面板。
+spells.raidcds_disabled,「團隊減傷」欄位中僅可顯示冷卻時間、防禦技能及輔助技能。請先變更類型。
+spells.group_defutil,防禦與輔助
+spells.group_hidden,不顯示
+spells.group_cdbuffs,冷卻技能增益
+spells.group_procs,觸發效果與持續效果
+spells.group_from_bosses,來自首領
+spells.group_from_players,來自玩家
+spells.from_unit_fmt,來自 %s
+spells.from_player,來自玩家
+spells.source_roles,來自類型
+spells.source_yours,你的
+spells.suggested,建議
+spells.put_back,恢復建議
+spells.casts_tip_fmt,本次嘗試%d次，來自%s
+spells.footer,類型資訊會與詳細分析及基準值共享。
+spells.footer_debuffs,來自首領的減益效果會顯示在團隊框架上，直到你變更設定為止。
+spells.no_match_fmt,此處沒有與「%s」相符的法術。
+spells.clear_search,清除搜尋
+spells.nothing_here,本次嘗試中沒有此類項目。
+band.next_secs_fmt,%.0fs
+band.next_tenths_fmt,%.1fs
+band.next_none_fmt,未來%d秒內沒有首領施法
+band.next_none_picked,未選取任何首領施法
+band.pick,選擇
+band.next_tip_in_fmt,%.1f秒後，%s
+band.on_timeline,在時間軸上
+band.boss_casts,首領施法
+band.boss_casts_shown,顯示的首領施法…
+band.group_within,合併施放的間隔
+band.next_within,即將施放的範圍
+band.seconds_fmt,%d s
+bosscasts.note,顯示在時間帶和「即將施放」中。預設開啟首領、關閉小怪。
+bosscasts.search,尋找敵人或法術
+bosscasts.trash,小怪
+bosscasts.shown_fmt,顯示 %d/%d
+bosscasts.of_fmt,%d/%d
+bosscasts.casts_fmt,%d次施放
+bosscasts.reset_confirm_fmt,將所有敵人恢復為「首領」顯示、「小怪」隱藏？已遺失的變更：%d。
+mobweight.explainer_short,權重會改變計量表的計算方式。
+mobweight.tab_all,全部
+mobweight.tab_changed,已變更
+mobweight.search,尋找怪物
+mobweight.source_default,預設
+mobweight.use_defaults_all,全部使用預設值
+mobweight.no_match_fmt,此處沒有任何怪物與「%s」匹配。
+mobweight.none_changed,此處尚未變更任何權重。
+player.ago_fmt,-%d s
+player.now,現在
+# Settings: Display, Nameplates and Backup; the Shape and colour sheet
+settings.tab_display,顯示
+settings.changed_fmt,已更改%d項
+settings.use_defaults_none_tip,此分頁的設定與預設值完全相同。
+settings.reset_q_fmt,要將此分頁的設定還原為預設值嗎？你的%d項變更將被刪除。
+settings.yours,你的
+settings.sec_text,文字
+settings.free_more,「自由」版面還可設定敵人和寵物的形狀、職業顏色和自訂模型。
+settings.switch_free,切換到「自由」
+look.players_as,玩家顯示為
+look.role_shapes,角色圖形
+look.spec_icons,專精圖示
+look.players_as_hint,形狀顯示角色，顏色顯示職業。
+look.enemies_as,敵人顯示為
+look.enemies_plain,簡單模型
+look.enemies_in_game,遊戲內外觀
+look.enemies_as_hint,遊戲內外觀需要你在「首領戰預覽」中產生的素材。
+look.unit_size,單位大小
+look.unit_size_help,所有玩家與敵人。敵人也會隨著生命值增減而變大或變小。
+camera.pan_speed,平移速度
+camera.follow_speed_hint,開啟「跟隨」時鏡頭追上的速度。
+look.sec_others,敵人與寵物
+look.enemies,敵人與 NPC
+look.vehicles,載具
+look.sec_class_colours,職業顏色
+look.sec_models,自訂模型
+look.models_count_fmt,%d個模型 · 將.obj檔案放在這裡
+look.sec_changed,單獨更改
+look.older_fmt,按類型、職業或專精分類的過往變更：%d
+look.clear_them,全部清除
+look.clear_them_q_fmt,清除%d項較早的變更？這些單位將恢復為預設狀態。
+look.preset_saved,已儲存
+look.preset_saved_tip,右鍵點擊以將當前顏色儲存於此處
+nameplates.sec_over,每個單位上方
+nameplates.health,生命條
+nameplates.auras,增益效果與減益效果
+nameplates.auras_hint,「法術」（位於「工具」中）決定顯示哪些法術。
+nameplates.icon_size,圖示大小
+nameplates.player_names,玩家名稱
+nameplates.other_names,其他名稱
+nameplates.name_length,名稱長度
+nameplates.full,完整
+nameplates.letters,字母
+facing.hint,選中單位前方會顯示一個錐體，用以標示其朝向。
+backup.sec_save,儲存
+backup.home_lead,將你的重播設定匯整至單一檔案中，供你保留或傳送給他人。
+backup.cat_shapes,形狀與顏色
+backup.cat_layout,面板佈局
+backup.change_one,1 項變更
+backup.changes_fmt,%d 項變更
+backup.layout_fmt,%s，%d個面板
+backup.save,儲存至檔案…
+backup.save_hint,所有勾選的項目將匯整至單一檔案中。
+backup.save_none_tip,請勾選至少一項。
+backup.saved,已儲存
+backup.file_name_fmt,AwowLab 設定檔 %s
+backup.date_format,%Y/%m/%d
+backup.choose,選擇檔案…
+backup.choose_hint,你儲存的檔案，或他人傳送給你的檔案。
+backup.choose_another,選擇其他…
+backup.file_detail_fmt,已儲存 %s · 其中包含 %d 項中的 %d 項
+backup.not_in_file,不在此檔案中
+backup.replaces,將覆寫你的變更
+backup.load_one,載入 1 項設定
+backup.load_fmt,載入 %d 項設定
+backup.load_q_fmt,載入將覆寫你所做的%d項變更。
+backup.keep_mine,保留我的設定
+backup.loaded_fmt,已載入%d項設定，來自%s。
+backup.err_not_settings,這不是一個 AwowLab 設定檔。
+backup.err_newer_fmt,此檔案由較新版本的 AwowLab（%s）儲存。請更新以載入該設定。
+backup.err_part_fmt,無法讀取 %s；其餘已載入。
+backup.err_save_fmt,無法儲存至該位置：%s
+ctx.shape_colour,形狀與顏色…
+ctx.reset_camera,重設鏡頭
+look.title,形狀與顏色
+look.model,模型
+look.applies,適用於
+look.every_fmt,所有%s
+look.only_this,僅此一個
+look.role_default_fmt,%s 的預設值：%s
+look.role_unknown,尚未指定角色
+look.enemy_count_fmt,敵人 · 本次嘗試中有 %d 隻
+look.class_colour_fmt,%s職業顏色
+look.class_colour_yours,你設定的職業顏色
+look.enemy_colour,敵人顏色
+look.size_all_fmt,所有單位大小：%s
+look.size_health_fmt,按生命值：相對玩家為%s
+look.model_none,無
+look.model_game,遊戲模型
+look.built_in,內建
+look.shape_unused,已選擇模型，因此不使用形狀。
+look.shape_game_model,以遊戲模型顯示。
+look.turn_pitch,向上/向下旋轉
+look.turn_yaw,向左/向右旋轉
+look.tilt,傾斜
+look.model_rows_fmt,這四項設定會針對每個使用該設定的單位，分別變更 %s。
+look.every_fight_fmt,變更將套用至每場戰鬥中的 %s。
+look.not_in_scene,目前不在場景中
+look.own_look_free,此項目具有獨特外觀，設定於「自由佈局」中。
+look.use_kind,使用該類型的外觀
+look.what_shape,形狀
+look.what_model,模型
+look.what_colour,顏色
+look.what_size,大小
+look.what_turn,旋轉
+shape.cross,十字
+shape.spec_icon,專精圖示
+# Map notes: markers and shapes placed on the map, and rules that draw a boss ability's effects
+mapnotes.tab.placed,已放置
+mapnotes.tab.automatic,自動
+mapnotes.menu.on_map,在地圖上
+mapnotes.menu.placed,手動標註
+mapnotes.menu.automatic,自動標註
+mapnotes.menu.all_off,關閉所有規則
+mapnotes.menu.all_on,開啟所有規則
+mapnotes.menu.dismissed,顯示已關閉的建議
+mapnotes.menu.none,無
+mapnotes.menu.save_placed,將已放置的標註儲存至檔案
+mapnotes.menu.save_placed_tip,將地面上的標註寫入 manual_annotations 資料夾，以便分享或保存。
+mapnotes.menu.load_placed,從檔案載入已放置的標註
+mapnotes.menu.load_placed_tip,將此場戰鬥中儲存於 manual_annotations 資料夾內的標註加入。
+mapnotes.menu.clear_placed,清除已放置的標註…
+mapnotes.confirm.clear_placed_fmt,刪除所有已放置的%d則標註？
+mapnotes.on_ground,於地面上
+mapnotes.on_ground_cap,地面上
+mapnotes.follows,跟隨
+mapnotes.whole_pull,整場戰鬥
+mapnotes.whole_pull_shows,整場戰鬥
+mapnotes.only_while,僅限一時
+mapnotes.shows_tmpl,從{start}起持續{time}
+mapnotes.pin,釘選至地面
+mapnotes.go_to_fmt,前往 %s
+mapnotes.confirm.delete_note_fmt,刪除%s？
+mapnotes.place_hint,右鍵點擊地圖以放置一個。
+mapnotes.empty.placed,地圖上沒有標註
+mapnotes.empty.placed_hint,右鍵點擊地圖以放置標記或圖形。
+mapnotes.prop.marker,標記
+mapnotes.prop.shows,顯示
+mapnotes.prop.follows,跟隨
+mapnotes.prop.style,樣式
+mapnotes.prop.edges,邊緣
+mapnotes.prop.thickness,高度
+mapnotes.prop.thickness_tip,圖形離地高度
+mapnotes.name.ring,環
+mapnotes.name.line,線
+mapnotes.colour.red,紅色
+mapnotes.colour.orange,橘色
+mapnotes.colour.yellow,黃色
+mapnotes.colour.green,綠色
+mapnotes.colour.blue,藍色
+mapnotes.colour.purple,紫色
+mapnotes.colour.white,白色
+mapnotes.style.ripples,漣漪
+mapnotes.style.swirl,漩渦
+mapnotes.edge.outline,輪廓
+mapnotes.edge.soft,柔邊
+mapnotes.edge.glow,光暈
+mapnotes.edge.shading,陰影
+mapnotes.edge.outline_width,輪廓寬度
+mapnotes.edge.soft_width,柔邊寬度
+mapnotes.edge.glow_strength,光暈強度
+mapnotes.more_free,「自由」中有更多
+mapnotes.more_free_tip,偏移、提前時間、層數、樣式和邊緣在「自由」版面中設定。
+mapnotes.also_uses_fmt,亦使用：%s
+mapnotes.uses.offset,偏移量
+mapnotes.uses.lead_fmt,提前%s
+mapnotes.uses.stacks,層數
+mapnotes.uses.edges,邊緣
+mapnotes.uses.colours,次要顏色
+mapnotes.uses.motion,動態
+mapnotes.uses.skips_early,跳過開怪時的施放
+mapnotes.uses.clears,清除其他標記
+mapnotes.uses.rotation,旋轉
+mapnotes.uses.extend,在施法後持續繪製
+mapnotes.uses.until,在後續事件時消失
+mapnotes.empty.auto,無自動標註
+mapnotes.empty.auto_hint,在時間軸上右鍵點擊一個首領施法，選擇外觀，或在此處新增一則規則。
+mapnotes.no_rules,目前尚無規則。請在上方新增一則，或右鍵點擊一個首領施法。
+mapnotes.add_all,全部新增
+mapnotes.dismiss_tip,這不適合我。針對這位首領，系統將不再建議此選項。
+mapnotes.dismissed,已忽略的建議
+mapnotes.bring_back,再次建議
+mapnotes.evidence.soak_fmt,擊中%d名站在一起的玩家，%d次
+mapnotes.evidence.spread_fmt,同時出現在%d名玩家身上，%d次
+mapnotes.evidence.frontal_fmt,擊中%d名玩家，位於%s前方，%d次
+mapnotes.evidence.journal_cone_fmt,來自冒險指南：%d碼，%d度
+mapnotes.evidence.journal_fmt,來自冒險指南：%d碼
+mapnotes.evidence.pool_fmt,在落點擊中玩家%d次
+mapnotes.no_positions,請在遊戲中開啟進階戰鬥紀錄功能，以獲取尺寸建議。
+mapnotes.reading,正在讀取本次嘗試…
+mapnotes.rules_fmt,%d條規則
+mapnotes.rules_one,1 條規則
+mapnotes.any_enemy,任何敵人
+mapnotes.count_fmt,%d×
+mapnotes.count_tip_fmt,本次嘗試中繪製%d次
+mapnotes.draw_tip,繪製
+mapnotes.look,外觀
+mapnotes.look.soak,分攤
+mapnotes.look.spread,分散
+mapnotes.look.frontal,正面攻擊
+mapnotes.look.pool,地面區域
+mapnotes.look.beam,射線
+mapnotes.look.tether,連線
+mapnotes.look.yours,自訂
+mapnotes.draw_as,繪製方式
+mapnotes.draw_as.shape,圖形
+mapnotes.draw_as.effect,遊戲內特效
+mapnotes.draw_as.effect_detail,此法術在遊戲中的外觀，取自你自己的遊戲檔案
+mapnotes.draw_as.both,兩者皆可
+mapnotes.draw_as.both_detail,效果，圖形顯示其大小
+mapnotes.look.soak_detail,目標處8碼的圓形，6秒
+mapnotes.look.spread_detail,每個帶有減益的玩家身上6碼的圓形，直到效果結束
+mapnotes.look.frontal_detail,施法者前方30碼、寬90°的錐形，3秒
+mapnotes.look.pool_detail,命中處10碼的圓形，20秒
+mapnotes.look.beam_detail,從施法者到目標的一條線，持續 4 秒
+mapnotes.look.tether_detail,在減益效果持續期間，從施法者到每位受到減益效果的玩家之間會出現一條線
+mapnotes.figure.circle,圓圈
+mapnotes.figure.cone,錐
+mapnotes.figure.line,線
+mapnotes.watch_next,觀看下一次
+mapnotes.delete_rule,刪除規則
+mapnotes.confirm.delete_rule_fmt,刪除此規則嗎？它會繪製 %d 個標註。
+mapnotes.add_rule,新增規則
+mapnotes.new_rule,新規則
+mapnotes.add_rule_button,新增規則
+mapnotes.pick_ability,選擇一項技能
+mapnotes.pick_ability_first,請先選擇一項技能
+mapnotes.find_ability,尋找技能
+mapnotes.others,其他
+mapnotes.casts_fmt,%d次施放
+mapnotes.casts_one,1次施放
+mapnotes.first_seen,按本次嘗試中首次出現的順序
+mapnotes.spells.title,此場戰鬥中的其他法術
+mapnotes.spells.hint,這些法術目前沒有繪製。勾選即可繪製，或點擊選擇繪製方式。
+mapnotes.spells.find,尋找法術或 ID
+mapnotes.spells.no_match,沒有符合的法術
+mapnotes.spells.debuff,玩家身上的減益效果
+mapnotes.spells.buff,敵人身上的增益效果
+mapnotes.spells.raid,命中整個團隊
+mapnotes.spells.tank,對坦克的攻擊
+mapnotes.spells.target,一個目標
+mapnotes.spells.script,伺服器腳本，日誌中可能會將其顯示為另一個法術
+mapnotes.spells.cast,施法
+mapnotes.spells.hit,命中玩家
+mapnotes.spells.from_fmt,來自 %s
+mapnotes.spells.not_logged,未顯示於戰鬥紀錄中
+mapnotes.spells.not_logged_tip,遊戲將此法術排除在戰鬥紀錄之外，因此無法繪製。
+mapnotes.kept_for_fmt,為 %s 保留，每次嘗試
+mapnotes.from_snapshot,此片段內建此設定。請另存新檔以保留變更。
+mapnotes.save_failed,無法儲存規則。這些規則僅在你關閉應用程式前有效。
+mapnotes.rule_menu.turn_off,關閉
+mapnotes.rule_menu.turn_on,開啟
+mapnotes.rule_menu.duplicate,複製
+mapnotes.rule_menu.delete,刪除…
+# A rule read as a sentence. Translators: reorder freely; keep every {name}.
+mapnotes.rule.casts,當{who}施放{spell}時，在{place}繪製{size}的{shape}，持續{time}。
+mapnotes.rule.starts,當{who}開始施放{spell}時，在{place}繪製{size}的{shape}，持續{time}。
+mapnotes.rule.during_cast,當{who}施放{spell}期間，每{interval}在其位置留下{size}的{shape}，每個持續{time}。
+mapnotes.rule.hits,當{who}的{spell}擊中某人時，在{place}繪製{size}的{shape}，持續{time}。
+mapnotes.rule.takes,當某人受到{spell}的傷害時，在其位置繪製{size}的{shape}，持續{time}。
+mapnotes.rule.puts_on_once,當{who}對某人施加{spell}時，在{place}繪製{size}的{shape}，持續{time}。
+mapnotes.rule.puts_on,當{who}對某人施加{spell}時，在每個受影響的玩家身上繪製{size}的{shape}，直到效果結束。
+mapnotes.rule.ends,當某人身上的{spell}結束時，在其位置繪製{size}的{shape}，持續{time}。
+mapnotes.rule.fixates,當{who}用{spell}鎖定某人時，從{who}到目標繪製{size}的{shape}。
+mapnotes.rule.tethers,當{who}用{spell}連接某人時，從{who}到目標繪製{size}的{shape}。
+mapnotes.rule.gains_once,當{who}獲得{spell}時，在{place}繪製{size}的{shape}，持續{time}。
+mapnotes.rule.gains,當{who}獲得{spell}時，在其身上繪製{size}的{shape}，直到效果結束。
+mapnotes.rule.loses,當{who}失去{spell}時，在其位置繪製{size}的{shape}，持續{time}。
+mapnotes.rule.follow,在每個{actor}身上繪製{size}的{shape}。
+mapnotes.rule.trail,每{interval}在{actor}經過處留下{size}的{shape}，每個持續{time}。
+mapnotes.rule.appears,當{actor}出現時，在其位置繪製{size}的{shape}，持續{time}。
+mapnotes.rule.dies,當{actor}死亡時，在其死亡位置繪製{size}的{shape}，持續{time}。
+mapnotes.rule.casts_until,當{who}施放{spell}時，在{place}繪製{size}的{shape}，直到{until}，最多{time}。
+mapnotes.rule.starts_until,當{who}開始施放{spell}時，在{place}繪製{size}的{shape}，直到{until}，最多{time}。
+mapnotes.rule.hits_until,當{who}的{spell}擊中某人時，在{place}繪製{size}的{shape}，直到{until}，最多{time}。
+mapnotes.rule.takes_until,當某人受到{spell}的傷害時，在其位置繪製{size}的{shape}，直到{until}，最多{time}。
+mapnotes.rule.puts_on_once_until,當{who}對某人施加{spell}時，在{place}繪製{size}的{shape}，直到{until}，最多{time}。
+mapnotes.rule.ends_until,當某人身上的{spell}結束時，在其位置繪製{size}的{shape}，直到{until}，最多{time}。
+mapnotes.rule.gains_once_until,當{who}獲得{spell}時，在{place}繪製{size}的{shape}，直到{until}，最多{time}。
+mapnotes.rule.loses_until,當{who}失去{spell}時，在其位置繪製{size}的{shape}，直到{until}，最多{time}。
+mapnotes.rule.appears_until,當{actor}出現時，在其位置繪製{size}的{shape}，直到{until}，最多{time}。
+mapnotes.rule.dies_until,當{actor}死亡時，在其死亡位置繪製{size}的{shape}，直到{until}，最多{time}。
+mapnotes.until.hit_near,有人碰到它
+mapnotes.until.hit_same,{spell}擊中該目標
+mapnotes.until.aura_near,附近有人獲得{spell}
+mapnotes.until.aura_same,該目標獲得{spell}
+mapnotes.until.cast_near,附近施放{spell}
+mapnotes.until.cast_same,該目標施放{spell}
+mapnotes.until.hit_oldest,{spell}下一次命中（最早的先消失）
+mapnotes.until.aura_oldest,{spell}下一次施加（最早的先消失）
+mapnotes.until.cast_oldest,{spell}下一次施放（最早的先消失）
+mapnotes.suggest.casts,在{place}繪製{size}的{shape}，持續{time}。
+mapnotes.suggest.hits,在{place}繪製{size}的{shape}，持續{time}。
+mapnotes.suggest.puts_on,在每個受影響的玩家身上繪製{size}的{shape}，直到效果結束。
+mapnotes.suggest.takes,在命中位置繪製{size}的{shape}，持續{time}。
+mapnotes.suggest.tethers,從施法者到每個受影響的玩家繪製{shape}，直到效果結束。
+mapnotes.shape.circle,圓形
+mapnotes.shape.ring,圓環
+mapnotes.shape.cone,錐形
+mapnotes.shape.rect,矩形
+mapnotes.shape.line,線條
+mapnotes.shape.star,星形
+mapnotes.size.circle,半徑{r}
+mapnotes.size.ring,半徑{r}、內圈{hollow}
+mapnotes.size.cone,長{len}、寬{angle}
+mapnotes.size.rect,{w}×{len}
+mapnotes.size.line,長{len}、寬{w}
+mapnotes.size.star,半徑{r}、{points}角
+mapnotes.place.target,目標處
+mapnotes.place.caster,施法者處
+mapnotes.place.caster_facing,施法者前方
+mapnotes.place.target_facing,目標前方
+mapnotes.place.source_to_target,施法者與目標之間
+mapnotes.who.any,任意敵人
+mapnotes.who.environment,環境
+mapnotes.who.its_caster,其施法者
+mapnotes.actor.any,單位
+mapnotes.actor.every,任意單位
+mapnotes.whole_pull_time,整場戰鬥
+mapnotes.unit.yd_fmt,%s碼
+mapnotes.unit.s_fmt,%s秒
+mapnotes.unit.deg_fmt,%s°
+mapnotes.unit.yd,碼
+mapnotes.unit.s,秒
+mapnotes.unit.deg,°
+# The rule editor: the same sentence with its words as controls
+mapnotes.edit.spell,當{who}{event}：{spell}，在{place}繪製{size}的{shape}，{time}。
+mapnotes.edit.actor,當{actor}{event}時，繪製{size}的{shape}，{time}。
+mapnotes.event.casts,施放
+mapnotes.event.starts,開始施放
+mapnotes.event.debuffs,對某人施加減益
+mapnotes.event.hits,擊中某人
+mapnotes.event.keeps_casting,持續施放
+mapnotes.event.hurts,傷害玩家
+mapnotes.event.debuff_ends,的減益結束
+mapnotes.event.fixates,鎖定某人
+mapnotes.event.tethers,連接某人
+mapnotes.event.gains,獲得
+mapnotes.event.loses,失去
+mapnotes.event.abilities,技能
+mapnotes.event.is_around,在場
+mapnotes.event.walks,移動
+mapnotes.event.appears,出現
+mapnotes.event.dies,死亡
+mapnotes.time.for,持續
+mapnotes.time.lasts,直到效果結束
+mapnotes.time.whole,整場戰鬥
+mapnotes.free.source,僅來自
+mapnotes.free.source_tip,哪些施法者的光環會觸發繪製
+mapnotes.free.source_any,任何來源
+mapnotes.free.source_creature,這隻生物
+mapnotes.free.source_environment,環境
+mapnotes.free.offset_east,向東
+mapnotes.free.offset_north,向北
+mapnotes.free.offset_tip,將標註從原本應繪製的位置移動
+mapnotes.free.lead,提前繪製
+mapnotes.free.lead_tip,在活動開始前這段時間顯示該標註
+mapnotes.free.every,每隔
+mapnotes.free.every_tip,留下新標記的頻率
+mapnotes.free.extend,繼續繪製
+mapnotes.free.extend_tip,在鑄造結束後仍會持續留下如此長久的痕跡
+mapnotes.free.when_it_dies,死亡時
+mapnotes.free.dies_goes,立即消失
+mapnotes.free.dies_stays,留在死亡位置
+mapnotes.free.dies_fades,逐漸淡出
+mapnotes.free.stacks,僅在層數
+mapnotes.free.stacks_tip,僅在光暈擁有此數量的層數時才會繪製
+mapnotes.free.no_limit,任何
+mapnotes.free.to,至
+mapnotes.free.stack_colours,按層數著色
+mapnotes.free.stacks_suffix,層數
+mapnotes.free.remove_colour,移除此顏色
+mapnotes.free.add_colour,新增顏色以增加層數
+mapnotes.free.stripe_spacing,條紋間距
+mapnotes.free.ripple_speed,漣漪速度
+mapnotes.free.ripple_count,漣漪環
+mapnotes.free.second_colour,第二種顏色
+mapnotes.free.second_colour_tip,適用於輪廓、條紋及陰影
+mapnotes.free.inner_colour,內色
+mapnotes.free.inner_colour_tip,中間的安全區，使用單獨的顏色
+mapnotes.free.motion,動態
+mapnotes.free.early,開怪時
+mapnotes.free.skip_early,跳過前半秒內的施放
+mapnotes.free.clears,清除標記
+mapnotes.free.clears_tip,繪製時，會移除其範圍內這些技能的標註
+mapnotes.free.clears_on,清除其中的其他標記
+mapnotes.free.clears_hint,法術ID
+mapnotes.free.clears_none,尚無
+mapnotes.free.until,提前消失
+mapnotes.free.until_tip,當後續事件發生時，會立即移除每則標註，而非等待其時間結束。其時間即代表該標註停留的最長時間。
+mapnotes.free.until_on,當後續事件發生時
+mapnotes.free.until_spell_tip,觸發移除該筆記事件的法術 ID
+mapnotes.free.until_event,事件
+mapnotes.free.until_event_hit,擊中玩家
+mapnotes.free.until_event_aura,光環施加到某人
+mapnotes.free.until_event_cast,有人施放
+mapnotes.free.until_match,哪個標記
+mapnotes.free.until_match_near,最近的
+mapnotes.free.until_match_same,同一玩家身上的
+mapnotes.free.until_match_oldest,最舊的，每瞬間一次
+mapnotes.free.until_radius,範圍內
+mapnotes.free.until_radius_tip,事件必須距離該標註多近
+mapnotes.motion.none,無
+mapnotes.motion.rotate,旋轉
+mapnotes.motion.projectile,移動
+mapnotes.motion.raindrops,雨滴
+mapnotes.motion.turn_speed,轉速
+mapnotes.motion.turn_speed_tip,順時針；低於零時，反向
+mapnotes.motion.ends,移動至
+mapnotes.motion.end_offset,設定距離
+mapnotes.motion.end_target,目標
+mapnotes.motion.end_facing,施法者面朝的方向
+mapnotes.motion.distance,距離
+mapnotes.motion.facing_offset,相對朝向的角度
+mapnotes.motion.facing_offset_tip,0 表示正前方，90 表示向右，-90 表示向左
+mapnotes.motion.end_east,東
+mapnotes.motion.end_north,北
+mapnotes.motion.fallback_east,無目標時向東
+mapnotes.motion.fallback_north,無目標時向北
+mapnotes.motion.travel,用時
+mapnotes.motion.at_end,結尾處
+mapnotes.motion.stays,停留
+mapnotes.motion.goes,消失
+mapnotes.motion.comes_back,返回
+mapnotes.motion.drops,雨滴數量
+mapnotes.motion.drop_size,雨滴大小
+mapnotes.motion.drop_lasts,每滴持續
+# Making a note from a boss cast's menu
+ctx.draw_on_map,施法時在地圖上繪製
+ctx.draw.looks,外觀
+ctx.draw.other_looks,其他外觀
+ctx.draw.drawn_now,目前繪製
+ctx.draw.setup,在「地圖標註」中設定…
+ctx.draw.edit,在「地圖標註」中編輯…
+ctx.draw.stop,停止繪製
+ctx.draw.again,再次繪製
+strip.mapnote_added,已新增地圖標記
+strip.mapnote_changed,已更改地圖標記
+strip.undo,復原
+overlay.log_fresh,最新
+overlay.log_slightly_behind,略有延遲
+overlay.log_stale,已過時
+overlay.log_very_stale,嚴重過時
+overlay.log_flush_note,在非首領戰期間，WoW 大約每 2 分鐘將戰鬥紀錄寫入磁碟一次；而在首領戰期間，則僅在戰鬥結束時寫入一次。顯示的時間為自上次寫入以來的時間長度。
+overlay.locked,已鎖定
+overlay.unlocked,已解鎖
+overlay.locked_tip,點擊以解鎖。鎖定時，除了此按鈕外，所有點擊都會穿透至遊戲中。
+overlay.unlocked_tip,懸浮視窗會攔截滑鼠操作。點擊以鎖定並讓點擊穿透。Ctrl+Left/Right 切換統計視窗。
+enemygrid.tab_enemies,敵人
+enemygrid.tab_others,其他
+enemygrid.unnamed,無名
+preview.title,首領戰預覽
+preview.mythic_only,僅傳奇
+preview.heroic_up,英雄以上
+preview.damage_note,傷害為 LFR/普通/英雄/傳奇難度，估算值未計入護甲與防禦技能。共享命中顯示總計。
+preview.mark_deadly,致命
+preview.mark_important,重要
+preview.mark_interrupt,可中斷
+preview.mark_tanks,坦克
+preview.mark_healers,治療者
+preview.mark_damage,傷害輸出
+preview.fact_mind_control,精神控制
+preview.fact_absorbs_healing,吸收治療
+preview.fact_cuts_healing,降低治療
+preview.fact_stuns,昏迷
+preview.fact_silences,沉默
+preview.fact_roots,定身
+preview.fact_fears,恐懼
+preview.fact_slows,緩速
+preview.fact_knocks_back,擊退
+preview.fact_pulls_in,拉近
+preview.fact_kills,即死
+preview.fact_magic,魔法
+preview.fact_curse,詛咒
+preview.fact_disease,疾病
+preview.fact_poison,中毒
+preview.fact_shields_caster,為施法者提供護盾
+preview.adds,生物：%s
+preview.key_play,播放或暫停
+preview.key_choose,下一個技能
+preview.play,遊玩（空格鍵）
+preview.pause,暫停（空格鍵）
+preview.restart,從頭播放
+preview.name_match,按名稱配對
+preview.name_match_note,按名稱配對：遊戲檔案沒有將此特效與該技能關聯，但名稱一致。
+preview.text_only,僅文字
+preview.text_only_note,遊戲檔案中未包含此效果的視覺效果。
+preview.no_renderer,此顯示卡無法繪製預覽圖，或程式部分組件缺失。
+preview.setup_crumb,準備
+preview.setup_title,從遊戲中取得動畫
+preview.setup_body,「首領戰預覽」會以遊戲原生特效呈現每個首領的技能。AwowLab 無法包含這些特效，因此會從你的World of Warcraft資料夾中複製相關檔案。該資料夾內的內容不會被修改。
+preview.setup_folder,遊戲資料夾
+preview.setup_no_folder,尚未找到
+preview.setup_choose,選擇...
+preview.setup_pick_title,選擇你的World of Warcraft資料夾
+preview.setup_not_the_game,該資料夾不屬於World of Warcraft的安裝目錄。
+preview.setup_version,遊戲版本
+preview.setup_live,正式伺服器
+preview.setup_ptr,公開測試伺服器
+preview.setup_ptr2,公開測試伺服器 2
+preview.setup_beta,Beta
+preview.setup_no_version,此資料夾中沒有任何遊戲版本包含首領戰。
+preview.setup_other_version,這些首領戰資料是根據 %s 整理的，因此其他版本可能略有不同，或尚未包含這些資料。
+preview.setup_quality,品質
+preview.setup_standard,標準
+preview.setup_high,高
+preview.setup_full,完整
+preview.setup_room,約需 %s。較高的畫質會呈現更清晰的紋理。
+preview.setup_start,取得動畫
+preview.setup_again,重新取得
+preview.setup_working,正在從你的遊戲複製
+preview.setup_reading,正在讀取遊戲資料夾
+preview.setup_progress,%s：檔案%d/%d
+preview.setup_stop,停止
+preview.setup_open,開啟預覽
+preview.setup_done,%u 場首領戰已準備就緒。
+preview.setup_stopped,已停止。%u/%d個首領戰已就緒。
+preview.setup_not_in_game,此遊戲版本尚未包含%u的首領戰。若你安裝了其他版本，請嘗試使用該版本。
+preview.setup_some_missing,遊戲資料夾中缺少%u個檔案，部分特效可能不夠完整。
+preview.setup_damaged,遊戲資料夾中有%u個檔案損壞。請在Battle.net應用程式中執行「掃描和修復」，然後重試。
+preview.setup_wrong,%u個首領戰結果異常，未保留。請重試。
+preview.setup_no_room,硬碟空間不足。此操作約需%s。
+preview.setup_unreadable,無法讀取遊戲資料夾。若遊戲正在更新，請等待更新完成。否則請在 Battle.net 應用程式中執行「掃描與修復」。
+preview.setup_cant_save,AwowLab 無法儲存至 %s。
+preview.setup_get_missing,取得%d個缺失的首領戰
+preview.setup_change,變更品質
+preview.none_title,目前尚無首領戰預覽
+preview.none_hint,預覽檔案請放置於 AwowLab 旁的 PNG\BossPreviews 資料夾中。
+
+# =============================================================================
+# What the game's data says about a boss ability (Encounter Preview), and note icons
+# =============================================================================
+facts.sec_abilities,首領技能
+facts.note_icons,地圖標記上顯示法術圖示
+facts.note_icons_hint,顯示圖形對應的技能。指向圖示可查看名稱。
+facts.advanced,進階技能詳情
+facts.advanced_hint,遊戲資料中關於該技能的全部資訊：如何阻止、無視什麼、時間與範圍，以及不同難度的差異。
+facts.dispel_magic,魔法：可驅散
+facts.dispel_curse,詛咒：可驅散
+facts.dispel_disease,疾病：可驅散
+facts.dispel_poison,中毒：可驅散
+facts.bleed,流血
+facts.purge,魔法增益：可驅散
+facts.soothe,激怒：可安撫
+facts.dodge_parry,可閃躲和招架
+facts.dodge,可閃躲
+facts.parry,可招架
+facts.reflect,可反射
+facts.immunity_removes,免疫效果可將其移除
+facts.dispels_all,一次驅散移除所有層數
+facts.area,範圍傷害：迴避（第三屬性）有效
+facts.max_health_fmt,造成最大生命值%s的傷害
+facts.max_health_tick_fmt,每次造成最大生命值的%s
+facts.slows_fmt,緩速%s
+facts.pacifies,無法攻擊和施法
+facts.disorients,迷惑
+facts.disarms,繳械
+facts.interrupts,中斷施法
+facts.shares_damage,分擔傷害
+facts.charges,施法者衝鋒
+facts.summons,召喚
+facts.player_taken_fmt,受到傷害%s
+facts.player_dealt_fmt,造成傷害%s
+facts.player_healed_fmt,受到治療%s
+facts.player_healing_fmt,造成治療%s
+facts.player_haste_fmt,加速%s
+facts.player_health_fmt,最大生命值%s
+facts.enemy_taken_fmt,敵人受到傷害%s
+facts.enemy_dealt_fmt,敵人造成傷害%s
+facts.enemy_haste_fmt,敵人加速%s
+facts.self_heal_fmt,為施法者恢復%s生命值
+facts.ignores_immunity,無視免疫
+facts.ignores_reductions,無視減傷
+facts.ignores_absorbs,無視吸收盾
+facts.ignores_caster_debuffs,削弱施法者無效
+facts.ignores_feign,假死無法躲避
+facts.ignores_sight,無視視線
+facts.through_death,死亡後仍存在
+facts.cannot_steal,無法偷取
+facts.players_only,只命中玩家，不命中寵物
+facts.caster_locked,施法者施法時無法移動或轉向
+facts.caster_immune,施法者免疫傷害
+facts.caster_uninterruptible,期間施法者無法被中斷
+facts.private,私有光環：插件無法讀取
+facts.not_logged,不記錄在戰鬥紀錄中
+facts.cast_fmt,施法%s秒
+facts.channel,引導
+facts.delay_fmt,%s秒後命中
+facts.speed_fmt,飛行速度%s碼/秒
+facts.lasts_fmt,持續%s秒
+facts.ticks_fmt,每%s秒
+facts.ticks_at_once_fmt,每%s秒，立即開始
+facts.stacks_fmt,最多%d層
+facts.separate_stacks,每層單獨計時
+facts.radius_fmt,半徑%s碼
+facts.cone_fmt,%s°錐形
+facts.width_fmt,寬%s碼
+facts.one_target,1個目標
+facts.targets_fmt,最多%d個目標
+facts.jumps_fmt,最多彈跳%d個目標
+facts.range_fmt,射程%s碼
+facts.school_physical,物理
+facts.school_holy,神聖
+facts.school_fire,火焰
+facts.school_nature,自然
+facts.school_frost,冰霜
+facts.school_shadow,暗影
+facts.school_arcane,秘法
+facts.school_cosmic,宇宙
+facts.school_chaos,混沌
+facts.label_answers,應對
+facts.label_does,效果
+facts.label_limits,注意
+facts.label_numbers,數值
+facts.label_then,隨後
+facts.block,可格擋
+facts.reflect_protects,反射可保護你，但不會傷害施法者
+facts.recasts_at_once,被中斷後可立即再次施放
+facts.unbreakable_channel,引導無法被中斷
+facts.counts_as_tick,視為持續傷害
+facts.needs_sight,離開視線可躲避
+facts.no_icon,遊戲中不顯示圖示
+facts.boss_aura,在團隊框架上放大顯示

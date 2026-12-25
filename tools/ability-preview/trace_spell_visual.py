@@ -145,10 +145,15 @@ def trace(game, spell_id, difficulty, helpers=()):
                        {int(r["SpellVisualEffectNameID"]) for r in attaches.values()} |
                        {int(r["SpellVisualEffectNameID"]) for rs in missiles.values() for r in rs})
 
+    worn = {}      # the skins a creature display puts on a model, by its file
+
     def model_of(name_id):
         n = names.get(name_id)
         if n and int(n["Type"]) == 2:  # a creature display
-            return display_model(game, int(n["GenericID"]))[0]
+            file, skins = display_model(game, int(n["GenericID"]))
+            if any(skins):
+                worn[file] = skins     # such a model names none itself, and would be drawn white
+            return file
         # Type 0 names a model file; the rest are items and the unit's own gear.
         return int(n["ModelFileDataID"]) if n and int(n["Type"]) == 0 else 0
 
@@ -208,6 +213,7 @@ def trace(game, spell_id, difficulty, helpers=()):
                     "effects": [describe(*x) for x in effects.get(int(e["SpellVisualKitID"]), [])],
                 } for e in evs]})
         result["spells"].append(entry)
+    result["skins"] = worn
     return result
 
 

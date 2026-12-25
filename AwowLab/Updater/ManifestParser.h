@@ -14,16 +14,6 @@ struct FileEntry {
     std::string url;
 };
 
-struct OptionalPack {
-    std::string id;         // e.g. "langpack_ko_KR"
-    std::string path;
-    std::string sha256;
-    size_t size = 0;
-    std::string url;
-    std::string displayName;
-    std::string extractTo;  // a ZIP to unpack here, e.g. "data/spellnames"; empty for a plain file
-};
-
 struct ChunkEntry {
     int part = 0;           // 1-based
     std::string sha256;
@@ -53,7 +43,6 @@ struct Manifest {
     std::vector<FileEntry> files;
     std::vector<ArchiveEntry> archives;
     std::vector<std::string> folders;       // directories to create, e.g. "custom_models"
-    std::unordered_map<std::string, OptionalPack> optionalPacks;  // by id
 };
 
 // version.json published next to each release.

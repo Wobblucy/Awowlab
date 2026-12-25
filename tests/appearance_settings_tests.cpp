@@ -118,6 +118,49 @@ TEST_CASE("enemies show their in-game look unless it is turned off", "[settings]
     CHECK(read.getRoleDefaults().enemyLook == EnemyLook::Plain);
 }
 
+TEST_CASE("enemies are as big as in the game where that is known, or sized by their health", "[settings]") {
+    const auto path = std::filesystem::temp_directory_path() / "awowlab_creature_sizes_test.csv";
+    std::ofstream(path) << "npcId,width,height\n266400,26.0,18.0\nbroken line\n5,0,3\n7,1.3,2.0\n";
+    ActorAppearanceSettings settings;
+    CHECK_FALSE(settings.loadCreatureSizes((path.string() + ".missing")));
+    REQUIRE(settings.loadCreatureSizes(path.string()));
+    std::filesystem::remove(path);
+
+    const std::string boss = "Creature-0-1-2-3-266400-0000000001", unknown = "Creature-0-1-2-3-5-0000000002";
+    settings.setAveragePlayerHealth(100);
+    settings.cacheActorMaxHealth(boss, 100 * 20);
+    settings.cacheActorMaxHealth(unknown, 100 * 20);
+    const auto look = [&](const std::string& guid, ActorType type, UnitReaction reaction = UnitReaction::Hostile) {
+        return settings.resolveAppearance(guid, "Boss", type, reaction, 0, 1, 1, 1);
+    };
+
+    // 26 yards is ten times the plain models' width; its health doesn't matter
+    CHECK(look(boss, ActorType::Creature).scale == Catch::Approx(10.0f));
+    CHECK(look(boss, ActorType::Creature).gameSize == Catch::Approx(10.0f));
+    CHECK(look(boss, ActorType::Creature).height == Catch::Approx(18.0f));
+    // Bosses that are vehicles, and friendly creatures, too
+    CHECK(look("Vehicle-0-1-2-3-266400-0000000001", ActorType::Vehicle).scale == Catch::Approx(10.0f));
+    CHECK(look(boss, ActorType::Creature, UnitReaction::Friendly).scale == Catch::Approx(10.0f));
+    // Smaller than a plain model works as well
+    CHECK(look("Creature-0-1-2-3-7-0000000003", ActorType::Creature).scale == Catch::Approx(0.5f));
+
+    // Not known (a line without a size counts as that): by health, as before
+    CHECK(look(unknown, ActorType::Creature).scale == Catch::Approx(2.0f));
+    CHECK(look(unknown, ActorType::Creature).gameSize == 1.0f);
+    CHECK(look(unknown, ActorType::Creature).height == 0.0f);
+    CHECK(look("Player-1-00000001", ActorType::Player).scale == 1.0f);
+
+    // Unit size and a size chosen for one name are times the real one
+    settings.getRoleDefaults().defaultScale = 1.5f;
+    CHECK(look(boss, ActorType::Creature).scale == Catch::Approx(15.0f));
+    AppearanceOverride half;
+    half.scale = 0.5f;
+    settings.setNameGroupOverride("Boss", half);
+    CHECK(look(boss, ActorType::Creature).scale == Catch::Approx(5.0f));
+    CHECK(look(boss, ActorType::Creature).height == Catch::Approx(9.0f));
+    CHECK(look(boss, ActorType::Creature).gameSize == Catch::Approx(10.0f));
+}
+
 TEST_CASE("role shapes turned off become spec icons", "[settings][migration]") {
     ActorAppearanceSettings settings;
     REQUIRE(settings.deserializeFromString(oldAppearance("0")));

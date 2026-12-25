@@ -156,6 +156,10 @@ rapidjson::Value BossTimerExporter::exportToJson(rapidjson::Document::AllocatorT
     rapidjson::Value dataVal;
     dataVal.SetString(data.c_str(), static_cast<rapidjson::SizeType>(data.length()), alloc);
     obj.AddMember("data", dataVal, alloc);
+    // How boss abilities show on the map and in the Encounter Preview
+    const auto& saved = SettingsCache::instance().get();
+    obj.AddMember("noteIcons", saved.noteIcons, alloc);
+    obj.AddMember("advancedSpellDetails", saved.advancedSpellDetails, alloc);
     return obj;
 }
 
@@ -165,6 +169,9 @@ int BossTimerExporter::differencesFromDefault() const {
     count += settings_->enabled != fresh.enabled ? 1 : 0;
     count += settings_->showDeaths != fresh.showDeaths ? 1 : 0;
     count += settings_->showPhases != fresh.showPhases ? 1 : 0;
+    const auto& saved = SettingsCache::instance().get();
+    count += saved.noteIcons ? 0 : 1;
+    count += saved.advancedSpellDetails ? 1 : 0;
     return count;
 }
 
@@ -173,6 +180,11 @@ bool BossTimerExporter::importFromJson(const rapidjson::Value& json) {
     *settings_ = BossTimerSettings::deserializeFromJson(json["data"].GetString());
     auto& cache = SettingsCache::instance();
     cache.get().bossTimerSettingsJson = settings_->serializeToJson();
+    // A backup from before these were there leaves them alone
+    if (json.HasMember("noteIcons") && json["noteIcons"].IsBool()) cache.get().noteIcons = json["noteIcons"].GetBool();
+    if (json.HasMember("advancedSpellDetails") && json["advancedSpellDetails"].IsBool()) {
+        cache.get().advancedSpellDetails = json["advancedSpellDetails"].GetBool();
+    }
     cache.markDirty();
     return true;
 }

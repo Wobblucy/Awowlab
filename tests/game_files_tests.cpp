@@ -52,14 +52,15 @@ struct Bytes {
     }
 };
 
-// One made model and one the game would have to supply
+// One made model, one the game would have to supply and one in a creature's skin
 std::vector<uint8_t> smallRecipe() {
     Bytes b;
     b.data = {'A', 'W', 'R', 'C'};
     b.put(2u).put(4u).put(3547u).put(0u).text("12.2.0.1").text("Boss").put(2u).put(uint16_t(7));
-    b.put(2u);
+    b.put(3u);
     b.put(0x20000001u).put(uint8_t(2)).put(1u).put(uint8_t(9)).put(0u).put(0u).put(uint16_t(0));
     b.put(5u).put(uint8_t(0)).put(5u).put(uint16_t(1)).put(uint16_t(0));
+    b.put(6u).put(uint8_t(3)).put(5u).put(1u).put(2u).put(0u).put(0u).put(uint16_t(1)).put(uint16_t(0));
     b.put(1u).put(5u);
     for (int i = 0; i < 16; ++i) b.put(uint8_t(0));
     b.put(uint8_t(1)).put(128u).put(1000u);
@@ -429,10 +430,14 @@ TEST_CASE("names are read again after a patch, and kept when that fails", "[game
 
     std::string locale;
     SpellNameSetup setup;
+    setup.look({}, "de_DE", file);
+    CHECK(setup.missing() == SpellNameSetup::Missing::Game);
     setup.look(root, "ko_KR", root / "names" / "spell_names_ko_KR.csv.gz");
     CHECK_FALSE(setup.available());
+    CHECK(setup.missing() == SpellNameSetup::Missing::Language);
     setup.look(root, "de_DE", file);
     CHECK(setup.available());
+    CHECK(setup.missing() == SpellNameSetup::Missing::Nothing);
     CHECK_FALSE(setup.running());   // nothing until the player asks
     setup.start();
     CHECK(wait(setup, locale) == SpellNameSetup::Outcome::Failed);
@@ -454,6 +459,19 @@ TEST_CASE("names are read again after a patch, and kept when that fails", "[game
     std::filesystem::remove_all(root, error);
 }
 
+TEST_CASE("the game folder the player chose comes first", "[gamefiles]") {
+    if (!setting("AWOWLAB_WOW_INSTALL").empty()) SKIP("AWOWLAB_WOW_INSTALL names the folder instead");
+    const auto root = std::filesystem::temp_directory_path() / u8"awowlab_chosen_J\u00F6rg";
+    std::error_code error;
+    std::filesystem::remove_all(root, error);
+    std::filesystem::create_directories(root / "_retail_");
+    const auto found = likelyInstall();
+    CHECK(likelyInstall(root / "_retail_") == found);   // not the game, so as if none was chosen
+    std::ofstream(root / ".build.info") << "Product!STRING:0\nwow\n";
+    CHECK(likelyInstall(root / "_retail_") == root);
+    std::filesystem::remove_all(root, error);
+}
+
 TEST_CASE("paths saved by older versions become UTF-8", "[gamefiles][codepage]") {
     CHECK(awow::oldcodepage::toUtf8("") == "");
     CHECK(awow::oldcodepage::toUtf8("C:\\Logs") == "C:\\Logs");
@@ -462,17 +480,19 @@ TEST_CASE("paths saved by older versions become UTF-8", "[gamefiles][codepage]")
 }
 
 // AWOWLAB_WOW_INSTALL is the World of Warcraft folder and AWOWLAB_SPELL_NAMES
-// the names another reader got from the same version in English
+// the names another reader got from the same version, in English or else in
+// AWOWLAB_SPELL_NAMES_LOCALE
 TEST_CASE("spell names from a real install match another reader's", "[gamefiles][names][install]") {
     const std::string install = setting("AWOWLAB_WOW_INSTALL"), other = setting("AWOWLAB_SPELL_NAMES");
     if (install.empty() || other.empty()) SKIP("AWOWLAB_WOW_INSTALL and AWOWLAB_SPELL_NAMES are not set");
+    const std::string language = setting("AWOWLAB_SPELL_NAMES_LOCALE"), locale = language.empty() ? "en_US" : language;
     const auto products = installedProducts(install);
-    const int index = productWithLanguage(products, "en_US");
+    const int index = productWithLanguage(products, locale);
     REQUIRE(index >= 0);
-    const auto file = std::filesystem::temp_directory_path() / "awowlab_names" / "spell_names_en_US.csv.gz";
+    const auto file = std::filesystem::temp_directory_path() / "awowlab_names" / ("spell_names_" + locale + ".csv.gz");
     const auto start = std::chrono::steady_clock::now();
     std::string why;
-    const bool saved = saveSpellNames(install, products[static_cast<size_t>(index)], "en_US", file, why);
+    const bool saved = saveSpellNames(install, products[static_cast<size_t>(index)], locale, file, why);
     INFO(why);
     REQUIRE(saved);
     WARN("saved in " << std::chrono::duration<double>(std::chrono::steady_clock::now() - start).count() << " s");

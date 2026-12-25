@@ -12,6 +12,7 @@
 #include <cstdint>
 #include "PlayAlong/UIPlayerSelector.h"
 
+namespace progress { class ProgressScreen; }
 struct ActorEvent;
 struct EncounterSegment;
 struct CombatantInfoEvent;
@@ -199,6 +200,14 @@ public:
 
     // The boss preview page, until the user goes back or closes the window
     void runBossPreview();
+
+    // The progress report page, until the user picks a moment to watch; false
+    // when they go back or close the window instead. The page is kept, so
+    // coming back from the replay finds it as it was.
+    bool runProgressReport(progress::ProgressScreen& screen);
+
+    // Moves the loaded replay to a time in the pull
+    void showReplayAt(int32_t ms);
 
     // Run the three prepare steps - spell roles, phases, mob weights - and
     // return true when the user confirmed. All three shape what the extractor

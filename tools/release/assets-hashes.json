@@ -1,6 +1,6 @@
 {
-  "assets_tag": "assets-v6",
-  "generated_at": "2026-12-24T18:49:40.412893+00:00",
+  "assets_tag": "assets-v7",
+  "generated_at": "2026-12-25T19:28:03.572120+00:00",
   "archives": {
     "Worldmaps.zip": {
       "sha256": "2691e6ca875e9889acecced133d64892ff9834c465c25cea42ca39d0c435b815",
@@ -9,16 +9,6 @@
     "EncounterMaps.zip": {
       "sha256": "e06f276b40d0fe75b69fd282b50e7871afcdfa316adfb5ef3679cd7537e8899a",
       "size": 13802918
-    }
-  },
-  "optional_packs": {
-    "langpack_ko_KR": {
-      "sha256": "db5f8234c9abee83bbd9ab4da1c52a6d7e6ff48bcb01dae4265d659ba44fe425",
-      "size": 3490968,
-      "path": "langpack_ko_KR.zip",
-      "display_name": "Korean Language Pack (\ud55c\uad6d\uc5b4)",
-      "is_archive": true,
-      "extract_to": "data/spellnames"
     }
   },
   "chunked_archives": {
@@ -53,6 +43,43 @@
           "sha256": "ff957d6275d1ae0787c64c8afee8cfbc13e4a3a14516513dc5ee4edbc9286fa6",
           "size": 2730605,
           "file_count": 1269
+        }
+      ]
+    },
+    "GameData": {
+      "extract_to": "gamedata",
+      "group": "GameData",
+      "chunks": [
+        {
+          "filename": "GameData-Models-12.1.zip",
+          "part": 1,
+          "sha256": "22f4d21a8a59926fd09fc9cbf05b6f435b4e86b0f526c618b21f131f28590415",
+          "size": 13116857,
+          "file_count": 1,
+          "files": {
+            "season_models_12.1.awmp": "43e0868ae0f88d61bda5cc11514c7d457daa180f7857683e3a3e29164d1171e3"
+          }
+        },
+        {
+          "filename": "GameData-Models-12.2.zip",
+          "part": 2,
+          "sha256": "3a0e6ccffb44b1a074f1eada3e90cdaa48ec607ec2b905f4deb9240874a82dfa",
+          "size": 10465314,
+          "file_count": 1,
+          "files": {
+            "season_models_12.2.awmp": "5c87bda04e1b1d106c1ca6ff5e9ff9e4373b246c92a2a3244669b1300e3f3c43"
+          }
+        },
+        {
+          "filename": "GameData-Spells.zip",
+          "part": 3,
+          "sha256": "f2a70e21cf8b4abdd5e22390e85ffc05f4f7cac19585f26dd0f841ec1466d8e4",
+          "size": 4806851,
+          "file_count": 2,
+          "files": {
+            "spell_icon_table.bin": "790f707b818282ade85aede3ca50c45417672c04a6381929c123a9caf0bdaca7",
+            "spellnames/spell_names.csv.gz": "8904eb47c72a37afcdf638789766b2b0ad9967a28e24520dec05958b1e38f6ee"
+          }
         }
       ]
     }

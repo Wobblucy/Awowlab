@@ -59,12 +59,6 @@ public:
 
     UpdateResult performUpdate(UpdateProgressCallback progress = nullptr);
 
-    UpdateResult downloadOptionalPack(const std::string& packId,
-                                       UpdateProgressCallback progress = nullptr);
-
-    // Empty until checkForUpdate() has loaded the manifest.
-    std::vector<OptionalPack> getAvailableOptionalPacks() const;
-
     bool launchMainApp();
 
     const std::string& getLastError() const { return lastError_; }

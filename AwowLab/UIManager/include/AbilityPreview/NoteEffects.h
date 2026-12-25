@@ -33,9 +33,11 @@ public:
     bool canPlay(const AutoAnnotationTrigger& note);
 
     // Puts an enemy where it is this frame. `plainModel` is the one it would
-    // otherwise be drawn as, "model_<file>", and `scale` that one's; it comes out
-    // about as big. False when the art hasn't got it.
-    bool placeEnemy(std::string_view plainModel, std::string_view name, float x, float y, float yaw, float scale);
+    // otherwise be drawn as, "model_<file>". It is drawn at `ofGameSize` times its size
+    // in the game or, when that is 0, about as big as the plain model at `scale`.
+    // False when the art hasn't got it.
+    bool placeEnemy(std::string_view plainModel, std::string_view name, float x, float y, float yaw, float scale,
+                    float ofGameSize);
     // Draws them. Like draw(), once a frame and inside the scene's pass.
     void drawEnemies(VkCommandBuffer cmd, VkExtent2D extent, Camera3D& camera);
 

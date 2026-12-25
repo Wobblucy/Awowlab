@@ -457,7 +457,7 @@ private:
             const uint32_t kind = md_.at<uint32_t>(slots.offset + size_t(i) * 16);
             // Slots the creature's display fills in
             const size_t skin = kind >= 11 && kind <= 13 ? kind - 11 : kind == 5 ? 3 : 4;
-            if (request_.posed && skin < 4 && request_.skins[skin] != 0) file = request_.skins[skin];
+            if (skin < 4 && request_.skins[skin] != 0) file = request_.skins[skin];
             w.put(file).put(static_cast<uint8_t>(md_.at<uint32_t>(slots.offset + size_t(i) * 16 + 4) & 3));
             if (file != 0) used.push_back(file);
         }

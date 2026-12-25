@@ -376,8 +376,9 @@ output.csv
 *.zip
 release-package/
 release-cache/
+# Pull summaries of the Progress Report; they hold player names
+progress_cache/
 release-assets/
-optional_packs/
 icon-pack/
 AwowLab/PNG/Spell Icons/
 AwowLab/PNG/EncounterMaps/
@@ -411,6 +412,8 @@ tools/translate/*.json
 !tools/ability-preview/
 tools/ability-preview/*
 !tools/ability-preview/*.py
+!tools/ability-preview/enemy_spells.txt
+!tools/ability-preview/spell_flags.csv
 !tools/ability-preview/prototype/
 tools/ability-preview/prototype/*
 !tools/ability-preview/prototype/*.py

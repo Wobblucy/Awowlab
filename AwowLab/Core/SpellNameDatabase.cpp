@@ -66,10 +66,15 @@ bool SpellNameDatabase::hasLocaleFile(Locale locale) const {
     return std::filesystem::exists(localeDataPath(locale));
 }
 
+bool SpellNameDatabase::hasPlayerFile(Locale locale) const {
+    std::error_code error;
+    const auto own = playerFile(locale);
+    return !own.empty() && std::filesystem::exists(own, error);
+}
+
 std::string SpellNameDatabase::localeDataPath(Locale locale) const {
     if (locale == Locale::en_US) return englishDataPath();
-    std::error_code error;
-    if (const auto own = playerFile(locale); !own.empty() && std::filesystem::exists(own, error)) return own.string();
+    if (hasPlayerFile(locale)) return playerFile(locale).string();
     return dataDir_ + "/spell_names_" + getLocaleCode(locale) + ".csv.gz";
 }
 

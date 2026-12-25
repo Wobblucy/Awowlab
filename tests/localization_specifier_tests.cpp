@@ -119,6 +119,19 @@ TEST_CASE("translations with different specifiers fall back to English",
     mgr.setLocale(Locale::en_US);
 }
 
+TEST_CASE("a date can put its parts in the language's own order", "[localization][format]") {
+    using LM = LocalizationManager;
+    CHECK(LM::isSafeTranslation("home.date_format", "%m/%d/%Y", "%d.%m.%Y"));
+    CHECK(LM::isSafeTranslation("home.time_format", "%#I:%M %p", "%H:%M"));
+    CHECK(LM::isSafeTranslation("home.date_short", "%m/%d", "%#d %b"));
+    // Not a part strftime is sure to know, cut short, or no date at all
+    CHECK_FALSE(LM::isSafeTranslation("home.date_format", "%m/%d/%Y", "%d.%m.%Q"));
+    CHECK_FALSE(LM::isSafeTranslation("home.date_format", "%m/%d/%Y", "%d.%m.%"));
+    CHECK_FALSE(LM::isSafeTranslation("home.date_format", "%m/%d/%Y", "Datum"));
+    // Any other text still needs the same conversions
+    CHECK_FALSE(LM::isSafeTranslation("fmt.other", "%d of %s", "%s von %d"));
+}
+
 TEST_CASE("shipped translations use the same specifiers as en_US",
           "[localization][format][shipped]") {
     const auto english = readRawCsv(LANG_DIR "/en_US.csv");
@@ -139,8 +152,7 @@ TEST_CASE("shipped translations use the same specifiers as en_US",
         for (const auto& [key, value] : translated) {
             const auto en = english.find(key);
             if (en == english.end() || en->second.empty()) continue;
-            if (LocalizationManager::formatSignature(value) ==
-                LocalizationManager::formatSignature(en->second)) {
+            if (LocalizationManager::isSafeTranslation(key, en->second, value)) {
                 continue;
             }
 

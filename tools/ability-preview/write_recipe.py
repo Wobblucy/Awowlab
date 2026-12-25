@@ -13,7 +13,8 @@ AwowLab/GameFiles/ArtExtractor.cpp; change both together.
   models:  u32 count, [u32 id, u8 kind,
              0 effect:   u32 file, u16 count, u16 sequence...
              1 creature: u32 file, u32 skin * 4
-             2 made by effect_meshes.py: 3 * (u32 size, bytes), u16 count, u32 texture...]
+             2 made by effect_meshes.py: 3 * (u32 size, bytes), u16 count, u32 texture...
+             3 effect in a creature's skin: u32 file, u32 skin * 4, u16 count, u16 sequence...]
   files:   u32 count, [u32 id, MD5]      what each held in this build
   qualities: u8 count, [u32 largest texture, u32 size and MD5 of the pack it makes]
 """
@@ -62,7 +63,9 @@ def main():
             models += p("<IBI4I", i, 1, file, *(skins + [0] * 4)[:4])
         else:
             file = i
-            models += p("<IBI", i, 0, file) + pack_preview.many(sorted(keep[i]), lambda s: p("<H", s))
+            skins = boss.get("skins", {}).get(str(i))
+            models += p("<IBI", i, 3 if skins else 0, file) + (p("<4I", *(skins + [0] * 4)[:4]) if skins else b"")
+            models += pack_preview.many(sorted(keep[i]), lambda s: p("<H", s))
         levels = chunks(game.file(file))["SFID"]
         needs |= {file, *struct.unpack(f"<{len(levels) // 4}I", levels)} - {0}
     files = []
