@@ -38,10 +38,12 @@ public:
 
     // Open the modal for the given actor with every death of theirs.
     // `deaths` should already be sorted by timestamp (any order); the
-    // panel will render them in chronological order.
+    // panel will render them in chronological order. It opens on the latest
+    // one at `atMs`, the playhead: INT32_MAX for the last of all.
     void open(const std::string& actorGuid,
               const std::string& actorName,
-              std::vector<DeathEvent> deaths);
+              std::vector<DeathEvent> deaths,
+              int32_t atMs);
 
     void close();
     bool isOpen() const { return isOpen_; }

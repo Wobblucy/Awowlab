@@ -1,4 +1,5 @@
 #pragma once
+#include <array>
 #include <vector>
 #include <string>
 #include <memory>
@@ -201,8 +202,9 @@ public:
     // Process deferred texture deletions - call once per frame
     void processTextureCleanup();
 
-#if AWOWLAB_UI_CAPTURE
     UIWindowManager* getWindowManager() { return uiWindowManager_.get(); }
+
+#if AWOWLAB_UI_CAPTURE
     PlaybackController* getPlaybackController() { return playbackController_.get(); }
 
     // Closes the map's own menus and panels and puts the window manager's
@@ -232,6 +234,8 @@ public:
     // One frame of Play Along being filmed; where the clone stands, if it's on
     std::optional<std::pair<float, float>> followPlayAlongForCapture();
     std::vector<std::pair<int32_t, int>> playAlongCastsForCapture() const;
+    std::optional<std::array<float, 5>> playAlongSpotForCapture();
+    Camera3D* cameraForCapture() { return camera3D_.get(); }
     MapNotesPanel* mapNotesForCapture() { return mapNotesPanel_.get(); }
     // A shipped rules file (data/triggers/<name>.json) in place of the pull's
     // rules, as a fight with them would load it. The next reset puts them back.

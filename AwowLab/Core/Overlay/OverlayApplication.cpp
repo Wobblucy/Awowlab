@@ -1105,7 +1105,7 @@ void OverlayApplication::renderUI() {
                                         if (it != guidToNameCopy.end()) actorName = it->second;
                                     }
                                     deathRecapPanel_->open(
-                                        *clickedGuid, actorName, std::move(actorDeaths));
+                                        *clickedGuid, actorName, std::move(actorDeaths), INT32_MAX);
                                 }
                             }
                             else if (viewType == MeterViewType::Avoidance && avoidanceBreakdownPanel_) {

@@ -19,10 +19,9 @@ struct ConvertedModel {
 
 struct ModelRequest {
     uint32_t file = 0;
-    // An effect keeps these animations, by place in the file. A creature is
-    // frozen at the start of its first one instead.
+    // The animations it keeps: an effect's by place in the file, a creature's by id
     std::vector<uint16_t> sequences;
-    bool posed = false;
+    bool creature = false;
     // Of its display, for a creature or an effect that looks like one
     std::array<uint32_t, 4> skins{};
 };

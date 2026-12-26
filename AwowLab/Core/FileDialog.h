@@ -1,4 +1,5 @@
 #pragma once
+#include <cstdlib>
 #include <string>
 #include "portable-file-dialogs.h"
 
@@ -8,6 +9,10 @@ namespace FileDialog {
 // `initialFolder` when one is given (the WoW Logs folder, so tonight's log
 // is listed first)
 inline std::string openCombatLogFile(const std::string& initialFolder = "") {
+#if AWOWLAB_UI_CAPTURE
+    // A film of the app can't click through a system dialog
+    if (const char* log = std::getenv("AWOWLAB_OPEN_LOG")) return log;
+#endif
     auto selection = pfd::open_file(
         "Select WoW Combat Log File",
         initialFolder,

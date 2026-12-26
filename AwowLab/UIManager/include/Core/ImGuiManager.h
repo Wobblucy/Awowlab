@@ -123,6 +123,11 @@ public:
     // itself (through ImGuiIO's Add*Event calls) and frames come out the same
     // on every run.
     void useScriptedInput(GLFWwindow* window, float secondsPerFrame);
+    // Called before every scripted frame is built, and after everything in it is drawn
+    void filmWith(std::function<void()> before, std::function<void()> after) {
+        beforeFilmed_ = std::move(before);
+        afterFilmed_ = std::move(after);
+    }
 #endif
 
     MapVisualizer* getMapVisualizer() { return mapVisualizer.get(); }
@@ -132,6 +137,7 @@ private:
 #if AWOWLAB_UI_CAPTURE
     GLFWwindow* scriptedWindow_ = nullptr;
     float scriptedFrameSeconds_ = 0.0f;
+    std::function<void()> beforeFilmed_, afterFilmed_;
 #endif
 
     VkDescriptorPool descriptorPool;

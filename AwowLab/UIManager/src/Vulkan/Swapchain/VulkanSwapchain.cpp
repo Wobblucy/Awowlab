@@ -160,8 +160,9 @@ VkSurfaceFormatKHR VulkanSwapchain::chooseSwapSurfaceFormat(
 VkPresentModeKHR VulkanSwapchain::chooseSwapPresentMode(
     const std::vector<VkPresentModeKHR>& availablePresentModes) {
 
-#ifndef NDEBUG
-    // Debug builds run uncapped so frame times are meaningful when profiling
+#if !defined(NDEBUG) || AWOWLAB_UI_CAPTURE
+    // Debug builds run uncapped so frame times are meaningful when profiling, and a
+    // filmed window is off the screen, where Windows would show it once a second
     for (const auto& availablePresentMode : availablePresentModes) {
         if (availablePresentMode == VK_PRESENT_MODE_IMMEDIATE_KHR) {
             return availablePresentMode;

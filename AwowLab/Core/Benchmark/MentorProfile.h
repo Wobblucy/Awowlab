@@ -1,9 +1,11 @@
 #pragma once
 
 #include <cstdint>
+#include <map>
 #include <optional>
 #include <string>
 #include <unordered_map>
+#include <unordered_set>
 #include <vector>
 
 #include "Core/PhaseSettings.h"
@@ -310,6 +312,14 @@ struct MentorProfile {
     std::vector<uint32_t> burstWindowSpellIds;
     std::vector<uint32_t> buffOnlyCooldownIds;
 
+    // The buff each cooldown's window was read from, and the version of the
+    // rule that decided how long a window is. Rule 0 took the length of the
+    // cooldown itself when the buff's id wasn't the cast's. Rule 1 missed
+    // a cooldown cast just before the pull.
+    static constexpr int32_t kWindowRule = 2;
+    std::map<uint32_t, uint32_t> windowAuras;
+    int32_t windowRule = 0;
+
     // Rules that did not fire in the mentor's pull. Their windows have no
     // mentor counterpart and are reported as not comparable.
     std::vector<std::string> unresolvedPhaseLabels;
@@ -362,6 +372,9 @@ struct MentorProfile {
 
     // Cooldowns the mentor used before the cutoff.
     std::vector<ProfileCooldownUse> cooldownsUpTo(int32_t cutoffMs) const;
+
+    // Every spell and buff the profile can show, for looking their names up
+    std::unordered_set<uint32_t> spellIds() const;
 
     std::string toJson() const;
     static std::optional<MentorProfile> fromJson(const std::string& json);

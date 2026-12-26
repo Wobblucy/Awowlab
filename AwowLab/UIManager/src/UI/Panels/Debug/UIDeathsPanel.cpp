@@ -1,4 +1,5 @@
 #include "UI/Panels/Debug/UIDeathsPanel.h"
+#include "UI/Panels/Combat/DeathPick.h"
 #include "UI/Panels/Combat/DeathView.h"
 #include "AwlUI/Colour.h"
 #include "AwlUI/Components.h"
@@ -331,10 +332,9 @@ void UIDeathsPanel::renderEventList() {
 
     // Count visible events when filtering is active
     bool filterActive = cachedMaxHealth_ > 0 && eventFilterThreshold_ > 0.0f;
+    const TargetCombatEvent* const last = death_view::lastHit(cachedEvents_);
     auto isFilteredOut = [&](const TargetCombatEvent& event) {
-        if (!filterActive) return false;
-        const float eventPct = (static_cast<float>(event.amount) / static_cast<float>(cachedMaxHealth_)) * 100.0f;
-        return eventPct < eventFilterThreshold_;
+        return &event != last && death_view::tooSmall(event, cachedMaxHealth_, eventFilterThreshold_);
     };
     char caption[96];
     if (filterActive) {
@@ -377,7 +377,7 @@ void UIDeathsPanel::renderEventList() {
         const float healthPct = death_view::healthAt(cachedHealthHistory_, event.timestamp_ms);
 
         const std::string timeStr = awlui::format::formatTimestamp(event.timestamp_ms - pullStartMs_);
-        const std::string amountStr = (event.is_damage ? "-" : "+") + awlui::format::formatAmount(event.amount);
+        const std::string amountStr = (event.is_damage ? "-" : "+") + awlui::format::formatAmount(event.effective_amount);
         const char* figures[2] = {timeStr.c_str(), amountStr.c_str()};
         const ImVec4 colours[2] = {T::TextSecondary, event.is_damage ? T::DeltaWorse : T::Success};
         const bool smallFigures[2] = {true, false};

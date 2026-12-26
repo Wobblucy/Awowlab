@@ -4,7 +4,13 @@
 #include "Camera/Camera3D.h"
 #include "Core/CurrentEncounter.h"
 #include "Core/ErrorLogger.h"
+#include "Core/LocalizationManager.h"
+#include "Core/StringInterner.h"
+#include "Database/CombatDatabase.h"
+#include "Database/DeathDatabase.h"
+#include "Database/SpellCastDatabase.h"
 #include "GameFiles/ArtExtractor.h"
+#include "Rendering/SceneRenderer3D.h"
 #include <algorithm>
 #include <filesystem>
 #include <iterator>
@@ -75,7 +81,11 @@ bool NoteEffects::loadPack() {
     std::error_code error;
     if (!std::filesystem::exists(path, error)) return false;
     havePack_ = pack_.load(path.string());
-    if (!havePack_) AWOW_LOG_ERROR("PREVIEW", "Could not read " + path.string());
+    if (pack_.madeByOlder()) {
+        AWOW_LOG_ERROR("PREVIEW", L("preview.older_art"));     // a warning would only reach the log
+    } else if (!havePack_) {
+        AWOW_LOG_ERROR("PREVIEW", "Could not read " + path.string());
+    }
     pack_.enlarge([](uint32_t display) { return serverScales().of(display); });
     game_files::Recipe recipe;     // the one the pack was made from
     if (havePack_ && recipe.load(BossPreviewScreen::recipeFolder() / (std::to_string(id) + ".awrc"))) {
@@ -84,32 +94,85 @@ bool NoteEffects::loadPack() {
     return havePack_;
 }
 
-bool NoteEffects::placeEnemy(std::string_view plainModel, std::string_view name, float x, float y, float yaw,
-                             float scale, float ofGameSize) {
-    if (device_ == VK_NULL_HANDLE || !loadPack()) return false;
-    const Caster* look = looks_.find(plainModel, name);
-    if (!look || !readyToDraw()) return false;
-    auto body = std::ranges::find_if(bodies_, [&](const Body& b) { return b.look == look && !b.placed; });
+void NoteEffects::setPull(const Pull& pull) {
+    if (pull.number != pull_.number) {
+        for (Body& b : bodies_) b.guid.clear();
+    }
+    pull_ = pull;
+}
+
+CreatureMotion NoteEffects::motionOf(const Caster& look, std::string_view guid) const {
+    std::vector<Cast> casts;
+    if (pull_.casts) {
+        const auto& all = pull_.casts->getAllActorCasts();
+        if (const auto own = all.find(std::string(guid)); own != all.end()) {
+            for (const SpellCastEvent& c : own->second) {
+                casts.push_back({c.spell_id, c.is_instant() ? c.end_timestamp_ms : c.start_timestamp_ms, c.end_timestamp_ms, !c.cancelled});
+            }
+        }
+    }
+    // Warcraft Logs has a cast for every swing, the game's own log only what they hit for
+    const ActorMap* actors = pull_.damage ? pull_.damage->getActorMap() : nullptr;
+    if (actors && std::ranges::find(casts, kMelee, &Cast::spell) == casts.end()) {
+        if (const auto own = actors->find(guidInterner().find(guid)); own != actors->end()) {
+            for (const auto& hit : own->second.damage_dealt_table) {
+                if (hit.flags & CombatEventFlags::IsSwing) casts.push_back({kMelee, hit.timestamp_ms, hit.timestamp_ms, true});
+            }
+        }
+    }
+    return {*pack_.model(look.model), look.acts, std::move(casts)};
+}
+
+// Its own from the frame before, or one nobody has used since
+NoteEffects::Body* NoteEffects::bodyFor(const Caster& look, std::string_view guid) {
+    auto body = std::ranges::find_if(bodies_, [&](const Body& b) { return b.look == &look && b.guid == guid && b.frame != frame_; });
+    if (body != bodies_.end()) return &*body;
+    body = std::ranges::find_if(bodies_, [&](const Body& b) { return b.look == &look && b.frame + 1 < frame_; });
     if (body == bodies_.end()) {
-        Body b{look, std::make_unique<EffectScene>()};
-        if (!b.scene->openBody(pack_, *look) || !renderer_.prepare(pack_, *b.scene)) b.scene.reset();
-        if (b.scene) b.size = plainSize(*pack_.model(look->model));
+        Body b;
+        b.look = &look;
+        b.scene = std::make_unique<EffectScene>();
+        if (!b.scene->openBody(pack_, look) || !renderer_.prepare(pack_, *b.scene)) b.scene.reset();
+        if (b.scene) b.top = std::max(reachOf(*pack_.model(look.model)).high[2], 0.1f);
         bodies_.push_back(std::move(b));
         body = std::prev(bodies_.end());
     }
-    if (!body->scene) return false;
-    body->scene->moveBody({x, y, 0.0f}, yaw, ofGameSize > 0.0f ? look->scale * ofGameSize : body->size * scale);
-    body->placed = true;
-    return true;
+    body->guid = guid;
+    if (body->scene) body->motion = motionOf(look, guid);
+    return &*body;
+}
+
+float NoteEffects::placeEnemy(const EnemyPlace& enemy) {
+    if (device_ == VK_NULL_HANDLE || !loadPack()) return 0.0f;
+    const Caster* look = looks_.find(enemy.plainModel, enemy.name);
+    if (!look || !readyToDraw()) return 0.0f;
+    Body& body = *bodyFor(*look, enemy.guid);
+    if (!body.scene) return 0.0f;
+    const float scale = look->scale * enemy.ofGameSize;
+    body.scene->moveBody({enemy.x, enemy.y, 0.0f}, enemy.facing, scale);
+    body.moves = enemy.moves;
+    if (enemy.moves) {
+        if (pull_.deaths) body.motion.setDeath(pull_.deaths->deadSince(enemy.guid, pull_.nowMs));
+        body.scene->poseBody(body.motion.at(pull_.nowMs, enemy.speed / std::max(scale, 0.01f)));
+    } else {
+        body.scene->standStill();
+    }
+    body.frame = frame_;
+    return body.top * scale;
+}
+
+int32_t NoteEffects::fallMs(std::string_view guid) const {
+    const auto body = std::ranges::find_if(bodies_, [&](const Body& b) { return b.guid == guid && b.moves && b.frame + 1 >= frame_; });
+    return body == bodies_.end() ? 0 : body->motion.fallMs();
 }
 
 void NoteEffects::drawEnemies(VkCommandBuffer cmd, VkExtent2D extent, Camera3D& camera) {
+    const uint64_t frame = frame_++;
     if (extent.height == 0) return;
     const Camera view = cameraOf(camera, static_cast<float>(extent.width) / static_cast<float>(extent.height));
     std::vector<const EffectScene*> scenes;
     for (Body& b : bodies_) {
-        if (!b.placed) continue;
-        b.placed = false;
+        if (b.frame != frame) continue;
         b.scene->seek(0, view);
         scenes.push_back(b.scene.get());
     }

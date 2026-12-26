@@ -322,23 +322,26 @@ struct CompactCachedAnnotationEvent {
 static_assert(sizeof(CompactCachedAnnotationEvent) == 68, "CompactCachedAnnotationEvent must be 68 bytes");
 
 // Bit 0: hasSourcePosition, Bit 1: hasFacing, Bit 2: isDuringDebuffSample,
-// Bit 3: isActorTrigger, Bit 4: hasProjectileEnd
+// Bit 3: isActorTrigger, Bit 4: hasProjectileEnd, Bit 5: besideAnother (older files have it clear)
 inline uint8_t packCachedEventFlags(bool hasSourcePosition, bool hasFacing, bool isDuringDebuffSample,
-                                     bool isActorTrigger, bool hasProjectileEnd) {
+                                     bool isActorTrigger, bool hasProjectileEnd, bool besideAnother) {
     return (hasSourcePosition ? 0x01 : 0) |
            (hasFacing ? 0x02 : 0) |
            (isDuringDebuffSample ? 0x04 : 0) |
            (isActorTrigger ? 0x08 : 0) |
-           (hasProjectileEnd ? 0x10 : 0);
+           (hasProjectileEnd ? 0x10 : 0) |
+           (besideAnother ? 0x20 : 0);
 }
 
 inline void unpackCachedEventFlags(uint8_t flags, bool& hasSourcePosition, bool& hasFacing,
-                                    bool& isDuringDebuffSample, bool& isActorTrigger, bool& hasProjectileEnd) {
+                                    bool& isDuringDebuffSample, bool& isActorTrigger, bool& hasProjectileEnd,
+                                    bool& besideAnother) {
     hasSourcePosition = (flags & 0x01) != 0;
     hasFacing = (flags & 0x02) != 0;
     isDuringDebuffSample = (flags & 0x04) != 0;
     isActorTrigger = (flags & 0x08) != 0;
     hasProjectileEnd = (flags & 0x10) != 0;
+    besideAnother = (flags & 0x20) != 0;
 }
 
 // RGBA floats in 0-1 to r | g<<8 | b<<16 | a<<24

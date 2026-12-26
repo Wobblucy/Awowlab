@@ -161,17 +161,23 @@ void UIBenchmarkReportCard::buildModel(const ReportContext& context) {
             }
             std::sort(w.fewer.begin(), w.fewer.end(), [](const auto& a, const auto& b) { return a.delta < b.delta; });
             // Buffs up in either window, leaving out ones ruled not worth showing
-            std::map<uint32_t, std::pair<int32_t, int32_t>> buffs;
-            if (y) for (const auto& b : y->buffs) buffs[b.spellId].first += b.overlapMs;
-            if (r) for (const auto& b : r->buffs) buffs[b.spellId].second += b.overlapMs;
-            for (const auto& [id, up] : buffs) {
+            std::map<uint32_t, benchmark::WindowBuffPair> byBuff;
+            if (y) for (const auto& b : y->buffs) byBuff[b.spellId].youMs += b.overlapMs;
+            if (r) for (const auto& b : r->buffs) byBuff[b.spellId].refMs += b.overlapMs;
+            std::vector<benchmark::WindowBuffPair> buffs;
+            for (auto& [id, up] : byBuff) {
                 const auto* aura = classes ? classes->findAura(id) : nullptr;
                 if (aura && aura->confirmed && aura->role == benchmark::AuraRole::Unimportant) continue;
-                if (std::max(up.first, up.second) < 1000) continue;
+                if (up.onlyRef() && up.onlyYou()) continue;
+                up.spellId = id;
+                buffs.push_back(up);
+            }
+            benchmark::orderWindowBuffs(buffs, classes);
+            for (const auto& up : buffs) {
                 if (!w.buffs.empty()) w.buffs += "  \xC2\xB7  ";
-                w.buffs += name(id) + " " + awlui::format::formatSeconds(std::max(up.first, up.second));
-                if (up.first < 1000) w.buffs += L("benchmark.cd_buff_only_ref");
-                if (up.second < 1000) w.buffs += L("benchmark.cd_buff_only_you");
+                w.buffs += name(up.spellId) + " " + awlui::format::formatSeconds(std::max(up.youMs, up.refMs));
+                if (up.onlyRef()) w.buffs += L("benchmark.cd_buff_only_ref");
+                if (up.onlyYou()) w.buffs += L("benchmark.cd_buff_only_you");
             }
             w.tip = w.name;
             m->windows.push_back(std::move(w));
@@ -713,7 +719,9 @@ void UIBenchmarkReportCard::renderCooldowns(const ReportContext& context, float 
                 runLine(L("benchmark.who_ref"), w.refCasts, T::TextSecondary);
                 {
                     const awlui::RowState line = awlui::BeginRow("##fewer", width, 28.0f * s);
-                    awlui::CellText(line, 40.0f * s, 0.0f, TextRole::Caption, L("benchmark.cd_fewer"), T::TextMuted);
+                    const bool onlyFewer = std::ranges::all_of(w.fewer, [](const auto& f) { return f.delta < 0; });
+                    awlui::CellText(line, 40.0f * s, 0.0f, TextRole::Caption,
+                                    onlyFewer ? L("benchmark.cd_fewer") : L("common.difference"), T::TextMuted);
                     if (w.fewer.empty()) {
                         awlui::CellText(line, 140.0f * s, 0.0f, TextRole::Body, L("benchmark.cd_same_casts"), T::TextMuted);
                     }

@@ -1,6 +1,7 @@
 #pragma once
 #include "AbilityPreview/AbilityPreviewRenderer.h"
 #include "AbilityPreview/CreatureLooks.h"
+#include "AbilityPreview/CreatureMotion.h"
 #include "AbilityPreview/NotePlays.h"
 #include <memory>
 #include <string>
@@ -9,6 +10,10 @@
 
 class AutoAnnotationTriggerManager;
 class Camera3D;
+class CombatDatabase;
+class DeathDatabase;
+class SpellCastDatabase;
+struct EnemyPlace;
 
 // Shows the game's own art in the replay's 3D view: enemies as they look in the
 // game, and the real spell effects for the automatic map notes set to them. Needs
@@ -32,12 +37,23 @@ public:
     // Whether this pull's art has something for a note
     bool canPlay(const AutoAnnotationTrigger& note);
 
-    // Puts an enemy where it is this frame. `plainModel` is the one it would
-    // otherwise be drawn as, "model_<file>". It is drawn at `ofGameSize` times its size
-    // in the game or, when that is 0, about as big as the plain model at `scale`.
-    // False when the art hasn't got it.
-    bool placeEnemy(std::string_view plainModel, std::string_view name, float x, float y, float yaw, float scale,
-                    float ofGameSize);
+    // What the enemies do in the pull at `nowMs`, for them to move as they did. Before
+    // placeEnemy, every frame. `pull` changes when another one is opened.
+    struct Pull {
+        uint32_t number = 0;
+        int32_t nowMs = 0;
+        const SpellCastDatabase* casts = nullptr;
+        const DeathDatabase* deaths = nullptr;
+        const CombatDatabase* damage = nullptr;    // for the swings of a log that has them as damage only
+    };
+    void setPull(const Pull& pull);
+
+    // Puts an enemy where it is this frame. How tall it stands, in yards; 0 when the art
+    // hasn't got it.
+    float placeEnemy(const EnemyPlace& enemy);
+    // How long to keep showing an enemy after its death, for it to fall; 0 when it
+    // isn't one of ours or stands still
+    int32_t fallMs(std::string_view guid) const;
     // Draws them. Like draw(), once a frame and inside the scene's pass.
     void drawEnemies(VkCommandBuffer cmd, VkExtent2D extent, Camera3D& camera);
 
@@ -47,8 +63,11 @@ private:
     struct Body {
         const Caster* look = nullptr;
         std::unique_ptr<EffectScene> scene;   // null when it can't be drawn
-        float size = 1;                       // its own scale next to the plain model's
-        bool placed = false;                  // this frame
+        float top = 0;                        // of its model as it stands
+        std::string guid;                     // whose it is
+        CreatureMotion motion;
+        bool moves = false;
+        uint64_t frame = 0;                   // it was last placed in
     };
     struct Live {
         const NotePlay* play = nullptr;
@@ -58,6 +77,8 @@ private:
     bool loadPack();       // for the encounter now open; true when it has art
     void plan();           // again, when the notes or their events have changed
     bool readyToDraw();
+    Body* bodyFor(const Caster& look, std::string_view guid);
+    CreatureMotion motionOf(const Caster& look, std::string_view guid) const;
 
     VkPhysicalDevice physicalDevice_ = VK_NULL_HANDLE;
     VkDevice device_ = VK_NULL_HANDLE;
@@ -79,6 +100,8 @@ private:
     std::vector<Live> live_;
     CreatureLooks looks_;
     std::vector<Body> bodies_;
+    Pull pull_;
+    uint64_t frame_ = 1;
 };
 
 }  // namespace ability_preview

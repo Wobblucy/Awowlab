@@ -15,6 +15,7 @@ struct InterpolatedPosition;
 struct InterpolatedResource;
 class SpellCastDatabase;
 class AuraDatabase;
+class DeathDatabase;
 class SpellIconLoader;
 
 // Configuration for raid frame appearance
@@ -69,6 +70,7 @@ public:
                 const std::unordered_map<std::string_view, std::string_view>& guidToName,
                 const SpellCastDatabase* spellCastDb,
                 const AuraDatabase* auraDb,
+                const DeathDatabase* deathDb,
                 SpellIconLoader* iconLoader,
                 uint32_t currentTimeMs);
 
@@ -127,7 +129,10 @@ private:
         const std::shared_ptr<ActorColorGenerator>& colorGen,
         const std::unordered_map<std::string_view, InterpolatedPosition>& actorPositions,
         const std::unordered_map<std::string_view, InterpolatedResource>& actorResources,
-        const std::unordered_map<std::string_view, std::string_view>& guidToName);
+        const std::unordered_map<std::string_view, std::string_view>& guidToName,
+        const SpellCastDatabase* spellCastDb,
+        const DeathDatabase* deathDb,
+        int32_t nowMs);
 
     // Render a single player cell, returns true if clicked
     bool renderPlayerCell(const RaidFramePlayer& player, float cellWidth, float cellHeight,

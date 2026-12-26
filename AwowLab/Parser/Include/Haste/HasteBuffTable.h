@@ -52,6 +52,23 @@ inline std::optional<HasteBuffInfo> getHasteBuff(uint32_t spell_id) {
     return HasteBuffTable::instance().find(spell_id);
 }
 
+// The haste cooldown a raid shares, whichever class or pet cast it
+constexpr bool isRaidHaste(uint32_t spell_id) {
+    switch (spell_id) {
+        case 2825:    // Bloodlust
+        case 32182:   // Heroism
+        case 80353:   // Time Warp
+        case 90355:   // Ancient Hysteria
+        case 160452:  // Netherwinds
+        case 264667:  // Primal Rage
+        case 390386:  // Fury of the Aspects
+        case 466904:  // Harrier's Cry
+            return true;
+        default:
+            return false;
+    }
+}
+
 // Convert haste rating to percentage
 // WoW formula: 660 haste rating = 1% haste at level 70+
 // Returns haste as permille (300 = 30%)

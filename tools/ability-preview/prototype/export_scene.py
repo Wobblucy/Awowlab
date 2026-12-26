@@ -82,18 +82,39 @@ class M2:
         self.parts = chunks(game.file(fdid))
         self.md = md = self.parts["MD21"]
         self.game, self.fdid = game, fdid
-        self.seqs = []
+        self.seqs, self.outside, self.opened = [], {}, {}
         n, o = self.arr(28)
-        for i in range(n):
-            aid, var, dur, _, flags = struct.unpack_from("<HHIfI", md, o + 64 * i)
-            alias = struct.unpack_from("<H", md, o + 64 * i + 62)[0]
-            if (anims is None or aid in anims) and var == 0:
-                if not flags & 0x20:
-                    print(f"  {fdid}: animation {aid} is in an external .anim, skipped")
+        rows = [struct.unpack_from("<HHIfI", md, o + 64 * i) for i in range(n)]
+        files = {(a, v): f for a, v, f in struct.iter_unpack("<HHI", self.parts.get("AFID", b""))}
+        for i, (aid, var, dur, speed, flags) in enumerate(rows):
+            if var or not (anims is None or aid in anims):
+                continue
+            k = i
+            for _ in range(8):  # one can be another by a second name
+                if k < n and rows[k][4] & 0x40:
+                    k = struct.unpack_from("<H", md, o + 64 * k + 62)[0]
+            if k >= n:
+                continue
+            if not rows[k][4] & 0x20:  # its keys are in a file of their own
+                file = files.get(rows[k][:2], 0)
+                if not file:
                     continue
-                # Flag 1 marks sequences that play once and hold rather than loop.
-                self.seqs.append({"id": aid, "index": alias if flags & 0x40 else i, "duration": dur,
-                                  "loops": not flags & 1})
+                self.outside[k] = file
+            # Flag 1 marks sequences that play once and hold rather than loop.
+            self.seqs.append({"id": aid, "index": k, "duration": dur, "loops": not flags & 1, "speed": speed})
+
+    def keys_of(self, k):
+        """The bytes that hold sequence k's keys."""
+        if k not in self.outside:
+            return self.md
+        if k not in self.opened:
+            data = self.game.file(self.outside[k])
+            self.opened[k] = chunks(data)["AFM2"] if data[:4] == b"AFM2" else data
+        return self.opened[k]
+
+    def files(self):
+        """The animation files the kept sequences are in."""
+        return {self.outside[q["index"]] for q in self.seqs if q["index"] in self.outside}
 
     def arr(self, o):
         return struct.unpack_from("<II", self.md, o)
@@ -114,10 +135,11 @@ class M2:
             n = min(cn, dn)
             if not n:
                 continue
-            t = np.frombuffer(self.md, "<u4", n, co)
+            held = self.md if gseq >= 0 else self.keys_of(k)
+            t = np.frombuffer(held, "<u4", n, co)
             # Spline keys (2, 3) are value, in and out tangent; the values are close enough
             parts = 3 if interp >= 2 else 1
-            v = np.frombuffer(self.md, dtype, n * width * parts, do).reshape(n, parts, width)[:, 0].ravel()
+            v = np.frombuffer(held, dtype, n * width * parts, do).reshape(n, parts, width)[:, 0].ravel()
             v = conv(v) if conv else v.astype(np.float32)
             out[i] = [t.tolist(), np.round(v, 5).tolist()]
         return {"i": min(interp, 1), "g": gseq, "s": out} if out else None
@@ -233,10 +255,12 @@ class M2:
                         "xform": [at("xform", xc + j) for j in range(k)]})
         return indices, out
 
-    def rest_pose(self, vertices):
-        """Vertices skinned at the start of the first exported sequence."""
+    def rest_pose(self):
+        """Each bone's matrix at the start of Stand, or of the first sequence without one."""
+        stand = next((q for q in self.seqs if q["id"] == 0), self.seqs[0] if self.seqs else {"index": 0})["index"]
+
         def first(track, default):
-            keys = track and next(iter(track["s"].values()), None)
+            keys = track and track["s"].get(0 if track["g"] >= 0 else stand)
             return np.array(keys[1][:len(default)] if keys else default, float)
         mats = []
         for i in range(self.arr(44)[0]):
@@ -251,18 +275,9 @@ class M2:
             m[:3, 3] = pivot + t - m[:3, :3] @ pivot
             parent = struct.unpack_from("<h", self.md, p + 8)[0]
             mats.append(mats[parent] @ m if parent >= 0 else m)
-        mats = np.array(mats)
-        weights, bones = vertices[:, 12:16] / 255, vertices[:, 16:20]
-        blend = (mats[bones] * weights[..., None, None]).sum(1)
-        out = vertices.copy()
-        for at, w in ((0, 1), (20, 0)):
-            v = vertices[:, at:at + 12].copy().view("<f4")
-            v = np.einsum("nij,nj->ni", blend[:, :3], np.column_stack([v, np.full(len(v), w)])).astype("<f4")
-            out[:, at:at + 12] = np.ascontiguousarray(v).view(np.uint8).reshape(-1, 12)
-        out[:, 12:20] = [255, 0, 0, 0, 0, 0, 0, 0]
-        return out, mats
+        return mats
 
-    def export(self, out, lowest=False, pose=False, skins=()):
+    def export(self, out, lowest=False, creature=False, skins=()):
         md = self.md
         each = lambda at, size, fn: [fn(self.arr(at)[1] + size * i) for i in range(self.arr(at)[0])]
         n, o = self.arr(60)  # vertices
@@ -277,8 +292,8 @@ class M2:
             if "t2" in b["uv"] and not second[indices[b["start"]:b["start"] + b["count"]]].any():
                 b["uv"] = ["t1" if s == "t2" else s for s in b["uv"]]
         attach = each(240, 40, lambda p: (struct.unpack_from("<IH", md, p), struct.unpack_from("<3f", md, p + 8)))
-        if pose:
-            vertices, mats = self.rest_pose(vertices)
+        if creature:  # effects hang on it where it has them standing still
+            mats = self.rest_pose()
             attach = [(a, (mats[a[1]] @ [*v, 1])[:3].tolist()) for a, v in attach if a[1] < len(mats)]
         (out / f"{self.fdid}.vtx").write_bytes(vertices.tobytes())
         (out / f"{self.fdid}.idx").write_bytes(indices.tobytes())
@@ -293,7 +308,7 @@ class M2:
             "fdid": self.fdid, "sequences": self.seqs,
             "loops": np.frombuffer(md, "<u4", *self.arr(20)).tolist(),
             "attachments": {a[0]: [round(x, 3) for x in v] for a, v in attach},
-            "bones": [{"flags": 0, "parent": -1, "t": None, "r": None, "s": None, "pivot": [0, 0, 0]}] if pose else each(44, 88, lambda p: {
+            "bones": each(44, 88, lambda p: {
                 "flags": struct.unpack_from("<I", md, p + 4)[0],
                 "parent": struct.unpack_from("<h", md, p + 8)[0],
                 "t": self.vec3(p + 16), "r": self.track(p + 36, "<i2", 4, quat16),
@@ -303,7 +318,7 @@ class M2:
             "xforms": each(96, 60, lambda p: {"t": self.vec3(p), "r": self.track(p + 20, "<f4", 4),
                                               "s": self.vec3(p + 40)}),
             "textures": [{"file": t, "wrap": f & 3} for t, f in zip(txid, texflags)],
-            "batches": batches, "particles": [] if pose else self.particles()}
+            "batches": batches, "particles": [] if creature else self.particles()}
         (out / f"{self.fdid}.json").write_text(json.dumps(data, separators=(",", ":")))
         return {t for t in txid if t}
 

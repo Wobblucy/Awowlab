@@ -15,7 +15,7 @@ from pathlib import Path
 
 from spell_facts import FACTS
 
-VERSION = 5
+VERSION = 6
 CONFIDENCE = ["direct", "tooltip", "encounter", "name match", "nothing to show"]
 ON = ["caster", "target", "missile"]
 UV = {"t1": 0, "t2": 1, "env": 2}
@@ -51,6 +51,10 @@ def segment(s):
     return p("<iHifIB", s["at"], s["seq"], s["from"], s["speed"], s["dur"], s["loop"])
 
 
+def act(a):
+    return p("<IBi", a["spell"], a["when"], a["lasts"]) + many(a["play"], segment) + many(a["release"], segment)
+
+
 def item(i):
     zero = [0, 0, 0]
     return (p("<IIBii3f3f4fii", i["model"], i["spell"], ON.index(i["on"]), i["attachment"], i.get("fromAttachment", -1),
@@ -61,8 +65,8 @@ def item(i):
 
 
 def ability(a):
-    return (p("<IBiiBH", a["spell"], CONFIDENCE.index(a["confidence"]), a["lengthMs"], a["castMs"], a["estimated"],
-              sum(1 << FACTS.index(f) for f in a["facts"])) + text(a["name"])
+    return (p("<IBiiBHI", a["spell"], CONFIDENCE.index(a["confidence"]), a["lengthMs"], a["castMs"], a["estimated"],
+              sum(1 << FACTS.index(f) for f in a["facts"]), a["moves"]) + text(a["name"])
             + text(a["description"]) + text(", ".join(a["adds"])) + many(a["items"], item))
 
 
@@ -93,7 +97,7 @@ def emitter(e):
 
 def model(m):
     return (p(f"<H{len(m['loops'])}I", len(m["loops"]), *m["loops"])
-            + p("<H", m["sequences"][0]["index"] if m["sequences"] else 0)
+            + many(m["sequences"], lambda q: p("<HHIBf", q["id"], q["index"], q["duration"], q["loops"], q.get("speed", 0)))
             + many(list(m["attachments"].items()), lambda a: p("<i3f", int(a[0]), *a[1]))
             + many(m["bones"], lambda b: p("<Ih3f", b["flags"], b["parent"], *b["pivot"])
                    + track(b["t"]) + track(b["r"]) + track(b["s"]))
@@ -111,7 +115,7 @@ def head(boss, abilities, scene):
     ids = sorted({i["model"] for a in abilities for i in a["items"]} | {c["model"] for c in boss["casters"]})
     models = {i: json.loads((scene / f"{i}.json").read_bytes()) for i in ids}
     return phases, (text(boss["build"]) + text(boss.get("name", "")) + b"".join(map(ability, abilities))
-                    + many(boss["casters"], lambda c: text(c["name"]) + p("<If", c["model"], c["scale"]))
+                    + many(boss["casters"], lambda c: text(c["name"]) + p("<IfB", c["model"], c["scale"], c["stands_in"]) + many(c["acts"], act))
                     + many(phases, phase({a["spell"]: n for n, a in enumerate(abilities)}))), ids, models
 
 

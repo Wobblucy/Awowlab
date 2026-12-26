@@ -135,6 +135,7 @@ void FrameDataProvider::loadEventDatabase(const EventDatabase* db) {
 
 void FrameDataProvider::loadSpellCastDatabase(const SpellCastDatabase* db) {
     spellCastDatabase_ = db;
+    ++pullNumber_;
 }
 
 void FrameDataProvider::loadResourceDatabase(const ResourceDatabase* db) {
@@ -173,12 +174,13 @@ void FrameDataProvider::loadGuidToNameMap(const std::unordered_map<std::string, 
     guidToNameMap_ = guidToNameMap;
 }
 
-bool FrameDataProvider::shouldHideActor(std::string_view guid) const {
+bool FrameDataProvider::shouldHideActor(std::string_view guid, int32_t keepMs) const {
     if (!deathDatabase_ || !playbackController_) {
         return false;
     }
     uint32_t currentTime = playbackController_->getCurrentTime();
-    return deathDatabase_->shouldHide(guid, currentTime);
+    constexpr int32_t kUsualMs = 500;
+    return deathDatabase_->shouldHide(guid, currentTime, kUsualMs + keepMs);
 }
 
 bool FrameDataProvider::hasEvents() const {

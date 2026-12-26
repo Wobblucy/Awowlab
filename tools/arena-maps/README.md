@@ -65,6 +65,11 @@ giving the building's object name as Blender shows it:
 blender -b scene.blend --python import_wmo_liquid.py -- <export>.json 12du_ulatek_raid01_set0.obj
 ```
 
+A floor that breaks during the fight is placed whole and in pieces on the same
+spot, as buildings of their own, and the game shows one or the other. Hide the
+pieces before rendering or they show through each other. Ula'tek's platform is
+`7549724`, its quarters `7549725`, `7754172`, `7754173` and `7754174`.
+
 ### 4. Pick the framing
 
 A first pass from the journal positions alone:

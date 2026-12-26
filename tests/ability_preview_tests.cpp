@@ -4,6 +4,7 @@
 #include <random>
 #include <catch2/catch_test_macros.hpp>
 #include <catch2/catch_approx.hpp>
+#include "AbilityPreview/CreatureMotion.h"
 #include "AbilityPreview/EffectScene.h"
 #include "AbilityPreview/CreatureLooks.h"
 #include "AbilityPreview/NotePlays.h"
@@ -48,12 +49,15 @@ struct PackOptions {
     uint8_t itemOn = 1;          // TimelineItem::On: 0 the caster, 1 the target
     uint32_t modelId = 5;
     float reach = 0;             // how far its model goes to either side
+    uint8_t actWhen = 1;         // Act::When: 0 winding up, 1 letting go, 2 while it lasts
 };
 
 // One model with one triangle, one ability that shows it, one 4x4 texture
 std::vector<uint8_t> makePack(const PackOptions& o = {}) {
     Bytes model;
-    model.put<uint16_t>(0).put<uint16_t>(0).put<uint16_t>(0);              // loops, first sequence, attachments
+    model.put<uint16_t>(0);                                                // loops
+    model.put<uint16_t>(1).put<uint16_t>(0).put<uint16_t>(3).put<uint32_t>(1000).put<uint8_t>(1).put(0.0f);   // it can stand
+    model.put<uint16_t>(0);                                                // attachments
     model.put<uint16_t>(1).put<uint32_t>(0).put<int16_t>(o.boneParent).floats({0, 0, 0}).zeros(3);   // a still bone
     model.put<uint16_t>(0).put<uint16_t>(0).put<uint16_t>(0);              // colours, weights, uv tracks
     model.put<uint16_t>(1).put<uint32_t>(9).put<uint8_t>(3);               // texture 9, repeating
@@ -63,18 +67,20 @@ std::vector<uint8_t> makePack(const PackOptions& o = {}) {
     model.put<uint16_t>(0);                                                // emitters
 
     Bytes ability;
-    ability.put<uint32_t>(100).put<uint8_t>(0).put<int32_t>(2000).put<int32_t>(500).put<uint8_t>(1).put<uint16_t>(0b10).text("Beam").text("It falls.").text("Imp");
+    ability.put<uint32_t>(100).put<uint8_t>(0).put<int32_t>(2000).put<int32_t>(500).put<uint8_t>(1).put<uint16_t>(0b10).put<uint32_t>(7).text("Beam").text("It falls.").text("Imp");
     ability.put<uint16_t>(1).put<uint32_t>(o.modelId).put<uint32_t>(100).put<uint8_t>(o.itemOn).put<int32_t>(-1).put<int32_t>(-1)
         .floats({0, 0, 0, 0, 0, 0}).floats({0, 0, 0, 1}).put<int32_t>(500).put<int32_t>(1500);
     ability.put<uint16_t>(1).put<int32_t>(0).put<uint16_t>(0).put<int32_t>(0).put(1.0f).put<uint32_t>(1000).put<uint8_t>(1);
     ability.put<uint16_t>(0).put<uint16_t>(0);
-    ability.put<uint16_t>(1).text("Boss").put<uint32_t>(o.modelId).put(2.0f);                                 // casters
+    ability.put<uint16_t>(1).text("Boss").put<uint32_t>(o.modelId).put(2.0f).put<uint8_t>(0);                                 // casters
+    ability.put<uint16_t>(1).put<uint32_t>(100).put<uint8_t>(o.actWhen).put<int32_t>(700).put<uint16_t>(1).put<int32_t>(0)
+        .put<uint16_t>(3).put<int32_t>(0).put(1.0f).put<uint32_t>(1000).put<uint8_t>(0).put<uint16_t>(0);     // and how they move
     ability.put<uint16_t>(1).text("Stage One").put<uint16_t>(1).put<uint16_t>(o.entryAbility).put<uint8_t>(o.entryCaster)
         .put<uint8_t>(1).put<uint8_t>(0b1100).put<uint32_t>(kDeadly).text("Adds");                     // phases
 
     Bytes head;
     head.data = {'A', 'W', 'A', 'P'};
-    head.put<uint32_t>(5).put<uint32_t>(3547).put<uint32_t>(1).put<uint32_t>(1).put<uint32_t>(1);
+    head.put<uint32_t>(6).put<uint32_t>(3547).put<uint32_t>(1).put<uint32_t>(1).put<uint32_t>(1);
     head.text("12.2.0.1").text("Boss");
     head.data.insert(head.data.end(), ability.data.begin(), ability.data.end());
 
@@ -146,6 +152,7 @@ TEST_CASE("a preview pack gives back what was written", "[preview][pack]") {
     REQUIRE(a.estimated);
     REQUIRE(a.has(Fact::AbsorbsHealing));
     REQUIRE_FALSE(a.has(Fact::MindControl));
+    REQUIRE(a.moves == 7);
     REQUIRE(pack.casters().size() == 1);
     REQUIRE(pack.casters()[0].scale == 2.0f);
     REQUIRE(pack.phases().size() == 1);
@@ -189,6 +196,17 @@ TEST_CASE("a failed load keeps the pack that was open", "[preview][pack]") {
     { TempFile good(makePack()); REQUIRE(pack.load(good.name())); }
     { TempFile bad({'A', 'W', 'A', 'P', 9, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0}); REQUIRE_FALSE(pack.load(bad.name())); }
     REQUIRE(pack.encounterId() == 3547);
+    REQUIRE_FALSE(pack.madeByOlder());
+}
+
+TEST_CASE("art from an earlier version is told apart from a broken file", "[preview][pack]") {
+    PreviewPack pack;
+    { TempFile older({'A', 'W', 'A', 'P', 5, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0}); REQUIRE_FALSE(pack.load(older.name())); }
+    REQUIRE(pack.madeByOlder());
+    { TempFile other({'A', 'W', 'A', 'X', 5, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0}); REQUIRE_FALSE(pack.load(other.name())); }
+    REQUIRE_FALSE(pack.madeByOlder());
+    { TempFile good(makePack()); REQUIRE(pack.load(good.name())); }
+    REQUIRE_FALSE(pack.madeByOlder());
 }
 
 TEST_CASE("any single damaged byte in a preview pack is survived", "[preview][pack]") {
@@ -610,22 +628,6 @@ TEST_CASE("a creature the server makes bigger is bigger in its pack", "[preview]
     CHECK(pack.abilities()[0].items[0].scale == Approx(1.75));
 }
 
-TEST_CASE("a creature takes the room of its plain model", "[preview][enemies]") {
-    const auto sized = [](float width, float height) {
-        std::vector<EffectVertex> corners(2);
-        corners[0] = {{-width / 2, -1, 0}};
-        corners[1] = {{width / 2, 1, height}};
-        Model m;
-        m.vertices = corners.data();
-        m.vertexCount = 2;
-        return plainSize(m);
-    };
-    REQUIRE(sized(26, 10) == Approx(0.1));                 // wide: by its footprint
-    REQUIRE(sized(10, 40) == Approx(0.1));                 // tall: by its height
-    REQUIRE(sized(2.6f, 1) == Approx(1));
-    REQUIRE(plainSize(Model{}) > 0);
-}
-
 TEST_CASE("a creature on the map stands where the replay has it", "[preview][enemies]") {
     PreviewPack pack;
     REQUIRE(loadFrom(pack, makePack()));
@@ -647,6 +649,164 @@ TEST_CASE("a creature on the map stands where the replay has it", "[preview][ene
     Caster missing = pack.casters()[0];
     ++missing.model;
     REQUIRE_FALSE(scene.openBody(pack, missing));
+}
+
+TEST_CASE("a pack says how its creatures move", "[preview][enemies]") {
+    PreviewPack pack;
+    REQUIRE(loadFrom(pack, makePack()));
+    const Caster& boss = pack.casters()[0];
+    REQUIRE(boss.acts.size() == 1);
+    CHECK(boss.acts[0].spell == 100);
+    CHECK(boss.acts[0].when == Act::When::Release);
+    CHECK(boss.acts[0].lasts == 700);
+    const Model* model = pack.model(boss.model);
+    REQUIRE(model);
+    REQUIRE(model->animation(0));
+    CHECK(model->animation(0)->sequence == 3);
+    CHECK(model->animation(0)->loops);
+    CHECK_FALSE(model->animation(4));
+    PackOptions o;
+    o.actWhen = 3;
+    CHECK_FALSE(loadFrom(pack, makePack(o)));
+}
+
+namespace {
+
+// Stands, falls, walks, runs, stands ready, swings, and has three more for a spell.
+// The sequence of each is its id, and ten times that for the spell's.
+Model mover() {
+    Model m;
+    m.animations = {{0, 0, 1000, true, 0}, {1, 1, 3000, false, 0}, {4, 4, 1000, true, 2}, {5, 5, 1000, true, 8},
+                    {25, 25, 1000, true, 0}, {16, 16, 800, false, 0}, {52, 52, 1000, true, 0}, {54, 54, 1200, false, 0}, {125, 125, 1000, true, 0}};
+    return m;
+}
+
+PlaySegment segment(uint16_t sequence, uint32_t duration, bool loop, int32_t at = 0) { return {at, sequence, 0, 1.0f, duration, loop}; }
+
+const std::vector<Act> kActs{
+    {7, Act::When::WindUp, 2000, {segment(52, 1000, true)}, {}},
+    {7, Act::When::Release, 1200, {segment(54, 1200, false)}, {}},
+    {7, Act::When::Lasting, 5000, {segment(125, 1000, true)}, {}},
+    {8, Act::When::WindUp, 2000, {segment(52, 1000, true)}, {segment(54, 1200, false)}},
+    {9, Act::When::Lasting, 0, {segment(125, 1000, true)}, {}},
+    {kMelee, Act::When::Release, 800, {segment(16, 800, false)}, {}},
+};
+
+uint16_t doing(CreatureMotion& m, double ms, float speed = 0) { return m.at(ms, speed).now.sequence; }
+
+}  // namespace
+
+TEST_CASE("an ability moves its caster for the cast of its name", "[preview][enemies]") {
+    TempFile file(makePack({.actWhen = 1}));
+    PreviewPack pack;
+    REQUIRE(pack.load(file.name()));
+    const Caster& boss = pack.casters()[0];
+    const auto playedFor = [&](uint32_t spell, uint32_t moves) {
+        Ability a;
+        a.spell = spell;
+        a.moves = moves;
+        a.castMs = 500;
+        return motionFor(pack, a, boss).at(600, 0).now.time;
+    };
+    CHECK(playedFor(100, 0) == Approx(100));                   // since it was cast
+    CHECK(playedFor(55, 100) == Approx(100));
+    CHECK(playedFor(55, 0) == Approx(600));                    // just standing
+}
+
+TEST_CASE("a creature moves with its casts", "[preview][enemies]") {
+    const Model model = mover();
+    CreatureMotion m(model, kActs, {{7, 10000, 12000, true}});
+    CHECK(doing(m, 9999) == 0);
+    CHECK(doing(m, 10000) == 52);
+    CHECK(m.at(11500, 0).now.time == Approx(500));             // it goes round
+    CHECK(doing(m, 12000) == 54);
+    CHECK(m.at(12700, 0).now.time == Approx(700));
+    CHECK(doing(m, 13300) == 125);                             // let go, and now it lasts
+    CHECK(doing(m, 16999) == 125);
+    CHECK(doing(m, 17000) == 0);
+    CHECK(doing(m, 11000) == 52);                              // going back shows the same
+    CHECK(doing(m, 10500, 5) == 52);                           // also on the move
+
+    CreatureMotion stopped(model, kActs, {{7, 10000, 11000, false}});
+    CHECK(doing(stopped, 10900) == 52);
+    CHECK(doing(stopped, 11000) == 0);
+    CreatureMotion instant(model, kActs, {{7, 10000, 10000, true}});
+    CHECK(doing(instant, 10100) == 54);
+    CreatureMotion follows(model, kActs, {{8, 10000, 12000, true}});
+    CHECK(doing(follows, 12500) == 54);                        // its own end, of an act without a release
+    CHECK(doing(follows, 13300) == 0);
+    CreatureMotion endless(model, kActs, {{9, 10000, 10000, true}});
+    CHECK(doing(endless, 15000) == 125);
+    CHECK(doing(endless, 17000) == 0);                         // the log doesn't say when; not for ever
+}
+
+TEST_CASE("the newest cast shows, and a swing only between them", "[preview][enemies]") {
+    const Model model = mover();
+    CreatureMotion m(model, kActs, {{kMelee, 11000, 11000, true}, {7, 10000, 12000, true}, {8, 13000, 15000, true}, {kMelee, 30000, 30000, true}});
+    CHECK(doing(m, 11100) == 52);
+    CHECK(doing(m, 13500) == 52);
+    CHECK(doing(m, 20000) == 0);
+    CHECK(doing(m, 27000) == 25);                              // about to fight
+    CHECK(doing(m, 30100) == 16);
+    CHECK(doing(m, 31000) == 25);
+    CHECK(doing(m, 35000) == 0);
+}
+
+TEST_CASE("a creature on the move walks or runs, at the pace of the ground", "[preview][enemies]") {
+    const Model model = mover();
+    CreatureMotion m(model, kActs, {});
+    CHECK(doing(m, 0, 0.5f) == 0);                             // the log's own jitter
+    CHECK(doing(m, 100, 2) == 4);
+    CHECK(doing(m, 200, 8) == 5);
+    const double first = m.at(300, 8).now.time;
+    CHECK(m.at(400, 8).now.time == Approx(first + 100));
+    CHECK(m.at(500, 12).now.time == Approx(first + 250));      // faster ground, faster feet
+    CHECK(m.at(500, 12).now.time == Approx(first + 250));      // paused
+    Model sits = mover();
+    std::erase_if(sits.animations, [](const Animation& a) { return a.id == 4 || a.id == 5; });
+    CreatureMotion slides(sits, kActs, {});
+    CHECK(doing(slides, 100, 8) == 0);
+}
+
+TEST_CASE("a creature falls once and stays down", "[preview][enemies]") {
+    const Model model = mover();
+    CreatureMotion m(model, kActs, {{7, 10000, 12000, true}});
+    m.setDeath(11000);
+    CHECK(doing(m, 10999) == 52);
+    CHECK(m.at(12000, 0).now.sequence == 1);
+    CHECK(m.at(12000, 0).now.time == Approx(1000));
+    CHECK(m.at(60000, 5).now.time == Approx(3000));
+    CHECK(m.fallMs() == 3000);
+    CHECK(CreatureMotion{}.fallMs() == 0);
+    CHECK(CreatureMotion{}.at(0, 0).share == 1.0f);
+}
+
+TEST_CASE("one animation runs into the next, except after a jump", "[preview][enemies]") {
+    const Model model = mover();
+    CreatureMotion m(model, kActs, {{7, 10000, 12000, true}});
+    CHECK(m.at(9900, 0).share == 1.0f);                        // where a replay starts
+    const BodyPose begins = m.at(10000, 0);
+    CHECK(begins.share == 0.0f);
+    CHECK(begins.before.sequence == 0);
+    CHECK(m.at(10100, 0).share == Approx(0.5));
+    CHECK(m.at(10200, 0).share == 1.0f);
+    CHECK(m.at(12050, 0).share == 1.0f);                       // more than a moment later
+    CHECK(m.at(10050, 0).share == 1.0f);                       // back
+}
+
+TEST_CASE("a creature is posed between two animations", "[preview][enemies]") {
+    PreviewPack pack;
+    REQUIRE(loadFrom(pack, makePack()));
+    Model model = *pack.model(pack.casters()[0].model);
+    model.animations = {{4, 4, 1000, true, 2}, {0, 3, 1000, true, 0}};
+    model.bones[0].translation.keys = {{3, {0}, {0, 0, 2}}, {4, {0}, {0, 0, 6}}};
+    const Reach stands = reachOf(model);                       // as it stands, not as it is stored
+    CHECK(stands.high[2] == Approx(0).margin(0.001));          // these corners hang on no bone
+    std::vector<EffectVertex> corners(model.vertices, model.vertices + model.vertexCount);
+    for (EffectVertex& v : corners) v.weights[0] = 255;
+    model.vertices = corners.data();
+    CHECK(reachOf(model).high[2] == Approx(2));
+    CHECK(reachOf(model).low[2] == Approx(2));
 }
 
 TEST_CASE("a sliding texture is moved before it is enlarged", "[preview][scene]") {

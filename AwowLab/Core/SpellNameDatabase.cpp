@@ -249,7 +249,18 @@ size_t SpellNameDatabase::parseCSVForIds(const std::string& content, const std::
     return newCount;
 }
 
+// Logs use two low ids for things that aren't spells. The game's own spells
+// with those ids are long retired ("Word of Recall (OLD)").
+static const char* logOwnName(uint32_t spellId) {
+    switch (spellId) {
+        case 1:  return L("common.melee");
+        case 3:  return L("progress.falling");
+        default: return nullptr;
+    }
+}
+
 const char* SpellNameDatabase::getSpellName(uint32_t spellId) const {
+    if (const char* name = logOwnName(spellId)) return name;
     auto it = spellNames_.find(spellId);
     if (it != spellNames_.end()) {
         return it->second.c_str();
@@ -266,5 +277,5 @@ const char* SpellNameDatabase::getSpellName(uint32_t spellId) const {
 }
 
 bool SpellNameDatabase::hasSpellName(uint32_t spellId) const {
-    return spellNames_.find(spellId) != spellNames_.end();
+    return logOwnName(spellId) || spellNames_.find(spellId) != spellNames_.end();
 }

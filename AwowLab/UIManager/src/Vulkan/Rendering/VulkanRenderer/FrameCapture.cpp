@@ -69,11 +69,15 @@ void VulkanRenderer::recordFrameCapture(VkCommandBuffer cmd, uint32_t imageIndex
     if (size != captureBufferSize) {
         vulkan_buffers::destroyBuffer(device, captureBuffer, captureMemory);
         captureBufferSize = 0;
-        if (!vulkan_buffers::createBuffer(device, vulkanDevice->getPhysicalDevice(), size,
-                                          VK_BUFFER_USAGE_TRANSFER_DST_BIT,
-                                          VK_MEMORY_PROPERTY_HOST_VISIBLE_BIT |
-                                              VK_MEMORY_PROPERTY_HOST_COHERENT_BIT,
-                                          captureBuffer, captureMemory)) {
+        // Cached where the card has it: reading a picture out of uncached memory
+        // takes most of a second
+        constexpr VkMemoryPropertyFlags kReadable = VK_MEMORY_PROPERTY_HOST_VISIBLE_BIT |
+                                                    VK_MEMORY_PROPERTY_HOST_COHERENT_BIT;
+        const auto create = [&](VkMemoryPropertyFlags memory) {
+            return vulkan_buffers::createBuffer(device, vulkanDevice->getPhysicalDevice(), size,
+                                                VK_BUFFER_USAGE_TRANSFER_DST_BIT, memory, captureBuffer, captureMemory);
+        };
+        if (!create(kReadable | VK_MEMORY_PROPERTY_HOST_CACHED_BIT) && !create(kReadable)) {
             AWOW_LOG_ERROR("CAPTURE", "Could not allocate the readback buffer");
             captureSink = nullptr;
             return;

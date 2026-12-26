@@ -452,11 +452,11 @@ bool displayRows(Context& context, bool free, float width) {
                 roles.enemyLook = fresh.enemyLook;
                 appearanceChanged = true;
             }
-            const char* looks[2] = {L("look.enemies_plain"), L("look.enemies_in_game")};
-            int look = roles.enemyLook == EnemyLook::InGame ? 1 : 0;
+            const char* looks[3] = {L("look.enemies_plain"), L("look.enemies_still"), L("look.enemies_in_game")};
+            int look = static_cast<int>(roles.enemyLook);
             awlui::BeginRowValue(frame);
-            if (awlui::SegmentedChoice("##look", looks, 2, &look)) {
-                roles.enemyLook = look == 1 ? EnemyLook::InGame : EnemyLook::Plain;
+            if (awlui::SegmentedChoice("##look", looks, 3, &look)) {
+                roles.enemyLook = static_cast<EnemyLook>(look);
                 appearanceChanged = true;
             }
             awlui::EndRowValue();

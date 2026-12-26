@@ -38,12 +38,22 @@ struct Clock {
     double loopTime = 0.0;            // ms for the model's free-running loops
 };
 
+// A creature on its way from one animation into another
+struct BodyPose {
+    Clock now, before;
+    float share = 1;                  // of `now`; the rest is still `before`
+};
+
 // Value of a track at a moment, `width` floats into out
 void sample(const Track& track, const Clock& clock, const std::vector<uint32_t>& loops, int width,
             const float* fallback, float* out);
 
 // False when the item isn't on stage at `time` (ms from the ability's start)
 bool clockAt(const TimelineItem& item, double time, Clock& out);
+
+// How far a creature reaches as it stands, in its model's own yards
+struct Reach { Vec3 low{}, high{}; };
+Reach reachOf(const Model& model);
 
 // Where the units are from `ms` on, on the ground; in between, they walk
 struct Place {
@@ -99,6 +109,8 @@ public:
         // As of the last seek
         bool visible = false;
         Clock clock;
+        BodyPose body;                // of the caster, which has no timeline
+        bool still = false;           // its bones are as `body` has them, whatever the camera does
         float fade = 1;
         Mat4 root{};
         std::vector<Mat4> bones;
@@ -118,6 +130,12 @@ public:
     // A creature on its own, for moveBody to put where the replay has it
     bool openBody(const PreviewPack& pack, const Caster& who);
     void moveBody(const Vec3& at, float yaw, float scale);
+    // Without this, the caster stands still
+    void poseBody(const BodyPose& pose);
+    void standStill();
+    const Model* body() const { return !instances_.empty() && !instances_.front().source ? instances_.front().model : nullptr; }
+    // Whether creatures an ability brings in move as they stand; from the next open on
+    void setCreaturesMove(bool move) { creaturesMove_ = move; }
     void close();
 
     // Moves to `ms`. Particles are simulated in fixed steps, so a moment looks
@@ -161,6 +179,7 @@ private:
     float casterHeight_ = 0;          // yards
     int64_t ticks_ = -1;              // simulated so far
     double time_ = 0;
+    bool creaturesMove_ = false;
 };
 
 }  // namespace ability_preview

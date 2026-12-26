@@ -28,6 +28,8 @@ constexpr double kRegularGapTolerance = 0.35;
 constexpr int32_t kMajorCooldownMs = 90000;
 // A minute is enough for a buff to be a cooldown window (Demonic Tyrant, Kingsbane)
 constexpr int32_t kWindowCooldownMs = 60000;
+// Shorter than this and it's pressed as part of the rotation
+constexpr int32_t kShortCooldownMs = 30000;
 
 // Auras this short are almost never something the player maintains; they are
 // the tail of a proc or a brief buff riding a cooldown.
@@ -159,6 +161,16 @@ RoleGuess guessRole(const CastStats& stats, int32_t knownCooldownMs,
         guess.role = CastRole::Ignored;
         guess.basis = SuggestionBasis::FasterThanGcd;
         guess.confidence = 0.9f;
+        return guess;
+    }
+
+    // What a raid plans around is a major cooldown even though the game files
+    // it with the defensives or on the Utility bar: Spirit Link Totem is a
+    // healer's big button, not a personal one
+    if (hint && hint->raid && knownCooldownMs >= kMajorCooldownMs) {
+        guess.role = CastRole::MajorCooldown;
+        guess.basis = hint->essential ? SuggestionBasis::GameEssential : SuggestionBasis::CadenceMajor;
+        guess.confidence = 0.8f;
         return guess;
     }
 
@@ -316,6 +328,32 @@ RoleGuess guessRole(const CastStats& stats, int32_t knownCooldownMs,
     return guess;
 }
 
+// Being cast rarely, or with damage rising after it, makes a spell look like
+// a major cooldown. What the game says about it can rule that out.
+void checkMajor(RoleGuess& guess, int32_t knownCooldownMs, const SuggesterInput::ClassSpellHint* hint) {
+    // Not a class spell: a potion, a trinket or a racial. Used along with the
+    // big cooldowns, not one of them.
+    if (!hint) {
+        guess.role = CastRole::MinorCooldown;
+        return;
+    }
+    const bool ofTheSpec = hint->taught || hint->essential || hint->utility;
+    if (hint->charges || knownCooldownMs >= (ofTheSpec ? kWindowCooldownMs : kMajorCooldownMs)) return;
+    // A minute isn't enough for one the spec isn't taught (Demonic Healthstone)
+    if (knownCooldownMs >= kShortCooldownMs) {
+        guess.role = CastRole::MinorCooldown;
+    } else if (hint->essential || !hint->taught) {
+        // A healer's one Flame Shock
+        guess.role = CastRole::Filler;
+        guess.basis = SuggestionBasis::Rotational;
+    } else {
+        // Hunter's Mark, Moonkin Form
+        guess.role = CastRole::Utility;
+        guess.basis = SuggestionBasis::Irregular;
+    }
+    guess.confidence = 0.3f;
+}
+
 } // namespace
 
 SpecClassification suggestClassifications(const SuggesterInput& input) {
@@ -445,6 +483,9 @@ SpecClassification suggestClassifications(const SuggesterInput& input) {
             guess.basis = SuggestionBasis::GameEssential;
             guess.confidence = 0.6f;
         }
+        if (guess.role == CastRole::MajorCooldown && !input.classSpells.empty()) {
+            checkMajor(guess, knownCd, hint != input.classSpells.end() ? &hint->second : nullptr);
+        }
 
         SpellClass spell;
         spell.spellId = spellId;
@@ -462,7 +503,6 @@ SpecClassification suggestClassifications(const SuggesterInput& input) {
         spell.medianGapMs = stats.medianGapMs;
         spell.spendsPowerType = spendsType;
         spell.spendsCost = spendsCost;
-        spell.assumedWindowMs = knownCd;
 
         spec.spells[spellId] = std::move(spell);
     }
@@ -529,8 +569,8 @@ SpecClassification suggestClassifications(const SuggesterInput& input) {
 
     // Link each major cooldown to the buff that marks its window, so the
     // burst/filler split can follow real uptime instead of an assumed
-    // duration. Matching by shared id is narrow but never wrong; anything
-    // subtler is a guess, and the user can set it in review.
+    // duration. Only the shared id is stored; a buff of the same name with an
+    // id of its own is found on demand, by windowAuraFor.
     for (auto& [spellId, spell] : spec.spells) {
         if (spell.role != CastRole::MajorCooldown) continue;
         if (spec.auras.count(spellId)) spell.windowAuraSpellId = spellId;
@@ -542,7 +582,7 @@ SpecClassification suggestClassifications(const SuggesterInput& input) {
     // minute or more. A pull alone can't tell Avatar from a potion, a trinket or a
     // raid buff cast once. The buff is the cast's own id, or a buff of the
     // same name the player put on themselves (Metamorphosis casts 191427 and
-    // wears 162264). Only the id match feeds the burst windows above.
+    // wears 162264).
     const auto promote = [&spec](uint32_t auraId) {
         auto aura = spec.auras.find(auraId);
         if (aura == spec.auras.end()) return;

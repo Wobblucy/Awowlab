@@ -44,7 +44,7 @@ constexpr uint16_t kNone = 0xFFFF;
 
 // Beams are made by effect_meshes.py: ids from BEAM up. One hangs on the caster
 // and reaches for the target.
-// A posed creature: the rest of its id is its display in the game
+// A creature: the rest of its id is its display in the game
 constexpr uint32_t kCreature = 0x40000000;
 constexpr bool isCreature(uint32_t model) { return model >= kCreature; }
 constexpr bool isBeam(uint32_t model) { return model >= 0x30000000 && model < 0x40000000; }
@@ -111,8 +111,18 @@ struct ModelTexture {
     bool repeatU = false, repeatV = false;
 };
 
+// One of a model's animations, by its id in the game: 0 is standing
+struct Animation {
+    uint16_t id = 0;
+    uint16_t sequence = 0;             // of its keys
+    uint32_t duration = 0;             // ms
+    bool loops = false;                // others play once and hold
+    float speed = 0;                   // yards a second it is made for, at the model's own size
+};
+
 struct Model {
     uint32_t id = 0;
+    std::vector<Animation> animations;
     std::vector<uint32_t> loops;
     std::unordered_map<int32_t, std::array<float, 3>> attachments;
     std::vector<Bone> bones;           // never empty
@@ -122,7 +132,11 @@ struct Model {
     std::vector<ModelTexture> textures;
     std::vector<Batch> batches;
     std::vector<Emitter> emitters;
-    uint16_t firstSequence = 0;        // the boss's pose
+
+    const Animation* animation(uint16_t wanted) const {
+        for (const Animation& a : animations) if (a.id == wanted) return &a;
+        return nullptr;
+    }
 
     // Into the mapped pack
     const EffectVertex* vertices = nullptr;
@@ -177,6 +191,7 @@ struct Ability {
     int32_t castMs = 0;                // its cast time; 0 when instant
     bool estimated = false;            // the description holds worked-out damage, one per Difficulty
     uint16_t facts = 0;                // bit per Fact
+    uint32_t moves = 0;                // the spell of the same name its caster moves for, when not this one
     std::string name, description;
     std::string adds;                  // names of the creatures it brings in, or empty
     std::vector<TimelineItem> items;
@@ -184,11 +199,24 @@ struct Ability {
     bool has(Fact f) const { return (facts >> static_cast<int>(f) & 1) != 0; }
 };
 
-// A creature that uses abilities, posed in the boss's place
+// How a creature moves for one of its spells. Warcraft Logs' id for a swing is kMelee.
+struct Act {
+    enum class When : uint8_t { WindUp, Release, Lasting };
+    uint32_t spell = 0;
+    When when = When::WindUp;
+    int32_t lasts = 0;                 // ms; 0 when its data doesn't say
+    std::vector<PlaySegment> play;     // never empty
+    std::vector<PlaySegment> release;  // plays after that
+};
+constexpr uint32_t kMelee = 1;
+
+// A creature that uses abilities, in the boss's place
 struct Caster {
     std::string name;
     uint32_t model = 0;
     float scale = 1.0f;
+    bool standsIn = false;             // the boss's model, for a creature whose own can't be used
+    std::vector<Act> acts;
 };
 
 // The boss guide's marks on an ability
@@ -237,6 +265,8 @@ public:
     bool load(const std::string& path);
     // The same from memory, 4-byte aligned; keeps the bytes for as long as it needs them
     bool load(std::shared_ptr<const uint8_t> bytes, size_t size);
+    // The last load failed because an earlier AwowLab made the file
+    bool madeByOlder() const { return madeByOlder_; }
 
     // Makes each creature as many times bigger as `times` says for its display
     void enlarge(const std::function<float(uint32_t display)>& times);
@@ -259,6 +289,7 @@ private:
         uint32_t size = 0, vertexCount = 0, indexCount = 0;
     };
     std::shared_ptr<const uint8_t> bytes_;
+    bool madeByOlder_ = false;
     uint32_t encounterId_ = 0;
     std::string build_, encounterName_;
     std::vector<Ability> abilities_;

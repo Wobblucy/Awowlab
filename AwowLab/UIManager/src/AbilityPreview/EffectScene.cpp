@@ -268,11 +268,80 @@ void EffectScene::add(const Model& model, const TimelineItem* source, float lift
     instances_.push_back(std::move(n));
 }
 
+namespace {
+
+Clock standing(const Model& model) {
+    const Animation* stand = model.animation(0);
+    return {stand ? stand->sequence : model.animations.empty() ? uint16_t(0) : model.animations.front().sequence, 0.0, 0.0};
+}
+
+bool same(const Clock& a, const Clock& b) { return a.sequence == b.sequence && a.time == b.time && a.loopTime == b.loopTime; }
+
+// Every bone's place in the model; `face` and `up` are the camera's axes there, for bones
+// that turn to it
+void poseBones(const Model& m, const BodyPose& pose, const Vec3& face, const Vec3& up, std::vector<Mat4>& bones) {
+    for (size_t i = 0; i < m.bones.size(); ++i) {
+        const Bone& b = m.bones[i];
+        Vec3 t = sample3(b.translation, pose.now, m, kZero), s = sample3(b.scale, pose.now, m, kOnes);
+        Vec4 q = sampleQuat(b.rotation, pose.now, m);
+        if (pose.share < 1.0f) {
+            const Vec3 t0 = sample3(b.translation, pose.before, m, kZero), s0 = sample3(b.scale, pose.before, m, kOnes);
+            const Vec4 q0 = sampleQuat(b.rotation, pose.before, m);
+            const float side = q[0] * q0[0] + q[1] * q0[1] + q[2] * q0[2] + q[3] * q0[3] < 0.0f ? -1.0f : 1.0f;
+            const float mine = pose.share, others = 1.0f - pose.share;
+            for (int k = 0; k < 3; ++k) {
+                t[k] = t[k] * mine + t0[k] * others;
+                s[k] = s[k] * mine + s0[k] * others;
+            }
+            float sum = 0.0f;
+            for (int k = 0; k < 4; ++k) {
+                q[k] = q[k] * mine + q0[k] * others * side;
+                sum += q[k] * q[k];
+            }
+            if (sum > 0.0f) for (float& v : q) v /= std::sqrt(sum);
+        }
+        for (int k = 0; k < 3; ++k) t[k] += b.pivot[k];
+        Mat4 bone = compose(t, q, s);
+        if (b.parent >= 0) bone = multiply(bones[b.parent], bone);
+        if (b.flags & 0x78) faceCamera(bone, b.flags, face, up);
+        // Children compose from this finished matrix, pivot already undone
+        const Vec3 shift = transformDirection(bone, {-b.pivot[0], -b.pivot[1], -b.pivot[2]});
+        for (int k = 0; k < 3; ++k) bone[12 + k] += shift[k];
+        bones[i] = bone;
+    }
+}
+
+}  // namespace
+
+Reach reachOf(const Model& model) {
+    std::vector<Mat4> bones(model.bones.size());
+    poseBones(model, {standing(model), {}, 1.0f}, {1, 0, 0}, {0, 0, 1}, bones);
+    Reach r;
+    for (uint32_t i = 0; i < model.vertexCount; ++i) {
+        const EffectVertex& v = model.vertices[i];
+        const Vec3 at{v.position[0], v.position[1], v.position[2]};
+        Vec3 p{};
+        float held = 0.0f;
+        for (int k = 0; k < 4; ++k) {
+            if (v.weights[k] == 0 || v.bones[k] >= bones.size()) continue;
+            const float w = static_cast<float>(v.weights[k]) / 255.0f;
+            const Vec3 moved = transformPoint(bones[v.bones[k]], at);
+            for (int c = 0; c < 3; ++c) p[c] += moved[c] * w;
+            held += w;
+        }
+        if (held <= 0.0f) p = at;
+        for (int c = 0; c < 3; ++c) {
+            r.low[c] = i == 0 ? p[c] : std::min(r.low[c], p[c]);
+            r.high[c] = i == 0 ? p[c] : std::max(r.high[c], p[c]);
+        }
+    }
+    return r;
+}
+
 // How far a model reaches to either side
 float halfWidth(const Model& model, float scale) {
-    float most = 0.0f;
-    for (uint32_t i = 0; i < model.vertexCount; ++i) most = std::max(most, std::abs(model.vertices[i].position[1]));
-    return most * scale;
+    const Reach r = reachOf(model);
+    return std::max({0.0f, -r.low[1], r.high[1]}) * scale;
 }
 
 // The creatures an ability brings in stand in a row, each with the room it takes and clear
@@ -304,6 +373,10 @@ void EffectScene::addItems(const PreviewPack& pack, const Ability& ability, floa
                                               : (!caster || stage_.hasCaster) && (!target || stage_.hasTarget);
         if (!shown) continue;
         if (const Model* model = pack.model(item.model)) add(*model, &item, lift);
+        else continue;
+        if (isCreature(item.model) && !creaturesMove_) {
+            for (PlaySegment& s : instances_.back().item.play) s.speed = 0.0f;
+        }
     }
     lengthMs_ = ability.lengthMs;
     lineUp();
@@ -375,14 +448,22 @@ Place EffectScene::placeAt(double time) const {
     return p;
 }
 
-// One held pose. Its layers still take their colours from that animation.
+// Standing still until poseBody says otherwise
 void EffectScene::addBody(const Model& model) {
     add(model, nullptr, 0.0f);
     Instance& body = instances_.back();
     body.item.start = -1;
     body.item.end = INT32_MAX;
-    body.item.play = {{0, model.firstSequence, 0, 0.0f, 1, true}};
+    body.body = {standing(model), {}, 1.0f};
 }
+
+void EffectScene::poseBody(const BodyPose& pose) {
+    Instance& n = instances_.front();
+    n.still = n.still && same(n.body.now, pose.now) && n.body.share == pose.share && (pose.share >= 1.0f || same(n.body.before, pose.before));
+    n.body = pose;
+}
+
+void EffectScene::standStill() { poseBody({standing(*instances_.front().model), {}, 1.0f}); }
 
 void EffectScene::moveBody(const Vec3& at, float yaw, float scale) {
     Instance& body = instances_.front();
@@ -404,9 +485,7 @@ bool EffectScene::open(const PreviewPack& pack, const Ability& ability, const Ca
     close();
     const Model* boss = pack.model(who.model);
     if (!boss) return false;
-    for (uint32_t i = 0; i < boss->vertexCount; ++i) {
-        casterHeight_ = std::max(casterHeight_, boss->vertices[i].position[2] * who.scale);
-    }
+    casterHeight_ = std::max(0.0f, reachOf(*boss).high[2] * who.scale);
     body_ = boss;
     bodyScale_ = who.scale;
     hover_ = casterHeight_ > kTowering ? kHover : 0.0f;
@@ -514,7 +593,8 @@ std::vector<Vec3> EffectScene::extent(const Camera& camera) {
 
 void EffectScene::pose(Instance& n, double time, const Camera& camera) const {
     const TimelineItem& item = n.item;
-    n.visible = clockAt(item, time, n.clock);
+    if (n.source) n.visible = clockAt(item, time, n.clock);
+    else n.visible = true, n.clock = n.body.now;
     if (!n.visible) return;
     if (n.source && stage_.places.size() > 1) aim(n, placeAt(time));
 
@@ -545,27 +625,16 @@ void EffectScene::pose(Instance& n, double time, const Camera& camera) const {
         n.root = place(item, n.to);
     }
 
+    if (n.still) return;
+
     // The camera's axes in the model's space, for bones that face it
     const auto intoModel = [&](const Vec3& v) {
         Vec3 o;
         for (int c = 0; c < 3; ++c) o[c] = n.root[c * 4] * v[0] + n.root[c * 4 + 1] * v[1] + n.root[c * 4 + 2] * v[2];
         return normalise(o);
     };
-    const Vec3 face = intoModel(camera.back), up = intoModel(camera.up);
-
-    const Model& m = *n.model;
-    for (size_t i = 0; i < m.bones.size(); ++i) {
-        const Bone& b = m.bones[i];
-        Vec3 t = sample3(b.translation, n.clock, m, kZero);
-        for (int k = 0; k < 3; ++k) t[k] += b.pivot[k];
-        Mat4 bone = compose(t, sampleQuat(b.rotation, n.clock, m), sample3(b.scale, n.clock, m, kOnes));
-        if (b.parent >= 0) bone = multiply(n.bones[b.parent], bone);
-        if (b.flags & 0x78) faceCamera(bone, b.flags, face, up);
-        // Children compose from this finished matrix, pivot already undone
-        const Vec3 shift = transformDirection(bone, {-b.pivot[0], -b.pivot[1], -b.pivot[2]});
-        for (int k = 0; k < 3; ++k) bone[12 + k] += shift[k];
-        n.bones[i] = bone;
-    }
+    poseBones(*n.model, n.source ? BodyPose{n.clock, {}, 1.0f} : n.body, intoModel(camera.back), intoModel(camera.up), n.bones);
+    n.still = !n.source && std::ranges::none_of(n.model->bones, [](const Bone& b) { return (b.flags & 0x78) != 0; });
 }
 
 void EffectScene::step(Instance& n, double time, float dt) const {

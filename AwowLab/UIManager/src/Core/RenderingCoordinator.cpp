@@ -42,10 +42,7 @@ bool RenderingCoordinator::initialize3D(VkDevice device, VkPhysicalDevice physic
     noteEffects_->setUp(physicalDevice, device, graphicsQueue, commandPool, renderPass, srgbTarget);
     ability_preview::NoteEffects* art = noteEffects_.get();
     sceneRenderer3D_->setEnemyArt(
-        {[art](std::string_view plainModel, std::string_view name, float x, float y, float facing, float scale,
-               float ofGameSize) {
-             return art->placeEnemy(plainModel, name, x, y, facing, scale, ofGameSize);
-         },
+        {[art](const EnemyPlace& enemy) { return art->placeEnemy(enemy); },
          [art](VkCommandBuffer cmd, VkExtent2D extent, Camera3D& camera) { art->drawEnemies(cmd, extent, camera); }});
 
     if (annotationRenderer_) {
@@ -234,10 +231,14 @@ void RenderingCoordinator::render3D(VkDevice device, VkCommandBuffer commandBuff
     const auto& actorResources = dataProvider->getActorResources();
     const auto& guidToName = dataProvider->getGuidToName();
 
-    // Filter out dead actors (hide 500ms after death)
+    noteEffects_->setPull({dataProvider->pullNumber(), static_cast<int32_t>(dataProvider->getCurrentTime()),
+                           dataProvider->getSpellCastDatabase(), dataProvider->getDeathDatabase(),
+                           dataProvider->getCombatDatabase()});
+
+    // Filter out dead actors (hide 500ms after death, or once an enemy has fallen)
     filteredPositionsBuffer_.clear();
     for (const auto& [guid, pos] : actorPositions) {
-        if (!dataProvider->shouldHideActor(guid)) {
+        if (!dataProvider->shouldHideActor(guid, noteEffects_->fallMs(guid))) {
             filteredPositionsBuffer_.emplace(guid, pos);
         }
     }
@@ -415,8 +416,7 @@ void drawNameplateAuras(ImDrawList* drawList, const Nameplate3D& nameplate, cons
             drawList->AddText(stackPos, IM_COL32(255, 255, 255, 255), stackText);
         }
 
-        bool hasKnownDuration = (aura->removed_at_ms != UINT32_MAX);
-        if (hasKnownDuration && static_cast<int32_t>(aura->removed_at_ms) > static_cast<int32_t>(currentTime)) {
+        if (aura->hasEnd() && static_cast<int32_t>(aura->removed_at_ms) > static_cast<int32_t>(currentTime)) {
             uint32_t remainingMs = aura->removed_at_ms - currentTime;
             float remainingSec = remainingMs / 1000.0f;
 

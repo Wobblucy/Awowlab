@@ -487,7 +487,7 @@ std::vector<uint8_t> SnapshotExporter::serializeContext(const SnapshotContext& c
             cce.deathBehavior = static_cast<uint8_t>(ce.deathBehavior);
             cce.flags = packCachedEventFlags(
                 ce.hasSourcePosition, ce.hasFacing, ce.isDuringDebuffSample,
-                ce.isActorTrigger, ce.hasProjectileEnd
+                ce.isActorTrigger, ce.hasProjectileEnd, ce.besideAnother
             );
             std::memset(cce.padding, 0, sizeof(cce.padding));
 

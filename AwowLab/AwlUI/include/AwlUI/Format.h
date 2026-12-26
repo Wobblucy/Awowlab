@@ -275,8 +275,9 @@ inline std::string formatSignedAmount(double value) {
     return signOf(value) + formatAmount(static_cast<int64_t>(std::llround(std::abs(value))));
 }
 
-// "+3.4", or "+3.4s" with a suffix
+// "+3.4", or "+3.4s" with a suffix; no sign on what rounds to nothing
 inline std::string formatSigned(double value, const char* suffix = "") {
+    if (std::abs(value) < 0.05) return std::string("0.0") + suffix;
     char text[32];
     std::snprintf(text, sizeof(text), "%s%.1f%s", signOf(value), std::abs(value), suffix);
     return text;
@@ -284,6 +285,7 @@ inline std::string formatSigned(double value, const char* suffix = "") {
 
 // "+3", for counts
 inline std::string formatSignedWhole(double value) {
+    if (std::abs(value) < 0.5) return "0";
     char text[32];
     std::snprintf(text, sizeof(text), "%s%.0f", signOf(value), std::abs(value));
     return text;

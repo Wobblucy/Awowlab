@@ -168,6 +168,29 @@ std::vector<ProfileCooldownUse> MentorProfile::cooldownsUpTo(int32_t cutoffMs) c
     return used;
 }
 
+std::unordered_set<uint32_t> MentorProfile::spellIds() const {
+    std::unordered_set<uint32_t> ids;
+    for (const auto& phase : phases) {
+        for (const auto& spell : phase.spells) ids.insert(spell.spellId);
+        for (const auto& taken : phase.damageTaken) ids.insert(taken.spellId);
+        for (const auto& done : phase.damageBySpell) ids.insert(done.spellId);
+    }
+    for (const auto& use : cooldownUses) {
+        ids.insert(use.spellId);
+        ids.insert(use.castSequence.begin(), use.castSequence.end());
+        ids.insert(use.stackedSpellIds.begin(), use.stackedSpellIds.end());
+        for (const auto& buff : use.buffs) ids.insert(buff.spellId);
+    }
+    for (const auto& use : defensiveUses) ids.insert(use.spellId);
+    for (const auto& gap : downtimeGaps) {
+        ids.insert({gap.cancelledSpellId, gap.beforeSpellId, gap.afterSpellId});
+        ids.insert(gap.debuffSpellIds.begin(), gap.debuffSpellIds.end());
+        for (const auto& cast : gap.leadIn) ids.insert(cast.spellId);
+    }
+    ids.erase(0);
+    return ids;
+}
+
 std::string MentorProfile::toJson() const {
     rapidjson::Document doc;
     doc.SetObject();
@@ -229,6 +252,14 @@ std::string MentorProfile::toJson() const {
     rapidjson::Value buffOnlyIds(rapidjson::kArrayType);
     for (uint32_t id : buffOnlyCooldownIds) buffOnlyIds.PushBack(id, alloc);
     doc.AddMember("buffOnlyCooldowns", buffOnlyIds, alloc);
+
+    rapidjson::Value windowPairs(rapidjson::kArrayType);
+    for (const auto& [spellId, auraId] : windowAuras) {
+        windowPairs.PushBack(spellId, alloc);
+        windowPairs.PushBack(auraId, alloc);
+    }
+    doc.AddMember("windowAuras", windowPairs, alloc);
+    doc.AddMember("windowRule", windowRule, alloc);
 
     rapidjson::Value unresolved(rapidjson::kArrayType);
     for (const auto& label : unresolvedPhaseLabels) {
@@ -526,6 +557,14 @@ std::optional<MentorProfile> MentorProfile::fromJson(const std::string& json) {
     if (doc.HasMember("burstWindowSpells") && doc["burstWindowSpells"].IsArray()) {
         for (const auto& v : doc["burstWindowSpells"].GetArray()) {
             if (v.IsUint()) profile.burstWindowSpellIds.push_back(v.GetUint());
+        }
+    }
+
+    profile.windowRule = readInt(doc, "windowRule", 0);
+    if (doc.HasMember("windowAuras") && doc["windowAuras"].IsArray()) {
+        const auto pairs = doc["windowAuras"].GetArray();
+        for (rapidjson::SizeType i = 0; i + 1 < pairs.Size(); i += 2) {
+            if (pairs[i].IsUint() && pairs[i + 1].IsUint()) profile.windowAuras[pairs[i].GetUint()] = pairs[i + 1].GetUint();
         }
     }
 

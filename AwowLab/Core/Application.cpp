@@ -1,3 +1,4 @@
+#include "SessionFilm.h"
 #include "Application.h"
 #include "Core/CombatLogsFolder.h"
 #include "Core/Tools/ToolsFolder.h"
@@ -395,12 +396,23 @@ int Application::run() {
     installPendingUpdater();
 #endif
 
+#if AWOWLAB_UI_CAPTURE
+    if (session_film::wanted()) session_film::size(width_, height_);
+#endif
+
     // Initialize UI Manager first (needed for landing page)
     uiManager_ = std::make_unique<UIManager>(width_, height_, title_);
     if (!uiManager_->initialize()) {
         AWOW_LOG_ERROR("UI", "Failed to initialize UI Manager - check GPU drivers and Vulkan support");
         return -1;
     }
+
+#if AWOWLAB_UI_CAPTURE
+    if (session_film::wanted() && !session_film::begin(*uiManager_)) return 1;
+    const bool filming = session_film::wanted();   // leaves this PC's file types alone
+#else
+    constexpr bool filming = false;
+#endif
 
     // Install single-instance window hook for receiving file paths from other instances
     if (singleInstance_) {
@@ -413,7 +425,7 @@ int Application::run() {
     }
 
     // Register .awsnap file association on first run (HKCU, no admin required)
-    if (!awow::FileAssociation::isRegistered()) {
+    if (!filming && !awow::FileAssociation::isRegistered()) {
         if (awow::FileAssociation::registerAssociation()) {
             AWOW_LOG_INFO("FILEASSOC", "Registered .awsnap file association");
         } else {
@@ -1898,7 +1910,12 @@ void Application::runLiveCompareMode() {
 
             std::vector<PlayAlong::PlayerInfo> players;
             players.reserve(roster.size());
+            // The log names everyone's spec, so only those who can be compared
+            // are offered. Nobody on it: show them all, and the skip says why.
+            const auto comparable = [&session](const auto& entry) { return entry.specId == session.specId(); };
+            const bool narrowed = std::ranges::any_of(roster, comparable);
             for (const auto& entry : roster) {
+                if (narrowed && !comparable(entry)) continue;
                 players.push_back({entry.guid, entry.name, entry.specId,
                                    entry.specId != 0 ? parser::wclClassName(entry.specId) : std::string()});
             }

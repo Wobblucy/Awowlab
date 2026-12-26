@@ -23,6 +23,10 @@ constexpr int32_t kBucketMs = 5000;
 // one to measure output in. Twenty seconds covers the common case without
 // swallowing the filler around it.
 constexpr int32_t kDefaultCooldownWindowMs = 20000;
+// The log can write a cooldown's buff a moment after its cast
+constexpr int32_t kBuffAfterCastMs = 1500;
+// The tail of a cooldown used well before the pull isn't an opener
+constexpr int32_t kMinCarriedInMs = 3000;
 
 // Beyond this gap between casts the player is moving, waiting on a mechanic or
 // dead, so gaps are only charged as dropped globals up to this much.
@@ -57,6 +61,11 @@ const awow::SpellDataTable* spellData() {
 }
 
 const awow::ClassSpellTable* classSpells() { return shippedClassSpells(); }
+
+bool holdsCharges(uint32_t spellId) {
+    const awow::SpellDataTable* table = spellData();
+    return table && table->getBaseCharges(spellId) > 1;
+}
 
 int32_t baseGcdFor(uint32_t spellId) {
     const awow::SpellDataTable* table = spellData();
@@ -129,6 +138,56 @@ std::vector<ActiveWindow> mergeWindows(std::vector<ActiveWindow> windows) {
     return merged;
 }
 
+// How long a cooldown's buff stayed up from the cast at `startMs`, or -1 when
+// the cast put no such buff on the player. One still up at the end of the pull
+// lasted until then.
+int32_t buffWindowMs(const std::vector<AuraEvent>& auras, uint32_t auraId, const std::string& actorGuid,
+                     int32_t startMs, int32_t pullEndMs) {
+    bool up = false;
+    for (const auto& aura : auras) {
+        if (aura.spell_id != auraId || aura.target_guid != actorGuid) continue;
+        switch (aura.event_type) {
+            case AuraEventType::Applied:
+            case AuraEventType::Refresh:
+                if (aura.timestamp_ms <= startMs + kBuffAfterCastMs) up = true;
+                break;
+            case AuraEventType::Removed:
+            case AuraEventType::Broken:
+            case AuraEventType::BrokenSpell:
+                if (aura.timestamp_ms > startMs) return up ? aura.timestamp_ms - startMs : -1;
+                up = false;
+                break;
+            default:
+                break;
+        }
+    }
+    return up ? pullEndMs - startMs : -1;
+}
+
+// How far into the pull a cooldown's buff lasted when it was already up at the
+// start, or -1 when it wasn't. A cooldown cast on the pull timer often lands a
+// moment before the pull, so all the log has of it is the buff ending.
+int32_t carriedInMs(const std::vector<AuraEvent>& auras, uint32_t auraId, const std::string& actorGuid) {
+    for (const auto& aura : auras) {
+        if (aura.spell_id != auraId || aura.target_guid != actorGuid) continue;
+        if (!aura.source_guid.empty() && aura.source_guid != actorGuid) continue;
+        switch (aura.event_type) {
+            case AuraEventType::Applied:
+            case AuraEventType::Refresh:
+                if (aura.timestamp_ms >= 0) return -1;
+                break;
+            case AuraEventType::Removed:
+            case AuraEventType::Broken:
+            case AuraEventType::BrokenSpell:
+                if (aura.timestamp_ms > 0) return aura.timestamp_ms;
+                break;
+            default:
+                break;
+        }
+    }
+    return -1;
+}
+
 bool insideAnyWindow(const std::vector<ActiveWindow>& windows, int32_t timeMs) {
     for (const auto& w : windows) {
         if (timeMs >= w.startMs && timeMs < w.endMs) return true;
@@ -199,7 +258,9 @@ SuggesterInput buildSuggesterInput(const ExtractedData& data,
                 input.classSpells[cast.spell_id] = {entry->source != awow::ClassSpellTable::Source::FamilyOnly,
                                                     (entry->flags & kAnyDefensive) != 0,
                                                     (entry->flags & awow::ClassSpellTable::kEssential) != 0,
-                                                    (entry->flags & awow::ClassSpellTable::kUtility) != 0};
+                                                    (entry->flags & awow::ClassSpellTable::kUtility) != 0,
+                                                    (entry->flags & awow::ClassSpellTable::kRaid) != 0,
+                                                    holdsCharges(cast.spell_id)};
             }
         }
 
@@ -292,6 +353,8 @@ MentorProfile extractProfile(const ExtractedData& data,
     profile.mobWeightFingerprint = MobWeightSettings::instance().fingerprint();
     profile.burstWindowSpellIds = request.burstWindowSpellIds;
     profile.buffOnlyCooldownIds = request.buffOnlyCooldownIds;
+    profile.windowAuras = request.cooldownWindowAuras;
+    profile.windowRule = MentorProfile::kWindowRule;
     profile.bucketMs = kBucketMs;
 
     if (request.actorGuid.empty()) return profile;
@@ -369,36 +432,21 @@ MentorProfile extractProfile(const ExtractedData& data,
         if (buffDriven.count(cast->spell_id)) continue;
 
         // Skip casts from before the pull timer started rather than clamping
-        // them to zero, which would make their windows open on pull.
+        // them to zero, which would make their windows open on pull. One whose
+        // buff ran into the pull is counted above.
         if (cast->end_timestamp_ms < 0) continue;
         const int32_t start = cast->end_timestamp_ms;
-        int32_t windowMs = kDefaultCooldownWindowMs;
 
         // Prefer the real buff duration, so a cooldown extended by a proc or
         // cut short by a death measures what actually happened.
-        uint32_t windowAura = 0;
+        int32_t windowMs = -1;
         if (auto it = request.cooldownWindowAuras.find(cast->spell_id);
             it != request.cooldownWindowAuras.end()) {
-            windowAura = it->second;
+            windowMs = buffWindowMs(data.auraEvents, it->second, request.actorGuid, start, pullEnd);
         }
-        bool resolvedFromAura = false;
-        if (windowAura != 0) {
-            for (const auto& aura : data.auraEvents) {
-                if (aura.spell_id != windowAura) continue;
-                if (aura.target_guid != request.actorGuid) continue;
-                if (aura.event_type != AuraEventType::Removed) continue;
-                if (aura.timestamp_ms <= start) continue;
-                windowMs = aura.timestamp_ms - start;
-                resolvedFromAura = true;
-                break;
-            }
-        }
-        if (!resolvedFromAura) {
-            if (auto it = request.cooldownWindowMs.find(cast->spell_id);
-                it != request.cooldownWindowMs.end() && it->second > 0) {
-                windowMs = it->second;
-            }
-        }
+        if (windowMs < 0) windowMs = kDefaultCooldownWindowMs;
+        // Nothing is up after the pull ends
+        windowMs = std::clamp(windowMs, 1, std::max(1, pullEnd - start));
 
         ProfileCooldownUse use;
         use.spellId = cast->spell_id;
@@ -408,6 +456,37 @@ MentorProfile extractProfile(const ExtractedData& data,
         uses.push_back(use);
 
         burstWindows.push_back({start, start + windowMs});
+    }
+
+    // A cooldown cast to land on the pull is the first use, and without it every
+    // later one would be measured against the wrong use of the other player's.
+    // It has to have run about as long as the others did: the rest of one spent
+    // on trash is not an opener.
+    std::unordered_set<uint32_t> castOnPull;
+    for (const auto& [spellId, auraId] : request.cooldownWindowAuras) {
+        if (!majorIds.count(spellId) || buffDriven.count(spellId) || ignoredSpells.count(spellId)) continue;
+        const int32_t windowMs = std::min(carriedInMs(data.auraEvents, auraId, request.actorGuid), pullEnd);
+        if (windowMs < kMinCarriedInMs) continue;
+        int32_t longestMs = 0;
+        bool castInPull = false;
+        for (const auto& use : uses) {
+            if (use.spellId != spellId) continue;
+            if (use.pullOffsetMs < windowMs) castInPull = true;
+            if (use.windowMs != kDefaultCooldownWindowMs) longestMs = std::max(longestMs, use.windowMs);
+        }
+        if (castInPull || windowMs < longestMs * 3 / 4) continue;
+
+        for (auto& use : uses) {
+            if (use.spellId == spellId) ++use.useIndex;
+        }
+        ProfileCooldownUse use;
+        use.spellId = spellId;
+        use.useIndex = 1;
+        use.pullOffsetMs = 0;
+        use.windowMs = windowMs;
+        uses.insert(uses.begin(), use);
+        castOnPull.insert(spellId);
+        burstWindows.push_back({0, windowMs});
     }
 
     // Windows taken from the cooldown buffs themselves. The buff says directly
@@ -608,9 +687,11 @@ MentorProfile extractProfile(const ExtractedData& data,
     std::vector<BuffInterval> buffIntervals;
     {
         std::unordered_map<uint32_t, int32_t> openBuffs;
+        std::unordered_set<uint32_t> seen;
         for (const auto& aura : data.auraEvents) {
             if (aura.target_guid != request.actorGuid) continue;
             if (ignoredAuras.count(aura.spell_id)) continue;
+            const bool first = seen.insert(aura.spell_id).second;
 
             switch (aura.event_type) {
                 case AuraEventType::Applied:
@@ -627,6 +708,9 @@ MentorProfile extractProfile(const ExtractedData& data,
                         buffIntervals.push_back({aura.spell_id, it->second,
                                                  aura.timestamp_ms});
                         openBuffs.erase(it);
+                    } else if (first && aura.timestamp_ms > 0) {
+                        // Up before the pull, as a potion often is
+                        buffIntervals.push_back({aura.spell_id, 0, aura.timestamp_ms});
                     }
                     break;
                 }
@@ -707,6 +791,7 @@ MentorProfile extractProfile(const ExtractedData& data,
         // what the player pressed, and automatic or free casts (resource
         // ticks, swings) can outnumber the real presses. Which spells are
         // off-global comes from the user's rulings, since it differs per spec.
+        if (use.useIndex == 1 && castOnPull.count(use.spellId)) use.castSequence.push_back(use.spellId);
         for (const SpellCastEvent* cast : casts) {
             if (offGlobalSpells.count(cast->spell_id)) continue;
             if (cast->end_timestamp_ms >= use.pullOffsetMs && cast->end_timestamp_ms < end) {

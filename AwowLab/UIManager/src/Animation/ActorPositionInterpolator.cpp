@@ -149,6 +149,7 @@ InterpolatedPosition ActorPositionInterpolator::lerp(
             result.x = beforePos.x + t * (afterPos->x - beforePos.x);
             result.y = beforePos.y + t * (afterPos->y - beforePos.y);
             result.facing = lerpAngle(beforePos.facing, afterPos->facing, t);
+            result.speed = std::hypot(afterPos->x - beforePos.x, afterPos->y - beforePos.y) * 1000.0f / static_cast<float>(timeDiff);
             result.hasFacing = true;
 
             if (t > 0.5f) {

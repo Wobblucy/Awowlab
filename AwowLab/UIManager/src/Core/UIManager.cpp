@@ -17,6 +17,8 @@
 #include "Core/WarcraftLogsSession.h"
 #include "Core/UnifiedSettings.h"
 #include "Core/MapVisualizer.h"
+#include "Core/UIWindowManager.h"
+#include "UI/ActorAppearanceSettings.h"
 #include "Core/CurrentEncounter.h"
 #include "Core/Benchmark/BenchmarkSession.h"
 #include "Core/StringInterner.h"
@@ -600,8 +602,12 @@ bool UIManager::confirmPointsSpend(const std::string& fightName, int points) {
 
 void UIManager::runBossPreview() {
     // The page can replace the art files
-    if (MapVisualizer* map = vulkanRenderer->getMapVisualizer()) map->letGoOfEffectArt();
     ability_preview::BossPreviewScreen screen;
+    if (MapVisualizer* map = vulkanRenderer->getMapVisualizer()) {
+        map->letGoOfEffectArt();
+        const RoleDefaults& looks = map->getWindowManager()->getAppearanceSettings().getRoleDefaults();
+        screen.setCreaturesMove(looks.enemyLook != EnemyLook::InGameStill);
+    }
     screen.open(vulkanRenderer->getPhysicalDevice(), vulkanRenderer->getDevice(), vulkanRenderer->getGraphicsQueue(),
                 vulkanRenderer->getCommandPool(), vulkanRenderer->hasSrgbSurface());
     bool done = false;

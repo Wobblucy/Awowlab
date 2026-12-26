@@ -1,6 +1,7 @@
 #include "Core/Benchmark/LivePullBridge.h"
 
 #include "Database/OutputWriter.h"
+#include "Parser/Parser_Combatant_Info.h"
 #include "Txttokenizer/Txttokenizer.h"
 
 #include <algorithm>
@@ -97,8 +98,8 @@ std::vector<RosterEntry> readRoster(const std::filesystem::path& logPath,
         size_t lineEnd = buffer.find('\n', lineStart);
         if (lineEnd == std::string::npos) lineEnd = buffer.size();
 
-        const std::string_view payload =
-            payloadOf(std::string_view(buffer).substr(lineStart, lineEnd - lineStart));
+        const std::string_view line = std::string_view(buffer).substr(lineStart, lineEnd - lineStart);
+        const std::string_view payload = payloadOf(line);
         lineStart = lineEnd + 1;
         if (payload.empty()) continue;
 
@@ -108,13 +109,16 @@ std::vector<RosterEntry> readRoster(const std::filesystem::path& logPath,
             const std::string_view guid = fieldAt(payload, 1);
             if (guid.empty()) continue;
 
-            // Field 2 is faction; the spec id's position varies by expansion,
-            // so it is left to the parser rather than guessed at here. The
-            // picker shows names, and the spec is only a hint beside them.
             if (byGuid.contains(std::string(guid))) continue;
 
             RosterEntry entry;
             entry.guid = std::string(guid);
+            // The spec id's position varies by expansion, so the parser finds it
+            tokenized_segment tokenizer;
+            const std::string text(line);
+            if (const auto tokens = tokenizer.tokenize(text.c_str(), text.size()); !tokens.empty()) {
+                entry.specId = parser::EventParser<parser::CombatantInfoTag>::extract_spec_id(tokens[0]);
+            }
             roster.push_back(std::move(entry));
             byGuid.emplace(std::string(guid), roster.size() - 1);
             continue;

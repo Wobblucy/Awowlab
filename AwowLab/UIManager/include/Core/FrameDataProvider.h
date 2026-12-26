@@ -89,7 +89,6 @@ public:
     const SpellCastDatabase* getSpellCastDatabase() const { return spellCastDatabase_; }
     const ResourceDatabase* getResourceDatabase() const { return resourceDatabase_; }
     const CombatDatabase* getCombatDatabase() const { return combatDatabase_; }
-    const DeathDatabase* getDeathDatabase() const { return deathDatabase_; }
     const AuraDatabase* getAuraDatabase() const { return auraDatabase_; }
     const DispelDatabase* getDispelDatabase() const { return dispelDatabase_; }
     const AvoidanceDatabase* getAvoidanceDatabase() const { return avoidanceDatabase_; }
@@ -99,7 +98,11 @@ public:
     bool hasEvents() const;
 
     // Death state query (checks if actor should be hidden due to death)
-    bool shouldHideActor(std::string_view guid) const;
+    // `keepMs` shows it for that much longer after its death
+    bool shouldHideActor(std::string_view guid, int32_t keepMs = 0) const;
+    const DeathDatabase* getDeathDatabase() const { return deathDatabase_; }
+    // Changes when another pull's casts are loaded
+    uint32_t pullNumber() const { return pullNumber_; }
 
     // Bounds accessors (raw world coordinates)
     float getMinX() const { return cachedMinX_; }
@@ -120,6 +123,7 @@ private:
     // Database references
     const EventDatabase* eventDatabase_;
     const SpellCastDatabase* spellCastDatabase_;
+    uint32_t pullNumber_ = 0;
     const ResourceDatabase* resourceDatabase_;
     const CombatDatabase* combatDatabase_;
     const DeathDatabase* deathDatabase_;

@@ -91,11 +91,15 @@ const awow::ClassSpellTable::Entry* pressedClassSpell(const awow::ClassSpellTabl
     return entry;
 }
 
-// Whether a spell is one of the spec's defensives: the role it was given
-// (Spells sheet, classifier), else the game's own grouping
+// Whether a spell is one of the spec's defensives: the role the user gave it,
+// else the game's own grouping. A suggested role doesn't settle it: Anti-Magic
+// Zone is suggested as a major cooldown and still saves its caster.
 bool isSpecDefensive(const awow::ClassSpellTable* table, uint16_t specId, uint32_t spellId) {
-    const benchmark::CastRole role = spell_places::castRoleOf(specId, spellId);
-    if (role != benchmark::CastRole::Unclassified) return role == benchmark::CastRole::Defensive;
+    const auto* spec = benchmark::ClassificationStore::instance().find(specId);
+    const auto* spell = spec ? spec->findSpell(spellId) : nullptr;
+    if (spell && (spell->confirmed || spell->role == benchmark::CastRole::Defensive)) {
+        return spell->role == benchmark::CastRole::Defensive;
+    }
     constexpr uint8_t kAnyDefensive = awow::ClassSpellTable::kDefensive | awow::ClassSpellTable::kPersonalDefensive |
                                       awow::ClassSpellTable::kImmunity;
     const auto* entry = pressedClassSpell(table, specId, spellId);
@@ -1002,9 +1006,9 @@ void UIWindowManager::runUnitAction(ui::UnitAction action, const std::string& gu
             }
             if (deaths.empty()) break;
             if (actorSelector_) actorSelector_->setSelectedActor(guid);
-            playbackController_->setCurrentTime(
-                std::max(playbackController_->getMinTime(), deaths.front().timestamp_ms - 5000));
-            if (deathRecapPanel_) deathRecapPanel_->open(guid, name, std::move(deaths));
+            const int32_t diedMs = deaths.front().timestamp_ms;
+            playbackController_->setCurrentTime(std::max(playbackController_->getMinTime(), diedMs - 5000));
+            if (deathRecapPanel_) deathRecapPanel_->open(guid, name, std::move(deaths), diedMs);
             break;
         }
         case ui::UnitAction::PlayAlong:
@@ -1431,7 +1435,7 @@ void UIWindowManager::openDeathRecapForCapture() {
             return;
         }
     }
-    if (deathRecapPanel_) deathRecapPanel_->open(std::string(), std::string(), {});
+    if (deathRecapPanel_) deathRecapPanel_->open(std::string(), std::string(), {}, 0);
 }
 
 void UIWindowManager::openDeathAnalysisForCapture() {
@@ -1499,6 +1503,7 @@ void UIWindowManager::renderFramePanels(FrameDataProvider* dataProvider,
                                 dataProvider->getGuidToName(),
                                 dataProvider->getSpellCastDatabase(),
                                 dataProvider->getAuraDatabase(),
+                                deathDatabase_,
                                 spellIconLoader,
                                 currentTime);
 
@@ -1640,7 +1645,7 @@ void UIWindowManager::renderCombatPanels(FrameDataProvider* dataProvider,
                         }
                     }
                     deathRecapPanel_->open(
-                        *clickedGuid, actorName, std::move(actorDeaths));
+                        *clickedGuid, actorName, std::move(actorDeaths), static_cast<int32_t>(currentTime));
                 }
             }
             panel->clearClickedActor();

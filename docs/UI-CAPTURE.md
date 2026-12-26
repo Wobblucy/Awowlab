@@ -107,3 +107,27 @@ A stage is a starting point plus the frame function that draws it
 WarcraftLogs report would add a stage that loads a cached report from a
 fixture folder through `reportCache_` instead of the empty one, the same way
 `Replay` loads the test combat log.
+
+## Filming a session
+
+`AWOWLAB_SESSION` plays a script of mouse and key steps in the real app and films it, off the screen, at 60 frames a second whatever the PC manages. It is in debug builds and in builds configured with `-DAWOWLAB_FILM_BUILD=ON`, never in the released app.
+
+```
+AWOWLAB_SESSION="script.txt|video.mp4|2560x1440|folder for logs"
+```
+
+`ffmpeg` has to be on the path. The logs folder replaces the player's own, so none of their logs can end up in the picture. Next to the video it writes `.marks.txt` (when each `mark` was), `.presses.txt` (when each click and key press was, to put their sound under the film), `.log`, and `.NAME.items.txt` for each `dump NAME`.
+
+One step a line; `#` starts a comment:
+
+| Step | Does |
+|---|---|
+| `wait MS`, `mark NAME`, `dump NAME`, `scale N` | Waits, notes the time, lists every label on screen, sets the interface scale |
+| `move "Label" [in=window] [n=1] [x=] [y=] [ms=]` | Moves the mouse to something by its label; `*` at the end matches the rest |
+| `to X Y [ms=]` | Moves to a spot of the window, 0 to 1 |
+| `click [right]`, `drag DX DY MS [left]`, `wheel STEPS MS` | The mouse; `drag` holds the right button unless told otherwise, in window heights |
+| `key NAME`, `hold NAME`, `release NAME`, `type "text"` | The keyboard |
+| `until "Label"`, `gone "Label"`, `icons`, `pull MS` | Waits for something to appear, to go, for icons to load, or for a moment of the pull |
+| `camera FILE`, `camera off` | Moves the camera along a path by the pull's clock: rows of `pullMs targetX targetY yaw pitch distance`, with Follow off |
+| `walk on`, `press on`, `late MS`, `skip` | Play Along: follows the player, presses their casts, and gets the next one wrong |
+| `record on/off`, `pointer on/off` | Stops and starts the film or the pointer |

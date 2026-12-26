@@ -127,7 +127,7 @@ void BossPreviewScreen::findBosses() {
         PreviewPack pack;
         if (pack.load(entry.path().string())) {
             bosses_.push_back({entry.path(), pack.encounterName(), pack.encounterId()});
-        } else {
+        } else if (!pack.madeByOlder()) {      // those count as missing, and setup makes them again
             AWOW_LOG_ERROR("PREVIEW", "Could not read " + entry.path().string());
         }
     }
@@ -139,6 +139,7 @@ void BossPreviewScreen::findBosses() {
 }
 
 void BossPreviewScreen::closeBoss() {
+    motion_ = {};
     scene_.close();
     renderer_.clear();
     boss_ = -1;
@@ -182,6 +183,7 @@ void BossPreviewScreen::chooseLine(int index) {
     // An empty stage would look like something failed to load
     onStage_ = rendererReady_ && !a.items.empty() && scene_.open(pack_, a, pack_.casters()[e.caster]);
     if (!onStage_) return;
+    motion_ = motionFor(pack_, a, pack_.casters()[e.caster]);
     renderer_.prepare(pack_, scene_);
     extent_ = scene_.extent(Camera::look(kEye, kLookAt, kFov, 1.0f));
     leastBack_ = std::clamp(scene_.casterHeight() - kUsualHeight, kNearest, kFurthest);
@@ -356,6 +358,7 @@ void BossPreviewScreen::renderPreview(ImVec2 min, ImVec2 max) {
             Vec3 eye = kEye;
             for (int k = 0; k < 3; ++k) eye[k] += usual.back[k] * back_;
             camera_ = Camera::look(eye, kLookAt, kFov, aspect);
+            if (moves_) scene_.poseBody(motion_.at(time_, 0));
             scene_.seek(time_, camera_);
             renderer_.resize(static_cast<uint32_t>(width), static_cast<uint32_t>(height));
             const ImTextureID image = renderer_.image();

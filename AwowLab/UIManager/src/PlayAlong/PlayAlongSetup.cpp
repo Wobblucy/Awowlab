@@ -76,7 +76,10 @@ void PlayAlongSetup::nameSpells() {
     namesRevision_ = SpellNameDatabase::instance().revision();
     if (!chosen_) return;
     if (const auto* spec = benchmark::ClassificationStore::instance().find(chosen_->specId)) {
-        for (const auto& [id, spell] : spec->spells) spellNames_[id] = SPELL_NAME(id);
+        // Auto-attack is logged as spell 1, which the game data has an unrelated old spell for
+        for (const auto& [id, spell] : spec->spells) {
+            spellNames_[id] = id == benchmark::kMeleeSpellId ? std::string(L("common.melee")) : std::string(SPELL_NAME(id));
+        }
         for (const auto& [id, aura] : spec->auras) spellNames_[id] = SPELL_NAME(id);
     }
 }

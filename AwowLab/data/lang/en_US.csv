@@ -1585,7 +1585,8 @@ look.spec_icons,Spec icons
 look.players_as_hint,"Shape shows the role, colour shows the class."
 look.enemies_as,Enemies show as
 look.enemies_plain,Plain models
-look.enemies_in_game,In-game look
+look.enemies_still,"In-game, still"
+look.enemies_in_game,"In-game, animated"
 look.enemies_as_hint,The in-game look needs the art you make in Encounter Preview.
 look.unit_size,Unit size
 look.unit_size_help,"Every player and enemy. Enemies are as big as in the game, or sized by their health when that isn't known."
@@ -1741,6 +1742,8 @@ mapnotes.uses.stacks,stacks
 mapnotes.uses.edges,edges
 mapnotes.uses.colours,second colours
 mapnotes.uses.motion,motion
+mapnotes.uses.copies,several at once
+mapnotes.uses.estimate,an estimate from logs
 mapnotes.uses.skips_early,skips casts at the pull
 mapnotes.uses.clears,clears other notes
 mapnotes.uses.rotation,rotation
@@ -1928,6 +1931,9 @@ mapnotes.free.offset_north,North of it
 mapnotes.free.offset_tip,Moves the note from where it would be drawn
 mapnotes.free.lead,Draw it before
 mapnotes.free.lead_tip,Shows the note this long before the event
+mapnotes.free.copies,How many
+mapnotes.free.copies_tip,"Draws it this many times at once, fanned out around the facing"
+mapnotes.free.copies_apart,Angle between
 mapnotes.free.every,Every
 mapnotes.free.every_tip,How often a new mark is left
 mapnotes.free.extend,Keep drawing for
@@ -2105,6 +2111,7 @@ preview.setup_unreadable,"The game folder couldn't be read. If the game is updat
 preview.setup_cant_save,AwowLab couldn't save to %s.
 preview.setup_get_missing,Get %d missing encounters
 preview.setup_change,Change quality
+preview.older_art,"This boss's in-game look has to be made again after the update. Open Encounter Preview on the home page and click Get the animations."
 preview.none_title,No encounter previews yet
 preview.none_hint,Preview files go in the PNG\BossPreviews folder next to AwowLab.
 

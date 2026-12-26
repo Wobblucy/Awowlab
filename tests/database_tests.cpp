@@ -1118,6 +1118,43 @@ TEST_CASE("AuraDatabase - Aura duration calculation", "[database][aura]") {
     REQUIRE(instance->getDurationMs() == 2000);
 }
 
+TEST_CASE("Snapshot - every flag of a cached note survives, and older files read as before", "[snapshot]") {
+    for (int bits = 0; bits < 64; ++bits) {
+        const bool f[6] = {(bits & 1) != 0, (bits & 2) != 0, (bits & 4) != 0, (bits & 8) != 0, (bits & 16) != 0, (bits & 32) != 0};
+        bool g[6] = {};
+        snapshot::unpackCachedEventFlags(snapshot::packCachedEventFlags(f[0], f[1], f[2], f[3], f[4], f[5]), g[0], g[1], g[2], g[3], g[4], g[5]);
+        for (int i = 0; i < 6; ++i) CHECK(g[i] == f[i]);
+    }
+    // Written before copies: the last flag was never set
+    bool source = false, facing = false, sample = false, actor = false, end = false, beside = true;
+    snapshot::unpackCachedEventFlags(0x1F, source, facing, sample, actor, end, beside);
+    CHECK((source && facing && sample && actor && end));
+    CHECK_FALSE(beside);
+}
+
+TEST_CASE("AuraDatabase - An aura the log never ends has no end", "[database][aura]") {
+    // Only the "applied" half of the test buff: still up at the end of the pull
+    auto all = test_helpers::createTestAuraEvents();
+    decltype(all) events;
+    for (auto& e : all) {
+        if (e.spell_id == 100 && events.empty()) events.push_back(e);
+    }
+
+    AuraDatabase db;
+    db.loadFromEvents(std::move(events), {});
+
+    auto open = db.getAuraInstance("Player-1", "Player-2", 100, 2000);
+    REQUIRE(open != nullptr);
+    CHECK_FALSE(open->hasEnd());
+    CHECK(open->getDurationMs() == 0);
+
+    AuraDatabase whole;
+    whole.loadFromEvents(std::move(all), {});
+    auto closed = whole.getAuraInstance("Player-1", "Player-2", 100, 2000);
+    REQUIRE(closed != nullptr);
+    CHECK(closed->hasEnd());
+}
+
 TEST_CASE("AuraDatabase - Stack count tracking", "[database][aura]") {
     auto events = test_helpers::createTestAuraEvents();
 

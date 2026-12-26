@@ -2462,12 +2462,38 @@ def trigger_json(rule_id, ability, rule, spell_name):
         **({"look": look} if look else {}),
         **({key: rule[key] for key in ("untilSpellId", "untilEvent", "untilMatch", "untilRadius")}
            if rule.get("untilSpellId") else {}),
+        **rule.get("more", {}),
     }
 
 
 def file_name(name):
     """AssetResolver::sanitizeFilename"""
     return "".join("_" if c in '/\\:*?"<>|' else c for c in name) + ".json"
+
+
+MeasuredBy = namedtuple("MeasuredBy", "caster")
+
+# Notes the game's data can't give, measured from logs, by the name of the fight.
+# Ula'tek, 416 Mythic pulls, 3,735 hits: every set of Caustic Waves starts at two
+# tails that come up at the platform's edge, and the tail's place and facing are in
+# the log. A tail sends three waves about 20 degrees apart, 6 yd wide, 11.3 yd a
+# second, 12 yd out when the cast ends. It turns them a few degrees each time and
+# the log doesn't say how far, so this is an estimate, and marked as one: faint
+# lanes a little wider than a wave while the tail winds up, then the waves.
+WAVE_FAN = {"copies": 3, "copiesApart_deg": 20.0, "estimate": True}
+MEASURED_NOTES = {
+    "Ula'tek": [
+        {"caster": "Gore Rattle", "look": "frontal", "spell": 1298570, "timing": "OnCastSuccess",
+         "anchor": "CasterFacing", "shape": "cone", "dimensions": [95.0, 7.0, 0.3, 0.0], "durationType": "timed",
+         "durationMs": 4900, "leadTimeMs": 2400, "ignoreEarlyPullCasts": False,
+         "more": {**WAVE_FAN, "color": [*colour("frontal")[:3], 0.16]}},
+        {"caster": "Gore Rattle", "look": "", "spell": 1298570, "timing": "OnCastSuccess",
+         "anchor": "CasterFacing", "shape": "line", "dimensions": [2.0, 6.0, 0.5, 0.0], "durationType": "timed",
+         "durationMs": 8420, "leadTimeMs": 930, "ignoreEarlyPullCasts": False,
+         "more": {**WAVE_FAN, "color": [*colour("frontal")[:3], 0.6], "motionType": "projectile", "projectileEndMode": "in_facing",
+                  "projectileEndBehavior": "disappear", "projectileDistance": 95.0, "motionTravelTime_ms": 8420}},
+    ],
+}
 
 
 def write_rules(data, encounter, abilities, out_dir):
@@ -2485,6 +2511,9 @@ def write_rules(data, encounter, abilities, out_dir):
                 continue
             seen.add(same)
             triggers.append(trigger_json(len(triggers) + 1, ability, rule, data.name(spell)))
+    for rule in MEASURED_NOTES.get(name, []):
+        ability = MeasuredBy(rule["caster"])
+        triggers.append(trigger_json(len(triggers) + 1, ability, rule, data.name(rule["spell"])))
     doc = {"version": 1, "encounterName": name, "triggers": triggers}
     path = out_dir / file_name(name)
     with open(path, "w", encoding="utf-8", newline="\n") as f:

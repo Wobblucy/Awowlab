@@ -47,6 +47,8 @@ std::string hintText(const SuggesterInput& input, uint32_t spellId) {
     if (it->second.defensive) text += " def";
     if (it->second.essential) text += " ess";
     if (it->second.utility) text += " util";
+    if (it->second.raid) text += " raid";
+    if (it->second.charges) text += " charges";
     return text;
 }
 
@@ -57,7 +59,9 @@ std::string hintText(const SuggesterInput& input, uint32_t spellId) {
 // fight that isn't cached is skipped, never fetched.
 TEST_CASE("role suggestions across the specs in the cache", "[wcl][roles-survey]") {
     if (!std::getenv("AWL_ROLE_SURVEY")) { WARN("AWL_ROLE_SURVEY not set; skipping"); return; }
-    const fs::path cacheDir = WCL_CACHE_DIR;
+    // Another cache folder, to look at one fight
+    const char* otherCache = std::getenv("AWL_ROLE_SURVEY_CACHE");
+    const fs::path cacheDir = otherCache ? fs::path(otherCache) : fs::path(WCL_CACHE_DIR);
     if (!fs::exists(cacheDir)) { WARN("no wcl_cache at " << cacheDir.string()); return; }
 
     SettingsCache::instance().initialize();
@@ -67,11 +71,13 @@ TEST_CASE("role suggestions across the specs in the cache", "[wcl][roles-survey]
     // The suggester reads the game data next to the running program
     const fs::path dataOut = fs::path(awow::getExecutableDirectory()) / "data";
     fs::create_directories(dataOut);
-    for (const char* name : {"class_spells_12.1.bin", "spell_data_12.1.bin"}) {
+    for (const char* name :
+         {"class_spells_12.1.bin", "spell_data_12.1.bin", "class_spells_12.2.bin", "spell_data_12.2.bin"}) {
         fs::copy_file(fs::path(HERO_TALENTS_DIR) / name, dataOut / name, fs::copy_options::overwrite_existing);
     }
 
-    std::ofstream out(fs::path(PACKAGE_OUT_DIR) / "role_survey.txt");
+    const char* otherOut = std::getenv("AWL_ROLE_SURVEY_OUT");
+    std::ofstream out(otherOut ? fs::path(otherOut) : fs::path(PACKAGE_OUT_DIR) / "role_survey.txt");
     std::map<uint16_t, int> specsDone;
     const warcraftlogs::ResponseCache cache(cacheDir);
 
@@ -121,7 +127,9 @@ TEST_CASE("role suggestions across the specs in the cache", "[wcl][roles-survey]
                     const char* name = spellDb.hasSpellName(spell->spellId) ? spellDb.getSpellName(spell->spellId) : "?";
                     out << "  " << name << " (" << spell->spellId << ")  casts " << spell->observedCasts << "  "
                         << roleName(spell->role) << "  basis " << static_cast<int>(spell->basis) << "  ["
-                        << hintText(input, spell->spellId) << "]\n";
+                        << hintText(input, spell->spellId) << "]  cd "
+                        << (input.cooldownMs.count(spell->spellId) ? input.cooldownMs.at(spell->spellId) / 1000 : -1)
+                        << "s\n";
                 }
                 // Each major cooldown: its cooldown in the game data and the buffs
                 // that could be its window, by id or by name

@@ -34,6 +34,7 @@ struct CachedAnnotationEvent {
     // CasterFacing/TargetFacing anchors
     uint16_t anchorFacing = 0;    // radians * 10000 (0-62831)
     bool hasFacing = false;
+    bool besideAnother = false;   // one of a rule's copies, and not the one that carries the spell's icon
 
     // Actor triggers
     int32_t actorDeathTime_ms = INT32_MAX;  // INT32_MAX = did not die
@@ -69,6 +70,10 @@ inline bool isEnvironmentSource(const std::string& sourceGuid) {
 
 // Dedup key used while building the cache.
 uint64_t makeEventKey(uint64_t triggerId, int32_t timestamp_ms, const std::string& targetGuid);
+
+// Turns each event of a rule with copies into one event per copy, each turned
+// its own way. Everything that draws events then needs no idea of copies.
+void fanOutCopies(const std::vector<AutoAnnotationTrigger>& triggers, std::vector<CachedAnnotationEvent>& events);
 
 bool findPositionAtTime(const EventDatabase* eventDb, const std::string& actorGuid,
                         int32_t timestamp_ms, float& outX, float& outY,

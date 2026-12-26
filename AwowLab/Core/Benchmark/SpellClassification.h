@@ -1,6 +1,8 @@
 #pragma once
 
 #include <cstdint>
+#include <functional>
+#include <map>
 #include <optional>
 #include <string>
 #include <unordered_map>
@@ -139,7 +141,6 @@ struct SpellClass {
     // Lets the burst/filler split use real buff uptime instead of assuming the
     // window length from the cooldown's tooltip.
     uint32_t windowAuraSpellId = 0;
-    int32_t assumedWindowMs = 0;  // Fallback when no aura tracks the window
 };
 
 struct AuraClass {
@@ -213,10 +214,15 @@ struct SpecClassification {
     //
     // An explicit link wins. Failing that, a cast and a buff sharing an id are
     // the same ability - you press it to enter the window and the window ends
-    // when the buff drops - so the pair is used directly. Resolved on demand
+    // when the buff drops - so the pair is used directly. The game often gives
+    // the buff an id of its own (Arcane Surge casts 365350 and wears 365362);
+    // the buff of the same name is then the one. Resolved on demand
     // rather than stored, because the role it depends on can change after the
     // suggestion was made and a cached answer would not follow it.
     uint32_t windowAuraFor(uint32_t spellId) const;
+
+    // windowAuraFor of every cast that opens a burst window, where one has a buff
+    std::map<uint32_t, uint32_t> windowAuras() const;
 
     // Spells ruled Cantrip: cast, but off the global cooldown. They count
     // everywhere except in "globals pressed", which is the one figure they
@@ -231,6 +237,23 @@ struct SpecClassification {
     // damage that actually arrived during them.
     std::vector<uint32_t> defensiveSpellIds() const;
 };
+
+// How long a buff was up in each player's use of a cooldown
+struct WindowBuffPair {
+    uint32_t spellId = 0;
+    int32_t youMs = 0;
+    int32_t refMs = 0;
+
+    // Under a second is a buff ending as the window opens
+    bool onlyYou() const { return refMs < 1000; }
+    bool onlyRef() const { return youMs < 1000; }
+};
+
+// Puts what explains a difference first: buffs that raise output (ruled a
+// cooldown, or haste for the raid) that only one of the two had, then those
+// both had, then everything else. Longest first within each. The raid's haste
+// cooldown is one buff here, under your raid's name for it.
+void orderWindowBuffs(std::vector<WindowBuffPair>& buffs, const SpecClassification* rulings);
 
 // All specs the user has classified. Saved to classifications.json (see
 // BenchmarkStore), not to the settings file.
@@ -247,6 +270,9 @@ public:
     // pending for review.
     // Returns how many new entries need a decision.
     size_t mergeSuggestions(const SpecClassification& suggested);
+
+    // Give the entries saved without a name one, where `nameOf` has it
+    void fillNames(uint16_t specId, const std::function<std::string(uint32_t)>& nameOf);
 
     // Record the user's decision. Passing the role back in rather than just a
     // flag means accepting a suggestion and correcting one take the same path,

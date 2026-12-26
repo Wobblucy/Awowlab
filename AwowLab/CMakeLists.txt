@@ -373,6 +373,8 @@ add_executable(AwowLab WIN32
     # Debug-only UI capture mode (docs/UI-CAPTURE.md); empty in other builds
     Core/UiCapture.cpp
     Core/UiCapture.h
+    Core/SessionFilm.cpp
+    Core/SessionFilm.h
     Core/PngWriter.cpp
     Core/PngWriter.h
     # Flow classes - split from Application.cpp

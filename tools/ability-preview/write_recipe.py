@@ -12,7 +12,7 @@ AwowLab/GameFiles/ArtExtractor.cpp; change both together.
   str build  str name  u32 size + the pack's bytes from its build up to its directory
   models:  u32 count, [u32 id, u8 kind,
              0 effect:   u32 file, u16 count, u16 sequence...
-             1 creature: u32 file, u32 skin * 4
+             1 creature: u32 file, u32 skin * 4, u16 count, u16 animation...
              2 made by effect_meshes.py: 3 * (u32 size, bytes), u16 count, u32 texture...
              3 effect in a creature's skin: u32 file, u32 skin * 4, u16 count, u16 sequence...]
   files:   u32 count, [u32 id, MD5]      what each held in this build
@@ -29,9 +29,9 @@ import pack_preview
 from build_preview import POSED
 from effect_meshes import DECAL
 from trace_spell_visual import chunks, display_model
-from export_scene import low_mip
+from export_scene import M2, low_mip
 
-VERSION = 2
+VERSION = 3
 QUALITIES = (128, 512, 16384)     # smallest first; the last is everything the game has
 p = struct.pack
 blob = lambda b: p("<I", len(b)) + b
@@ -60,12 +60,17 @@ def main():
             continue
         if i >= POSED:
             file, skins = display_model(game, i - POSED)
-            models += p("<IBI4I", i, 1, file, *(skins + [0] * 4)[:4])
+            anims = sorted({q["id"] for q in made["sequences"]})
+            models += p("<IBI4I", i, 1, file, *(skins + [0] * 4)[:4]) + pack_preview.many(anims, lambda a: p("<H", a))
+            needs |= M2(game, file, set(anims)).files()
         else:
             file = i
             skins = boss.get("skins", {}).get(str(i))
             models += p("<IBI", i, 3 if skins else 0, file) + (p("<4I", *(skins + [0] * 4)[:4]) if skins else b"")
             models += pack_preview.many(sorted(keep[i]), lambda s: p("<H", s))
+            m2 = M2(game, file, None)
+            m2.seqs = [q for q in m2.seqs if q["index"] in keep[i]]
+            needs |= m2.files()
         levels = chunks(game.file(file))["SFID"]
         needs |= {file, *struct.unpack(f"<{len(levels) // 4}I", levels)} - {0}
     files = []

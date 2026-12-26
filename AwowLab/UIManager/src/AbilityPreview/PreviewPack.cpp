@@ -8,8 +8,8 @@ namespace ability_preview {
 
 namespace {
 
-constexpr uint32_t kVersion = 5;
-constexpr uint32_t kMaxBones = 256;      // vertices hold bone indices in a byte
+constexpr uint32_t kVersion = 6;
+constexpr uint32_t kMaxBones = 1024;     // the first 256 can hold vertices
 
 // Reads fields until one doesn't fit, then reads nothing more.
 struct Reader {
@@ -122,6 +122,7 @@ Ability readAbility(Reader& r) {
     a.castMs = r.get<int32_t>();
     a.estimated = r.get<uint8_t>() != 0;
     a.facts = r.get<uint16_t>();
+    a.moves = r.get<uint32_t>();
     a.name = r.text();
     a.description = r.text();
     a.adds = r.text();
@@ -135,6 +136,16 @@ Caster readCaster(Reader& r) {
     c.name = r.text();
     c.model = r.get<uint32_t>();
     c.scale = r.number();
+    c.standsIn = r.get<uint8_t>() != 0;
+    r.list(c.acts, r.get<uint16_t>(), [&](Act& a) {
+        a.spell = r.get<uint32_t>();
+        const uint8_t when = r.get<uint8_t>();
+        a.when = static_cast<Act::When>(when);
+        a.lasts = r.get<int32_t>();
+        r.list(a.play, r.get<uint16_t>(), [&](PlaySegment& s) { s = readSegment(r); });
+        r.list(a.release, r.get<uint16_t>(), [&](PlaySegment& s) { s = readSegment(r); });
+        r.ok = r.ok && when <= static_cast<uint8_t>(Act::When::Lasting) && a.lasts >= 0 && !a.play.empty();
+    });
     r.ok = r.ok && c.scale > 0.0f;
     return c;
 }
@@ -228,7 +239,13 @@ void clearPastEnd(uint16_t& index, size_t count) {
 bool readModel(Reader& r, Model& m) {
     const uint16_t loops = r.get<uint16_t>();
     r.ok = r.ok && r.c.readVector(m.loops, loops);
-    m.firstSequence = r.get<uint16_t>();
+    r.list(m.animations, r.get<uint16_t>(), [&](Animation& a) {
+        a.id = r.get<uint16_t>();
+        a.sequence = r.get<uint16_t>();
+        a.duration = r.get<uint32_t>();
+        a.loops = r.get<uint8_t>() != 0;
+        a.speed = r.number();
+    });
     for (uint16_t n = r.get<uint16_t>(); n > 0 && r.ok; --n) {
         const int32_t id = r.get<int32_t>();
         r.numbers(m.attachments[id]);
@@ -307,13 +324,16 @@ bool PreviewPack::load(const std::string& path) {
 }
 
 bool PreviewPack::load(std::shared_ptr<const uint8_t> bytes, size_t size) {
+    madeByOlder_ = false;
     if (!bytes) return false;
 
     Reader r{{bytes.get(), size}};
     PreviewPack next;
     char magic[4] = {};
     if (!r.c.read(magic, 4) || std::memcmp(magic, "AWAP", 4) != 0) return false;
-    if (r.get<uint32_t>() != kVersion) return false;
+    const uint32_t version = r.get<uint32_t>();
+    madeByOlder_ = r.ok && version < kVersion;
+    if (version != kVersion) return false;
     next.encounterId_ = r.get<uint32_t>();
     const uint32_t abilityCount = r.get<uint32_t>();
     const uint32_t modelCount = r.get<uint32_t>();

@@ -1,4 +1,5 @@
 #include "UI/Panels/Combat/UIDeathRecapPanel.h"
+#include "UI/Panels/Combat/DeathPick.h"
 #include "UI/Panels/Combat/DeathView.h"
 #include "Core/ReplayLayout.h"
 #include "UI/ISpellIconRenderer.h"
@@ -42,7 +43,8 @@ constexpr float kDefaultHideUnder = 7.0f;
 
 void UIDeathRecapPanel::open(const std::string& actorGuid,
                              const std::string& actorName,
-                             std::vector<DeathEvent> deaths) {
+                             std::vector<DeathEvent> deaths,
+                             int32_t atMs) {
     actorGuid_ = actorGuid;
     actorName_ = actorName;
     deaths_ = std::move(deaths);
@@ -50,10 +52,9 @@ void UIDeathRecapPanel::open(const std::string& actorGuid,
               [](const DeathEvent& a, const DeathEvent& b) {
                   return a.timestamp_ms < b.timestamp_ms;
               });
-    // Auto-select the most recent death so the right pane has content
-    // on first open. If the actor has no deaths at all we still show
-    // the window with a "no deaths recorded" message.
-    selectedDeathIndex_ = deaths_.empty() ? SIZE_MAX : deaths_.size() - 1;
+    // If the actor has no deaths at all we still show the window with a
+    // "no deaths recorded" message.
+    selectedDeathIndex_ = death_view::deathAt(deaths_, atMs);
     cachedEvents_.clear();
     cachedHealthHistory_.clear();
     cachedMaxHealth_ = 0;
@@ -97,7 +98,7 @@ void UIDeathRecapPanel::render(
     if (shouldOpenPopup_) {
         shouldOpenPopup_ = false;
         layout.focusNextPanel();
-        // Load the auto-selected death (most recent) so the right pane
+        // Load the death picked in open() so the right pane
         // has content the moment the window opens.
         loadSelectedDeath(combatDb, resourceDb, auraDb, trackedDefensiveIds, defensiveSources);
     }
@@ -416,10 +417,9 @@ void UIDeathRecapPanel::renderEventList(
     const float s = awlui::Scale();
     const float width = awlui::Available().x;
     bool filterActive = cachedMaxHealth_ > 0 && eventFilterThreshold_ > 0.0f;
+    const TargetCombatEvent* const last = death_view::lastHit(cachedEvents_);
     auto isFilteredOut = [&](const auto& e) {
-        if (!filterActive) return false;
-        float pct = (static_cast<float>(e.amount) / static_cast<float>(cachedMaxHealth_)) * 100.0f;
-        return pct < eventFilterThreshold_;
+        return &e != last && death_view::tooSmall(e, cachedMaxHealth_, eventFilterThreshold_);
     };
     char caption[96];
     if (filterActive) {
@@ -437,7 +437,8 @@ void UIDeathRecapPanel::renderEventList(
         return;
     }
 
-    // Time before the death, the amount, and the health it left them on
+    // Time before the death, the health it took or gave back, and what it left
+    // them on
     awlui::FigureColumn columns[3] = {{L("common.time"), 64.0f * s},
                                       {L("common.amount"), 72.0f * s},
                                       {L("death_recap.col_hp"), 40.0f * s}};
@@ -461,7 +462,7 @@ void UIDeathRecapPanel::renderEventList(
         const float hpPct = death_view::healthAt(cachedHealthHistory_, e.timestamp_ms);
 
         const std::string time = formatRelativeTime(e.timestamp_ms - death.timestamp_ms);
-        const std::string amount = (e.is_damage ? "-" : "+") + awlui::format::formatAmount(e.amount);
+        const std::string amount = (e.is_damage ? "-" : "+") + awlui::format::formatAmount(e.effective_amount);
         char hp[16];
         std::snprintf(hp, sizeof(hp), "%.0f%%", hpPct * 100.0f);
         const char* figures[3] = {time.c_str(), amount.c_str(), hp};

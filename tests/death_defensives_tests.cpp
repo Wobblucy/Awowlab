@@ -2,6 +2,7 @@
 // ready or on cooldown when they died.
 #include <catch2/catch_test_macros.hpp>
 #include "UI/Panels/Combat/DeathDefensives.h"
+#include "UI/Panels/Combat/DeathPick.h"
 
 #include <unordered_set>
 
@@ -77,4 +78,36 @@ TEST_CASE("the death recap lists the dead player's own defensives and what each 
     const Line* iceBlock = lineFor(afterwards, kIceBlock);
     REQUIRE(iceBlock != nullptr);
     CHECK(iceBlock->state == Line::State::Ready);
+}
+
+TEST_CASE("The death recap opens on the death at the playhead", "[death]") {
+    std::vector<DeathEvent> deaths(2);
+    deaths[0].timestamp_ms = 298652;
+    deaths[1].timestamp_ms = 543250;
+    CHECK(death_view::deathAt(deaths, 0) == 0);        // none yet: the first
+    CHECK(death_view::deathAt(deaths, 298652) == 0);
+    CHECK(death_view::deathAt(deaths, 543249) == 0);
+    CHECK(death_view::deathAt(deaths, 543250) == 1);
+    CHECK(death_view::deathAt(deaths, INT32_MAX) == 1);
+    CHECK(death_view::deathAt({}, 1000) == SIZE_MAX);
+}
+
+TEST_CASE("The death recap's list keeps the killing blow and goes by what landed", "[death]") {
+    const auto event = [](int64_t raw, int64_t landed, bool damage) {
+        TargetCombatEvent made;
+        made.amount = raw;
+        made.effective_amount = landed;
+        made.is_damage = damage;
+        return made;
+    };
+    // Newest first: a heal that came too late, the hit that killed, one before it
+    const std::vector<TargetCombatEvent> events = {event(90000, 0, false), event(900000, 10000, true),
+                                                   event(873161, 535994, true), event(103100, 28302, true)};
+    CHECK(death_view::lastHit(events) == &events[1]);
+    CHECK(death_view::lastHit({}) == nullptr);
+    CHECK(death_view::tooSmall(events[1], 1016004, 7.0f));    // kept by lastHit, not by its size
+    CHECK_FALSE(death_view::tooSmall(events[2], 1016004, 7.0f));
+    CHECK(death_view::tooSmall(events[3], 1016004, 7.0f));    // 10% before armour, 3% landed
+    CHECK_FALSE(death_view::tooSmall(events[3], 1016004, 0.0f));
+    CHECK_FALSE(death_view::tooSmall(events[3], 0, 7.0f));
 }

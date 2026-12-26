@@ -132,6 +132,7 @@ add_executable(database_tests
     ${CMAKE_SOURCE_DIR}/AwowLab/UIManager/src/UI/RaidFrameConfig.cpp
     ${CMAKE_SOURCE_DIR}/AwowLab/UIManager/src/UI/SpellGroupSettings.cpp
     haste_buff_tests.cpp
+    charge_tests.cpp
     ${CMAKE_SOURCE_DIR}/AwowLab/Core/SpellNameDatabase.cpp
     # The snapshot round trips and the trigger loader pull in AnnotationManager,
     # whose unity object includes UI code that reads localized strings.
@@ -560,6 +561,7 @@ add_executable(render_logic_tests
     ${CMAKE_SOURCE_DIR}/AwowLab/UIManager/src/AbilityPreview/PreviewPack.cpp
     ${CMAKE_SOURCE_DIR}/AwowLab/UIManager/src/AbilityPreview/EffectScene.cpp
     ${CMAKE_SOURCE_DIR}/AwowLab/UIManager/src/AbilityPreview/CreatureLooks.cpp
+    ${CMAKE_SOURCE_DIR}/AwowLab/UIManager/src/AbilityPreview/CreatureMotion.cpp
     ${CMAKE_SOURCE_DIR}/AwowLab/UIManager/src/AbilityPreview/NotePlays.cpp
 )
 
@@ -585,6 +587,7 @@ add_executable(game_files_tests
     game_files_tests.cpp
 )
 target_link_libraries(game_files_tests PRIVATE Catch2::Catch2WithMain GameFiles ZLIB::ZLIB)
+target_compile_definitions(game_files_tests PRIVATE AWOWLAB_SHIPPED_RECIPES="${CMAKE_SOURCE_DIR}/AwowLab/data/encounter_previews")
 
 # The UI kit on its own: formatting and other helpers that need no window
 add_executable(awlui_tests

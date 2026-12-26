@@ -67,6 +67,8 @@ struct SuggesterInput {
         bool defensive = false;   // the game groups it with the defensives
         bool essential = false;   // on the spec's Essential bar: the damage kit
         bool utility = false;     // on the spec's Utility bar
+        bool raid = false;        // the raid plans around it, if its cooldown is long
+        bool charges = false;     // holds several, so cooldownMs is only the gap between two uses
     };
     std::unordered_map<uint32_t, ClassSpellHint> classSpells;
 };

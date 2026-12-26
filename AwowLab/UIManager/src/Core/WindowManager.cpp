@@ -79,7 +79,7 @@ bool WindowManager::initialize() {
 
 #if AWOWLAB_UI_CAPTURE
     // Without a frame a window can be taller than the screen, for pictures bigger than it
-    if (std::getenv("AWOWLAB_CAPTURE_NO_FRAME")) glfwWindowHint(GLFW_DECORATED, GLFW_FALSE);
+    if (std::getenv("AWOWLAB_CAPTURE_NO_FRAME") || std::getenv("AWOWLAB_SESSION")) glfwWindowHint(GLFW_DECORATED, GLFW_FALSE);
 #endif
 
     window = glfwCreateWindow(width, height, title.c_str(), nullptr, nullptr);
@@ -92,6 +92,10 @@ bool WindowManager::initialize() {
     glfwSetWindowUserPointer(window, this);
     glfwSetFramebufferSizeCallback(window, framebufferResizeCallback);
     matchTitleBar(window);
+#if AWOWLAB_UI_CAPTURE
+    // A filmed session (Core/SessionFilm.h) stays off the screen
+    if (std::getenv("AWOWLAB_SESSION")) return true;
+#endif
     glfwShowWindow(window);
 
     return true;
@@ -106,10 +110,16 @@ void WindowManager::pollEvents() const {
 }
 
 void WindowManager::waitEvents(double timeoutSeconds) const {
+#if AWOWLAB_UI_CAPTURE
+    if (std::getenv("AWOWLAB_SESSION")) return glfwPollEvents();
+#endif
     glfwWaitEventsTimeout(timeoutSeconds);
 }
 
 void WindowManager::waitForNextFrame(bool playing) {
+#if AWOWLAB_UI_CAPTURE
+    if (std::getenv("AWOWLAB_SESSION")) return glfwPollEvents();
+#endif
     while (!shouldClose()) {
         // Asked again after every event, so the click that brings the window
         // back is not held up by the background rate

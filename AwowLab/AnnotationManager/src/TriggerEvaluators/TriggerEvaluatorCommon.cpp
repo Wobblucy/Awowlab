@@ -1,6 +1,9 @@
 #include "TriggerEvaluators/TriggerEvaluatorCommon.h"
 #include "Database/EventDatabase.h"
+#include <algorithm>
+#include <cmath>
 #include <functional>
+#include <unordered_map>
 
 namespace trigger_eval {
 
@@ -54,6 +57,49 @@ bool findPositionAtTime(const EventDatabase* eventDb, const std::string& actorGu
         }
     }
     return found;
+}
+
+void fanOutCopies(const std::vector<AutoAnnotationTrigger>& triggers, std::vector<CachedAnnotationEvent>& events) {
+    std::unordered_map<uint64_t, const AutoAnnotationTrigger*> fanned;
+    for (const auto& trigger : triggers) {
+        if (trigger.fansOut()) fanned.emplace(trigger.id, &trigger);
+    }
+    if (fanned.empty()) return;
+
+    constexpr float kFacingUnits = 10000.0f;
+    constexpr float kFullTurn = 6.28318531f;
+    std::vector<CachedAnnotationEvent> out;
+    out.reserve(events.size());
+    for (auto& event : events) {
+        const auto it = fanned.find(event.triggerId);
+        if (it == fanned.end()) {
+            out.push_back(std::move(event));
+            continue;
+        }
+        const AutoAnnotationTrigger& trigger = *it->second;
+        const int copies = std::min(trigger.copies, AutoAnnotationTrigger::kMaxCopies);
+        for (int i = 0; i < copies; ++i) {
+            const float turn = (static_cast<float>(i) - static_cast<float>(copies - 1) * 0.5f) *
+                               trigger.copiesApart_deg * kAnnotationDegToRad;
+            CachedAnnotationEvent copy = event;
+            copy.besideAnother = i != (copies - 1) / 2;
+            if (copy.hasFacing) {
+                float facing = std::fmod(static_cast<float>(event.anchorFacing) / kFacingUnits + turn, kFullTurn);
+                if (facing < 0.0f) facing += kFullTurn;
+                copy.anchorFacing = static_cast<uint16_t>(std::lround(facing * kFacingUnits));
+            }
+            if (copy.hasProjectileEnd && trigger.motion.endMode == ProjectileEndMode::InFacingDirection) {
+                const float x = event.projectileEndX - event.worldX;
+                const float y = event.projectileEndY - event.worldY;
+                copy.projectileEndX = event.worldX + x * std::cos(turn) - y * std::sin(turn);
+                copy.projectileEndY = event.worldY + x * std::sin(turn) + y * std::cos(turn);
+            }
+            // The samples of one aura are one drawing; each copy is its own
+            if (copy.sampleChainId != 0) copy.sampleChainId += static_cast<uint64_t>(i) * 0x9E3779B97F4A7C15ull;
+            out.push_back(std::move(copy));
+        }
+    }
+    events = std::move(out);
 }
 
 std::string stripInstanceSuffix(std::string_view name) {

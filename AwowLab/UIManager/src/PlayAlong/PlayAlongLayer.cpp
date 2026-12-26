@@ -212,6 +212,9 @@ void PlayAlongLayer::checkKeybindPresses(const PlaybackController& playback) {
 
 void PlayAlongLayer::playFeedbackSound(FeedbackResult result) const {
     if (!audioFeedback_) return;
+#if AWOWLAB_UI_CAPTURE
+    if (silentForCapture_) return;
+#endif
 
     const int frequency = result == FeedbackResult::Good ? kBeepGoodHz
                           : result == FeedbackResult::Bad ? kBeepBadHz

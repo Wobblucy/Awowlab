@@ -133,6 +133,8 @@ std::string freeSettingsUsed(const AutoAnnotationTrigger& rule) {
     }
     if (rule.useSecondaryColor || rule.useInnerZoneColor) parts.emplace_back(L("mapnotes.uses.colours"));
     if (rule.motion.type != AnnotationMotionType::None) parts.emplace_back(L("mapnotes.uses.motion"));
+    if (rule.fansOut()) parts.emplace_back(L("mapnotes.uses.copies"));
+    if (rule.estimate) parts.emplace_back(L("mapnotes.uses.estimate"));
     if (rule.ignoreEarlyPullCasts) parts.emplace_back(L("mapnotes.uses.skips_early"));
     if (rule.isNegation) parts.emplace_back(L("mapnotes.uses.clears"));
     if (rule.endsOnEvent()) parts.emplace_back(L("mapnotes.uses.until"));
@@ -1323,6 +1325,30 @@ void MapNotesPanel::renderFreeRows(AutoAnnotationTrigger& rule, float x0, float 
         slider("##rotation", &degrees, -180.0f, 180.0f, 1.0f, "%.0f\xC2\xB0");
         if (changed != before) map_notes::setRotationDegrees(rule, degrees);
         awlui::EndRowValue();
+    }
+    // Several at once, fanned out around the facing
+    {
+        AutoAnnotationTrigger several = rule;
+        several.copies = 2;
+        if (several.fansOut()) {
+            const awlui::FormRowFrame r = row(L("mapnotes.free.copies"), L("mapnotes.free.copies_tip"));
+            awlui::BeginRowValue(r);
+            int32_t copies = rule.copies;
+            awlui::NumberSpec spec;
+            spec.lo = 1;
+            spec.hi = AutoAnnotationTrigger::kMaxCopies;
+            if (awlui::NumberField("##copies", &copies, spec, 110.0f * s)) {
+                rule.copies = static_cast<uint8_t>(copies);
+                changed = true;
+            }
+            awlui::EndRowValue();
+            if (rule.copies > 1) {
+                const awlui::FormRowFrame ar = row(L("mapnotes.free.copies_apart"));
+                awlui::BeginRowValue(ar);
+                slider("##copies_apart", &rule.copiesApart_deg, 1.0f, 180.0f, 1.0f, "%.0f\xC2\xB0");
+                awlui::EndRowValue();
+            }
+        }
     }
     if (rule.timing == TriggerTiming::DuringCast || rule.timing == TriggerTiming::ActorTrail) {
         const awlui::FormRowFrame r = row(L("mapnotes.free.every"), L("mapnotes.free.every_tip"));

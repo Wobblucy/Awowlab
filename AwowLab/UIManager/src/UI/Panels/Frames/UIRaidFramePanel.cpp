@@ -1,5 +1,6 @@
 #include "UI/Panels/Frames/UIRaidFramePanel.h"
 #include "UI/Panels/Frames/RaidFrameGrid.h"
+#include "UI/PullRoster.h"
 #include "UI/Replay/SubjectMenu.h"
 #include "AwlUI/Components.h"
 #include "AwlUI/Format.h"
@@ -29,6 +30,7 @@ void UIRaidFramePanel::render(
     const std::unordered_map<std::string_view, std::string_view>& guidToName,
     const SpellCastDatabase* spellCastDb,
     const AuraDatabase* auraDb,
+    const DeathDatabase* deathDb,
     SpellIconLoader* iconLoader,
     uint32_t currentTimeMs)
 {
@@ -36,7 +38,8 @@ void UIRaidFramePanel::render(
     clickedPlayer_ = std::nullopt;
     clearSelectionRequested_ = false;
 
-    auto players = collectRaidPlayers(colorGen, actorPositions, actorResources, guidToName);
+    auto players = collectRaidPlayers(colorGen, actorPositions, actorResources, guidToName, spellCastDb, deathDb,
+                                      static_cast<int32_t>(currentTimeMs));
 
     if (players.empty()) {
         awlui::Muted(L("status.no_friendly_players"));
@@ -101,7 +104,10 @@ std::vector<RaidFramePlayer> UIRaidFramePanel::collectRaidPlayers(
     const std::shared_ptr<ActorColorGenerator>& colorGen,
     const std::unordered_map<std::string_view, InterpolatedPosition>& actorPositions,
     const std::unordered_map<std::string_view, InterpolatedResource>& actorResources,
-    const std::unordered_map<std::string_view, std::string_view>& guidToName)
+    const std::unordered_map<std::string_view, std::string_view>& guidToName,
+    const SpellCastDatabase* spellCastDb,
+    const DeathDatabase* deathDb,
+    int32_t nowMs)
 {
     bool needsRebuild = (guidToName.size() != lastGuidToNameSize_);
     lastGuidToNameSize_ = guidToName.size();
@@ -176,16 +182,18 @@ std::vector<RaidFramePlayer> UIRaidFramePanel::collectRaidPlayers(
             player.powerType = resIt->second.powerType;
             player.isDead = (resIt->second.currentHealth == 0 && resIt->second.maxHealth > 0);
         } else {
-            player.healthPercent = 1.0f;
+            // The log says nothing about their health now. A dead player's
+            // readings stop, so ask when they died; a fresh reading goes first,
+            // since a player just brought back has health before their next cast
+            player.isDead = pull_roster::deadSince(deathDb, spellCastDb, guid, nowMs) >= 0;
+            player.healthPercent = player.isDead ? 0.0f : 1.0f;
             player.currentHealth = 0;
             player.maxHealth = 0;
             player.powerPercent = 0.0f;
             player.currentPower = 0;
             player.maxPower = 0;
             player.powerType = 0;
-            player.isDead = false;
         }
-
         playersBuffer_.push_back(player);
     }
 

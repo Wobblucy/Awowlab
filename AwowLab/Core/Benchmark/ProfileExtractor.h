@@ -3,6 +3,7 @@
 #include <algorithm>
 
 #include <cstdint>
+#include <map>
 #include <string>
 #include <unordered_map>
 #include <unordered_set>
@@ -92,10 +93,7 @@ struct ExtractionRequest {
     // Aura that marks each major cooldown's window, where one exists.
     // Lets the burst split follow the buff actually being up instead of an
     // assumed duration.
-    std::unordered_map<uint32_t, uint32_t> cooldownWindowAuras;
-
-    // Fallback window length per cooldown when no aura tracks it.
-    std::unordered_map<uint32_t, int32_t> cooldownWindowMs;
+    std::map<uint32_t, uint32_t> cooldownWindowAuras;
 };
 
 // Build the profile. Returns an invalid profile (isValid() == false) when the

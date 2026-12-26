@@ -432,7 +432,7 @@ bool DebugDatabaseDumper::dumpAuraDatabase(const std::string& filepath, const Au
              << escapeCSV(instance.spell_name) << ","
              << static_cast<int>(instance.aura_type) << ","
              << instance.applied_at_ms << ","
-             << (instance.removed_at_ms == UINT32_MAX ? -1 : static_cast<int64_t>(instance.removed_at_ms)) << ","
+             << (instance.hasEnd() ? static_cast<int64_t>(instance.removed_at_ms) : -1) << ","
              << static_cast<int>(instance.max_stacks) << ","
              << static_cast<int>(instance.current_stacks) << ",";
 

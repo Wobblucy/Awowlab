@@ -9,7 +9,7 @@ namespace game_files {
 
 namespace {
 
-constexpr uint32_t kVersion = 2;
+constexpr uint32_t kVersion = 3;
 constexpr size_t kModelEntry = 40, kTextureEntry = 22;
 
 struct Reader {
@@ -74,9 +74,9 @@ bool Recipe::load(std::span<const uint8_t> bytes) {
             for (uint16_t t = r.get<uint16_t>(); t > 0 && r.ok; --t) m.made.textures.push_back(r.get<uint32_t>());
         } else {
             m.request.file = r.get<uint32_t>();
-            m.request.posed = kind == 1;
+            m.request.creature = kind == 1;
             if (kind != 0) for (uint32_t& s : m.request.skins) s = r.get<uint32_t>();
-            if (kind != 1) for (uint16_t s = r.get<uint16_t>(); s > 0 && r.ok; --s) m.request.sequences.push_back(r.get<uint16_t>());
+            for (uint16_t s = r.get<uint16_t>(); s > 0 && r.ok; --s) m.request.sequences.push_back(r.get<uint16_t>());
         }
         r.ok = r.ok && kind <= 3;
         next.models_.push_back(std::move(m));
@@ -112,7 +112,7 @@ std::vector<uint32_t> Recipe::files() const {
 std::vector<std::pair<uint32_t, uint32_t>> Recipe::creatures() const {
     std::vector<std::pair<uint32_t, uint32_t>> out;
     for (const Model& m : models_) {
-        if (m.request.posed) out.emplace_back(m.id, m.request.file);
+        if (m.request.creature) out.emplace_back(m.id, m.request.file);
     }
     return out;
 }

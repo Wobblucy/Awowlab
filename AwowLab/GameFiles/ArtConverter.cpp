@@ -32,8 +32,8 @@ struct View {
     struct Array { uint32_t count = 0, offset = 0; };
     Array array(size_t offset) const { return {at<uint32_t>(offset), at<uint32_t>(offset + 4)}; }
     // Checks a whole array at once, so the loops over it can't run off
-    Array array(size_t offset, size_t each) const {
-        const Array a = array(offset);
+    Array array(size_t offset, size_t each) const { return inside(array(offset), each); }
+    Array inside(const Array& a, size_t each) const {
         if (a.count != 0 && (a.offset > data.size() || a.count > (data.size() - a.offset) / each)) throw BadFile("array past the end");
         return a;
     }
@@ -73,7 +73,13 @@ struct Track {
 
 enum class Kind : uint8_t { Float, Fixed, Rotation, Byte, Gravity };
 
-struct Sequence { uint16_t index = 0; };
+// One of the game's animations: `index` is where its keys are
+struct Sequence {
+    uint16_t id = 0, index = 0;
+    uint32_t duration = 0;
+    bool loops = false;
+    float speed = 0;
+};
 
 struct Batch {
     uint32_t start = 0, count = 0;
@@ -150,17 +156,17 @@ public:
         for (Batch& b : batches) fillSecondSet(all, indices, b);
 
         std::vector<Matrix> pose;
-        if (request_.posed) {
-            pose = posedBones();
+        if (request_.creature) {
+            pose = standing();
             if (pose.empty()) throw BadFile("no bones to pose");
-            poseVertices(pose, out.vertices);
         }
 
         Writer w{out.data};
         const View::Array loops = md_.array(20, 4);
         w.count(loops.count);
         for (uint32_t i = 0; i < loops.count; ++i) w.put(md_.at<uint32_t>(loops.offset + i * 4));
-        w.put(sequences_.empty() ? uint16_t(0) : sequences_.front().index);
+        w.count(sequences_.size());
+        for (const Sequence& s : sequences_) w.put(s.id).put(s.index).put(s.duration).put(uint8_t(s.loops)).put(s.speed);
         writeAttachments(w, pose);
         writeBones(w);
         each(72, 40, w, [&](size_t p) { put(w, track(p, Kind::Float, 3)); put(w, track(p + 20, Kind::Fixed, 1)); });
@@ -173,22 +179,55 @@ public:
         writeTextures(w, out.textures);
         w.count(batches.size());
         for (const Batch& b : batches) put(w, b);
-        if (request_.posed) w.count(0);
+        if (request_.creature) w.count(0);
         else each(296, 492, w, [&](size_t p) { writeEmitter(w, p); });
     }
 
 private:
     void readSequences() {
         const View::Array list = md_.array(28, 64);
-        for (uint32_t i = 0; i < list.count; ++i) {
-            const size_t p = list.offset + size_t(i) * 64;
-            const uint16_t id = md_.at<uint16_t>(p), variation = md_.at<uint16_t>(p + 2);
-            const uint32_t flags = md_.at<uint32_t>(p + 12);
-            if (variation != 0 || !(flags & 0x20)) continue;      // the keys of others are in another file
-            const uint16_t index = flags & 0x40 ? md_.at<uint16_t>(p + 62) : static_cast<uint16_t>(i);
-            const bool wanted = request_.posed ? id == 0 : std::ranges::find(request_.sequences, index) != request_.sequences.end();
-            if (wanted) sequences_.push_back({index});
+        const auto row = [&](uint32_t i) { return list.offset + size_t(i) * 64; };
+        const auto flagsOf = [&](uint32_t i) { return md_.at<uint32_t>(row(i) + 12); };
+        std::map<uint32_t, uint32_t> files;                       // by id and variation
+        if (const auto f = chunks_.find("AFID"); f != chunks_.end()) {
+            for (size_t p = 0; p + 8 <= f->second.data.size(); p += 8) files[f->second.at<uint32_t>(p)] = f->second.at<uint32_t>(p + 4);
         }
+        for (uint32_t i = 0; i < list.count; ++i) {
+            Sequence s;
+            s.id = md_.at<uint16_t>(row(i));
+            s.duration = md_.at<uint32_t>(row(i) + 4);
+            s.speed = md_.at<float>(row(i) + 8);
+            s.loops = !(flagsOf(i) & 1);                          // others play once and hold
+            if (md_.at<uint16_t>(row(i) + 2) != 0) continue;      // a variation
+            uint32_t k = i;                                       // one can be another by a second name
+            for (int step = 0; step < 8 && k < list.count && flagsOf(k) & 0x40; ++step) k = md_.at<uint16_t>(row(k) + 62);
+            if (k >= list.count) continue;
+            s.index = static_cast<uint16_t>(k);
+            if (std::ranges::find(request_.sequences, request_.creature ? s.id : s.index) == request_.sequences.end()) continue;
+            if (!(flagsOf(k) & 0x20)) {                           // its keys are in a file of their own
+                const auto file = files.find(md_.at<uint32_t>(row(k)));
+                if (file == files.end() || file->second == 0) continue;
+                outside_[s.index] = file->second;
+            }
+            sequences_.push_back(s);
+        }
+    }
+
+    // What holds an animation's keys: the model itself or a file of their own
+    const View& keysOf(uint16_t sequence) const {
+        const auto file = outside_.find(sequence);
+        if (file == outside_.end()) return md_;
+        Opened& o = opened_[sequence];
+        if (o.bytes.empty()) {
+            if (!read_(file->second, o.bytes) || o.bytes.empty()) throw BadFile("missing animation");
+            o.keys = View{o.bytes};
+            for (size_t at = 0; o.bytes.size() >= 4 && std::memcmp(o.bytes.data(), "AFM2", 4) == 0 && at + 8 <= o.bytes.size();) {
+                const size_t size = std::min<size_t>(View{o.bytes}.at<uint32_t>(at + 4), o.bytes.size() - at - 8);
+                if (std::memcmp(o.bytes.data() + at, "AFM2", 4) == 0) o.keys = View{std::span<const uint8_t>(o.bytes).subspan(at + 8, size)};
+                at += 8 + size;
+            }
+        }
+        return o.keys;
     }
 
     template <typename Each>
@@ -212,15 +251,16 @@ private:
             for (const Track::Keys& k : t.keys) if (k.sequence == sequence) return;
             // A shorter list is shared by every animation; an empty entry means the default
             const size_t k = sequence < lists ? sequence : 0;
-            const View::Array at = md_.array(times.offset + 8 * k, 4), from = md_.array(values.offset + 8 * k, 1);
+            const View& held = t.loop >= 0 ? md_ : keysOf(static_cast<uint16_t>(k));
+            const View::Array at = held.inside(md_.array(times.offset + 8 * k), 4), from = held.inside(md_.array(values.offset + 8 * k), 1);
             const uint32_t n = std::min(at.count, from.count);
             if (n == 0) return;
             Track::Keys keys{sequence, {}, {}};
             for (uint32_t i = 0; i < n; ++i) {
-                keys.times.push_back(md_.at<uint32_t>(at.offset + size_t(i) * 4));
+                keys.times.push_back(held.at<uint32_t>(at.offset + size_t(i) * 4));
                 const size_t v = from.offset + i * width * parts * size;
-                if (kind == Kind::Gravity) { gravity(v, keys.values); continue; }
-                for (size_t c = 0; c < width; ++c) keys.values.push_back(value(v + c * size, kind));
+                if (kind == Kind::Gravity) { gravity(held, v, keys.values); continue; }
+                for (size_t c = 0; c < width; ++c) keys.values.push_back(value(held, v + c * size, kind));
             }
             t.keys.push_back(std::move(keys));
         };
@@ -229,22 +269,22 @@ private:
         return t;
     }
 
-    float value(size_t p, Kind kind) const {
+    static float value(const View& from, size_t p, Kind kind) {
         switch (kind) {
-            case Kind::Fixed: return static_cast<float>(rounded(md_.at<int16_t>(p) / 32767.0));
+            case Kind::Fixed: return static_cast<float>(rounded(from.at<int16_t>(p) / 32767.0));
             case Kind::Rotation: {
-                const float v = md_.at<int16_t>(p);
+                const float v = from.at<int16_t>(p);
                 return rounded((v < 0 ? v + 32768.0f : v - 32767.0f) / 32767.0f);
             }
-            case Kind::Byte: return md_.at<uint8_t>(p);
-            default: return rounded(md_.at<float>(p));
+            case Kind::Byte: return from.at<uint8_t>(p);
+            default: return rounded(from.at<float>(p));
         }
     }
 
     // A direction in two bytes and a strength in two more
-    void gravity(size_t p, std::vector<float>& out) const {
-        const double x = md_.at<int8_t>(p) / 128.0, y = md_.at<int8_t>(p + 1) / 128.0;
-        const double z = md_.at<int16_t>(p + 2) * 0.04238648;
+    static void gravity(const View& from, size_t p, std::vector<float>& out) {
+        const double x = from.at<int8_t>(p) / 128.0, y = from.at<int8_t>(p + 1) / 128.0;
+        const double z = from.at<int16_t>(p + 2) * 0.04238648;
         const double up = std::sqrt(std::max(0.0, 1.0 - (x * x + y * y))) * (z < 0 ? -1.0 : 1.0);
         for (double v : {x, y, up}) out.push_back(static_cast<float>(rounded(v * std::abs(z))));
     }
@@ -357,13 +397,17 @@ private:
         b.combiner = combiner(name);
     }
 
-    std::vector<Matrix> posedBones() const {
+    // Each bone where Stand starts, or the first animation of a creature without it
+    std::vector<Matrix> standing() const {
+        const auto stand = std::ranges::find(sequences_, 0, &Sequence::id);
+        const uint16_t sequence = stand != sequences_.end() ? stand->index : sequences_.empty() ? uint16_t(0) : sequences_.front().index;
         const View::Array bones = md_.array(44, 88);
         std::vector<Matrix> out;
         for (uint32_t i = 0; i < bones.count; ++i) {
             const size_t p = bones.offset + size_t(i) * 88;
             const auto start = [&](const Track& t, std::array<double, 4> v) {
-                if (!t.keys.empty()) for (size_t c = 0; c < std::min<size_t>(4, t.keys[0].values.size()); ++c) v[c] = t.keys[0].values[c];
+                const auto keys = std::ranges::find(t.keys, t.loop >= 0 ? uint16_t(0) : sequence, &Track::Keys::sequence);
+                if (keys != t.keys.end()) for (size_t c = 0; c < std::min<size_t>(4, keys->values.size()); ++c) v[c] = keys->values[c];
                 return v;
             };
             const auto move = start(track(p + 16, Kind::Float, 3), {0, 0, 0, 0});
@@ -388,27 +432,6 @@ private:
         return out;
     }
 
-    static void poseVertices(const std::vector<Matrix>& bones, std::vector<uint8_t>& vertices) {
-        for (size_t at = 0; at < vertices.size(); at += kVertex) {
-            uint8_t* v = vertices.data() + at;
-            Matrix blend{};
-            for (size_t k = 0; k < 4; ++k) {
-                if (v[16 + k] >= bones.size()) throw BadFile("vertex on no bone");
-                const Matrix& m = bones[v[16 + k]];
-                for (size_t r = 0; r < 3; ++r) for (size_t c = 0; c < 4; ++c) blend[r][c] += m[r][c] * (v[12 + k] / 255.0);
-            }
-            for (const auto& [offset, w] : {std::pair<size_t, double>{0, 1.0}, {20, 0.0}}) {   // place, then facing
-                float f[3];
-                std::memcpy(f, v + offset, sizeof(f));
-                const auto moved = transform(blend, {f[0], f[1], f[2]}, w);
-                for (size_t c = 0; c < 3; ++c) f[c] = static_cast<float>(moved[c]);
-                std::memcpy(v + offset, f, sizeof(f));
-            }
-            std::memset(v + 12, 0, 8);
-            v[12] = 255;
-        }
-    }
-
     void writeAttachments(Writer& w, const std::vector<Matrix>& pose) const {
         const View::Array list = md_.array(240, 40);
         std::vector<std::pair<uint32_t, std::array<double, 3>>> out;
@@ -417,7 +440,7 @@ private:
             const uint32_t id = md_.at<uint32_t>(p);
             const uint16_t bone = md_.at<uint16_t>(p + 4);
             std::array<double, 3> at{md_.at<float>(p + 8), md_.at<float>(p + 12), md_.at<float>(p + 16)};
-            if (request_.posed) {
+            if (request_.creature) {
                 if (bone >= pose.size()) continue;
                 at = transform(pose[bone], at, 1.0);
             }
@@ -432,12 +455,6 @@ private:
     }
 
     void writeBones(Writer& w) {
-        if (request_.posed) {      // the vertices are already in place
-            w.count(1).put(uint32_t(0)).put(int16_t(-1));
-            for (int i = 0; i < 3; ++i) w.put(0.0f);
-            for (int i = 0; i < 3; ++i) w.put(uint8_t(0));
-            return;
-        }
         each(44, 88, w, [&](size_t p) {
             w.put(md_.at<uint32_t>(p + 4)).put(md_.at<int16_t>(p + 8));
             for (size_t c = 0; c < 3; ++c) w.put(md_.at<float>(p + 76 + c * 4));
@@ -520,6 +537,9 @@ private:
     std::map<std::string, View> chunks_;
     View md_;
     std::vector<Sequence> sequences_;
+    struct Opened { std::vector<uint8_t> bytes; View keys; };
+    std::map<uint16_t, uint32_t> outside_;               // the files some animations are in
+    mutable std::map<uint16_t, Opened> opened_;
 };
 
 }  // namespace

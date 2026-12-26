@@ -45,6 +45,7 @@ from PIL import Image
 
 import game_files
 import boss_guide
+import creature_moves
 import effect_meshes
 from spell_facts import facts
 from trace_spell_visual import display_model, for_difficulty, related_spells, trace
@@ -512,8 +513,11 @@ def main():
     ap.add_argument("spells", nargs="*", type=int)
     game_files.add_arguments(ap)
     ap.add_argument("--encounter", type=int, help="every spell in this JournalEncounter")
+    ap.add_argument("--casts", type=int, nargs="*", default=[], help="more spells its creatures cast, for how they move")
     ap.add_argument("--hints", type=Path, default=HINTS, help="the app's boss spell list")
     ap.add_argument("--boss", type=int, help="creature display to pose as the caster")
+    ap.add_argument("--look", action="append", default=[], metavar="NAME=DISPLAY",
+                    help="one more creature of the fight, for the replay; those the journal pictures are always in")
     ap.add_argument("--phase-boss", action="append", default=[], metavar="N:DISPLAY",
                     help="another display for the boss in the guide's Nth phase")
     ap.add_argument("--floor", type=Path, help="encounter_<id>_x_y_s.png from PNG/EncounterMaps")
@@ -562,6 +566,13 @@ def main():
         phases, casters = boss_guide.phases(game, args.encounter, args.boss, in_phase, name_of) if args.encounter else \
             ([{"name": "", "entries": [{"spell": s, "caster": 0, "group": "", "depth": 0, "difficulties": 15, "flags": 0}
                                        for s in traced]}], [("", args.boss)])
+    if args.boss and args.encounter:     # the replay shows the rest too
+        looks = [(r["Name_lang"], int(r["CreatureDisplayInfoID"])) for r in
+                 game.rows("JournalEncounterCreature", "JournalEncounterID", {args.encounter})]
+        looks += [(n, int(d)) for n, d in (x.rsplit("=", 1) for x in args.look)]
+        for name, display in looks:
+            if display and name and name not in {n for n, _ in casters}:
+                casters.append((name, display))
     on = Counter()
     for e in (e for f in phases for e in f["entries"]):
         on[e["spell"]] |= e["difficulties"]
@@ -605,10 +616,18 @@ def main():
     for m in used:
         if m in made:
             textures |= made[m](args.out)
-    posed_scale = {}
+    posed_scale, creatures = {}, {}
+    casts = {}
+    if encounter:
+        logged = json.loads(args.hints.read_text(encoding="utf-8"))["abilities"].get(encounter["DungeonEncounterID"], [])
+        known = set(traced) | {a["spell"] for a in logged} | set(args.casts)
+        names = {r["Name_lang"] for r in game.by_id("Spell", known).values()} | {
+            r["Title_lang"] for r in game.rows("JournalEncounterSection", "JournalEncounterID", {args.encounter})}
+        casts = creature_moves.spells(game, known, names - {""})
+    clock = creature_moves.times(game, set(casts))
     for display in sorted({d for _, d in casters} | {d for b in brings.values() for d in b}):
         fdid, skins = display_model(game, display)
-        model = M2(game, fdid, {0})
+        model = M2(game, fdid, None)
         # Player-like characters keep their skeleton in another file, and their armour, hair and
         # weapons are put together by the game
         if not model.batches(True)[1] or not model.arr(44)[0]:
@@ -618,13 +637,21 @@ def main():
         posed_scale[display] = float(row["CreatureModelScale"]) * float(
             game.by_id("CreatureModelData", {int(row["ModelID"])})[int(row["ModelID"])]["ModelScale"])
         model.fdid = POSED + display     # two displays can share a file, and an effect can use one too
-        jobs.append((model.fdid, model, {0}, skins))
+        creatures[display] = creature_moves.acts(game, model.seqs, casts, clock, play, kit_playlist, Counter())
+        keep = creature_moves.kept(model.seqs, creatures[display])
+        model.seqs = [q for q in model.seqs if q["id"] in keep]
+        jobs.append((model.fdid, model, None, skins))
     for fdid, m2, keep, posed in jobs:
         m2.seqs = [q for q in m2.seqs if posed is not False or q["index"] in keep]
-        textures |= m2.export(args.out, lowest=True, pose=posed is not False, skins=posed or worn.get(fdid, []))
+        textures |= m2.export(args.out, lowest=True, creature=posed is not False, skins=posed or worn.get(fdid, []))
         kind = "boss" if posed is not False else "effect"
         for ext in ("vtx", "idx", "json"):
             sizes[f"{kind} mesh and animation"] += len(zlib.compress((args.out / f"{fdid}.{ext}").read_bytes()))
+
+    moving = {a["spell"] for acts in creatures.values() for a in acts} - {creature_moves.MELEE}
+    others = creature_moves.same_name(game, {out["spell"] for out in summary}, moving)
+    for out in summary:
+        out["moves"] = others.get(out["spell"], 0)
 
     # Now that they are posed, the creatures abilities bring in; one without a mesh is left out
     for out in summary:
@@ -634,9 +661,10 @@ def main():
             if i["play"] or display in posed_scale:
                 kept.append(i)
             if not i["play"] and display in posed_scale:
-                first = json.loads((args.out / f"{i['model']}.json").read_text())["sequences"]
+                has = json.loads((args.out / f"{i['model']}.json").read_text())["sequences"]
+                stand = next((q for q in has if q["id"] == 0), {"index": 0, "duration": 1})
                 i["scale"] = posed_scale[display]
-                i["play"] = [{"at": 0, "seq": first[0]["index"] if first else 0, "from": 0, "speed": 0, "dur": 1, "loop": True}]
+                i["play"] = [{"at": 0, "seq": stand["index"], "from": 0, "speed": 1, "dur": max(stand["duration"], 1), "loop": True}]
         out["items"] = kept
         if not kept:
             out["confidence"] = "nothing to show"
@@ -654,9 +682,11 @@ def main():
     with ThreadPoolExecutor(3) as pool:
         sizes["textures (GPU format)"] += sum(pool.map(texture, sorted(textures)))
     if args.boss:
+        used_by = {e["caster"] for f in phases for e in f["entries"]}
         shown = [d if d in posed_scale else args.boss for _, d in casters]
         info = {"build": args.build, "phases": phases,
-                "casters": [{"name": n, "model": POSED + d, "scale": posed_scale[d]} for (n, _), d in zip(casters, shown)],
+                "casters": [{"name": n, "model": POSED + d, "scale": posed_scale[d], "stands_in": d != own, "acts": creatures[d]}
+                            for k, ((n, own), d) in enumerate(zip(casters, shown)) if d == own or k <= max(used_by, default=0)],
                 "skins": {f: s for f, s in worn.items() if f in used}}
         if encounter:
             info |= {"encounter": int(encounter["DungeonEncounterID"]), "name": encounter["Name_lang"]}

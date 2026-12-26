@@ -80,6 +80,7 @@ struct ResolvedAppearance {
     // (already in `scale`), and how tall it stands in yards. 1 and 0 for everyone else.
     float gameSize = 1.0f;
     float height = 0.0f;
+    float byHealth = 1.0f;        // how much of `scale` is for its health
     float rotationX = 0.0f, rotationY = 0.0f, rotationZ = 0.0f;  // Rotation in degrees
 
     bool isCustomShape() const { return !customShapeName.empty(); }
@@ -95,9 +96,9 @@ struct ColorPreset {
 // as a shape (in their class colour)
 enum class PlayerLook : uint8_t { RoleShapes, SpecIcons };
 
-// How enemies show: as they look in the game where the player has made that
-// fight's art, or always as the plain models that come with the app
-enum class EnemyLook : uint8_t { Plain, InGame };
+// How enemies show: always as the plain models that come with the app, or as they look
+// in the game where the player has made that fight's art, standing still or moving
+enum class EnemyLook : uint8_t { Plain, InGameStill, InGame };
 
 // Role-based default shapes (editable by user)
 struct RoleDefaults {

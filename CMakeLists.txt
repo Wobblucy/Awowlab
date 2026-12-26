@@ -32,9 +32,10 @@ endif()
 # docs/UI-CAPTURE.md). Defined for every target so libraries and the
 # executables that link them agree on the class layouts it changes. The ImGui
 # item hooks it relies on cost one flag check per widget while unused.
+option(AWOWLAB_FILM_BUILD "An optimised build that can film itself; never one to release" OFF)
 add_compile_definitions(
-    $<$<CONFIG:Debug>:AWOWLAB_UI_CAPTURE=1>
-    $<$<CONFIG:Debug>:IMGUI_ENABLE_TEST_ENGINE>
+    $<$<OR:$<CONFIG:Debug>,$<BOOL:${AWOWLAB_FILM_BUILD}>>:AWOWLAB_UI_CAPTURE=1>
+    $<$<OR:$<CONFIG:Debug>,$<BOOL:${AWOWLAB_FILM_BUILD}>>:IMGUI_ENABLE_TEST_ENGINE>
 )
 
 # Dependencies

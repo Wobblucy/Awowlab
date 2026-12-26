@@ -29,6 +29,16 @@ struct MapBounds {
     bool isValid = false;
 };
 
+// An enemy where it is this frame, for a better way to draw it than its plain model
+struct EnemyPlace {
+    std::string_view plainModel;       // it would otherwise be drawn as, "model_<file>", or empty
+    std::string_view name, guid;
+    float x = 0, y = 0, facing = 0;
+    float speed = 0;                   // over the ground, yards a second
+    float ofGameSize = 1;              // times its size in the game
+    bool moves = false;                // or it stands still
+};
+
 // Active aura to display on a nameplate
 struct Nameplate3D {
     std::string_view guid;      // Actor GUID for resource lookup
@@ -116,11 +126,9 @@ public:
     void processTextureCleanup();
 
     // A better way to draw an enemy than its plain model, where there is one:
-    // `place` says whether it has this one, `draw` then draws those it took.
+    // `place` takes those it has, `draw` then draws them.
     struct EnemyArt {
-        // plain model, name, x, y, facing, the scale that model would have, and times how
-        // much of its size in the game to draw it (0 when that size isn't known)
-        std::function<bool(std::string_view, std::string_view, float, float, float, float, float)> place;
+        std::function<float(const EnemyPlace&)> place;     // how tall it stands, in yards; 0 when it hasn't got it
         std::function<void(VkCommandBuffer, VkExtent2D, Camera3D&)> draw;
     };
     void setEnemyArt(EnemyArt art) { enemyArt_ = std::move(art); }

@@ -152,6 +152,32 @@ int32_t ChargeManager::getRechargeTimeMs(uint32_t spellId) const {
     return spellDataTable_->getBaseCooldown(spellId);
 }
 
+ChargeManager::Charges ChargeManager::chargesAt(uint8_t maxCharges, int32_t rechargeMs, uint32_t spellId,
+                                               int32_t currentTimeMs,
+                                               const std::vector<SpellCastEvent>& castHistory) {
+    // Charges come back one after the other: two used back to back return
+    // after one and two recharge times, not both after one
+    Charges now{maxCharges, 0};
+    const auto rechargeUntil = [&](int32_t timeMs) {
+        while (now.available < maxCharges && now.nextReadyMs <= timeMs) {
+            ++now.available;
+            now.nextReadyMs += rechargeMs;
+        }
+    };
+    for (const auto& cast : castHistory) {
+        if (cast.spell_id != spellId || cast.cancelled || cast.end_timestamp_ms > currentTimeMs) continue;
+        rechargeUntil(cast.end_timestamp_ms);
+        // The recharge runs from the first one used. A cast with none left
+        // means something sped it up, so that charge had only just returned.
+        if (now.available == maxCharges || now.available == 0) {
+            now.nextReadyMs = cast.end_timestamp_ms + rechargeMs;
+        }
+        if (now.available > 0) --now.available;
+    }
+    rechargeUntil(currentTimeMs);
+    return now;
+}
+
 uint8_t ChargeManager::getAvailableCharges(const std::string& playerGuid, uint32_t spellId,
                                             int32_t currentTimeMs,
                                             const std::vector<SpellCastEvent>& castHistory) const {
@@ -168,62 +194,16 @@ uint8_t ChargeManager::getAvailableCharges(const std::string& playerGuid, uint32
     if (maxCharges <= 1 || rechargeMs <= 0) {
         return maxCharges;  // Signal to fall back to normal system
     }
-
-    // Count charges that are still on cooldown (haven't fully recharged)
-    uint8_t chargesOnCooldown = 0;
-    for (const auto& cast : castHistory) {
-        if (cast.spell_id != spellId) {
-            continue;
-        }
-
-        int32_t timeSinceCast = currentTimeMs - cast.end_timestamp_ms;
-        if (timeSinceCast >= 0 && timeSinceCast < rechargeMs) {
-            // This cast's charge hasn't fully recharged yet
-            chargesOnCooldown++;
-        }
-    }
-
-    // Available = max - on cooldown (but never negative)
-    if (chargesOnCooldown >= maxCharges) {
-        return 0;
-    }
-    return maxCharges - chargesOnCooldown;
+    return chargesAt(maxCharges, rechargeMs, spellId, currentTimeMs, castHistory).available;
 }
 
 int32_t ChargeManager::getTimeUntilNextCharge(const std::string& playerGuid, uint32_t spellId,
                                                int32_t currentTimeMs,
                                                const std::vector<SpellCastEvent>& castHistory) const {
-    // Check if this is a charge spell (JSON config or SpellDataTable)
-    if (!isChargeSpell(spellId)) {
-        return 0;  // Not a charge spell
+    if (!shouldHandleSpell(playerGuid, spellId)) {
+        return 0;  // Not a charge spell, or one the normal cooldown system handles
     }
-
-    uint8_t available = getAvailableCharges(playerGuid, spellId, currentTimeMs, castHistory);
-    if (available > 0) {
-        return 0;  // At least one charge is available
-    }
-
-    int32_t rechargeMs = getRechargeTimeMs(spellId);
-    if (rechargeMs <= 0) {
-        return 0;  // No cooldown
-    }
-
-    // Find the cast that will recharge soonest
-    int32_t earliestReadyTime = INT32_MAX;
-    for (const auto& cast : castHistory) {
-        if (cast.spell_id != spellId) {
-            continue;
-        }
-
-        int32_t readyTime = cast.end_timestamp_ms + rechargeMs;
-        if (readyTime > currentTimeMs && readyTime < earliestReadyTime) {
-            earliestReadyTime = readyTime;
-        }
-    }
-
-    if (earliestReadyTime == INT32_MAX) {
-        return 0;  // No casts found
-    }
-
-    return earliestReadyTime - currentTimeMs;
+    const Charges now = chargesAt(getMaxCharges(playerGuid, spellId), getRechargeTimeMs(spellId), spellId,
+                                  currentTimeMs, castHistory);
+    return now.available > 0 ? 0 : now.nextReadyMs - currentTimeMs;
 }

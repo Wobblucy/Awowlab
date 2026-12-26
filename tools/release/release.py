@@ -253,6 +253,9 @@ def verify_release(release_dir, version, config, assets_tag, expect_signed):
 
     if manifest.get('version') != version:
         problems.append(f"manifest.json says version {manifest.get('version')!r}")
+    # After a failed build the previous program is still there to be staged
+    if version.encode() not in (root / 'AwowLab.exe').read_bytes():
+        problems.append(f"AwowLab.exe was not built as {version}; build again and look for errors")
     if manifest.get('assets_tag') != assets_tag:
         problems.append(f"manifest.json points at assets tag {manifest.get('assets_tag')!r}, not {assets_tag}")
     if version_info.get('version') != version:

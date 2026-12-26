@@ -16,7 +16,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
-from build_class_spells import (FLAG_DEFENSIVE, FLAG_ESSENTIAL, FLAG_UTILITY, FLAG_IMMUNITY, FLAG_PERSONAL_DEFENSIVE, SOURCE_FAMILY_ONLY,
+from build_class_spells import (FLAG_DEFENSIVE, FLAG_ESSENTIAL, FLAG_UTILITY, FLAG_IMMUNITY, FLAG_PERSONAL_DEFENSIVE, FLAG_RAID, SOURCE_FAMILY_ONLY,
                                 SOURCE_OVERRIDE, build)
 
 PALADIN = 2
@@ -60,6 +60,16 @@ ESSENTIAL = [(31884, RET, "Avenging Wrath"), (255937, RET, "Wake of Ashes"), (20
              (190319, FIRE, "Combustion"), (1719, FURY, "Recklessness")]
 UTILITY = [(1044, RET, "Blessing of Freedom"), (6940, RET, "Blessing of Sacrifice"), (642, RET, "Divine Shield"),
            (96231, RET, "Rebuke")]
+
+# What a raid plans around, for the spec that brings it, and what only looks like it
+BLOOD, RESTO_SHAMAN, HOLY_PRIEST, HOLY_PALADIN, FROST, HAVOC = 250, 264, 257, 65, 64, 577
+RAID = [(51052, BLOOD, "Anti-Magic Zone"), (97462, FURY, "Rallying Cry"), (98008, RESTO_SHAMAN, "Spirit Link Totem"),
+        (108280, RESTO_SHAMAN, "Healing Tide Totem"), (114052, RESTO_SHAMAN, "Ascendance"),
+        (64843, HOLY_PRIEST, "Divine Hymn"), (31821, HOLY_PALADIN, "Aura Mastery"), (80353, FROST, "Time Warp"),
+        (2825, RESTO_SHAMAN, "Bloodlust"), (196718, HAVOC, "Darkness")]
+NOT_RAID = [(48792, BLOOD, "Icebound Fortitude"), (48707, BLOOD, "Anti-Magic Shell"), (45438, FROST, "Ice Block"),
+            (108271, RESTO_SHAMAN, "Astral Shift"), (642, HOLY_PALADIN, "Divine Shield"), (31884, RET, "Avenging Wrath"),
+            (19236, HOLY_PRIEST, "Desperate Prayer"), (6940, RET, "Blessing of Sacrifice")]
 DEFENSIVE_FLAGS = FLAG_DEFENSIVE | FLAG_PERSONAL_DEFENSIVE | FLAG_IMMUNITY
 
 
@@ -79,7 +89,7 @@ def main():
         flags[spell] = flags.get(spell, 0) | spell_flags
 
     failures = []
-    checks = len(PRESSED) + len(PROCS) + 3 + len(ESSENTIAL) + len(UTILITY) + len(DEFENSIVE) + len(PERSONAL_DEFENSIVE) + len(IMMUNE) + len(NO_FLAGS)
+    checks = len(PRESSED) + len(PROCS) + 3 + len(ESSENTIAL) + len(UTILITY) + len(DEFENSIVE) + len(PERSONAL_DEFENSIVE) + len(IMMUNE) + len(NO_FLAGS) + len(RAID) + len(NOT_RAID)
     for wanted, flag, what in ((DEFENSIVE, FLAG_DEFENSIVE, "defensive"),
                                (PERSONAL_DEFENSIVE, FLAG_PERSONAL_DEFENSIVE, "personal defensive"),
                                (IMMUNE, FLAG_IMMUNITY, "immunity")):
@@ -94,6 +104,13 @@ def main():
             spec_flags = table.get((spell, spec), (0, 0, 0))[2]
             if not spec_flags & flag:
                 failures.append(f"{name} ({spell}) should be {what} for spec {spec}")
+    for wanted, raid in ((RAID, True), (NOT_RAID, False)):
+        for spell, spec, name in wanted:
+            entry = table.get((spell, spec)) or table.get((spell, 0))
+            if entry is None:
+                failures.append(f"{name} ({spell}) isn't in the table")
+            elif bool(entry[2] & FLAG_RAID) != raid:
+                failures.append(f"{name} ({spell}) should {'' if raid else 'not '}be a raid cooldown for spec {spec}")
     if table.get((1044, RET), (0, 0, 0))[2] & FLAG_ESSENTIAL:
         failures.append("Blessing of Freedom should not be essential")
     for spell, name in PRESSED.items():

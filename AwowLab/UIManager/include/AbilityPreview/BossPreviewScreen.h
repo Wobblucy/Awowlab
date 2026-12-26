@@ -1,6 +1,7 @@
 #pragma once
 #include "AbilityPreview/AbilityPreviewRenderer.h"
 #include "AbilityPreview/ArtSetupPage.h"
+#include "AbilityPreview/CreatureMotion.h"
 #include "AbilityPreview/EffectScene.h"
 #include "AbilityPreview/PreviewPack.h"
 #include "UI/EncounterTextureManager.h"
@@ -27,6 +28,9 @@ public:
 
     void open(VkPhysicalDevice physicalDevice, VkDevice device, VkQueue queue, VkCommandPool commandPool, bool srgbTarget,
               const std::filesystem::path& folder = packFolder());
+
+    // Whether creatures move; true unless said otherwise. Before open.
+    void setCreaturesMove(bool move) { scene_.setCreaturesMove(moves_ = move); }
 
     // Draws the page. True once the user leaves it.
     bool render();
@@ -72,6 +76,8 @@ private:
     int line_ = -1;
     PreviewPack pack_;
     EffectScene scene_;            // points into pack_
+    CreatureMotion motion_;        // of the caster on stage; so does this
+    bool moves_ = true;
     AbilityPreviewRenderer renderer_;
     EncounterTextureManager floors_;
     Camera camera_;

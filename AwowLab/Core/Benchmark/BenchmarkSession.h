@@ -322,6 +322,9 @@ private:
     // classification list is a wall of bare ids.
     void resolveSpellNames(const ExtractedData& data);
     void resolveNpcNames(const ExtractedData& data);
+    // Names for the spec's rulings saved without one. A cooldown's window is
+    // read from the buff of the same name, so it comes before buildRequest.
+    static void fillRulingNames(uint16_t specId);
 
     ExtractionRequest buildRequest(const std::string& actorGuid,
                                    const std::string& playerName,

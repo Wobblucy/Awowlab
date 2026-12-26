@@ -1,4 +1,5 @@
 #include "Core/Benchmark/SpellClassification.h"
+#include "Haste/HasteBuffTable.h"
 #include "Core/Benchmark/BenchmarkStore.h"
 
 #include <rapidjson/document.h>
@@ -7,6 +8,8 @@
 
 #include <algorithm>
 #include <charconv>
+#include <tuple>
+#include <unordered_set>
 
 namespace benchmark {
 
@@ -168,13 +171,23 @@ std::vector<uint32_t> SpecClassification::burstWindowSpellIds() const {
     return ids;
 }
 
+std::map<uint32_t, uint32_t> SpecClassification::windowAuras() const {
+    std::map<uint32_t, uint32_t> pairs;
+    for (uint32_t spellId : burstWindowSpellIds()) {
+        if (const uint32_t aura = windowAuraFor(spellId)) pairs[spellId] = aura;
+    }
+    return pairs;
+}
+
 std::vector<uint32_t> SpecClassification::buffOnlyCooldownIds() const {
+    std::unordered_set<uint32_t> ofCasts;
+    for (const auto& [spellId, auraId] : windowAuras()) ofCasts.insert(auraId);
     std::vector<uint32_t> ids;
     for (const auto& [id, aura] : auras) {
         if (!aura.confirmed || aura.role != AuraRole::MajorCooldown) continue;
-        // A cast of the same id already produces windows; taking the buff as
+        // A cast that wears it already produces windows; taking the buff as
         // well would count the same window twice.
-        if (spells.count(id)) continue;
+        if (spells.count(id) || ofCasts.count(id)) continue;
         ids.push_back(id);
     }
     std::sort(ids.begin(), ids.end());
@@ -217,7 +230,28 @@ uint32_t SpecClassification::windowAuraFor(uint32_t spellId) const {
     const auto* spell = findSpell(spellId);
     if (!spell) return 0;
     if (spell->windowAuraSpellId != 0) return spell->windowAuraSpellId;
-    return auras.count(spellId) ? spellId : 0;
+    if (auras.count(spellId)) return spellId;
+    if (spell->name.empty()) return 0;
+
+    // Several buffs can share the name; the one ruled a cooldown is the window
+    const auto rank = [](AuraRole role) {
+        switch (role) {
+            case AuraRole::MajorCooldown: return 3;
+            case AuraRole::CooldownBuff:  return 2;
+            case AuraRole::Unimportant:
+            case AuraRole::Unclassified:  return 1;
+            default:                      return 0;   // a proc, or up all the time
+        }
+    };
+    const AuraClass* best = nullptr;
+    for (const auto& [id, aura] : auras) {
+        if (aura.name != spell->name || rank(aura.role) == 0) continue;
+        if (!best || std::make_tuple(rank(aura.role), aura.totalUptimeMs, best->spellId) >
+                         std::make_tuple(rank(best->role), best->totalUptimeMs, id)) {
+            best = &aura;
+        }
+    }
+    return best ? best->spellId : 0;
 }
 
 std::vector<uint32_t> SpecClassification::offGlobalSpellIds() const {
@@ -273,6 +307,17 @@ SpecClassification& ClassificationStore::getOrCreate(uint16_t specId, const std:
     spec.specId = specId;
     spec.specName = specName;
     return specs_.emplace(specId, std::move(spec)).first->second;
+}
+
+void ClassificationStore::fillNames(uint16_t specId, const std::function<std::string(uint32_t)>& nameOf) {
+    SpecClassification* spec = find(specId);
+    if (!spec) return;
+    for (auto& [id, spell] : spec->spells) {
+        if (spell.name.empty()) spell.name = nameOf(id);
+    }
+    for (auto& [id, aura] : spec->auras) {
+        if (aura.name.empty()) aura.name = nameOf(id);
+    }
 }
 
 size_t ClassificationStore::mergeSuggestions(const SpecClassification& suggested) {
@@ -491,7 +536,6 @@ std::string ClassificationStore::toJson() const {
                 obj.AddMember("spendsCost", spell.spendsCost, alloc);
             }
             obj.AddMember("windowAura", spell.windowAuraSpellId, alloc);
-            obj.AddMember("windowMs", spell.assumedWindowMs, alloc);
             spellArray.PushBack(obj, alloc);
         }
         specObj.AddMember("spells", spellArray, alloc);
@@ -567,7 +611,6 @@ void ClassificationStore::fromJson(const std::string& json) {
                 spell.spendsPowerType      = static_cast<int8_t>(readInt(v, "spends", -1));
                 spell.spendsCost           = readInt(v, "spendsCost");
                 spell.windowAuraSpellId    = readUint(v, "windowAura");
-                spell.assumedWindowMs      = readInt(v, "windowMs");
                 spec.spells[spell.spellId] = std::move(spell);
             }
         }
@@ -594,6 +637,30 @@ void ClassificationStore::fromJson(const std::string& json) {
         rebuildPending(spec);
         specs_[spec.specId] = std::move(spec);
     }
+}
+
+void orderWindowBuffs(std::vector<WindowBuffPair>& buffs, const SpecClassification* rulings) {
+    // One raid's Heroism is the other's Time Warp
+    const auto yours = std::ranges::find_if(
+        buffs, [](const auto& buff) { return haste::isRaidHaste(buff.spellId) && buff.onlyYou(); });
+    const auto theirs = std::ranges::find_if(
+        buffs, [](const auto& buff) { return haste::isRaidHaste(buff.spellId) && buff.onlyRef(); });
+    if (yours != buffs.end() && theirs != buffs.end()) {
+        yours->refMs = theirs->refMs;
+        buffs.erase(theirs);
+    }
+
+    const auto rank = [rulings](const WindowBuffPair& buff) {
+        const AuraClass* aura = rulings ? rulings->findAura(buff.spellId) : nullptr;
+        const bool raisesOutput = haste::getHasteBuff(buff.spellId).has_value() ||
+                                  (aura && (aura->role == AuraRole::MajorCooldown || aura->role == AuraRole::CooldownBuff));
+        if (!raisesOutput) return 2;
+        return buff.onlyYou() || buff.onlyRef() ? 0 : 1;
+    };
+    std::ranges::sort(buffs, [&rank](const WindowBuffPair& a, const WindowBuffPair& b) {
+        return std::tuple(rank(a), -std::max(a.youMs, a.refMs), a.spellId) <
+               std::tuple(rank(b), -std::max(b.youMs, b.refMs), b.spellId);
+    });
 }
 
 } // namespace benchmark

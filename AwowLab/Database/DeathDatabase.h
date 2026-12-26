@@ -5,6 +5,7 @@
 #include <cstdint>
 #include <unordered_map>
 #include <algorithm>
+#include <optional>
 #include "EventTypes.h"
 
 // Forward declaration
@@ -63,6 +64,17 @@ public:
         }
 
         return false;
+    }
+
+    // Since when an actor is dead at `currentTime`, or nothing when it is alive
+    std::optional<int32_t> deadSince(std::string_view guid, int32_t currentTime) const {
+        const auto it = actorLifeEvents_.find(std::string(guid));
+        if (it == actorLifeEvents_.end()) return std::nullopt;
+        const auto& events = it->second;
+        const auto after = std::upper_bound(events.begin(), events.end(), currentTime,
+            [](int32_t ts, const std::pair<int32_t, bool>& event) { return ts < event.first; });
+        if (after == events.begin() || !(after - 1)->second) return std::nullopt;
+        return (after - 1)->first;
     }
 
     // Get all deaths (for UI panel display)

@@ -67,6 +67,9 @@ TEST_CASE("signed figures carry their sign", "[awlui][format]") {
     CHECK(formatSignedAmount(-3400.0) == minus + "3.4K");
     CHECK(formatSigned(2.25, "s") == "+2.2s");
     CHECK(formatSigned(-0.5) == minus + "0.5");
+    CHECK(formatSigned(-0.04, "s") == "0.0s");
+    CHECK(formatSigned(0.0) == "0.0");
+    CHECK(formatSignedWhole(-0.2) == "0");
     CHECK(formatSignedWhole(3.0) == "+3");
     CHECK(formatSignedWhole(-2.0) == minus + "2");
     CHECK(formatSignedPercent(25.0, 200.0) == "+12.5%");

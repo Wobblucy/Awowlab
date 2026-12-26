@@ -256,6 +256,7 @@ add_library(UIManager STATIC
     ${CMAKE_CURRENT_SOURCE_DIR}/src/AbilityPreview/PreviewPack.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/AbilityPreview/EffectScene.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/AbilityPreview/CreatureLooks.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/AbilityPreview/CreatureMotion.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/AbilityPreview/NotePlays.cpp
 
     # PlayAlong Module

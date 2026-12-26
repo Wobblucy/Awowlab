@@ -39,8 +39,4 @@ private:
 // The shipped file, read at first use
 const ServerScales& serverScales();
 
-// What to scale a creature by to take about the room its plain model does, for one
-// whose size in the game isn't known
-float plainSize(const Model& model);
-
 }  // namespace ability_preview

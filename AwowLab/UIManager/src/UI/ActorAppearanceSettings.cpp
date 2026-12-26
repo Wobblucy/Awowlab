@@ -183,6 +183,7 @@ void ActorAppearanceSettings::applyOverride(ResolvedAppearance& result, const Ap
     }
     if (override.scale.has_value()) {
         result.scale = override.scale.value();
+        result.byHealth = 1.0f;
     }
     if (override.rotationX.has_value()) {
         result.rotationX = override.rotationX.value();
@@ -235,7 +236,7 @@ ResolvedAppearance ActorAppearanceSettings::resolve(const std::string& guid, con
     // As big as in the game where that is known. Otherwise hostile and neutral
     // creatures are sized by their health.
     const CreatureSize* known = actorType == ActorType::Player ? nullptr : getCreatureSize(guid);
-    if (!known) result.scale *= getHealthBasedScale(guid, actorType, reaction);
+    if (!known) result.scale *= result.byHealth = getHealthBasedScale(guid, actorType, reaction);
 
     // Apply role override (lowest priority after defaults)
     auto roleIt = roleOverrides_.find(static_cast<uint8_t>(role));
@@ -556,7 +557,8 @@ std::string ActorAppearanceSettings::serializeToString() const {
 
     ss << "[RoleDefaults]\n";
     ss << "playerLook=" << (roleDefaults_.playerLook == PlayerLook::SpecIcons ? "SpecIcons" : "RoleShapes") << "\n";
-    ss << "enemyLook=" << (roleDefaults_.enemyLook == EnemyLook::InGame ? "InGame" : "Plain") << "\n";
+    ss << "enemyLook=" << (roleDefaults_.enemyLook == EnemyLook::InGame ? "InGame"
+                           : roleDefaults_.enemyLook == EnemyLook::InGameStill ? "InGameStill" : "Plain") << "\n";
     ss << "tankShape=" << getShapeName(roleDefaults_.tankShape) << "\n";
     ss << "healerShape=" << getShapeName(roleDefaults_.healerShape) << "\n";
     ss << "meleeDPSShape=" << getShapeName(roleDefaults_.meleeDPSShape) << "\n";
@@ -666,7 +668,8 @@ bool ActorAppearanceSettings::deserializeFromString(const std::string& data) {
                 sawPlayerLook = true;
                 roleDefaults_.playerLook = value == "SpecIcons" ? PlayerLook::SpecIcons : PlayerLook::RoleShapes;
             } else if (key == "enemyLook") {
-                roleDefaults_.enemyLook = value == "Plain" ? EnemyLook::Plain : EnemyLook::InGame;
+                roleDefaults_.enemyLook = value == "Plain" ? EnemyLook::Plain
+                                          : value == "InGameStill" ? EnemyLook::InGameStill : EnemyLook::InGame;
             } else if (key == "autoAssignRoleShapes") {
                 autoAssignOff = value == "0";
             } else if (key == "tankShape") {

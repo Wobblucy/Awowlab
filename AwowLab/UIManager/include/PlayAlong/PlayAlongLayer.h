@@ -5,6 +5,7 @@
 #include "PlayAlong/PlayAlongKeybindSettings.h"
 #include "PlayAlong/PlayAlongFeedbackSystem.h"
 #include "InterpolatedPosition.h"
+#include <array>
 #include <optional>
 #include <string>
 #include <string_view>
@@ -60,6 +61,13 @@ public:
         }
         return {clone_.getX(), clone_.getY()};
     }
+    // For a film played by hand: the clone's x and y, which way W goes, then the
+    // player's x and y. No sounds either.
+    std::optional<std::array<float, 5>> spotForCapture() {
+        silentForCapture_ = true;
+        if (!ghost_) return std::nullopt;
+        return std::array{clone_.getX(), clone_.getY(), clone_.getFacing(), ghost_->x, ghost_->y};
+    }
     // The casts it waits for: when, and on which ImGuiKey
     std::vector<std::pair<int32_t, int>> castsForCapture() const {
         std::vector<std::pair<int32_t, int>> casts;
@@ -71,6 +79,9 @@ public:
 #endif
 
 private:
+#if AWOWLAB_UI_CAPTURE
+    bool silentForCapture_ = false;
+#endif
     void startCountdown(PlaybackController& playback);
     void checkKeybindPresses(const PlaybackController& playback);
     void playFeedbackSound(FeedbackResult result) const;

@@ -116,6 +116,9 @@ TEST_CASE("enemies show their in-game look unless it is turned off", "[settings]
     CHECK(roleDefaultsDifferences(settings.getRoleDefaults()) == changed + 1);
     REQUIRE(read.deserializeFromString(settings.serializeToString()));
     CHECK(read.getRoleDefaults().enemyLook == EnemyLook::Plain);
+    settings.getRoleDefaults().enemyLook = EnemyLook::InGameStill;
+    REQUIRE(read.deserializeFromString(settings.serializeToString()));
+    CHECK(read.getRoleDefaults().enemyLook == EnemyLook::InGameStill);
 }
 
 TEST_CASE("enemies are as big as in the game where that is known, or sized by their health", "[settings]") {

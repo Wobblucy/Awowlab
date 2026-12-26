@@ -32,28 +32,6 @@ int64_t nowMs() {
 
 }  // namespace
 
-namespace {
-
-// Pull the confirmed window aura and fallback duration for each major
-// cooldown, so the extractor measures a window that follows the real buff.
-void fillCooldownWindows(const SpecClassification& spec,
-                         ExtractionRequest& request) {
-    for (uint32_t spellId : request.majorCooldownSpellIds) {
-        const auto* cls = spec.findSpell(spellId);
-        if (!cls) continue;
-
-        if (const uint32_t windowAura = spec.windowAuraFor(spellId)) {
-            request.cooldownWindowAuras[spellId] = windowAura;
-        }
-
-        if (cls->assumedWindowMs > 0) {
-            request.cooldownWindowMs[spellId] = cls->assumedWindowMs;
-        }
-    }
-}
-
-} // namespace
-
 BenchmarkSession& BenchmarkSession::instance() {
     static BenchmarkSession session;
     return session;
@@ -90,7 +68,7 @@ ExtractionRequest BenchmarkSession::buildRequest(const std::string& actorGuid,
         request.ignoredSpellIds = spec->ignoredSpellIds();
         request.ignoredAuraIds = spec->ignoredAuraIds();
         request.offGlobalSpellIds = spec->offGlobalSpellIds();
-        fillCooldownWindows(*spec, request);
+        request.cooldownWindowAuras = spec->windowAuras();
     }
 
     return request;
@@ -108,6 +86,8 @@ bool BenchmarkSession::recutMentor(const ExtractedData& data,
     const uint16_t specId = mentor_.specId;
     const int64_t lastUsedMs = mentor_.lastUsedMs;
 
+    resolveSpellNames(data);
+    fillRulingNames(specId);
     ExtractionRequest request = buildRequest(actorGuid, mentor_.playerName,
                                              specId, mentor_.sourceLabel,
                                              mentor_.encounterId,
@@ -171,6 +151,16 @@ size_t BenchmarkSession::setMentor(const ExtractedData& data,
         pullEnd = std::max(pullEnd, combat.timestamp_ms);
     }
 
+    // The log's own names first, then the shipped spell data for the rest.
+    // Imported reports carry almost no names, so without the fallback the
+    // whole classification list reads as bare ids. Before the suggestions: they
+    // keep the names, and find a cooldown's buff by them.
+    for (const auto& [id, name] : data.spellNameMap) {
+        if (!name.empty()) spellNames_[id] = name;
+    }
+    resolveSpellNames(data);
+    resolveNpcNames(data);
+
     // Suggest classifications before extracting, because the extraction's
     // burst/filler split depends on what counts as a major cooldown.
     // Anything already ruled Ignored stays out of the suggestions, so a spell
@@ -200,6 +190,7 @@ size_t BenchmarkSession::setMentor(const ExtractedData& data,
 
     // Built after the merge above, so the request sees the freshly suggested
     // rulings rather than whatever the store held before this import.
+    fillRulingNames(specId);
     ExtractionRequest request = buildRequest(actorGuid, playerName, specId,
                                              sourceLabel, encounterId,
                                              difficulty);
@@ -213,15 +204,6 @@ size_t BenchmarkSession::setMentor(const ExtractedData& data,
     // re-cuts the same pull from here instead of sending the user back
     // through the picker.
     mentor_.origin = loadedOrigin(actorGuid);
-
-    // The log's own names first, then the shipped spell data for the rest.
-    // Imported reports carry almost no names, so without the fallback the
-    // whole classification list reads as bare ids.
-    for (const auto& [id, name] : data.spellNameMap) {
-        if (!name.empty()) spellNames_[id] = name;
-    }
-    resolveSpellNames(data);
-    resolveNpcNames(data);
 
     // Persist immediately: choosing a reference is deliberate work, and live
     // mode on a later night needs it to still be there.
@@ -239,6 +221,14 @@ const BenchmarkResult& BenchmarkSession::compareAgainst(const ExtractedData& dat
     userName_ = playerName;
     userDeathMs_ = findDeathTime(data, actorGuid);
 
+    for (const auto& [id, name] : data.spellNameMap) {
+        if (!name.empty()) spellNames_.try_emplace(id, name);
+    }
+    resolveSpellNames(data);
+    resolveNpcNames(data);
+
+    fillRulingNames(mentor_.specId);
+
     ExtractionRequest request = buildRequest(actorGuid, playerName,
                                              mentor_.specId, std::string(),
                                              mentor_.encounterId,
@@ -254,12 +244,6 @@ const BenchmarkResult& BenchmarkSession::compareAgainst(const ExtractedData& dat
         }
     }
     user_.playerName = playerName;
-
-    for (const auto& [id, name] : data.spellNameMap) {
-        if (!name.empty()) spellNames_.try_emplace(id, name);
-    }
-    resolveSpellNames(data);
-    resolveNpcNames(data);
 
     recompare();
     return result_;
@@ -470,6 +454,10 @@ bool BenchmarkSession::needsRebuild() const {
     if (spec->burstWindowSpellIds() != mentor_.burstWindowSpellIds) return true;
     if (spec->buffOnlyCooldownIds() != mentor_.buffOnlyCooldownIds) return true;
 
+    // How long each window is: which buff it was read from, and a profile
+    // saved before the rule itself was put right.
+    if (mentor_.windowRule != MentorProfile::kWindowRule || spec->windowAuras() != mentor_.windowAuras) return true;
+
     // Mob weights shape every damage figure in the profile, so changing one
     // makes the stored numbers describe a weighting that no longer applies.
     return MobWeightSettings::instance().fingerprint() != mentor_.mobWeightFingerprint;
@@ -527,6 +515,12 @@ void BenchmarkSession::resolveNpcNames(const ExtractedData& data) {
     }
 }
 
+void BenchmarkSession::fillRulingNames(uint16_t specId) {
+    ClassificationStore::instance().fillNames(specId, [](uint32_t id) {
+        return SpellNameDatabase::instance().hasSpellName(id) ? std::string(SPELL_NAME(id)) : std::string();
+    });
+}
+
 void BenchmarkSession::resolveSpellNames(const ExtractedData& data) {
     auto& names = SpellNameDatabase::instance();
 
@@ -538,6 +532,9 @@ void BenchmarkSession::resolveSpellNames(const ExtractedData& data) {
     for (const auto& cast : data.spellCastEvents) needed.insert(cast.spell_id);
     for (const auto& aura : data.auraEvents)      needed.insert(aura.spell_id);
     for (const auto& event : data.combatEvents)   needed.insert(event.spell_id);
+    // A saved reference brings spells of its own, from a log that isn't open
+    const std::unordered_set<uint32_t> ofReference = mentor_.spellIds();
+    needed.insert(ofReference.begin(), ofReference.end());
     needed.erase(0);
 
     // Auto-attacks are synthesized with spell id 1, which in the game's own
@@ -568,6 +565,7 @@ void BenchmarkSession::resolveSpellNames(const ExtractedData& data) {
     for (const auto& cast : data.spellCastEvents) remember(cast.spell_id);
     for (const auto& aura : data.auraEvents)      remember(aura.spell_id);
     for (const auto& event : data.combatEvents)   remember(event.spell_id);
+    for (uint32_t id : ofReference)               remember(id);
 }
 
 std::string BenchmarkSession::mentorKeyString(const MentorKey& key) {

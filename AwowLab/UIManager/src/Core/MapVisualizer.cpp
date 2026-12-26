@@ -1462,6 +1462,11 @@ std::optional<std::pair<float, float>> MapVisualizer::followPlayAlongForCapture(
     return playAlong_->followForCapture();
 }
 
+std::optional<std::array<float, 5>> MapVisualizer::playAlongSpotForCapture() {
+    if (!playAlong_) return std::nullopt;
+    return playAlong_->spotForCapture();
+}
+
 std::vector<std::pair<int32_t, int>> MapVisualizer::playAlongCastsForCapture() const {
     if (!playAlong_) return {};
     return playAlong_->castsForCapture();

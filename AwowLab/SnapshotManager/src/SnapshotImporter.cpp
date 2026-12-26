@@ -634,7 +634,7 @@ void SnapshotImporter::parseContext(
 
         unpackCachedEventFlags(cce.flags,
             ce.hasSourcePosition, ce.hasFacing, ce.isDuringDebuffSample,
-            ce.isActorTrigger, ce.hasProjectileEnd
+            ce.isActorTrigger, ce.hasProjectileEnd, ce.besideAnother
         );
 
         cachedEvents.push_back(ce);

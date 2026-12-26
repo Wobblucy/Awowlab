@@ -56,7 +56,7 @@ struct Bytes {
 std::vector<uint8_t> smallRecipe() {
     Bytes b;
     b.data = {'A', 'W', 'R', 'C'};
-    b.put(2u).put(4u).put(3547u).put(0u).text("12.2.0.1").text("Boss").put(2u).put(uint16_t(7));
+    b.put(3u).put(6u).put(3547u).put(0u).text("12.2.0.1").text("Boss").put(2u).put(uint16_t(7));
     b.put(3u);
     b.put(0x20000001u).put(uint8_t(2)).put(1u).put(uint8_t(9)).put(0u).put(0u).put(uint16_t(0));
     b.put(5u).put(uint8_t(0)).put(5u).put(uint16_t(1)).put(uint16_t(0));
@@ -127,10 +127,11 @@ TEST_CASE("files from a real install match what another reader got", "[gamefiles
 TEST_CASE("a recipe says which model file each of its creatures is", "[gamefiles][recipe]") {
     Bytes b;
     b.data = {'A', 'W', 'R', 'C'};
-    b.put(2u).put(4u).put(3547u).put(0u).text("12.2.0.1").text("Boss").put(0u);
+    b.put(3u).put(6u).put(3547u).put(0u).text("12.2.0.1").text("Boss").put(0u);
     b.put(2u);
     b.put(5u).put(uint8_t(0)).put(5u).put(uint16_t(0));                                          // an effect
-    b.put(0x40000009u).put(uint8_t(1)).put(777u).put(1u).put(2u).put(0u).put(0u);                // a creature
+    b.put(0x40000009u).put(uint8_t(1)).put(777u).put(1u).put(2u).put(0u).put(0u)                 // a creature
+        .put(uint16_t(2)).put(uint16_t(0)).put(uint16_t(5));                                     // and how it moves
     b.put(0u).put(uint8_t(1)).put(128u).put(1000u);
     for (int i = 0; i < 16; ++i) b.put(uint8_t(0));
     Recipe r;
@@ -151,6 +152,19 @@ TEST_CASE("a recipe reads back, and a cut short one is refused", "[gamefiles][re
     REQUIRE(r.qualities()[0].largestTexture == 128);
     REQUIRE(r.qualities()[0].packBytes == 1000);
     for (size_t n = 0; n < bytes.size(); ++n) REQUIRE_FALSE(Recipe{}.load(std::span(bytes).first(n)));
+}
+
+TEST_CASE("every recipe that ships can be read", "[gamefiles][recipe]") {
+    int recipes = 0;
+    for (const auto& e : std::filesystem::directory_iterator(AWOWLAB_SHIPPED_RECIPES)) {
+        if (e.path().extension() != ".awrc") continue;
+        INFO(e.path().string());
+        Recipe r;
+        REQUIRE(r.load(bytesOf(e.path())));
+        REQUIRE(e.path().stem() == std::to_string(r.encounterId()));
+        ++recipes;
+    }
+    REQUIRE(recipes > 0);
 }
 
 TEST_CASE("files the game doesn't have are counted and left out", "[gamefiles][recipe]") {

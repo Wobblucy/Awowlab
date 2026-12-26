@@ -159,7 +159,7 @@ void UIAuraDebugPanel::render(
 
                     // Duration
                     ImGui::TableSetColumnIndex(4);
-                    if (aura->removed_at_ms == UINT32_MAX) {
+                    if (!aura->hasEnd()) {
                         ImGui::TextDisabled("%s", L("aura.status_active"));
                     } else {
                         ImGui::Text("%s", formatDuration(aura->getDurationMs()).c_str());

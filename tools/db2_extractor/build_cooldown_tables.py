@@ -569,7 +569,9 @@ class DB2CooldownParser:
                     continue
 
                 # Format: CategoryID: name,flags,uses_per_week,charges,charge_cooldown,type_mask
-                match = re.match(r'^(\d+):\s*([^,]+),(\d+),(\d+),(\d+),(\d+),(\d+)', line)
+                # The name may hold commas ("Storm, Earth, and Fire"), so the
+                # numbers are read from the end of the line
+                match = re.match(r'^(\d+):\s*(.*),(\d+),(\d+),(\d+),(\d+),(\d+)$', line)
                 if not match:
                     continue
 

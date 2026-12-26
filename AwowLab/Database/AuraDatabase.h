@@ -82,9 +82,12 @@ struct AuraInstance {
     // Sorted by timestamp_ms ascending. First entry is always at applied_at_ms with initial stack count.
     std::vector<DoseChange> doseHistory;
 
+    // False when the log ends before the aura does
+    bool hasEnd() const { return removed_at_ms != INT32_MAX; }
+
     // Calculate duration in milliseconds (0 if still active)
     int32_t getDurationMs() const {
-        if (removed_at_ms == INT32_MAX) return 0;
+        if (!hasEnd()) return 0;
         return removed_at_ms - applied_at_ms;
     }
 

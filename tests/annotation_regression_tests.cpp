@@ -141,6 +141,9 @@ AutoAnnotationTrigger makeFullyConfiguredTrigger() {
     trigger.motion.dropsPerSecond = 3.0f;
     trigger.motion.dropRadius = 2.5f;
     trigger.motion.dropLifetime_ms = 6000;
+    trigger.copies = 3;
+    trigger.copiesApart_deg = 17.5f;
+    trigger.estimate = true;
     trigger.enabled = false;
     trigger.ignoreEarlyPullCasts = true;
     trigger.isNegation = true;
@@ -877,6 +880,85 @@ TEST_CASE("A line along a unit's facing starts at the unit", "[annotation][trigg
     // A cone's point is on the unit already
     const auto cone = shown(AnnotationShape::Cone, {30.0f, 70.0f, 0.5f, 0.0f});
     CHECK(cone.second == Catch::Approx(50.0f).margin(0.01f));
+}
+
+TEST_CASE("Copies of a note fan out around the facing", "[annotation][trigger]") {
+    const std::string_view tail = guidInterner().lookup(guidInterner().intern("Creature-0-0-0-0-90"));
+    std::vector<ActorEvent> positions;
+    for (int32_t t = 0; t <= 20000; t += 250) {
+        ActorEvent e;
+        e.source_guid = tail;
+        e.source_actor = actorNameInterner().lookup(actorNameInterner().intern("Tail"));
+        e.actor_type = ActorType::Creature;
+        e.timestamp_ms = t;
+        e.x_loc = 0.0f;
+        e.y_loc = 0.0f;
+        e.facing_radians = 1000;    // a hair past +X, so one copy turns back through zero
+        positions.push_back(e);
+    }
+    EventDatabase eventDb;
+    eventDb.loadEvents(positions);
+    SpellCastEvent cast{};
+    cast.actor_guid = std::string(tail);
+    cast.spell_id = 4323;
+    cast.start_timestamp_ms = 5000;
+    cast.end_timestamp_ms = 7000;
+    SpellCastDatabase casts;
+    casts.loadSpellCasts({cast});
+
+    AutoAnnotationTrigger rule;
+    rule.id = 1;
+    rule.spell_id = 4323;
+    rule.timing = TriggerTiming::OnCastSuccess;
+    rule.anchor = TriggerAnchor::CasterFacing;
+    rule.shape = AnnotationShape::Line;
+    rule.dimensions = {4.0f, 6.0f, 0.3f, 0.0f};
+    rule.durationMs = 5000;
+    rule.motion.type = AnnotationMotionType::Projectile;
+    rule.motion.endMode = ProjectileEndMode::InFacingDirection;
+    rule.motion.projectileDistance = 50.0f;
+    rule.copies = 3;
+    rule.copiesApart_deg = 20.0f;
+
+    AutoAnnotationTriggerManager manager;
+    REQUIRE(manager.deserializeTriggersFromJson(AutoAnnotationTriggerManager::serializeTriggersToJson({rule}, nullptr)));
+    manager.buildCache(&casts, nullptr, nullptr, &eventDb);
+    AnnotationManager notes;
+    manager.updateAnnotations(8000, &notes);
+    REQUIRE(notes.getAnnotations().size() == 3);
+    const float degree = 3.14159265f / 180.0f;
+    for (size_t i = 0; i < 3; ++i) {
+        const Annotation& note = notes.getAnnotations()[i];
+        const float along = std::atan2(note.motion.endOffsetY, note.motion.endOffsetX);
+        CHECK(std::hypot(note.motion.endOffsetX, note.motion.endOffsetY) == Catch::Approx(50.0f).margin(0.05f));
+        // It travels the way it points, and starts out from the caster that way too
+        CHECK(std::atan2(note.worldY, note.worldX) == Catch::Approx(along).margin(0.002f));
+        CHECK(std::remainder(note.dimensions[3] + 1.57079633f - along, 6.28318531f) == Catch::Approx(0.0f).margin(0.002f));
+    }
+    // One icon for the three, on the one in the middle
+    size_t icons = 0;
+    for (const Annotation& note : notes.getAnnotations()) {
+        if (note.spellId == 0) continue;
+        ++icons;
+        CHECK(note.spellId == 4323);
+        CHECK(std::atan2(note.motion.endOffsetY, note.motion.endOffsetX) == Catch::Approx(0.1f).margin(0.002f));
+    }
+    CHECK(icons == 1);
+    std::vector<float> ways;
+    for (const Annotation& note : notes.getAnnotations()) ways.push_back(std::atan2(note.motion.endOffsetY, note.motion.endOffsetX) / degree);
+    std::sort(ways.begin(), ways.end());
+    CHECK(ways[0] == Catch::Approx(0.1f / degree - 20.0f).margin(0.05f));
+    CHECK(ways[1] == Catch::Approx(0.1f / degree).margin(0.05f));
+    CHECK(ways[2] == Catch::Approx(0.1f / degree + 20.0f).margin(0.05f));
+
+    // One copy is the note as it always was, and its file says nothing of copies
+    rule.copies = 1;
+    CHECK(AutoAnnotationTriggerManager::serializeTriggersToJson({rule}, nullptr).find("copies") == std::string::npos);
+    // A circle on the target has no facing to fan around
+    rule.copies = 3;
+    rule.anchor = TriggerAnchor::Target;
+    rule.motion.type = AnnotationMotionType::None;
+    CHECK_FALSE(rule.fansOut());
 }
 
 TEST_CASE("what a note is drawn as is saved only when it isn't its shape", "[annotation]") {

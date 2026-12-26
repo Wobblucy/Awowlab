@@ -29,6 +29,9 @@ public:
     // Utility everything else a player presses
     static constexpr uint8_t kEssential = 8;
     static constexpr uint8_t kUtility = 16;
+    // A cooldown the raid plans around once its cooldown is long: a healer's
+    // big ones, Anti-Magic Zone, Rallying Cry, Bloodlust
+    static constexpr uint8_t kRaid = 32;
 
     struct Entry {
         uint32_t spellId = 0;

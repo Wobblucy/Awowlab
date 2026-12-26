@@ -11,6 +11,7 @@
 #include "Core/Benchmark/LivePullBridge.h"
 #include "EventTypes.h"
 #include "Core/StringInterner.h"
+#include "Haste/HasteBuffTable.h"
 #include "ShippedHasteBuffs.h"
 
 #include <filesystem>
@@ -292,6 +293,59 @@ TEST_CASE("A free class spell the spec isn't taught fired on its own; a paid one
     const auto* paid = spec.findSpell(200);
     REQUIRE(paid != nullptr);
     CHECK(paid->basis != SuggestionBasis::NotOnBar);
+}
+
+TEST_CASE("What the raid plans around is a major cooldown, not a personal defensive", "[benchmark][classification]") {
+    SuggesterInput input = makeInput(600000);
+    // Spirit Link Totem: defensive, on a healer's Essential bar
+    addCasts(input, 100, 0, 200000, 2);
+    input.cooldownMs[100] = 180000;
+    input.classSpells[100] = {.taught = true, .defensive = true, .essential = true, .raid = true};
+    // Anti-Magic Zone: defensive, on the Utility bar, cast once
+    addCasts(input, 200, 0, 0, 1);
+    input.cooldownMs[200] = 240000;
+    input.classSpells[200] = {.taught = true, .defensive = true, .utility = true, .raid = true};
+    // Ice Block: only for its caster
+    addCasts(input, 300, 0, 0, 1);
+    input.cooldownMs[300] = 240000;
+    input.classSpells[300] = {.taught = true, .defensive = true, .utility = true};
+    // A healer's short Essential spell carries the mark too, but its cooldown is short
+    addCasts(input, 400, 0, 10000, 50);
+    input.cooldownMs[400] = 9000;
+    input.classSpells[400] = {.taught = true, .essential = true, .raid = true};
+
+    const auto spec = suggestClassifications(input);
+    CHECK(spec.findSpell(100)->role == CastRole::MajorCooldown);
+    CHECK(spec.findSpell(200)->role == CastRole::MajorCooldown);
+    CHECK(spec.findSpell(300)->role == CastRole::Defensive);
+    CHECK(spec.findSpell(400)->role != CastRole::MajorCooldown);
+}
+
+TEST_CASE("Cast rarely isn't enough to be a major cooldown", "[benchmark][classification]") {
+    SuggesterInput input = makeInput(600000);
+    for (uint32_t id : {100u, 200u, 300u, 400u, 500u, 600u, 700u}) addCasts(input, id, 0, 120000, 4);
+    input.cooldownMs[100] = 300000;   // a potion: no class spell
+    input.cooldownMs[200] = 6000;     // Flame Shock
+    input.classSpells[200] = {.taught = true, .essential = true};
+    input.classSpells[300] = {.taught = true};   // Hunter's Mark: no cooldown at all
+    input.cooldownMs[400] = 45000;
+    input.classSpells[400] = {.taught = true, .essential = true};
+    // Zenith: 16 s between uses, but it holds two and each takes 90 s
+    input.cooldownMs[500] = 16000;
+    input.classSpells[500] = {.taught = true, .essential = true, .charges = true};
+    input.cooldownMs[600] = 60000;    // Summon Demonic Tyrant
+    input.classSpells[600] = {.taught = true, .essential = true};
+    input.cooldownMs[700] = 60000;    // Demonic Healthstone: a Warlock spell nobody is taught
+    input.classSpells[700] = {};
+
+    const auto spec = suggestClassifications(input);
+    CHECK(spec.findSpell(100)->role == CastRole::MinorCooldown);
+    CHECK(spec.findSpell(200)->role == CastRole::Filler);
+    CHECK(spec.findSpell(300)->role == CastRole::Utility);
+    CHECK(spec.findSpell(400)->role == CastRole::MinorCooldown);
+    CHECK(spec.findSpell(500)->role == CastRole::MajorCooldown);
+    CHECK(spec.findSpell(600)->role == CastRole::MajorCooldown);
+    CHECK(spec.findSpell(700)->role == CastRole::MinorCooldown);
 }
 
 TEST_CASE("A spell on the game's Utility bar is utility, however rarely it's cast",
@@ -967,6 +1021,189 @@ TEST_CASE("A cast and buff sharing an id define the cooldown window",
     }
 }
 
+TEST_CASE("A cooldown whose buff has an id of its own is measured by that buff",
+          "[benchmark][classification][window]") {
+    // Arcane Surge casts 365350 and wears 365362 for about 17 seconds. Its
+    // window used to be its cooldown, 90 seconds, so nearly the whole pull
+    // counted as burst.
+    constexpr uint32_t kCast = 365350, kBuff = 365362;
+    SpecClassification spec;
+    spec.specId = 62;
+    SpellClass cast;
+    cast.spellId = kCast;
+    cast.name = "Arcane Surge";
+    cast.role = CastRole::MajorCooldown;
+    cast.confirmed = true;
+    spec.spells[kCast] = cast;
+
+    const auto addBuff = [&spec](uint32_t id, const char* name, AuraRole role, int32_t uptimeMs) {
+        AuraClass buff;
+        buff.spellId = id;
+        buff.name = name;
+        buff.role = role;
+        buff.totalUptimeMs = uptimeMs;
+        buff.confirmed = true;
+        spec.auras[id] = buff;
+    };
+    addBuff(kBuff, "Arcane Surge", AuraRole::MajorCooldown, 87000);
+    addBuff(500, "Arcane Surge", AuraRole::Unimportant, 200000);
+    addBuff(600, "Arcane Surge", AuraRole::Maintenance, 500000);
+    addBuff(700, "Clearcasting", AuraRole::MajorCooldown, 90000);
+
+    SECTION("the buff ruled a cooldown is the one") {
+        CHECK(spec.windowAuraFor(kCast) == kBuff);
+        CHECK(spec.windowAuras() == std::map<uint32_t, uint32_t>{{kCast, kBuff}});
+    }
+    SECTION("it doesn't open a second window of its own") {
+        CHECK(spec.buffOnlyCooldownIds() == std::vector<uint32_t>{700});
+    }
+    SECTION("a buff that is up all the time is never the window") {
+        spec.auras.erase(kBuff);
+        spec.auras.erase(500);
+        CHECK(spec.windowAuraFor(kCast) == 0);
+    }
+
+    SECTION("rulings saved without names find the buff once they have them") {
+        auto& store = ClassificationStore::instance();
+        store.fromJson("");
+        SpecClassification nameless = spec;
+        nameless.spells[kCast].name.clear();
+        nameless.auras[kBuff].name.clear();
+        store.mergeSuggestions(nameless);
+        REQUIRE(store.find(62)->windowAuraFor(kCast) == 0);
+        store.fillNames(62, [](uint32_t id) { return std::string(id == kCast || id == kBuff ? "Arcane Surge" : "Other"); });
+        CHECK(store.find(62)->windowAuraFor(kCast) == kBuff);
+        CHECK(store.find(62)->auras.at(700).name == "Clearcasting");   // a name it has is kept
+        store.fromJson("");
+    }
+
+    SECTION("the window lasts as long as the buff did, and never past the pull") {
+        const std::string mage = "Player-1-WINDOWTEST1";
+        guidInterner().intern(mage);   // as the parser does for everyone in a log
+        ExtractedData data;
+        const auto press = [&](int32_t at, uint32_t spell) {
+            SpellCastEvent e{};
+            e.actor_guid = mage;
+            e.spell_id = spell;
+            e.start_timestamp_ms = at;
+            e.end_timestamp_ms = at;
+            data.spellCastEvents.push_back(e);
+        };
+        const auto buff = [&](int32_t at, AuraEventType type) {
+            AuraEvent e{};
+            e.timestamp_ms = at;
+            e.spell_id = kBuff;
+            e.source_guid = mage;
+            e.target_guid = mage;
+            e.event_type = type;
+            data.auraEvents.push_back(e);
+        };
+        press(1000, kCast);
+        buff(1030, AuraEventType::Applied);
+        buff(18400, AuraEventType::Removed);
+        press(60000, kCast);                      // no buff in the log: the default length
+        press(110000, kCast);
+        buff(110020, AuraEventType::Applied);     // still up when the pull ends
+        press(120000, 1);
+
+        ExtractionRequest request;
+        request.actorGuid = mage;
+        request.encounterId = 3009;
+        request.specId = 62;
+        request.majorCooldownSpellIds = spec.majorCooldownSpellIds();
+        request.burstWindowSpellIds = spec.burstWindowSpellIds();
+        request.cooldownWindowAuras = spec.windowAuras();
+        const MentorProfile profile = extractProfile(data, request);
+
+        REQUIRE(profile.cooldownUses.size() == 3);
+        CHECK(profile.cooldownUses[0].windowMs == 17400);
+        CHECK(profile.cooldownUses[1].windowMs == 20000);
+        CHECK(profile.cooldownUses[2].windowMs == 10000);
+
+        // A reference carries how its windows were cut, so an old one can be told apart
+        CHECK(profile.windowRule == MentorProfile::kWindowRule);
+        const auto restored = MentorProfile::fromJson(profile.toJson());
+        REQUIRE(restored.has_value());
+        CHECK(restored->windowRule == MentorProfile::kWindowRule);
+        CHECK(restored->windowAuras == spec.windowAuras());
+        CHECK(MentorProfile{}.windowRule != MentorProfile::kWindowRule);
+
+        // Cast on the timer, a moment before the pull: only the buff's end is
+        // in the log. It is the first use, from the pull until then.
+        ExtractedData precast;
+        const auto end = [&](int32_t at) {
+            AuraEvent e{};
+            e.timestamp_ms = at;
+            e.spell_id = kBuff;
+            e.source_guid = mage;
+            e.target_guid = mage;
+            e.event_type = AuraEventType::Removed;
+            precast.auraEvents.push_back(e);
+        };
+        end(17100);
+        const std::vector<AuraEvent> later(data.auraEvents.begin() + 2, data.auraEvents.end());
+        precast.auraEvents.insert(precast.auraEvents.end(), later.begin(), later.end());
+        precast.spellCastEvents.assign(data.spellCastEvents.begin() + 1, data.spellCastEvents.end());
+        const MentorProfile opener = extractProfile(precast, request);
+        REQUIRE(opener.cooldownUses.size() == 3);
+        CHECK(opener.cooldownUses[0].pullOffsetMs == 0);
+        CHECK(opener.cooldownUses[0].windowMs == 17100);
+        CHECK(opener.cooldownUses[1].useIndex == 2);
+
+        REQUIRE(!opener.cooldownUses[0].castSequence.empty());
+        CHECK(opener.cooldownUses[0].castSequence[0] == kCast);
+        REQUIRE(opener.cooldownUses[0].buffs.size() == 1);   // up since before the pull
+        CHECK(opener.cooldownUses[0].buffs[0].overlapMs == 17100);
+
+        // What is left of one spent before the pull isn't an opener
+        precast.auraEvents[0].timestamp_ms = 5000;
+        CHECK(extractProfile(precast, request).cooldownUses.size() == 2);
+        // Nor is a buff whose cast is in the log after all
+        precast.auraEvents[0].timestamp_ms = 17100;
+        precast.spellCastEvents.push_back(data.spellCastEvents.front());
+        CHECK(extractProfile(precast, request).cooldownUses.size() == 3);
+    }
+}
+
+TEST_CASE("The buffs that explain a burst come first", "[benchmark][classification][window]") {
+    SpecClassification spec;
+    for (const uint32_t id : {900u, 901u}) {
+        AuraClass aura;
+        aura.spellId = id;
+        aura.role = id == 900 ? AuraRole::CooldownBuff : AuraRole::MajorCooldown;
+        spec.auras[id] = aura;
+    }
+    haste::HasteBuffTable::instance().add(10060, {200, 1});
+
+    std::vector<WindowBuffPair> buffs = {
+        {139, 0, 17000},       // a heal over time only they had
+        {901, 17400, 17400},   // the cooldown itself, on both
+        {900, 0, 16500},       // their potion
+        {465, 17400, 17400},
+        {10060, 0, 15000},     // Power Infusion, only on them
+    };
+    orderWindowBuffs(buffs, &spec);
+    std::vector<uint32_t> order;
+    for (const auto& buff : buffs) order.push_back(buff.spellId);
+    CHECK(order == std::vector<uint32_t>{900, 10060, 901, 465, 139});
+    CHECK(buffs[0].onlyRef());
+    CHECK_FALSE(buffs[2].onlyRef());
+
+    orderWindowBuffs(buffs, nullptr);   // a spec with no rulings yet
+    CHECK(buffs[0].spellId == 10060);
+
+    // Heroism in one raid is Time Warp in the other
+    haste::HasteBuffTable::instance().add(32182, {300, 1});
+    haste::HasteBuffTable::instance().add(80353, {300, 1});
+    std::vector<WindowBuffPair> lust = {{80353, 0, 17100}, {32182, 17400, 0}, {10060, 0, 15000}};
+    orderWindowBuffs(lust, nullptr);
+    REQUIRE(lust.size() == 2);
+    CHECK(lust[0].spellId == 10060);
+    CHECK(lust[1].spellId == 32182);
+    CHECK_FALSE(lust[1].onlyYou());
+    CHECK_FALSE(lust[1].onlyRef());
+}
+
 TEST_CASE("Trinkets and cooldowns stacked together form one burst window",
           "[benchmark][classification][window]") {
     SpecClassification spec;
@@ -1396,6 +1633,8 @@ TEST_CASE("readRoster finds the raid without parsing the pull",
         // for the same player, and the picker must list them once.
         std::set<std::string> namedCombatants;
         for (const auto& info : pull.data.combatantInfoEvents) {
+            const auto listed = std::ranges::find(roster, info.player_guid, &benchmark::RosterEntry::guid);
+            if (listed != roster.end()) CHECK(listed->specId != 0);
             auto it = pull.data.guidToNameMap.find(info.player_guid);
             if (it != pull.data.guidToNameMap.end() && !it->second.empty()) {
                 namedCombatants.insert(info.player_guid);

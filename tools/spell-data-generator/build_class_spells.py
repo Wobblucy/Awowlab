@@ -33,6 +33,13 @@ Each spell also carries flags from Blizzard's own groupings:
     cooldownsetspell). Essential is the damage kit (Avenging Wrath, Judgment,
     Templar's Verdict); Utility is everything else a player presses (Blessing
     of Sacrifice, Divine Steed, Rebuke, the defensives). These are per spec.
+  - raid: a cooldown a raid plans around, for more than the player pressing
+    it. For a healer, anything on the Essential list that isn't a personal
+    defensive (Spirit Link Totem, Aura Mastery, Rewind); how long its cooldown
+    is, is for the reader to check. For everyone, a spell of label 930 that
+    reaches the raid (Anti-Magic Zone, Rallying Cry), haste for the raid
+    (Bloodlust and its like) and area damage taken by the raid (Zephyr), plus
+    the few the tables don't give away (RAID_BY_HAND).
 The labels are unnamed in the data; what they mean is read from what is in
 them, and test_class_spells.py pins known spells so a renumbered label fails.
 
@@ -100,6 +107,7 @@ FLAG_PERSONAL_DEFENSIVE = 2
 FLAG_IMMUNITY = 4
 FLAG_ESSENTIAL = 8
 FLAG_UTILITY = 16
+FLAG_RAID = 32
 
 # Cooldown Manager categories (Enum.CooldownViewerCategory)
 CDM_ESSENTIAL = 0
@@ -108,6 +116,22 @@ CDM_UTILITY = 1
 LABEL_DEFENSIVE = 930
 LABEL_PERSONAL_DEFENSIVE = 1284
 AURA_SCHOOL_IMMUNITY = 39
+AURA_HASTE_ALL = 193
+AURA_AREA_DAMAGE_AVOIDED = 229
+
+# Who an effect reaches: allies around a point, and the caster's whole raid
+TARGET_ALLIES_AT_POINT = 31
+TARGET_CASTERS_RAID = 56
+RAID_TARGETS = {TARGET_ALLIES_AT_POINT, TARGET_CASTERS_RAID}
+
+HEALER_SPECS = {65, 105, 256, 257, 264, 270, 1468}
+
+# Raid cooldowns nothing above finds
+RAID_BY_HAND = {
+    196718: "Darkness",         # its area doesn't say who it covers
+    403631: "Breath of Eons",   # the raid's damage window; label 930, but on no list
+    442204: "Breath of Eons",   # the same, as Scalecommander casts it
+}
 
 # Column positions per layout hash, counted after the "ID:" prefix
 SPECIALIZATIONSPELLS_COLUMNS = {
@@ -133,9 +157,9 @@ SPELLLABEL_COLUMNS = {
 }
 SPELLEFFECT_COLUMNS = {
     # Aura type, effect type, the spell an effect triggers, the effect's amount
-    # (for an override aura, the spell it puts on the button), and the spell
-    # the effect belongs to (always last)
-    "5362e3d4": {"aura": 0, "effect": 3, "trigger": 15, "amount": 22, "spell": -1},
+    # (for an override aura, the spell it puts on the button), the two targets
+    # it reaches, and the spell the effect belongs to (always last)
+    "5362e3d4": {"aura": 0, "effect": 3, "trigger": 15, "amount": 22, "targets": (-3, -2), "spell": -1},
 }
 
 EFFECT_APPLY_AURA = 6
@@ -230,13 +254,14 @@ def read_talent_spells(db2_dir):
 
 
 def read_effects(db2_dir):
-    """spell -> list of (aura, effect, trigger, amount)"""
+    """spell -> list of (aura, effect, trigger, amount, targets)"""
     path, col = open_export(db2_dir, "spelleffect", SPELLEFFECT_COLUMNS)
     effects = defaultdict(list)
     for f in rows(path):
         try:
             effects[to_int(f[col["spell"]])].append(
-                (to_int(f[col["aura"]]), to_int(f[col["effect"]]), to_int(f[col["trigger"]]), to_int(f[col["amount"]])))
+                (to_int(f[col["aura"]]), to_int(f[col["effect"]]), to_int(f[col["trigger"]]), to_int(f[col["amount"]]),
+                 {to_int(f[i]) for i in col["targets"]}))
         except (ValueError, IndexError):
             continue
     return effects
@@ -289,9 +314,24 @@ def flags_of(spell, labels, effects):
     if LABEL_PERSONAL_DEFENSIVE in spell_labels:
         flags |= FLAG_PERSONAL_DEFENSIVE
     if any(effect == EFFECT_APPLY_AURA and aura == AURA_SCHOOL_IMMUNITY
-           for aura, effect, _, _ in effects.get(spell, ())):
+           for aura, effect, _, _, _ in effects.get(spell, ())):
         flags |= FLAG_IMMUNITY
+    if spell in RAID_BY_HAND or reaches_the_raid(flags, effects.get(spell, ())):
+        flags |= FLAG_RAID
     return flags
+
+
+def reaches_the_raid(flags, spell_effects):
+    """A shared defensive, or haste or less area damage, for the whole raid"""
+    shared = flags & FLAG_DEFENSIVE and not flags & FLAG_PERSONAL_DEFENSIVE
+    for aura, effect, _, _, targets in spell_effects:
+        if not targets & RAID_TARGETS:
+            continue
+        if shared:
+            return True
+        if effect == EFFECT_APPLY_AURA and aura in (AURA_HASTE_ALL, AURA_AREA_DAMAGE_AVOIDED):
+            return True
+    return False
 
 
 def button_overrides(spell, effects):
@@ -302,7 +342,7 @@ def button_overrides(spell, effects):
     queue = deque([(spell, 0)])
     while queue:
         current, depth = queue.popleft()
-        for aura, effect, trigger, amount in effects.get(current, ()):
+        for aura, effect, trigger, amount, _ in effects.get(current, ()):
             if effect == EFFECT_APPLY_AURA and aura == AURA_OVERRIDE_BUTTON and amount > 0:
                 found.add(amount)
             if trigger > 0 and depth < MAX_TRIGGER_DEPTH and trigger not in seen:
@@ -359,6 +399,8 @@ def build(db2_dir):
             class_id, source, flags = result[(spell, 0)]
         else:
             continue   # not a class spell: a racial or an item
+        if spec in HEALER_SPECS and cdm & FLAG_ESSENTIAL and not flags & (FLAG_PERSONAL_DEFENSIVE | FLAG_IMMUNITY):
+            cdm |= FLAG_RAID
         result[(spell, spec)] = (class_id, source, flags | cdm)
     return result
 
@@ -388,7 +430,8 @@ def main():
     flagged = defaultdict(int)
     for _, source, flags in table.values():
         by_source[source] += 1
-        for flag in (FLAG_DEFENSIVE, FLAG_PERSONAL_DEFENSIVE, FLAG_IMMUNITY, FLAG_ESSENTIAL, FLAG_UTILITY):
+        for flag in (FLAG_DEFENSIVE, FLAG_PERSONAL_DEFENSIVE, FLAG_IMMUNITY, FLAG_ESSENTIAL, FLAG_UTILITY,
+                     FLAG_RAID):
             if flags & flag:
                 flagged[flag] += 1
     print(f"Wrote {count} class spells to {out}")
@@ -397,7 +440,7 @@ def main():
           f"not taught {by_source[SOURCE_FAMILY_ONLY]}")
     print(f"  defensive {flagged[FLAG_DEFENSIVE]}, personal defensive {flagged[FLAG_PERSONAL_DEFENSIVE]}, "
           f"immunity {flagged[FLAG_IMMUNITY]}, essential {flagged[FLAG_ESSENTIAL]}, "
-          f"utility {flagged[FLAG_UTILITY]}")
+          f"utility {flagged[FLAG_UTILITY]}, raid {flagged[FLAG_RAID]}")
 
 
 if __name__ == "__main__":

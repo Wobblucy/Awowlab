@@ -149,7 +149,7 @@ void SceneRenderer3D::renderActors(VkCommandBuffer commandBuffer,
         std::string customShapeName;
         float colorR, colorG, colorB;
         float scale = 1.0f;
-        float gameSize = 1.0f, height = 0.0f;
+        float gameSize = 1.0f, byHealth = 1.0f, height = 0.0f;
 
         if (appearanceSettings_) {
             uint16_t specId = colorGen->getSpecId(guid);
@@ -163,6 +163,7 @@ void SceneRenderer3D::renderActors(VkCommandBuffer commandBuffer,
             colorB = appearance.b;
             scale = appearance.scale;
             gameSize = appearance.gameSize;
+            byHealth = appearance.byHealth;
             height = appearance.height * interpPos.scaleOverride;
         } else {
             // No appearance settings: players are spheres, everything else cubes
@@ -172,14 +173,16 @@ void SceneRenderer3D::renderActors(VkCommandBuffer commandBuffer,
             colorB = defaultColor.b;
         }
 
-        // As it looks in the game
-        if (appearanceSettings_ && appearanceSettings_->getRoleDefaults().enemyLook == EnemyLook::InGame &&
-            !customShapeName.empty() && !interpPos.orientedShape && enemyArt_.place &&
-            enemyArt_.place(customShapeName, actorName, interpPos.x, interpPos.y, interpPos.facing,
-                            scale * interpPos.scaleOverride,
-                            height > 0.0f ? scale / gameSize * interpPos.scaleOverride : 0.0f)) {
-            if (height > 0.0f) enemyTops_[guid] = height;
-            continue;
+        // As it looks in the game. Not a pet, unless it is one of the enemies with a model.
+        const EnemyLook look = appearanceSettings_ ? appearanceSettings_->getRoleDefaults().enemyLook : EnemyLook::Plain;
+        const bool enemy = actorType == ActorType::Creature && reaction != UnitReaction::Friendly;
+        if (look != EnemyLook::Plain && (enemy || !customShapeName.empty()) && !interpPos.orientedShape && enemyArt_.place) {
+            const float top = enemyArt_.place({customShapeName, actorName, guid, interpPos.x, interpPos.y, interpPos.facing, interpPos.speed,
+                                               scale / (gameSize * byHealth) * interpPos.scaleOverride, look == EnemyLook::InGame});
+            if (top > 0.0f) {
+                enemyTops_[guid] = top;
+                continue;
+            }
         }
 
         // Play Along's clone and the player it follows: a larger cone

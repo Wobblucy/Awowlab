@@ -386,6 +386,7 @@ void ImGuiManager::newFrame(bool renderMapVisualizer) {
         io.DisplaySize = ImVec2(static_cast<float>(width), static_cast<float>(height));
         io.DisplayFramebufferScale = ImVec2(1.0f, 1.0f);
         io.DeltaTime = scriptedFrameSeconds_;
+        if (beforeFilmed_) beforeFilmed_();
     } else {
         ImGui_ImplGlfw_NewFrame();
     }
@@ -408,6 +409,9 @@ void ImGuiManager::render(VkCommandBuffer commandBuffer) {
     perf::renderPanel();
 
     FRAME_PROFILE_SCOPE("UI draw");
+#if AWOWLAB_UI_CAPTURE
+    if (afterFilmed_) afterFilmed_();
+#endif
     ImGui::Render();
     if (srgbTarget_) {
         awlui::ConvertDrawDataToLinear(ImGui::GetDrawData());

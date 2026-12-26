@@ -12,7 +12,7 @@ namespace awow {
     class SpellDataTable;
 }
 
-// Manages charge-based spell cooldowns (spells with multiple charges that recharge independently)
+// Manages charge-based spell cooldowns (spells with multiple charges that come back one after the other)
 // Works with existing CooldownModifierRegistry for talent-granted additional charges
 class ChargeManager {
 public:
@@ -64,6 +64,16 @@ private:
     const awow::TalentDatabase* talentDb_ = nullptr;
     const awow::CooldownModifierRegistry* modifierRegistry_ = nullptr;
     const awow::SpellDataTable* spellDataTable_ = nullptr;
+
+    // How many charges are ready at a time, and when the next one returns
+    // (only meaningful while some are missing)
+    struct Charges {
+        uint8_t available = 0;
+        int32_t nextReadyMs = 0;
+    };
+    // `castHistory` in the order the casts happened
+    static Charges chargesAt(uint8_t maxCharges, int32_t rechargeMs, uint32_t spellId, int32_t currentTimeMs,
+                             const std::vector<SpellCastEvent>& castHistory);
 
     // Get talent-granted additional charges for a player/spell
     uint8_t getTalentAdditionalCharges(const std::string& playerGuid, uint32_t spellId) const;

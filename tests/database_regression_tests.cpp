@@ -167,6 +167,10 @@ TEST_CASE("Release after a second death is seen once the timelines are sorted",
     DeathDatabase db;
     db.loadEvents(deaths, res, &events);
 
+    CHECK(db.deadSince(guid, 15000).has_value());
+    CHECK(*db.deadSince(guid, 15000) <= 15000);
+    CHECK_FALSE(db.deadSince(guid, 30000).has_value());
+    CHECK_FALSE(db.deadSince("Player-9-nobody", 15000).has_value());
     CHECK(db.shouldHide(guid, 15000));
     CHECK_FALSE(db.shouldHide(guid, 30000));
     CHECK(db.shouldHide(guid, 70000));
