@@ -5,6 +5,7 @@
 #include "AwlUI/Text.h"
 #include "AwlUI/Theme.h"
 #include "AwlUI/Widgets.h"
+#include "Auth/Site.h"
 #include "Auth/UserOAuthClient.h"
 #include "Core/UnifiedSettings.h"
 #include "Core/LocalizationManager.h"
@@ -53,6 +54,7 @@ ReportStrip::~ReportStrip() = default;
 void ReportStrip::setLink(const std::string& text) {
     text_ = awlui::format::trimmed(text);
     link_ = awow::parseReportLink(text_);
+    if (link_.china) warcraftlogs::site::useChina();
     saved_ = !link_.code.empty() && isSaved_ && isSaved_(link_);
     fightText_[0] = '\0';
     if (link_.fight > 0) std::snprintf(fightText_, sizeof(fightText_), L("wcl.fight_n"), link_.fight);
@@ -407,7 +409,9 @@ void ReportStrip::pollAuthentication() {
     if (state_ != State::Waiting) return;   // nobody is looking at it
     const bool timedOut = std::chrono::steady_clock::now() - authStarted_ >=
                           std::chrono::seconds(kSignInSeconds - 2);
-    message_ = timedOut ? std::string() : result.errorMessage;
+    message_ = timedOut                                     ? std::string()
+               : awow::isConnectionError(result.errorMessage) ? std::string(L("wcl.err_no_answer"))
+                                                              : result.errorMessage;
     state_ = State::SignInFailed;
 }
 

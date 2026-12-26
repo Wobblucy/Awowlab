@@ -12,6 +12,7 @@
 #include "GameFiles/ArtExtractor.h"
 #include "Rendering/SceneRenderer3D.h"
 #include <algorithm>
+#include <cmath>
 #include <filesystem>
 #include <iterator>
 
@@ -20,6 +21,7 @@ namespace ability_preview {
 namespace {
 
 constexpr size_t kMostAtOnce = 24;
+constexpr float kSameSpot = 2.0f;                // yards; an effect starting this close to an enemy is its own
 // Warcraft Logs adds this to the encounters of a test realm or beta
 constexpr uint32_t kTestRealmEncounters = 50000;
 
@@ -150,6 +152,10 @@ float NoteEffects::placeEnemy(const EnemyPlace& enemy) {
     if (!body.scene) return 0.0f;
     const float scale = look->scale * enemy.ofGameSize;
     body.scene->moveBody({enemy.x, enemy.y, 0.0f}, enemy.facing, scale);
+    body.x = enemy.x;
+    body.y = enemy.y;
+    body.facing = enemy.facing;
+    body.scale = scale;
     body.moves = enemy.moves;
     if (enemy.moves) {
         if (pull_.deaths) body.motion.setDeath(pull_.deaths->deadSince(enemy.guid, pull_.nowMs));
@@ -202,6 +208,28 @@ void NoteEffects::plan() {
     plays_ = notePlays(pack_, notes_->getTriggers(), notes_->getCachedEvents());
 }
 
+// The caster is the enemy standing where the effect starts. A note on the caster alone
+// doesn't say which way it faces, but its body does.
+MapStage NoteEffects::withBody(MapStage stage) const {
+    if (!stage.hasCaster) return stage;
+    const Vec3& at = stage.places.front().caster;
+    const Body* nearest = nullptr;
+    float least = kSameSpot;
+    for (const Body& b : bodies_) {
+        const float away = std::hypot(b.x - at[0], b.y - at[1]);
+        if (!b.scene || b.frame + 1 < frame_ || away >= least) continue;
+        nearest = &b;
+        least = away;
+    }
+    if (!nearest) return stage;
+    stage.body = pack_.model(nearest->look->model);
+    stage.bodyScale = nearest->scale;
+    if (!stage.hasTarget && !stage.facesFarEnd) {
+        for (Place& p : stage.places) p.casterYaw = nearest->facing;
+    }
+    return stage;
+}
+
 void NoteEffects::draw(VkCommandBuffer cmd, VkExtent2D extent, Camera3D& camera, int32_t nowMs) {
     if (device_ == VK_NULL_HANDLE || extent.height == 0) return;
     const auto wanted = [](const AutoAnnotationTrigger& n) { return n.enabled && n.drawAs != NoteDrawAs::Shape; };
@@ -219,7 +247,7 @@ void NoteEffects::draw(VkCommandBuffer cmd, VkExtent2D extent, Camera3D& camera,
         if (std::ranges::any_of(live_, [&](const Live& l) { return l.play == &play; })) continue;
         Live l{&play, std::make_unique<EffectScene>()};
         // Kept even when empty, so it is only tried once
-        if (l.scene->openOnMap(pack_, *play.ability, play.stage)) renderer_.prepare(pack_, *l.scene);
+        if (l.scene->openOnMap(pack_, *play.ability, withBody(play.stage))) renderer_.prepare(pack_, *l.scene);
         live_.push_back(std::move(l));
     }
     if (live_.empty()) return;

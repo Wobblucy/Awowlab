@@ -219,9 +219,11 @@ struct Caster {
     std::vector<Act> acts;
 };
 
-// The boss guide's marks on an ability
+// The boss guide's marks on an ability, and ours on one the guide leaves out
 enum GuideFlag : uint32_t {
-    kForTanks = 0x1, kForDamage = 0x2, kForHealers = 0x4, kDeadly = 0x10, kImportant = 0x20, kInterruptible = 0x40
+    kForTanks = 0x1, kForDamage = 0x2, kForHealers = 0x4, kDeadly = 0x10, kImportant = 0x20, kInterruptible = 0x40,
+    kOurBody = 0x20000000,             // done by a body the guide doesn't have, drawn smaller than in the game
+    kNotInGuide = 0x40000000, kSeenInPull = 0x80000000
 };
 
 // One line of the ability list. An ability used in two phases has one in each.

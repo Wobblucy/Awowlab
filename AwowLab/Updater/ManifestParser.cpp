@@ -1,4 +1,5 @@
 #include "ManifestParser.h"
+#include "CompareVersions.h"
 #include <rapidjson/document.h>
 #include <rapidjson/writer.h>
 #include <rapidjson/stringbuffer.h>
@@ -247,27 +248,7 @@ std::unordered_map<int, std::string> ManifestParser::parseChunkHashes(const std:
 }
 
 int ManifestParser::compareVersions(const std::string& a, const std::string& b) {
-    auto parseVersion = [](const std::string& ver) -> std::tuple<int, int, int> {
-        int major = 0, minor = 0, patch = 0;
-        std::stringstream ss(ver);
-        char dot;
-
-        ss >> major;
-        if (ss >> dot >> minor) {
-            ss >> dot >> patch;
-        }
-
-        return {major, minor, patch};
-    };
-
-    auto [aMajor, aMinor, aPatch] = parseVersion(a);
-    auto [bMajor, bMinor, bPatch] = parseVersion(b);
-
-    if (aMajor != bMajor) return aMajor < bMajor ? -1 : 1;
-    if (aMinor != bMinor) return aMinor < bMinor ? -1 : 1;
-    if (aPatch != bPatch) return aPatch < bPatch ? -1 : 1;
-
-    return 0;
+    return awow::compareVersions(a, b);
 }
 
 const std::string& ManifestParser::getLastError() {

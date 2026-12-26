@@ -343,6 +343,8 @@ add_executable(AwowLab WIN32
 
     Core/UnifiedSettings.cpp
     Core/UnifiedSettings.h
+    Core/UpdateCheck.cpp
+    Core/UpdateCheck.h
     Core/Settings/Crypto.cpp
     Core/Settings/WclSettings.cpp
     Core/Settings/WclSettings.h

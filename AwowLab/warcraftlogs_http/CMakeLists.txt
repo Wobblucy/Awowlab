@@ -30,6 +30,11 @@ endif()
 
 set_property(TARGET warcraftlogs_http PROPERTY CXX_STANDARD 23)
 
+if(MSVC)
+    # The asynchronous Beast operations fill more sections than a plain .obj holds.
+    target_compile_options(warcraftlogs_http PRIVATE /bigobj)
+endif()
+
 if(WIN32)
     target_compile_definitions(warcraftlogs_http PRIVATE
         _WIN32_WINNT=0x0A00  # Windows 10

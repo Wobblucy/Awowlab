@@ -14,13 +14,9 @@ namespace credentials {
     // configure time with AWOWLAB_WCL_CLIENT_ID (docs/BUILD-OPTIONS.md).
     constexpr const char* CLIENT_ID = AWOWLAB_WCL_CLIENT_ID;
 
-    constexpr const char* OAUTH_AUTHORIZE_URL = "https://www.warcraftlogs.com/oauth/authorize";
-    constexpr const char* OAUTH_TOKEN_URL = "https://www.warcraftlogs.com/oauth/token";
-
-    constexpr const char* GRAPHQL_USER_ENDPOINT = "https://www.warcraftlogs.com/api/v2/user";
-
-    constexpr const char* API_HOST = "www.warcraftlogs.com";
-    constexpr const char* API_PORT = "443";
+    // On site::host() (Auth/Site.h).
+    constexpr const char* OAUTH_AUTHORIZE_PATH = "/oauth/authorize";
+    constexpr const char* OAUTH_TOKEN_PATH = "/oauth/token";
 
     // Sign-in tries these in order until one binds. Each must be registered
     // as http://localhost:<port>/callback on the WarcraftLogs client. Set

@@ -69,6 +69,11 @@ that means your build is swapped for the official one the first time it
 updates, and any changes you made are gone. So the updater is off unless a
 build asks for it.
 
+With the updater on, the app asks GitHub at start which release is the latest
+(`Core/UpdateCheck.cpp`; a setting turns it off) and offers a newer one on the
+home page. It also replaces an outdated `AwowLabUpdater.exe` beside the app with
+the one in `updater/`, the only copy updates reach.
+
 Which presets turn it on:
 
 | Preset | Updater |
@@ -84,8 +89,9 @@ If you build Release from source with the `x64-release` preset, add
 With the updater off:
 
 - `AwowLabUpdater.exe` is not built and not copied next to the app.
-- The landing page shows "Automatic updates are turned off in this build"
-  where the Check for Updates button would be.
+- The home page has no Check for updates button, and its footer says updates
+  are off in this build.
+- The app doesn't ask GitHub at start whether a newer version is out.
 - A staged updater in `updater/pending/` is not installed on startup.
 
 ### Publishing your own updates

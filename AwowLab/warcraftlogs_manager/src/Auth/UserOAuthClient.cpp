@@ -1,5 +1,6 @@
 #include "Auth/UserOAuthClient.h"
 #include "Auth/Credentials.h"
+#include "Auth/Site.h"
 #include "Core/ErrorLogger.h"
 
 #include <rapidjson/document.h>
@@ -435,7 +436,7 @@ bool UserOAuthClient::openBrowser(const std::string& url) {
 
 std::string UserOAuthClient::buildAuthorizationUrl() const {
     std::ostringstream url;
-    url << credentials::OAUTH_AUTHORIZE_URL;
+    url << "https://" << site::host() << credentials::OAUTH_AUTHORIZE_PATH;
     url << "?client_id=" << urlEncode(m_clientId);
     url << "&response_type=code";
     url << "&redirect_uri=" << urlEncode(m_redirectUri);
@@ -456,11 +457,9 @@ bool UserOAuthClient::requestToken(const std::string& code) {
             {"code", code}
         };
 
-        auto response = m_httpClient.postForm(
-            credentials::API_HOST,
-            "/oauth/token",
-            formData
-        );
+        auto response = site::request([&](const char* host) {
+            return m_httpClient.postForm(host, credentials::OAUTH_TOKEN_PATH, formData);
+        });
 
         if (!response.isSuccess()) {
             std::string errorDetail = "Token exchange failed (HTTP " + std::to_string(response.statusCode) + ")";

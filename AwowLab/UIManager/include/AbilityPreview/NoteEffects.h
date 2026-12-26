@@ -65,6 +65,7 @@ private:
         std::unique_ptr<EffectScene> scene;   // null when it can't be drawn
         float top = 0;                        // of its model as it stands
         std::string guid;                     // whose it is
+        float x = 0, y = 0, facing = 0, scale = 1;   // as last placed
         CreatureMotion motion;
         bool moves = false;
         uint64_t frame = 0;                   // it was last placed in
@@ -78,6 +79,7 @@ private:
     void plan();           // again, when the notes or their events have changed
     bool readyToDraw();
     Body* bodyFor(const Caster& look, std::string_view guid);
+    MapStage withBody(MapStage stage) const;
     CreatureMotion motionOf(const Caster& look, std::string_view guid) const;
 
     VkPhysicalDevice physicalDevice_ = VK_NULL_HANDLE;

@@ -103,6 +103,10 @@ private:
     std::vector<int> order_;         // players as listed
     Pick pick_;
     bool picked_ = false;
+    // Names come in the log's language, which the fonts may lack letters of
+    void wantLetters(const std::string& name) {
+        if (seenNames_.insert(name).second) newNames_.push_back(name);
+    }
     std::vector<std::string> newNames_;
     std::unordered_set<std::string> seenNames_;
 };

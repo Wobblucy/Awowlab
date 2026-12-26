@@ -226,6 +226,13 @@ landing.title,AwowLab
 # =============================================================================
 btn.check_updates,Check for updates
 update.disabled_build,Updates are off in this build
+update.checking,Checking...
+update.to_fmt,Update to %s
+update.out_fmt,AwowLab %s is out. You have %s.
+update.now,Update now
+update.newest_fmt,"You have the newest version, %s."
+update.check_files,Check my files
+update.no_answer,"No answer from GitHub. Check your connection, then try again."
 
 # Spell names from the player's own game
 langpack.no_thanks,No Thanks
@@ -891,6 +898,7 @@ wcl.err_sign_in,WarcraftLogs didn't accept your sign-in. Sign in again to load t
 wcl.err_sign_in_failed,Sign-in didn't finish: %s
 wcl.err_sign_in_timeout,Sign-in timed out after 2 minutes.
 wcl.err_report,WarcraftLogs couldn't load this report: “%s”
+wcl.err_no_answer,"No answer from warcraftlogs.com. Check your connection, then try again."
 wcl.err_no_fights,This report has no fights in it.
 wcl.err_no_report,That link has no report in it. Copy the address of a report page.
 wcl.err_short,"The report code is %d characters; WarcraftLogs codes have 16. Check the link was copied whole."
@@ -1230,6 +1238,8 @@ settings.points,Points this hour
 settings.points_detail,Estimated from the fights AwowLab loaded
 settings.sec_about,About
 settings.version,Version
+settings.updates,Updates
+settings.updates_detail,Look for a new version when AwowLab starts
 settings.text_size_reset,Ctrl+0 resets
 home.state_no_log,After your first log
 settings.acl_on_detail,In your newest log
@@ -2070,6 +2080,12 @@ preview.pause,Pause (Space)
 preview.restart,Play from the start
 preview.name_match,Matched on name
 preview.name_match_note,"Matched on name: the game files don't link this effect to the ability, but their names match."
+preview.hidden,Not in the boss guide
+preview.hidden_seen,Seen in a pull
+preview.hidden_seen_note,"The boss guide leaves this one out, but it has been used in a real pull."
+preview.hidden_unseen,Not seen yet
+preview.hidden_unseen_note,"The boss guide leaves this one out. It's in the game files, but not in any pull we checked, so it may never be used."
+preview.our_body_note,"Drawn much smaller than in the game. The game files don't say which body is used here, so this one is our best match."
 preview.text_only,Text only
 preview.text_only_note,The game files hold no visual effect for this one.
 preview.no_renderer,"Previews can't be drawn on this graphics card, or part of the program is missing."

@@ -46,12 +46,13 @@ class Tuning:
         return self.full_hit[difficulty] * percent / 100
 
 
-def phases(game, encounter, boss, boss_in_phase, name_of):
+def phases(game, encounter, boss, boss_in_phase, name_of, done_by={}):
     """([{name, entries}], [(caster name, creature display)]) in the guide's order.
 
     An entry is one line of the ability list: spell, caster (index), group (a heading
     or ""), depth below it, difficulties (bits, see DIFFICULTIES) and the guide's flags.
     The guide repeats a spell for each difficulty it varies on; those become one entry.
+    done_by, {spell: (name, display)}: another creature does what the guide lists under that spell.
     """
     rows = sorted(game.rows("JournalEncounterSection", "JournalEncounterID", {encounter}), key=lambda r: int(r["OrderIndex"]))
     below = {}
@@ -118,7 +119,7 @@ def phases(game, encounter, boss, boss_in_phase, name_of):
                 here = name_of(spell) if heads else group
                 entries.append({"spell": spell, "caster": who, "group": here, "depth": 0 if heads else depth,
                                 "difficulties": n["bits"], "flags": n["flags"]})
-                walk(n["below"], entries, who, here, depth + (not heads))
+                walk(n["below"], entries, caster(*done_by[spell]) if spell in done_by else who, here, depth + (not heads))
 
     roots = tree([0], everywhere)
     boss_name = game.by_id("JournalEncounter", {encounter})[encounter]["Name_lang"]

@@ -58,6 +58,9 @@ TABLES = ["AnimKitSegment", "SpellEffect", "SpellRadius", "SpellAuraOptions", "C
 MAX_MS = 8000          # cap for endless auras and very long channels
 ENDLESS_MS = 5000
 MARK_MS = 15000        # a mark that ends in a burst runs in full: it is the time players have. Longer is a phase
+MOST_LOOKS = 2         # shown at once of spells a script picks from
+HOLD, END = 158, 159   # the animations of an effect: it begins with 0
+WARNING_MS = 4000      # an area up to this long, ended by a hit, is the hit's warning
 HIT_MS = 500           # a script ticking faster is keeping watch, not hitting
 NEARBY_IDS = 2000      # helpers the boss spell list misses sit just past its own ids
 HINTS = HERE.parent.parent / "AwowLab/data/boss_spell_hints_12.2.json"
@@ -68,9 +71,11 @@ PLACE = 87             # a chosen place. Damage there lands on the mark; summons
 ADD_MS = 5000          # how long a creature an ability brings in is shown
 ADD_APART = 4.0        # yards
 DISTANCE = 14.0        # caster to target on the preview stage, yards
-# Not world models: cameravignette (a full-screen overlay) and invisible (a placeholder).
-SKIP = {1601271, 166432}
+# Not world models: cameravignette (a full-screen overlay), invisible (a placeholder) and
+# fadetoblack_camera (a solid black ball around the player's own camera).
+SKIP = {1601271, 166432, 1417938}
 POSED = 0x40000000     # added to a creature display to make the id of its posed model
+OUR_BODY, NOT_IN_GUIDE, SEEN_IN_PULL = 1 << 29, 1 << 30, 1 << 31     # PhaseEntry.flags in PreviewPack.h
 DAMAGE = "\0"          # an amount that can't be worked out
 
 
@@ -211,9 +216,10 @@ def play(seqs, anim, at, length=None, start=0, speed=1.0):
             "dur": q["duration"], "loop": q["loops"], "len": length}
 
 
-def kit_playlist(game, kit, seqs, length, notes):
+def kit_playlist(game, kit, seqs, length, notes, chained=False):
     """Flatten an anim kit into [(time, sequence...)] covering length ms, plus what
-    starts when the kit is released."""
+    starts when the kit is released. chained, for effects: whatever their files say, one
+    begins once, holds and ends, where a creature stays with the first until released."""
     segs = sorted(game.rows("AnimKitSegment", "ParentAnimKitID", {kit}), key=lambda r: int(r["OrderIndex"]))
     if not segs:
         notes["empty anim kit"] += 1
@@ -230,9 +236,10 @@ def kit_playlist(game, kit, seqs, length, notes):
             notes["anim kit start condition 1"] += 1
         begin = at + int(s["StartConditionDelay"])
         out.append(play(seqs, int(s["AnimID"]), begin, start=int(s["AnimStartTime"]), speed=speed))
-        if end_cond == 3:      # after a fixed time
+        if end_cond == 3 or chained and end_cond == 2 and int(s["EndConditionDelay"]):      # after a fixed time
             at = begin + int(s["EndConditionDelay"])
-        elif end_cond == 1:    # after playing N times
+        elif end_cond == 1 or chained and not end_cond and int(s["AnimID"]) != HOLD \
+                and i + 1 < len(segs) and int(segs[i + 1]["AnimID"]) != END:    # after playing N times
             at = begin + q["duration"] / max(abs(speed), .01) * max(1, int(s["EndConditionParam"]))
         else:                  # runs until the kit is released
             if end_cond not in (0, 4):
@@ -249,7 +256,7 @@ def kit_playlist(game, kit, seqs, length, notes):
 
 def model_playlist(game, effect, seqs, length, notes):
     if effect.get("animKit"):
-        got = kit_playlist(game, effect["animKit"], seqs, length, notes)
+        got = kit_playlist(game, effect["animKit"], seqs, length, notes, chained=True)
         if got:
             return got
     first, loop, last = effect.get("anims", (-1, -1, -1))
@@ -379,9 +386,63 @@ def after_the_tell(game, chosen, shows, notes):
     return out, bursts, {s["id"] for s, _ in marks} if bursts else set()
 
 
-def plan(game, result, seqs_of, notes, helpers, id_range, difficulty, made):
+def art(game, spell, difficulty):
+    """What a spell draws, to tell two that look the same."""
+    return {x.get("model") or (x["type"], made_model(game, x, difficulty, {})) for v in spell["visuals"] for e in v["events"]
+            for x in e["effects"] if x.get("model") or made_model(game, x, difficulty, {})} \
+        | {m for v in spell["visuals"] for m in v["missiles"] if m}
+
+
+def shape(spell):
+    """How a spell's effects are laid out, whatever they are. One of four runes has the same as the others."""
+    return (spell["castMs"], spell["durationMs"], tuple(sorted(
+        (e["start"], e["on"], x["type"], x.get("attachment", -1)) for v in spell["visuals"] for e in v["events"] for x in e["effects"]
+        if x.get("model") not in SKIP)))
+
+
+def parts(result, clock, have, difficulty, game, notes):
+    """([(helper, when it begins)], when the ability hits or None) for those whose whole text
+    is the ability's own, so they are part of it. The tables don't order them, but how they
+    work does: one with a cast is the ability being cast, an area or a mark follows, and an
+    instant hit ends the area. One that short was the warning, so what hurts comes then too."""
+    drawn = set().union(*(art(game, s, difficulty) for s in result["spells"] if s["id"] in have)) - SKIP
+    # Spells that do nothing but show something are a script's to pick from, one for each kind of creature
+    only_looks = lambda s: not s["castMs"] and not s["durationMs"] and all(
+        int(e["Effect"]) == 3 for e in game.rows("SpellEffect", "SpellID", {s["id"]}))
+    looks = 0
+    found, shapes = [], {shape(s) for s in result["spells"] if s["id"] in have}
+    for s in sorted((s for s in result["spells"] if s["via"] == "part" and s["id"] not in have),
+                    key=lambda s: (not s["castMs"], s["id"])):
+        new = art(game, s, difficulty) - SKIP - drawn
+        # A copy for another target or difficulty, or another of a set players get one each of
+        if not new or shape(s) in shapes and s["durationMs"] or only_looks(s) and looks == MOST_LOOKS:
+            notes["another of the same"] += bool(new)
+            continue
+        looks += only_looks(s)
+        drawn |= new
+        shapes.add(shape(s))
+        found.append(s)
+    starts = lambda s: {e["start"] for v in s["visuals"] for e in v["events"] if e["effects"]}
+    areas = [s for s in found if "areatrigger start" in starts(s) and 0 < s["durationMs"] <= MARK_MS]
+    over = max((clock["cast"] + s["durationMs"] for s in areas), default=clock["cast"])
+    out = []
+    for s in found:
+        if s["castMs"]:
+            begin = max(0, clock["cast"] - s["castMs"])
+        elif s in areas:
+            begin = clock["cast"]
+        else:
+            begin = over if not s["durationMs"] else clock["impact"]
+        out.append((s, begin))
+        notes["part of the ability"] += 1
+    warned = 0 < over - clock["cast"] <= WARNING_MS and any(not s["castMs"] and not s["durationMs"] for s in found)
+    return out, over if warned else None
+
+
+def plan(game, result, seqs_of, notes, helpers, id_range, difficulty, made, others=()):
     """Timeline items for the spell and the helpers known to belong to it: those its
-    tooltip reads from, and helpers, {spell: kind} from the boss spell list."""
+    tooltip reads from or that have its text, and helpers, {spell: kind} from the boss
+    spell list. others: spells that share its name but are another ability's."""
     root = next(s for s in result["spells"] if s["via"] == "requested")
     clock = spell_clock(root, 0)
     # A debuff, buff or triggered spell lands when the ability does; anything else fires with the cast.
@@ -392,19 +453,26 @@ def plan(game, result, seqs_of, notes, helpers, id_range, difficulty, made):
     confidence = "direct" if has_model(root) else \
         "encounter" if any(has_model(s) and s["via"] == "encounter" for s, _ in chosen) else "tooltip"
     known = any(has_model(s) for s, _ in chosen)
+    linked, hits_at = parts(result, clock, {s["id"] for s, _ in chosen}, difficulty, game, notes)
+    if hits_at is not None:
+        hurts = lambda s: any(int(e["Effect"]) == 2 for e in game.rows("SpellEffect", "SpellID", {s["id"]}))
+        chosen = [(s, hits_at if s["via"] == "tooltip" and begin == clock["cast"] and hurts(s) else begin) for s, begin in chosen]
+        notes["hits when its warning ends"] += 1
+    chosen += linked
     if not known or confidence == "encounter":
         # Names are reused across expansions; an encounter's own spells were made
         # together, so one outside their id range is reported and not used. The boss
         # spell list rarely has every helper, so its finds are added to, not trusted alone.
-        have = {s["id"] for s, _ in chosen}
+        have, guessed = {s["id"] for s, _ in chosen}, False
         for s in result["spells"]:
-            if s["id"] in have:
+            if s["id"] in have or s["via"] == "part" or s["id"] in others:
                 continue
             if id_range[0] <= s["id"] <= id_range[1]:
                 chosen.append((s, when(s)))
+                guessed |= has_model(s)
             elif has_model(s):
                 notes["same name outside the encounter"] += 1
-        confidence = confidence if known else "name match"
+        confidence = confidence if known else "name match" if guessed else "tooltip"
     shows = lambda x: x.get("model") or made_model(game, x, difficulty, {})
     chosen, bursts, tells = after_the_tell(game, chosen, shows, notes)
     items = []
@@ -462,7 +530,8 @@ def plan(game, result, seqs_of, notes, helpers, id_range, difficulty, made):
                                   "spell": spell["id"]})
     unique = {json.dumps(i, sort_keys=True): i for i in items}
     items = sorted(unique.values(), key=lambda i: i["start"])
-    total = min(max((i["end"] for i in items), default=0) + 800, (MARK_MS if tells else MAX_MS) + 3000)
+    own_cast = any(s["via"] == "part" and s["castMs"] for s, _ in chosen)      # charging up, then what comes of it
+    total = min(max((i["end"] for i in items), default=0) + 800, (MARK_MS if tells or own_cast else MAX_MS) + 3000)
     return items, total, confidence
 
 
@@ -520,6 +589,13 @@ def main():
                     help="one more creature of the fight, for the replay; those the journal pictures are always in")
     ap.add_argument("--phase-boss", action="append", default=[], metavar="N:DISPLAY",
                     help="another display for the boss in the guide's Nth phase")
+    ap.add_argument("--done-by", nargs="*", default=[], metavar="SPELL=NAME=DISPLAY",
+                    help="a creature that this ability brings in, and that does what the guide has under it")
+    ap.add_argument("--drawn-as", nargs="*", default=[], metavar="SPELL=CAST=DISPLAY=SHRINK",
+                    help="show an ability as another of its casts, by the boss in a body the guide doesn't have, so many "
+                         "times smaller than in the game")
+    ap.add_argument("--hidden", nargs="*", default=[], metavar="SPELL[:seen]",
+                    help="abilities the guide leaves out, in a phase of their own; seen: in a real pull")
     ap.add_argument("--floor", type=Path, help="encounter_<id>_x_y_s.png from PNG/EncounterMaps")
     ap.add_argument("--difficulty", type=int, default=16)
     ap.add_argument("--texture", type=int, default=128, help="largest texture size (default 128)")
@@ -528,7 +604,8 @@ def main():
     args.out.mkdir(parents=True, exist_ok=True)
     game = game_files.from_arguments(args)
     game.fetch_tables(TABLES)
-    spells = args.spells + (encounter_spells(game, args.encounter) if args.encounter else [])
+    hidden = {int(x.split(":")[0]): x.endswith(":seen") for x in args.hidden}
+    spells = args.spells + (encounter_spells(game, args.encounter) if args.encounter else []) + list(hidden)
 
     links, id_range = encounter_links(game, args.encounter, args.hints) if args.encounter else ({}, None)
 
@@ -560,12 +637,25 @@ def main():
         print("a 100% spell hits for", {d: round(v) for d, v in tuning.full_hit.items()})
     phases, casters = [], []
     brings = boss_guide.adds(game, args.encounter) if args.boss and args.encounter else {}
+    done_by = {int(s): (n, int(d)) for s, n, d in (x.split("=") for x in args.done_by)}
+    drawn_as = {int(s): (int(cast), int(d), float(k)) for s, cast, d, k in (x.split("=") for x in args.drawn_as)}
+    for s, (n, display) in done_by.items():
+        brings.setdefault(s, {})[display] = n
     if args.boss:
         in_phase = {int(n): int(d) for n, d in (x.split(":") for x in args.phase_boss)}
         name_of = lambda s: (game.by_id("Spell", {s}).get(s) or {}).get("Name_lang", "")
-        phases, casters = boss_guide.phases(game, args.encounter, args.boss, in_phase, name_of) if args.encounter else \
+        phases, casters = boss_guide.phases(game, args.encounter, args.boss, in_phase, name_of, done_by) if args.encounter else \
             ([{"name": "", "entries": [{"spell": s, "caster": 0, "group": "", "depth": 0, "difficulties": 15, "flags": 0}
                                        for s in traced]}], [("", args.boss)])
+        if hidden:
+            phases.append({"name": "Not in the boss guide", "entries": [
+                {"spell": s, "caster": 0, "group": "", "depth": 0, "difficulties": 15,
+                 "flags": NOT_IN_GUIDE | (SEEN_IN_PULL if seen else 0)} for s, seen in hidden.items() if s in traced]})
+        for e in (e for f in phases for e in f["entries"] if e["spell"] in drawn_as):
+            body = (casters[e["caster"]][0], drawn_as[e["spell"]][1])
+            if body not in casters:
+                casters.append(body)
+            e["caster"], e["flags"] = casters.index(body), e["flags"] | OUR_BODY
     if args.boss and args.encounter:     # the replay shows the rest too
         looks = [(r["Name_lang"], int(r["CreatureDisplayInfoID"])) for r in
                  game.rows("JournalEncounterCreature", "JournalEncounterID", {args.encounter})]
@@ -576,11 +666,21 @@ def main():
     on = Counter()
     for e in (e for f in phases for e in f["entries"]):
         on[e["spell"]] |= e["difficulties"]
+    # Two bosses' Consume: what is one ability's by its text isn't the other's by its name
+    others_of = lambda s: {x for a in traced if a != s for x in (a, *game.parts.get(a, []))} - set(game.parts.get(s, []))
     texts, used, summary = [Text(game, d, tuning) for d in boss_guide.DIFFICULTIES], {}, []
     for s, result in traced.items():
         notes = Counter()
         items, total, confidence = plan(game, result, seqs_of, notes, links.get(s, {}), id_range or (s - 25000, s + 25000),
-                                        args.difficulty, made)
+                                        args.difficulty, made, others_of(s))
+        cast_ms = next((x["castMs"] for x in result["spells"] if x["id"] == s), 0)
+        if s in drawn_as:
+            cast, _, shrink = drawn_as[s]
+            items = [i for i in items if i["spell"] == cast]
+            for i in items:
+                i["scale"] /= shrink
+                i["offset"] = [v / shrink for v in i["offset"]]
+            total, cast_ms = max(i["end"] for i in items) + 800, next(x["castMs"] for x in result["spells"] if x["id"] == cast)
         if brought := brings.get(s):
             root = next((x for x in result["spells"] if x["id"] == s), None)
             at = round(spell_clock(root, 0)["cast"]) if root else 0
@@ -594,7 +694,7 @@ def main():
         used_on = on[s] or 15
         description, estimated = all_amounts([t.resolve(s) if used_on >> i & 1 else None for i, t in enumerate(texts)])
         out = {"spell": s, "name": name, "description": description, "estimated": estimated, "lengthMs": round(total),
-               "castMs": next((x["castMs"] for x in result["spells"] if x["id"] == s), 0),
+               "castMs": cast_ms,
                "facts": sorted(facts(game, {i: via for i, (_, via) in related_spells(game, s, links.get(s, {})).items()},
                                      for_difficulty, args.difficulty)),
                "confidence": confidence if items else "nothing to show", "boss": args.boss, "items": items,
@@ -625,6 +725,17 @@ def main():
             r["Title_lang"] for r in game.rows("JournalEncounterSection", "JournalEncounterID", {args.encounter})}
         casts = creature_moves.spells(game, known, names - {""})
     clock = creature_moves.times(game, set(casts))
+
+    def own_casts(display):
+        """A creature that is only there for some abilities needs no more moves than theirs."""
+        if only := {cast for cast, d, _ in drawn_as.values() if d == display}:
+            return {s: c for s, c in casts.items() if s in only}
+        if display not in {d for _, d in done_by.values()}:
+            return casts
+        his = {e["spell"] for f in phases for e in f["entries"] if casters[e["caster"]][1] == display}
+        his |= {x["id"] for s in his for x in traced[s]["spells"] if x["via"] != "same name"}
+        named = {r["Name_lang"] for r in game.by_id("Spell", his).values()}
+        return {s: c for s, c in casts.items() if s in his or game.by_id("Spell", {s})[s]["Name_lang"] in named}
     for display in sorted({d for _, d in casters} | {d for b in brings.values() for d in b}):
         fdid, skins = display_model(game, display)
         model = M2(game, fdid, None)
@@ -636,8 +747,9 @@ def main():
         row = game.by_id("CreatureDisplayInfo", {display})[display]
         posed_scale[display] = float(row["CreatureModelScale"]) * float(
             game.by_id("CreatureModelData", {int(row["ModelID"])})[int(row["ModelID"])]["ModelScale"])
+        posed_scale[display] /= next((k for _, d, k in drawn_as.values() if d == display), 1)
         model.fdid = POSED + display     # two displays can share a file, and an effect can use one too
-        creatures[display] = creature_moves.acts(game, model.seqs, casts, clock, play, kit_playlist, Counter())
+        creatures[display] = creature_moves.acts(game, model.seqs, own_casts(display), clock, play, kit_playlist, Counter())
         keep = creature_moves.kept(model.seqs, creatures[display])
         model.seqs = [q for q in model.seqs if q["id"] in keep]
         jobs.append((model.fdid, model, None, skins))

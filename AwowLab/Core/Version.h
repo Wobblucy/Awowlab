@@ -6,13 +6,13 @@
  */
 namespace awow {
 
-/// Semantic version number (e.g., "2.0.2")
-constexpr const char* VERSION = "2.0.2";
+/// Semantic version number (e.g., "2.0.3")
+constexpr const char* VERSION = "2.0.3";
 
-/// Full version tag with suffix (e.g., "v2.0.2")
-constexpr const char* VERSION_TAG = "v2.0.2";
+/// Full version tag with suffix (e.g., "v2.0.3")
+constexpr const char* VERSION_TAG = "v2.0.3";
 
-/// Version for display in UI (e.g., "v2.0.2")
-constexpr const char* VERSION_DISPLAY = "v2.0.2";
+/// Version for display in UI (e.g., "v2.0.3")
+constexpr const char* VERSION_DISPLAY = "v2.0.3";
 
 } // namespace awow

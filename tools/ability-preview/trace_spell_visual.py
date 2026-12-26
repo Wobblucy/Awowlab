@@ -12,7 +12,7 @@ Tables and models come from the local WoW install, see game_files.py.
 The journal's spell is rarely the only one involved. A few helpers are named by the
 spell's own effects (EffectTriggerSpell). The rest are cast by server script, so no
 DB2 field links them. Two heuristics find them: $<id> references in the tooltip,
-and spells with exactly the same name. Name matching can pull in unrelated spells, so each spell records how it was found ("via").
+spells whose whole text is this one's, and spells with exactly the same name. Name matching can pull in unrelated spells, so each spell records how it was found ("via").
 build_preview.py also passes helpers that the boss spell list ties to the spell.
 
 Usage:
@@ -35,7 +35,8 @@ TABLES = ["Spell", "SpellMisc", "SpellCastTimes", "SpellDuration",
           "SpellXSpellVisual", "SpellVisual", "SpellVisualEvent",
           "SpellVisualKitEffect", "SpellVisualKitModelAttach",
           "SpellVisualEffectName", "SpellVisualAnim", "SpellVisualMissile",
-          "BeamEffect", "SpellEffect"]
+          "BeamEffect", "SpellEffect", "Positioner", "PositionerState", "PositionerStateEntry"]
+BASE = 19              # the attachment on the ground a unit stands on
 
 # From WoWDBDefs meta/enums.
 EVENTS = {0: "none", 1: "precast start", 2: "precast end", 3: "cast",
@@ -57,9 +58,12 @@ BLENDS = {0: "opaque", 1: "alpha key", 2: "alpha", 3: "no-alpha add",
 def related_spells(game, spell_id, helpers=()):
     """{id: (row, via)} for the spell plus the helpers the heuristics find."""
     if game.names is None:
-        game.names = {}
+        game.names, game.parts = {}, {}
         for r in game.rows("Spell"):
             game.names.setdefault(r["Name_lang"], []).append(int(r["ID"]))
+            # A text that is only another spell's text: the game's own word that this is part of it
+            if whole := re.fullmatch(r"\s*\$@spelldesc(\d+)\s*", r["Description_lang"]):
+                game.parts.setdefault(int(whole[1]), []).append(int(r["ID"]))
     root = game.by_id("Spell", {spell_id}).get(spell_id)
     if root is None:
         sys.exit(f"spell {spell_id} is not in build {game.build}")
@@ -78,6 +82,8 @@ def related_spells(game, spell_id, helpers=()):
         for sid, row in sorted(game.by_id("Spell", fired).items()):
             found[sid] = (row, "trigger")
             ring.add(sid)
+    for sid, row in sorted(game.by_id("Spell", game.parts.get(spell_id, [])).items()):
+        found.setdefault(sid, (row, "part"))
     same = set(game.names[root["Name_lang"]]) if root["Name_lang"] else set()
     for sid, row in sorted(game.by_id("Spell", same).items()):
         found.setdefault(sid, (row, "same name"))
@@ -157,13 +163,27 @@ def trace(game, spell_id, difficulty, helpers=()):
         # Type 0 names a model file; the rest are items and the unit's own gear.
         return int(n["ModelFileDataID"]) if n and int(n["Type"]) == 0 else 0
 
+    states = game.by_id("PositionerState", {int(r["FirstStateID"]) for r in game.by_id(
+        "Positioner", {int(a["PositionerID"]) for a in attaches.values()} - {0}).values()})
+    places = game.by_id("PositionerStateEntry", {int(r["PosEntryID"]) for r in states.values()})
+
+    def attached(a):
+        """Where on the unit a model goes. Without a place of its own a positioner has it, or where it begins."""
+        own, positioner = int(a["AttachmentID"]), int(a["PositionerID"])
+        if own >= 0 or not positioner:
+            return own
+        row = game.by_id("Positioner", {positioner}).get(positioner)
+        place = places.get(int(states.get(int(row["FirstStateID"]), {}).get("PosEntryID", 0))) if row else None
+        on_unit = place and int(place["SrcValType"]) == 1 and int(place["SrcType"]) == 0
+        return int(place["SrcVal"]) if on_unit and int(place["SrcVal"]) != BASE else own
+
     def describe(kind, ref):
         out = {"type": EFFECTS.get(kind, f"unknown {kind}"), "id": ref}
         if kind == 2 and ref in attaches:
             a = attaches[ref]
             name = names.get(int(a["SpellVisualEffectNameID"]), {})
             out.update(model=model_of(int(a["SpellVisualEffectNameID"])),
-                       attachment=int(a["AttachmentID"]),
+                       attachment=attached(a),
                        offset=[float(a[f"Offset_{i}"]) for i in range(3)],
                        rotation=[float(a[k]) for k in ("Yaw", "Pitch", "Roll")],
                        scale=float(a["Scale"]) * float(name.get("Scale") or 1),

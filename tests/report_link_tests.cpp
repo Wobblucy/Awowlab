@@ -20,6 +20,16 @@ TEST_CASE("A report link gives its code and fight", "[report_link]") {
     CHECK(plain.fight == 0);
 }
 
+TEST_CASE("A link from the Chinese site is known as one", "[report_link]") {
+    const auto cn = parseReportLink("https://cn.warcraftlogs.com/reports/aB3dE6gH9jK2mN4p?fight=12");
+    CHECK(cn.china);
+    CHECK(cn.code == "aB3dE6gH9jK2mN4p");
+    CHECK(cn.fight == 12);
+    CHECK_FALSE(parseReportLink("https://www.warcraftlogs.com/reports/aB3dE6gH9jK2mN4p").china);
+    CHECK_FALSE(parseReportLink("https://ko.warcraftlogs.com/reports/aB3dE6gH9jK2mN4p").china);
+    CHECK_FALSE(parseReportLink("aB3dE6gH9jK2mN4p").china);
+}
+
 TEST_CASE("A bare report code is taken as is", "[report_link]") {
     const auto link = parseReportLink("aB3dE6gH9jK2mN4p");
     CHECK(link.problem == Problem::None);

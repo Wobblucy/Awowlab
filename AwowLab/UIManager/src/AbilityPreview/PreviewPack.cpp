@@ -8,7 +8,7 @@ namespace ability_preview {
 
 namespace {
 
-constexpr uint32_t kVersion = 6;
+constexpr uint32_t kVersion = 7;
 constexpr uint32_t kMaxBones = 1024;     // the first 256 can hold vertices
 
 // Reads fields until one doesn't fit, then reads nothing more.
@@ -236,6 +236,16 @@ void clearPastEnd(uint16_t& index, size_t count) {
     if (index >= count) index = kNone;
 }
 
+// A layer whose picture grows until its middle covers the whole surface reveals
+// the first one. Added to it, it would paint the surface solid.
+bool revealsTheFirst(const Batch& b, const Model& m) {
+    if (b.combiner != Combiner::ModAdd || b.blend != 2 || b.uvTrack[1] == kNone) return false;
+    for (const Track::Keys& k : m.uvTracks[b.uvTrack[1]].scale.keys) {
+        if (k.values.size() >= 3 && std::abs(k.values[k.values.size() - 3]) < 0.1f) return true;
+    }
+    return false;
+}
+
 bool readModel(Reader& r, Model& m) {
     const uint16_t loops = r.get<uint16_t>();
     r.ok = r.ok && r.c.readVector(m.loops, loops);
@@ -286,6 +296,7 @@ bool readModel(Reader& r, Model& m) {
         clearPastEnd(b.weight, m.weights.size());
         for (uint16_t& t : b.texture) clearPastEnd(t, m.textures.size());
         for (uint16_t& t : b.uvTrack) clearPastEnd(t, m.uvTracks.size());
+        if (revealsTheFirst(b, m)) b.combiner = Combiner::ModMod2x;
     }
     for (Emitter& e : m.emitters) {
         if (e.bone >= m.bones.size()) return false;

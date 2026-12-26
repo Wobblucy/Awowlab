@@ -4,7 +4,6 @@
 #include <boost/beast/http.hpp>
 #include <boost/beast/ssl.hpp>
 #include <boost/beast/version.hpp>
-#include <boost/asio/connect.hpp>
 #include <boost/asio/ip/tcp.hpp>
 #include <boost/asio/ssl/error.hpp>
 #include <boost/asio/ssl/stream.hpp>
@@ -36,6 +35,12 @@ namespace {
 // ones, and thirty seconds was not enough for a ten-minute fight.
 constexpr int kDefaultTimeoutMs = 120000;
 
+constexpr int kDefaultConnectTimeoutMs = 8000;
+constexpr int kDefaultHandshakeTimeoutMs = 15000;
+// Saying goodbye isn't worth waiting for; the answer is already here.
+constexpr int kShutdownTimeoutMs = 1000;
+constexpr int kHttpsPort = 443;
+
 // Beast caps a response body at 8 MB by default. A page of fight events
 // is capped at ten thousand events rather than by size, so a long
 // encounter can exceed that; raising the cap keeps one page as one query.
@@ -46,6 +51,26 @@ std::optional<std::string> bearerHeader(const std::optional<std::string>& token)
         return std::nullopt;
     }
     return "Bearer " + *token;
+}
+
+// Runs one network step to its end, or fails it with beast::error::timeout.
+// Beast's time limits only work on asynchronous operations: a blocking read
+// ignores them and waits forever on a connection that has gone quiet.
+template <class Start>
+beast::error_code runStep(net::io_context& ioc, beast::tcp_stream& tcpStream, int limitMs, Start&& start) {
+    beast::error_code result = net::error::operation_aborted;
+    tcpStream.expires_after(std::chrono::milliseconds(limitMs));
+    start([&result](beast::error_code ec, auto&&...) { result = ec; });
+    ioc.restart();
+    ioc.run();
+    tcpStream.expires_never();
+    return result;
+}
+
+void throwOnError(const beast::error_code& ec) {
+    if (ec) {
+        throw beast::system_error{ec};
+    }
 }
 
 #ifdef _WIN32
@@ -84,6 +109,9 @@ namespace warcraftlogs::http {
 
 HttpClient::HttpClient()
     : m_timeoutMs(kDefaultTimeoutMs)
+    , m_connectTimeoutMs(kDefaultConnectTimeoutMs)
+    , m_handshakeTimeoutMs(kDefaultHandshakeTimeoutMs)
+    , m_port(kHttpsPort)
 {
 }
 
@@ -98,6 +126,15 @@ void HttpClient::setTimeout(int timeoutMs) {
 
 int HttpClient::getTimeout() const noexcept {
     return m_timeoutMs;
+}
+
+void HttpClient::setConnectTimeouts(int connectMs, int handshakeMs) {
+    m_connectTimeoutMs = connectMs;
+    m_handshakeTimeoutMs = handshakeMs;
+}
+
+void HttpClient::setPort(int port) {
+    m_port = port;
 }
 
 HttpResponse HttpClient::post(
@@ -149,6 +186,7 @@ HttpResponse HttpClient::performRequest(
     const std::string& contentType,
     const std::optional<std::string>& authHeader
 ) {
+    bool connected = false;
     try {
         net::io_context ioc;
         ssl::context ctx(ssl::context::tlsv12_client);
@@ -163,8 +201,23 @@ HttpResponse HttpClient::performRequest(
 #endif
         ctx.set_verify_mode(ssl::verify_peer);
 
+        // A host has several addresses; the next one is tried when one doesn't answer.
         tcp::resolver resolver(ioc);
-        beast::ssl_stream<beast::tcp_stream> stream(ioc, ctx);
+        std::optional<beast::tcp_stream> tcpStream;
+        beast::error_code connectError = net::error::host_not_found;
+        for (const auto& entry : resolver.resolve(host, std::to_string(m_port))) {
+            tcpStream.emplace(ioc);
+            connectError = runStep(ioc, *tcpStream, m_connectTimeoutMs, [&](auto done) {
+                tcpStream->async_connect(entry.endpoint(), std::move(done));
+            });
+            if (!connectError) {
+                break;
+            }
+        }
+        throwOnError(connectError);
+
+        beast::ssl_stream<beast::tcp_stream> stream(std::move(*tcpStream), ctx);
+        auto& lowest = beast::get_lowest_layer(stream);
 
         if (!SSL_set_tlsext_host_name(stream.native_handle(), host.c_str())) {
             beast::error_code ec{static_cast<int>(::ERR_get_error()), net::error::get_ssl_category()};
@@ -178,12 +231,10 @@ HttpResponse HttpClient::performRequest(
             throw beast::system_error{ec};
         }
 
-        beast::get_lowest_layer(stream).expires_after(std::chrono::milliseconds(m_timeoutMs));
-
-        auto const results = resolver.resolve(host, "443");
-        beast::get_lowest_layer(stream).connect(results);
-
-        stream.handshake(ssl::stream_base::client);
+        throwOnError(runStep(ioc, lowest, m_handshakeTimeoutMs, [&](auto done) {
+            stream.async_handshake(ssl::stream_base::client, std::move(done));
+        }));
+        connected = true;
 
         ::http::verb verb = ::http::verb::get;
         if (method == "POST") {
@@ -213,12 +264,19 @@ HttpResponse HttpClient::performRequest(
 
         req.prepare_payload();
 
-        ::http::write(stream, req);
+        throwOnError(runStep(ioc, lowest, m_timeoutMs, [&](auto done) {
+            ::http::async_write(stream, req, std::move(done));
+        }));
 
         beast::flat_buffer buffer;
         ::http::response_parser<::http::string_body> parser;
         parser.body_limit(kMaxResponseBodyBytes);
-        ::http::read(stream, buffer, parser);
+        // Piece by piece, so the limit is on silence and a slow download can finish.
+        while (!parser.is_done()) {
+            throwOnError(runStep(ioc, lowest, m_timeoutMs, [&](auto done) {
+                ::http::async_read_some(stream, buffer, parser, std::move(done));
+            }));
+        }
         auto& res = parser.get();
 
         HttpResponse response;
@@ -229,19 +287,18 @@ HttpResponse HttpClient::performRequest(
             response.headers[std::string(field.name_string())] = std::string(field.value());
         }
 
-        beast::error_code ec;
-        stream.shutdown(ec);
-        // ssl::error::stream_truncated is normal here and ignored.
+        // An error here is normal (stream_truncated) and ignored.
+        runStep(ioc, lowest, kShutdownTimeoutMs, [&](auto done) { stream.async_shutdown(std::move(done)); });
 
         return response;
 
     } catch (const std::exception& e) {
         std::string errorMsg = "Network error during " + method + " " + host + path + ": " + e.what();
-        throw HttpException(errorMsg);
+        throw HttpException(errorMsg, 0, !connected);
     } catch (...) {
         // Non-std exceptions, e.g. from OpenSSL.
         std::string errorMsg = "Unknown network error during " + method + " " + host + path;
-        throw HttpException(errorMsg);
+        throw HttpException(errorMsg, 0, !connected);
     }
 }
 

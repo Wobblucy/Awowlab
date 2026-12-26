@@ -9,6 +9,7 @@
 #include "Core/Cleanup.h"
 #include <future>
 #include <climits>
+#include "Core/UpdateCheck.h"
 #include "Core/Version.h"
 #include "AwlUI/Layout.h"
 #include "AwlUI/Text.h"
@@ -450,6 +451,16 @@ private:
     size_t captureCachedCount_ = 0;
 #endif
 
-    // Helper to launch the updater executable
+    // Whether a newer version is out: the button that asks, and the banner
+    // that says so
+    awow::update_check::Status update_;
+    bool updateAsked_ = false;    // the user pressed the button, so any answer is shown
+    bool updateInBar_ = false;    // the top bar had room for the button
+    bool updateBannerWanted() const;
+    void renderUpdateBanner(float width);
+    std::string updateButtonLabel() const;
+    void updateButton(const std::string& label, awlui::ButtonVariant variant);
+
+    // Closes the app and starts the updater
     void launchUpdater(const std::string& args);
 };

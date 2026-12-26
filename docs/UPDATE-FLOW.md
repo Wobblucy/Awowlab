@@ -378,6 +378,36 @@ python tools/ability-preview/pack_preview.py work/2909 work/3547.awap
 python tools/ability-preview/write_recipe.py work/2909 work/3547.awrc --build 12.2.0.71601
 ```
 
+Three more options for `build_preview.py`, all used for Xal'atath:
+
+- `--hidden SPELL[:seen] ...` adds abilities the boss guide leaves out. They get their
+  own section, "Not in the boss guide". To find them, look for spells named and described
+  like the encounter's own, that no guide section uses and that aren't only another
+  spell's text. Add `:seen` when a real pull has it in its log. Leave out any marked as
+  not used.
+- `--done-by SPELL=NAME=DISPLAY ...` names the creature an ability brings in, when it is
+  also the one doing what the guide lists under that ability: her six memories.
+- `--drawn-as SPELL=CAST=DISPLAY=SHRINK ...` shows an ability as another of its casts, by a
+  body the guide doesn't have, that many times smaller than in the game: Devour the
+  Worldsoul, whose effects are made for a giant.
+
+```bash
+--drawn-as 1315643=1315920=149564=5 --hidden 1315523 1329981 1315634 \
+  --done-by "1319686=Queen Ansurek=147741" "1322680=Chrome King Gallywix=148766" \
+  "1319688=Nexus-King Salhadaar=147602" "1319689=Dimensius=147742" \
+  "1319690=Alleria Windrunner=147743" "1319691=L'ura=147744"
+```
+
+The two 12.1 bosses we have art for are made from the 12.2 game files too, with the
+12.1 hints (add `--hints AwowLab/data/boss_spell_hints_12.1.json` to both):
+
+```bash
+--encounter 2895 --boss 140369 --casts 1292566 1301512 1313754 \
+  --look "Weakened Doomscale=145464" --hidden 1295995:seen 1313754:seen 1300252     # 3492
+--encounter 2871 --boss 142788 --casts 1277002 1277027 1277101 1277031 1286033 \
+  1287072 1285425 1305959 --hidden 1293336                                          # 3420
+```
+
 `--encounter` takes the journal encounter id; the files are named after the
 encounter id in combat logs. Copy only the `.awrc` files to
 `AwowLab/data/encounter_previews/`.
@@ -391,6 +421,10 @@ AWOWLAB_WOW_INSTALL="C:/Program Files (x86)/World of Warcraft" AWOWLAB_RECIPES="
 
 A change to `ArtConverter.cpp` or to `prototype/export_scene.py` has to be made in
 both, and every recipe written again, or the checksums stop matching.
+
+When recipes that were already released change, raise `VERSION` in `pack_preview.py` and
+`kVersion` in `PreviewPack.cpp` together before writing them. Players keep the art they
+made; the number is the only thing that tells the app to have them make it again.
 
 ## Step 6d - Boss map rules
 

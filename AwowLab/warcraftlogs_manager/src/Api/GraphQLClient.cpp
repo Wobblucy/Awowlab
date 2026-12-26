@@ -1,7 +1,7 @@
 #include "Api/GraphQLClient.h"
 #include "Api/Queries.h"
 #include "Adapter/WclJsonHelpers.h"
-#include "Auth/Credentials.h"
+#include "Auth/Site.h"
 #include "Core/ErrorLogger.h"
 
 #include <rapidjson/document.h>
@@ -16,7 +16,8 @@ namespace warcraftlogs {
 namespace {
 
 // Until the caller sets its own with setTimeout().
-constexpr int kDefaultRequestTimeoutMs = 30000;
+// A long fight can keep WarcraftLogs busy for more than thirty seconds.
+constexpr int kDefaultRequestTimeoutMs = 120000;
 
 // The first part of a response body that goes into the log on a parse error.
 constexpr size_t kLoggedBodyLength = 500;
@@ -108,13 +109,13 @@ std::string GraphQLClient::httpsPost(
     const std::string& body,
     const std::string& authToken
 ) {
-    auto response = m_httpClient.post(
-        credentials::API_HOST,
-        path,
-        body,
-        "application/json",
-        authToken
-    );
+    const std::string chosen = site::host();
+    auto response = site::request([&](const char* host) {
+        return m_httpClient.post(host, path, body, "application/json", authToken);
+    });
+    if (chosen != site::host()) {
+        AWOW_LOG_WARNING("WCL", chosen + " couldn't be reached, using " + site::host());
+    }
 
     if (response.isError()) {
         std::string errorMsg = "HTTP request failed with status " + std::to_string(response.statusCode) + ": " + response.body;

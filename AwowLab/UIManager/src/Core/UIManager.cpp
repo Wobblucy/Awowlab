@@ -228,6 +228,20 @@ bool UIManager::showEncounterSelector(const std::vector<EncounterSegment>& encou
     return showEncounterSelectorWithRefresh(encounters, 0, 0, 0, nullptr);
 }
 
+namespace {
+
+// A log or report from a Chinese or Korean game names its bosses in that
+// language, and the fonts only hold the letters asked for so far.
+template <class Fight>
+void loadFightNameLetters(ImGuiManager& imgui, const std::vector<Fight>& fights, std::string Fight::*name) {
+    std::vector<std::string> names;
+    names.reserve(fights.size());
+    for (const Fight& fight : fights) names.push_back(fight.*name);
+    imgui.loadCjkFontsForStrings(names);
+}
+
+}  // namespace
+
 bool UIManager::showEncounterSelectorWithRefresh(
     const std::vector<EncounterSegment>& encounters,
     size_t totalLines,
@@ -238,6 +252,7 @@ bool UIManager::showEncounterSelectorWithRefresh(
     UIEncounterSelector selector;
     selector.setEncounters(encounters, encounterLogPath_);
     selector.setFileInfo(totalLines, parsedBytes, totalBytes);
+    loadFightNameLetters(*vulkanRenderer->getImGuiManager(), encounters, &EncounterSegment::encounterName);
 
     AWOW_LOG_INFO("UI", "Showing encounter selector UI...");
 
@@ -496,6 +511,9 @@ LandingPageResult UIManager::showLandingPage(warcraftlogs::ResponseCache* respon
 int32_t UIManager::showFightSelector(warcraftlogs::WarcraftLogsSession* session) {
     UIWarcraftLogsPanel fightSelector;
     fightSelector.setSession(session);
+    if (session) {
+        loadFightNameLetters(*vulkanRenderer->getImGuiManager(), session->getFights(), &warcraftlogs::WclFight::name);
+    }
 
     AWOW_LOG_INFO("UI", "Showing WarcraftLogs fight selector...");
 
@@ -550,6 +568,7 @@ bool UIManager::showLoadingOverlay(
                 windowManager->resetResizedFlag();
             }
 
+            vulkanRenderer->getImGuiManager()->loadCjkFontsForStrings({title, currentMessage});
             vulkanRenderer->drawFrameWithProgress(title, currentMessage, currentProgress);
         }
     };
@@ -571,6 +590,7 @@ void UIManager::renderProgressFrame(const std::string& message, float progress) 
         windowManager->resetResizedFlag();
     }
 
+    vulkanRenderer->getImGuiManager()->loadCjkFontsForStrings({message});
     vulkanRenderer->drawFrameWithProgress(L("common.loading"), message, progress);
 }
 
@@ -579,6 +599,7 @@ bool UIManager::confirmPointsSpend(const std::string& fightName, int points) {
     if (!settings.get().wclAskBeforeSpending) return true;
 
     const int64_t now = static_cast<int64_t>(std::time(nullptr));
+    vulkanRenderer->getImGuiManager()->loadCjkFontsForStrings({fightName});
     awow::UISpendConfirm confirm(fightName, points, awow::wclPointUsage(now).used);
     while (!windowManager->shouldClose()) {
         windowManager->waitForNextFrame();

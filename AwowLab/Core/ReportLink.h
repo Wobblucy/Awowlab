@@ -11,6 +11,7 @@ struct ReportLink {
 
     std::string code;      // the 16-character report code
     int fight = 0;         // a fight the link names ("?fight=12"), 0 when none
+    bool china = false;    // copied from cn.warcraftlogs.com
     Problem problem = Problem::None;
     int length = 0;        // the code's length, for Short and Long
     char badChar = 0;      // for BadChar

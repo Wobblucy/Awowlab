@@ -27,6 +27,7 @@ ReportLink parseReportLink(const std::string& text) {
         size_t end = input.find_first_of("?#/", start);
         if (end == std::string::npos) end = input.size();
         code = input.substr(start, end - start);
+        link.china = input.find("cn.warcraftlogs.com") < reports;
         // "?fight=12" or "#fight=12" names a fight
         const size_t fight = input.find("fight=", end);
         if (fight != std::string::npos) link.fight = std::atoi(input.c_str() + fight + 6);

@@ -477,6 +477,7 @@ target_link_libraries(updater_tests
 target_include_directories(updater_tests
     PRIVATE
         ${CMAKE_SOURCE_DIR}/AwowLab/Updater
+        ${CMAKE_SOURCE_DIR}/AwowLab/Core  # CompareVersions.h
         ${CMAKE_CURRENT_SOURCE_DIR}
 )
 
@@ -539,6 +540,11 @@ add_executable(oauth_callback_tests
     oauth_callback_tests.cpp
 )
 
+target_include_directories(oauth_callback_tests
+    PRIVATE
+        ${CMAKE_SOURCE_DIR}/AwowLab/warcraftlogs_manager/include  # Auth/Site.h
+)
+
 target_link_libraries(oauth_callback_tests
     PRIVATE
         Catch2::Catch2WithMain
@@ -548,6 +554,23 @@ target_link_libraries(oauth_callback_tests
 target_compile_definitions(oauth_callback_tests
     PRIVATE
         _WIN32_WINNT=0x0A00
+)
+
+add_executable(update_check_tests
+    update_check_tests.cpp
+    ${CMAKE_SOURCE_DIR}/AwowLab/Core/UpdateCheck.cpp
+)
+
+target_include_directories(update_check_tests
+    PRIVATE
+        ${CMAKE_SOURCE_DIR}/AwowLab
+)
+
+target_link_libraries(update_check_tests
+    PRIVATE
+        Catch2::Catch2WithMain
+        warcraftlogs_http
+        awowlab_build_options  # the repository releases come from
 )
 
 # Replay-view logic that needs no GPU. Sources are pulled in one by one so
@@ -623,7 +646,7 @@ foreach(suite
         tokenizer_tests parser_tests core_utility_tests parser_unit_tests
         parser_integration_tests position_test database_tests benchmark_tests
         rollforward_e2e parity_tests livelog_scan_tests updater_tests
-        localization_tests color_utils_tests oauth_callback_tests
+        localization_tests color_utils_tests oauth_callback_tests update_check_tests
         render_logic_tests awlui_tests game_files_tests)
     add_test(NAME ${suite} COMMAND ${suite} WORKING_DIRECTORY $<TARGET_FILE_DIR:${suite}>)
 endforeach()

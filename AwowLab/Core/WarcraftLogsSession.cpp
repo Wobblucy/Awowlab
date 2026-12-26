@@ -3,6 +3,7 @@
 #include <cstring>
 #include <fstream>
 #include "WarcraftLogsSession.h"
+#include "Auth/Site.h"
 #include "Api/Queries.h"
 #include "Auth/Credentials.h"
 #include "Database/OutputWriter.h"
@@ -596,6 +597,7 @@ void WarcraftLogsSession::ensureGraphQLClient() {
 
     // PKCE tokens only work against the /api/v2/user endpoint
     m_graphqlClient = std::make_unique<GraphQLClient>(*m_userOAuth, *m_rateLimiter);
+    AWOW_LOG_INFO("WCL", std::string("Asking ") + site::host());
 
     if (m_requestTimeoutMs > 0) m_graphqlClient->setTimeout(m_requestTimeoutMs);
 }

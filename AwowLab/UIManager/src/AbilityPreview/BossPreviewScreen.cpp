@@ -60,6 +60,17 @@ const char* onlyOnKey(const PhaseEntry& e) {
     return nullptr;
 }
 
+// Whether a real pull has shown an ability the guide leaves out
+const char* seenKey(const PhaseEntry& e) {
+    if (!(e.flags & kNotInGuide)) return nullptr;
+    return e.flags & kSeenInPull ? "preview.hidden_seen" : "preview.hidden_unseen";
+}
+
+// Those abilities are a phase of their own, which the game has no name for
+const char* phaseName(const Phase& p) {
+    return !p.entries.empty() && (p.entries.front().flags & kNotInGuide) ? L("preview.hidden") : p.name.c_str();
+}
+
 // "Tanks · Deadly", from the guide's marks
 std::string marks(uint32_t flags) {
     constexpr std::pair<uint32_t, const char*> kMarks[] = {
@@ -303,7 +314,7 @@ void BossPreviewScreen::renderList(ImVec2 min, ImVec2 max) {
         const PhaseEntry& e = *lines_[i].entry;
         const Ability& a = pack_.abilities()[e.ability];
         const bool newPhase = i == 0 || lines_[i].phase != lines_[i - 1].phase;
-        if (newPhase && !lines_[i].phase->name.empty()) heading(TextRole::Subheading, lines_[i].phase->name, 0.0f, kPhaseHeight * s);
+        if (newPhase && !lines_[i].phase->name.empty()) heading(TextRole::Subheading, phaseName(*lines_[i].phase), 0.0f, kPhaseHeight * s);
         if (!e.group.empty() && (newPhase || e.group != lines_[i - 1].entry->group)) {
             heading(TextRole::Caption, e.group, 12.0f * s, kGroupHeight * s);
         }
@@ -319,6 +330,7 @@ void BossPreviewScreen::renderList(ImVec2 min, ImVec2 max) {
         };
         tag(onlyOnKey(e), T::Accent);
         tag(tagKey(a.confidence), T::TextMuted);
+        tag(seenKey(e), e.flags & kSeenInPull ? T::Accent : T::TextMuted);
         const float x = (12.0f + kIndent * static_cast<float>(std::min<int>(e.depth, kDeepest))) * s;
         awlui::CellText(row, x, right - x - 8.0f * s, tagKey(a.confidence) ? TextRole::Muted : TextRole::Body, a.name.c_str());
         if (row.clicked) clicked = i;
@@ -398,6 +410,10 @@ void BossPreviewScreen::renderPreview(ImVec2 min, ImVec2 max) {
     if (advanced) {
         awlui::Gap(6.0f * s);
         spell_facts::drawLines(spell_facts::lines(spell_facts::store(), a.spell));
+    }
+    if (entry.flags & kOurBody) awlui::TextWrapped(TextRole::Muted, "%s", L("preview.our_body_note"));
+    if (seenKey(entry)) {
+        awlui::TextWrapped(TextRole::Muted, "%s", L(entry.flags & kSeenInPull ? "preview.hidden_seen_note" : "preview.hidden_unseen_note"));
     }
     if (a.confidence == Confidence::NameMatch) awlui::TextWrapped(TextRole::Muted, "%s", L("preview.name_match_note"));
     if (!onStage_) {

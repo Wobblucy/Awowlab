@@ -298,9 +298,11 @@ void ProgressScreen::takeCard(std::shared_ptr<const Card> card) {
         const auto same = std::ranges::find(report.mechanics, sorted, &Mechanic::name);
         sort_ = same == report.mechanics.end() ? kOwnOrder : static_cast<int>(same - report.mechanics.begin());
     }
+    for (const Mechanic& m : report.mechanics) wantLetters(m.name);
     for (int i = 0; i < static_cast<int>(report.players.size()); ++i) {
         const PlayerRow& row = report.players[static_cast<size_t>(i)];
-        if (seenNames_.insert(row.name).second) newNames_.push_back(row.name);
+        wantLetters(row.name);
+        for (const KillerCount& killer : row.killers) wantLetters(killer.name);
         if (row.guid == player) choice_.player = i;
     }
     if (choice_.player >= 0) {
@@ -364,7 +366,10 @@ ProgressScreen::Outcome ProgressScreen::render() {
             looked_ = now;
             reader_->look(places_);
         }
-        bosses_ = state.bosses;
+        if (bosses_ != state.bosses) {
+            bosses_ = state.bosses;
+            for (const Boss& b : *bosses_) wantLetters(b.name);
+        }
         if (state.card && state.card != card_ && state.card->encounterId == encounterId_ &&
             state.card->difficulty == difficulty_) {
             takeCard(state.card);

@@ -50,6 +50,7 @@ struct PackOptions {
     uint32_t modelId = 5;
     float reach = 0;             // how far its model goes to either side
     uint8_t actWhen = 1;         // Act::When: 0 winding up, 1 letting go, 2 while it lasts
+    float secondShrinksTo = 0;   // over 0: a second picture is added, its coordinates scaled down to this
 };
 
 // One model with one triangle, one ability that shows it, one 4x4 texture
@@ -59,11 +60,19 @@ std::vector<uint8_t> makePack(const PackOptions& o = {}) {
     model.put<uint16_t>(1).put<uint16_t>(0).put<uint16_t>(3).put<uint32_t>(1000).put<uint8_t>(1).put(0.0f);   // it can stand
     model.put<uint16_t>(0);                                                // attachments
     model.put<uint16_t>(1).put<uint32_t>(0).put<int16_t>(o.boneParent).floats({0, 0, 0}).zeros(3);   // a still bone
-    model.put<uint16_t>(0).put<uint16_t>(0).put<uint16_t>(0);              // colours, weights, uv tracks
+    model.put<uint16_t>(0).put<uint16_t>(0);                               // colours, weights
+    const bool second = o.secondShrinksTo > 0;
+    model.put<uint16_t>(second ? 1 : 0);                                   // uv tracks
+    if (second) {
+        model.zeros(2).put<uint8_t>(2).put<int16_t>(-1).put<uint16_t>(1).put<uint16_t>(0)
+            .put<uint32_t>(2).put<uint32_t>(0).put<uint32_t>(300).floats({1, 1, 0, o.secondShrinksTo, o.secondShrinksTo, 0});
+    }
     model.put<uint16_t>(1).put<uint32_t>(9).put<uint8_t>(3);               // texture 9, repeating
     model.put<uint16_t>(1).put<uint32_t>(0).put<uint32_t>(o.batchIndices).put<int8_t>(0).put<uint16_t>(0).put<uint16_t>(0)
-        .put<uint8_t>(4).put<uint8_t>(1).put<uint8_t>(0).put<uint16_t>(7).put<uint16_t>(0xFFFF);
-    for (int k = 0; k < 3; ++k) model.put<uint8_t>(0).put<uint16_t>(k == 0 ? 0 : 0xFFFF).put<uint16_t>(0xFFFF);
+        .put<uint8_t>(second ? 2 : 4).put(second ? Combiner::ModAdd : Combiner::Mod).put<uint8_t>(0).put<uint16_t>(7).put<uint16_t>(0xFFFF);
+    for (int k = 0; k < 3; ++k) {
+        model.put<uint8_t>(0).put<uint16_t>(k == 0 || (second && k == 1) ? 0 : 0xFFFF).put<uint16_t>(second && k == 1 ? 0 : 0xFFFF);
+    }
     model.put<uint16_t>(0);                                                // emitters
 
     Bytes ability;
@@ -80,7 +89,7 @@ std::vector<uint8_t> makePack(const PackOptions& o = {}) {
 
     Bytes head;
     head.data = {'A', 'W', 'A', 'P'};
-    head.put<uint32_t>(6).put<uint32_t>(3547).put<uint32_t>(1).put<uint32_t>(1).put<uint32_t>(1);
+    head.put<uint32_t>(7).put<uint32_t>(3547).put<uint32_t>(1).put<uint32_t>(1).put<uint32_t>(1);
     head.text("12.2.0.1").text("Boss");
     head.data.insert(head.data.end(), ability.data.begin(), ability.data.end());
 
@@ -174,6 +183,18 @@ TEST_CASE("a preview pack gives back what was written", "[preview][pack]") {
     REQUIRE(pack.texture(9) != nullptr);
     REQUIRE(pack.model(6) == nullptr);
     REQUIRE(pack.texture(10) == nullptr);
+}
+
+TEST_CASE("a picture that grows over the whole surface reveals the first one", "[preview][pack]") {
+    PackOptions o;
+    PreviewPack pack;
+    o.secondShrinksTo = 0.01f;
+    REQUIRE(loadFrom(pack, makePack(o)));
+    REQUIRE(pack.model(5)->batches[0].combiner == Combiner::ModMod2x);
+
+    o.secondShrinksTo = 1.0f;   // one that keeps its size is still added
+    REQUIRE(loadFrom(pack, makePack(o)));
+    REQUIRE(pack.model(5)->batches[0].combiner == Combiner::ModAdd);
 }
 
 TEST_CASE("a preview pack cut short never loads", "[preview][pack]") {
@@ -553,6 +574,39 @@ TEST_CASE("a beam reaches to the end of the shape its unit faces along", "[previ
         REQUIRE(scene.openOnMap(pack, *plays[0].ability, plays[0].stage));
         REQUIRE(scene.instances().size() == 1);
     }
+}
+
+TEST_CASE("an effect in the caster's hand is where its body has that hand", "[preview][notes]") {
+    PackOptions o;
+    o.itemOn = 0;
+    PreviewPack pack;
+    REQUIRE(loadFrom(pack, makePack(o)));
+    Ability a = pack.abilities()[0];
+    a.items[0].attachment = 5;
+    Model body = *pack.model(o.modelId);
+    body.attachments[5] = {1, 0, 2};                       // a yard in front, two up
+    MapStage stage;
+    Place here;
+    here.caster = {100, 40, 0};
+    here.casterYaw = 1.5708f;                              // towards +Y
+    stage.places = {here};
+    stage.hasCaster = true;
+
+    EffectScene scene;
+    REQUIRE(scene.openOnMap(pack, a, stage));              // nobody known to stand there
+    scene.seek(500, kCamera);
+    const float chest = scene.instances()[0].root[14];
+    REQUIRE(scene.instances()[0].root[13] == Approx(40).margin(0.01));
+
+    stage.body = &body;
+    stage.bodyScale = 10;
+    REQUIRE(scene.openOnMap(pack, a, stage));
+    REQUIRE(scene.instances().size() == 1);                // the replay draws the body itself
+    scene.seek(500, kCamera);
+    REQUIRE(scene.instances()[0].root[12] == Approx(100).margin(0.01));
+    REQUIRE(scene.instances()[0].root[13] == Approx(50).margin(0.01));
+    REQUIRE(scene.instances()[0].root[14] == Approx(20).margin(0.2));
+    REQUIRE(chest < 5);
 }
 
 TEST_CASE("an enemy of the replay finds its look in the pack", "[preview][enemies]") {

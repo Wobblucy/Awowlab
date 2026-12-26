@@ -67,6 +67,8 @@ struct MapStage {
     std::vector<Place> places;        // by time, never empty
     bool hasCaster = false, hasTarget = false;
     bool facesFarEnd = false;         // one unit is known; the other's place is where it faces, for beams
+    const Model* body = nullptr;      // the caster's, where the replay draws it: what belongs in its hand goes there
+    float bodyScale = 1;
 };
 
 struct ParticleVertex {
@@ -124,7 +126,7 @@ public:
     // Puts the caster on stage and gets the ability ready to play from 0. The
     // pack must outlive the scene. False when the caster's model can't be used.
     bool open(const PreviewPack& pack, const Ability& ability, const Caster& caster);
-    // The same out on a replay's map: no body, and the units may move. `ability`
+    // The same out on a replay's map: without the body, and the units may move. `ability`
     // must outlive the scene. False when there is nothing to show.
     bool openOnMap(const PreviewPack& pack, const Ability& ability, MapStage stage);
     // A creature on its own, for moveBody to put where the replay has it

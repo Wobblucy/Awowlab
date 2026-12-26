@@ -15,7 +15,7 @@ from pathlib import Path
 
 from spell_facts import FACTS
 
-VERSION = 6
+VERSION = 7
 CONFIDENCE = ["direct", "tooltip", "encounter", "name match", "nothing to show"]
 ON = ["caster", "target", "missile"]
 UV = {"t1": 0, "t2": 1, "env": 2}

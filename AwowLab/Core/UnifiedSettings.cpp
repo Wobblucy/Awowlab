@@ -56,6 +56,8 @@ std::string UnifiedSettings::serializeToJson(const AllSettings& settings) {
     doc.AddMember("gameFolder", rapidjson::Value(settings.gameFolder.c_str(), alloc), alloc);
     doc.AddMember("spellNamesDeclined", rapidjson::Value(settings.spellNamesDeclined.c_str(), alloc), alloc);
     doc.AddMember("wclAskBeforeSpending", settings.wclAskBeforeSpending, alloc);
+    doc.AddMember("lookForUpdates", settings.lookForUpdates, alloc);
+    doc.AddMember("updateNoticeClosed", rapidjson::Value(settings.updateNoticeClosed.c_str(), alloc), alloc);
     doc.AddMember("replayLayoutFree", settings.replayLayoutFree, alloc);
     doc.AddMember("baselineLast", rapidjson::Value(settings.baselineLast.c_str(), alloc), alloc);
 
@@ -184,6 +186,12 @@ bool UnifiedSettings::deserializeFromJson(const std::string& json, AllSettings& 
     if (doc.HasMember("wclAskBeforeSpending") && doc["wclAskBeforeSpending"].IsBool()) {
         settings.wclAskBeforeSpending = doc["wclAskBeforeSpending"].GetBool();
     }
+    if (doc.HasMember("lookForUpdates") && doc["lookForUpdates"].IsBool()) {
+        settings.lookForUpdates = doc["lookForUpdates"].GetBool();
+    }
+    if (doc.HasMember("updateNoticeClosed") && doc["updateNoticeClosed"].IsString()) {
+        settings.updateNoticeClosed = doc["updateNoticeClosed"].GetString();
+    }
     if (doc.HasMember("gameFolder") && doc["gameFolder"].IsString()) {
         settings.gameFolder = doc["gameFolder"].GetString();
     }
@@ -304,7 +312,8 @@ bool UnifiedSettings::deserializeFromJson(const std::string& json, AllSettings& 
     // a load/save cycle untouched.
     static const std::unordered_set<std::string_view> knownEntries = {
         "windowWidth", "windowHeight", "windowMaximized",
-        "fontScale", "locale", "recentFilters", "toolsFolder", "gameFolder", "spellNamesDeclined", "baselineLast", "wclAskBeforeSpending", "replayLayoutFree",
+        "fontScale", "locale", "recentFilters", "toolsFolder", "gameFolder", "spellNamesDeclined", "baselineLast", "wclAskBeforeSpending",
+        "lookForUpdates", "updateNoticeClosed", "replayLayoutFree",
         "uiLayoutJson", "actorAppearanceJson",
         "spellGroupsJson", "spellAssignmentJson", "spellPlacesJson", "spellDataVersion",
         "nameplateSettingsJson", "raidFrameConfigJson",

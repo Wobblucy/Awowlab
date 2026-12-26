@@ -60,6 +60,9 @@ WclLoadFailure& wclLoadFailure();
 bool isUserPointsError(const std::string& error);
 bool isSignInError(const std::string& error);
 
+// Whether WarcraftLogs couldn't be reached or stopped answering.
+bool isConnectionError(const std::string& error);
+
 /**
  * Estimated user points to load a whole fight from WarcraftLogs, at least 1.
  * Cost follows the number of events, so it is charged per minute: about 7 a

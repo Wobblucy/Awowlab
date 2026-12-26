@@ -3,6 +3,7 @@
 #include <shlobj.h>
 #include "Parser/Include/Parser/SpecializationColors.h"
 #include "Core/WarcraftLogsSession.h"
+#include "Auth/Site.h"
 #include "Core/FileDialog.h"
 #include "Core/HeroTalents.h"
 #include "Core/Tools/BaselineRun.h"
@@ -25,6 +26,8 @@
 #include "Core/SpellNameDatabase.h"
 #include "GameFiles/ArtSetup.h"
 #include "Core/UnifiedSettings.h"
+#include "Core/UpdateCheck.h"
+#include "Core/Version.h"
 #include "Core/BrowserHelper.h"
 #include "Core/CombatLogsFolder.h"
 #include "Core/SeasonEncounters.h"
@@ -40,6 +43,7 @@
 #include <cstdio>
 #include <ctime>
 #include <filesystem>
+#include <set>
 
 #ifdef _WIN32
 #ifndef NOMINMAX
@@ -266,6 +270,12 @@ void UILandingPage::rebuildRecent() {
     {
         fightIndex_.load();
     }
+    // A Chinese or Korean log names its bosses and dungeons in that language
+    std::set<std::string> fightNames;
+    for (const auto& source : fightIndex_.sources()) {
+        for (const auto& pull : source.pulls) fightNames.insert(pull.name);
+    }
+    newNames_.insert(newNames_.end(), fightNames.begin(), fightNames.end());
     if (!filtersLoaded_) loadFilters();
     warcraftlogs::ResponseCache* cache = responseCache_;
     const auto eventsCached = [cache](const std::string& code, int32_t fightId) {
@@ -427,7 +437,7 @@ UILandingPage::Layout UILandingPage::computeLayout() const {
     layout.narrowBar = w < 900.0f;
 
     layout.strip = reportStrip_->isOpen() || toolResult_.open ? (shortWindow ? 48.0f : 52.0f) * s : 0.0f;
-    const bool banner = !noticeText_.empty() || gameNamesWanted();
+    const bool banner = !noticeText_.empty() || updateBannerWanted() || gameNamesWanted();
     layout.bannerHeight = banner ? 36.0f * s : 0.0f;
     layout.contentTop = layout.bar + layout.strip + (banner ? layout.bannerHeight + 16.0f * s : 0.0f);
     layout.bottom = layout.height - layout.footer;
@@ -476,6 +486,7 @@ bool UILandingPage::render() {
         failure = {};
     }
     stripOpenAtStart_ = reportStrip_->isOpen() || toolResult_.open;
+    update_ = awow::update_check::status();
     pollBaseline();
     pollGameNames();
     moreToolsRequested_ = false;
@@ -594,7 +605,7 @@ void UILandingPage::renderCommandBar(const Layout& layout) {
         result_.choice = LandingPageChoice::LocalFile;
     }
 
-    // Right side, laid out from the right edge: language, Releases, issues
+    // Right side, laid out from the right edge: language, settings, updates, issues, Releases
     auto& locMgr = LocalizationManager::instance();
     const char* names[static_cast<int>(Locale::COUNT)];
     for (int i = 0; i < static_cast<int>(Locale::COUNT); ++i) {
@@ -622,7 +633,20 @@ void UILandingPage::renderCommandBar(const Layout& layout) {
         else openSettings();
     }
     awlui::ItemTooltip(L("home.settings_tip"));
+    updateInBar_ = false;
     if (layout.narrowBar) return;
+
+#if AWOWLAB_ENABLE_UPDATER
+    // In the footer instead where the bar has no room for it
+    const std::string updateLabel = updateButtonLabel();
+    const float updateLeft = right - 8.0f * s - awlui::ButtonWidth(updateLabel.c_str(), awlui::ButtonSize::Md);
+    if (updateLeft >= leftEnd) {
+        updateInBar_ = true;
+        right = updateLeft;
+        awlui::MoveTo(ImVec2(right, controlY));
+        updateButton(updateLabel, awlui::ButtonVariant::Secondary);
+    }
+#endif
 
     // Issues and releases on the project page this build was configured
     // with (project_url in awowlab.config.json), so a fork links to itself
@@ -630,17 +654,17 @@ void UILandingPage::renderCommandBar(const Layout& layout) {
     static const std::string releasesUrl = std::string(AWOWLAB_PROJECT_URL) + "/releases";
     const float linkY = midY - awlui::LineHeight(TextRole::Body) * 0.5f;
     // Left out where the bar has no room for them: large text, long languages
-    right -= 16.0f * s + awlui::ExternalLinkWidth(L("landing.releases"));
-    if (right < leftEnd) return;
-    awlui::MoveTo(ImVec2(right, linkY));
-    if (awlui::ExternalLink(L("landing.releases"), releasesUrl.c_str())) {
-        BrowserHelper::openUrl(releasesUrl);
-    }
-    right -= 20.0f * s + awlui::ExternalLinkWidth(L("landing.report_issue"));
+    right -= 16.0f * s + awlui::ExternalLinkWidth(L("landing.report_issue"));
     if (right < leftEnd) return;
     awlui::MoveTo(ImVec2(right, linkY));
     if (awlui::ExternalLink(L("landing.report_issue"), issuesUrl.c_str())) {
         BrowserHelper::openUrl(issuesUrl);
+    }
+    right -= 20.0f * s + awlui::ExternalLinkWidth(L("landing.releases"));
+    if (right < leftEnd) return;
+    awlui::MoveTo(ImVec2(right, linkY));
+    if (awlui::ExternalLink(L("landing.releases"), releasesUrl.c_str())) {
+        BrowserHelper::openUrl(releasesUrl);
     }
 }
 
@@ -727,6 +751,11 @@ void UILandingPage::renderBanner(const Layout& layout) {
         return;
     }
 
+    if (updateBannerWanted()) {
+        renderUpdateBanner(width);
+        return;
+    }
+
     if (gameNamesOffered()) {
         const auto& strings = LocalizationManager::instance();
         const bool reading = gameNames_.running();
@@ -752,6 +781,62 @@ void UILandingPage::renderBanner(const Layout& layout) {
     } else if (picked == awlui::BannerResult::Dismissed) {
         declineSpellNames();
     }
+}
+
+// --- Updates -----------------------------------------------------------------
+
+bool UILandingPage::updateBannerWanted() const {
+    using awow::update_check::State;
+    if (update_.state == State::Newer) {
+        return updateAsked_ || SettingsCache::instance().get().updateNoticeClosed != update_.version;
+    }
+    // The other answers are only news to someone who asked
+    return updateAsked_ && (update_.state == State::Newest || update_.state == State::NoAnswer);
+}
+
+void UILandingPage::renderUpdateBanner(float width) {
+    using awow::update_check::State;
+    const bool newer = update_.state == State::Newer;
+    const bool newest = update_.state == State::Newest;
+    const std::string text = newer    ? LF("update.out_fmt", update_.version.c_str(), awow::VERSION)
+                             : newest ? LF("update.newest_fmt", awow::VERSION)
+                                      : std::string(L("update.no_answer"));
+    // The updater also puts back files that are missing or changed
+    const char* action = newer ? L("update.now") : newest ? L("update.check_files") : nullptr;
+    const awlui::BannerResult picked =
+        awlui::Banner(newer || newest ? awlui::Status::Info : awlui::Status::Error, text.c_str(), action,
+                      L("home.dismiss"), width);
+    if (picked == awlui::BannerResult::Action) {
+        launchUpdater("--update");
+    } else if (picked == awlui::BannerResult::Dismissed) {
+        updateAsked_ = false;
+        if (newer) {
+            SettingsCache::instance().get().updateNoticeClosed = update_.version;
+            SettingsCache::instance().markDirty();
+        }
+    }
+}
+
+std::string UILandingPage::updateButtonLabel() const {
+    using awow::update_check::State;
+    if (update_.state == State::Newer) return LF("update.to_fmt", update_.version.c_str());
+    return L(update_.state == State::Checking && updateAsked_ ? "update.checking" : "btn.check_updates");
+}
+
+void UILandingPage::updateButton(const std::string& label, awlui::ButtonVariant variant) {
+    using awow::update_check::State;
+    const bool checking = update_.state == State::Checking && updateAsked_;
+    awlui::BeginDisabled(checking);
+    if (awlui::Button((label + "##update").c_str(), variant)) {
+        if (update_.state == State::Newer) {
+            launchUpdater("--update");
+        } else {
+            noticeText_.clear();   // the answer goes in its place
+            updateAsked_ = true;
+            awow::update_check::start();
+        }
+    }
+    awlui::EndDisabled();
 }
 
 // --- Recent fights -----------------------------------------------------------
@@ -1330,8 +1415,8 @@ void UILandingPage::renderRowMenu() {
         if (awlui::MenuItem(L("common.show_in_folder"))) BrowserHelper::showInFolder(row.logPath);
         if (awlui::MenuItem(L("menu.remove_from_list"))) removeRecentLog(row.logPath);
     } else if (awlui::MenuItem(L("menu.open_on_wcl"), nullptr, true, nullptr, awlui::MenuItemStyle::External)) {
-        BrowserHelper::openUrl("https://www.warcraftlogs.com/reports/" + row.reportCode + "#fight=" +
-                               std::to_string(row.fightIds[row.bestIndex]));
+        BrowserHelper::openUrl(std::string("https://") + warcraftlogs::site::host() + "/reports/" + row.reportCode +
+                               "#fight=" + std::to_string(row.fightIds[row.bestIndex]));
     }
     awlui::EndMenuPopup();
 }
@@ -2069,6 +2154,7 @@ void UILandingPage::renderBaselineRun(float left, float width) {
 void UILandingPage::setLanguage(int index) {
     const Locale locale = static_cast<Locale>(index);
     LocalizationManager::instance().setLocale(locale);
+    if (locale == Locale::zh_CN) warcraftlogs::site::useChina();
     SpellNameDatabase::instance().setSpellNameLocale(locale);
     auto& cache = SettingsCache::instance();
     cache.get().locale = LocalizationManager::getLocaleCode(locale);
@@ -2298,6 +2384,20 @@ void UILandingPage::renderSettings(const Layout& layout) {
     awlui::Gap(36.0f * s);
     awlui::FormSection(L("settings.sec_about"), width);
     value(awlui::FormRow(L("settings.version"), labelW, width, rowH), awow::VERSION, nullptr, T::TextPrimary);
+#if AWOWLAB_ENABLE_UPDATER
+    {
+        const ImVec2 at = awlui::FormRow(L("settings.updates"), labelW, width, rowH);
+        const ImVec2 back = awlui::Cursor();
+        auto& cache = SettingsCache::instance();
+        bool look = cache.get().lookForUpdates;
+        awlui::MoveTo(ImVec2(at.x, at.y - awlui::LineHeight(TextRole::Body) * 0.5f));
+        if (awlui::Toggle(L("settings.updates_detail"), &look)) {
+            cache.get().lookForUpdates = look;
+            cache.markDirty();
+        }
+        awlui::MoveTo(back);
+    }
+#endif
     awlui::Gap(16.0f * s);
 
     awlui::EndArea();
@@ -2840,19 +2940,21 @@ void UILandingPage::renderFooter(const Layout& layout) {
     // Right side, from the right edge: update state, version, translate link
     float x = o.x + layout.width - layout.margin;
 #if AWOWLAB_ENABLE_UPDATER
-    x -= awlui::ButtonWidth(L("btn.check_updates"), awlui::ButtonSize::Md, false, false,
-                            awlui::ButtonVariant::Link);
-    awlui::MoveTo(ImVec2(x, midY - awlui::LineHeight(TextRole::Body) * 0.5f));
-    if (awlui::Button(L("btn.check_updates"), awlui::ButtonVariant::Link)) {
-        launchUpdater("--update");
+    if (!updateInBar_) {
+        const std::string label = updateButtonLabel();
+        x -= awlui::ButtonWidth(label.c_str(), awlui::ButtonSize::Md, false, false, awlui::ButtonVariant::Link);
+        awlui::MoveTo(ImVec2(x, midY - awlui::LineHeight(TextRole::Body) * 0.5f));
+        updateButton(label, awlui::ButtonVariant::Link);
+        x -= 16.0f * s;
     }
 #else
     // Built without the updater; say so where the link would be
     x -= awlui::TextWidth(TextRole::Caption, L("update.disabled_build"));
     awlui::TextAt(ImVec2(x, midY - textH * 0.5f), TextRole::Caption, L("update.disabled_build"), 0.0f,
                   T::TextDisabled);
+    x -= 16.0f * s;
 #endif
-    x -= 16.0f * s + awlui::TextWidth(TextRole::NumberSmall, awow::VERSION);
+    x -= awlui::TextWidth(TextRole::NumberSmall, awow::VERSION);
     awlui::TextAt(ImVec2(x, midY - awlui::LineHeight(TextRole::NumberSmall) * 0.5f), TextRole::NumberSmall,
                   awow::VERSION);
     x -= 24.0f * s;

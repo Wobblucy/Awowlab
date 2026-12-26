@@ -357,7 +357,7 @@ void EffectScene::lineUp() {
     if (row.empty()) return;
     const Place& at = stage_.places.front();
     float left = across / 2.0f;
-    if (body_) left += std::max(0.0f, at.caster[1] + halfWidth(*body_, bodyScale_) + kApart - (at.target[1] - left));
+    if (body_ && !stage_.body) left += std::max(0.0f, at.caster[1] + halfWidth(*body_, bodyScale_) + kApart - (at.target[1] - left));
     for (auto& [n, half] : row) {
         n->aside = left - half - n->source->offset[1];
         left -= 2.0f * half + kApart;
@@ -504,6 +504,8 @@ bool EffectScene::openOnMap(const PreviewPack& pack, const Ability& ability, Map
     close();
     if (stage.places.empty()) return false;
     stage_ = std::move(stage);
+    body_ = stage_.body;
+    bodyScale_ = stage_.bodyScale;
     // Above the map's own floor and the notes drawn on it, as seen from far off
     addItems(pack, ability, 0.12f);
     restart();

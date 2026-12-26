@@ -4,6 +4,8 @@
 
 #include <catch2/catch_test_macros.hpp>
 
+#include "Auth/Site.h"
+#include "HttpClient.h"
 #include "LocalHttpServer.h"
 
 #include <boost/asio.hpp>
@@ -13,6 +15,7 @@
 #include <chrono>
 #include <string>
 #include <thread>
+#include <vector>
 
 namespace beast = boost::beast;
 namespace bhttp = beast::http;
@@ -155,4 +158,122 @@ TEST_CASE("The error page does not echo markup from the request", "[oauth][serve
     auto result = server.getResult();
     REQUIRE(result.has_value());
     CHECK(result->error == "access_denied");
+}
+
+// --- Connections that go quiet ---------------------------------------------
+
+namespace {
+
+// How long a request to a port on this PC took to fail, and how it failed
+struct FailedRequest {
+    bool threw = false;
+    bool unreachable = false;
+    std::string message;
+    std::chrono::milliseconds took{0};
+};
+
+FailedRequest failingRequest(int port) {
+    warcraftlogs::http::HttpClient client;
+    client.setPort(port);
+    client.setConnectTimeouts(400, 400);
+    client.setTimeout(400);
+
+    FailedRequest result;
+    const auto start = std::chrono::steady_clock::now();
+    try {
+        (void)client.post("127.0.0.1", "/api/v2/user", "{}");
+    } catch (const warcraftlogs::http::HttpException& e) {
+        result.threw = true;
+        result.unreachable = e.unreachable();
+        result.message = e.what();
+    }
+    result.took = std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::steady_clock::now() - start);
+    return result;
+}
+
+// Puts the choice of address back after a test
+struct SiteChoice {
+    bool before = warcraftlogs::site::chinaChosen();
+    explicit SiteChoice(bool china) { warcraftlogs::site::chinaChosen() = china; }
+    ~SiteChoice() { warcraftlogs::site::chinaChosen() = before; }
+};
+
+}  // namespace
+
+TEST_CASE("A server that accepts and then says nothing doesn't hold a request forever", "[http][timeout]") {
+    net::io_context ioc;
+    tcp::acceptor silent(ioc, tcp::endpoint(net::ip::make_address("127.0.0.1"), 0));
+    silent.listen();
+
+    const FailedRequest result = failingRequest(silent.local_endpoint().port());
+    INFO(result.message);
+    CHECK(result.threw);
+    CHECK(result.unreachable);
+    // awow::isConnectionError() knows a failure to connect by these words
+    CHECK(result.message.find("Network error during") != std::string::npos);
+    CHECK(result.took >= std::chrono::milliseconds(300));
+    CHECK(result.took < std::chrono::seconds(5));
+}
+
+TEST_CASE("A port nobody listens on fails as unreachable", "[http][timeout]") {
+    int port = 0;
+    {
+        net::io_context ioc;
+        tcp::acceptor closed(ioc, tcp::endpoint(net::ip::make_address("127.0.0.1"), 0));
+        port = closed.local_endpoint().port();
+    }
+    const FailedRequest result = failingRequest(port);
+    INFO(result.message);
+    CHECK(result.threw);
+    CHECK(result.unreachable);
+    CHECK(result.took < std::chrono::seconds(5));
+}
+
+TEST_CASE("The other WarcraftLogs address is used when one can't be reached", "[http][site]") {
+    using warcraftlogs::http::HttpException;
+    using warcraftlogs::http::HttpResponse;
+    namespace site = warcraftlogs::site;
+    std::vector<std::string> asked;
+
+    SECTION("the main one is blocked") {
+        SiteChoice choice(false);
+        const auto send = [&](const char* host) -> HttpResponse {
+            asked.push_back(host);
+            if (asked.back() == site::kMainHost) throw HttpException("blocked", 0, true);
+            return {200, "ok", {}};
+        };
+        CHECK(site::request(send).body == "ok");
+        CHECK(asked == std::vector<std::string>{site::kMainHost, site::kChinaHost});
+        // The next request goes straight to the one that answered
+        CHECK(site::request(send).body == "ok");
+        CHECK(asked.back() == site::kChinaHost);
+        CHECK(asked.size() == 3);
+    }
+    SECTION("the Chinese one is blocked") {
+        SiteChoice choice(true);
+        const auto send = [&](const char* host) -> HttpResponse {
+            asked.push_back(host);
+            if (asked.back() == site::kChinaHost) throw HttpException("blocked", 0, true);
+            return {200, "ok", {}};
+        };
+        CHECK(site::request(send).body == "ok");
+        CHECK(std::string(site::host()) == site::kMainHost);
+    }
+    SECTION("neither answers: the choice stays as it was") {
+        SiteChoice choice(false);
+        CHECK_THROWS_AS(site::request([&](const char* host) -> HttpResponse {
+            asked.push_back(host);
+            throw HttpException("blocked", 0, true);
+        }), HttpException);
+        CHECK(asked.size() == 2);
+        CHECK(std::string(site::host()) == site::kMainHost);
+    }
+    SECTION("a request that was sent isn't sent twice") {
+        SiteChoice choice(false);
+        CHECK_THROWS_AS(site::request([&](const char* host) -> HttpResponse {
+            asked.push_back(host);
+            throw HttpException("dropped half way", 0, false);
+        }), HttpException);
+        CHECK(asked.size() == 1);
+    }
 }

@@ -201,6 +201,11 @@ bool awow::isUserPointsError(const std::string& error) {
            lower.find("onlyspenduserpoints") != std::string::npos;
 }
 
+// HttpClient words every failure to connect, send or receive this way.
+bool awow::isConnectionError(const std::string& error) {
+    return error.find("etwork error during") != std::string::npos;
+}
+
 bool awow::isSignInError(const std::string& error) {
     return error.find("401") != std::string::npos || error.find("Unauthorized") != std::string::npos ||
            error.find("not signed in") != std::string::npos || error.find("auth") != std::string::npos ||

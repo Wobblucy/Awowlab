@@ -23,6 +23,7 @@
 #include "FileAssociation.h"
 #include "ReplayNavigation.h"
 #include "SingleInstance.h"
+#include "Core/UpdateCheck.h"
 #include "Core/Utils/ExecutablePath.h"
 #include "Overlay/LiveLogManager.h"
 #include "Overlay/PullSegment.h"
@@ -56,6 +57,7 @@
 #include "UIManager/include/UI/UISettings.h"
 #include "UIManager/include/UI/Panels/Navigation/UILandingPage.h"
 #include "UIManager/include/UI/Panels/WarcraftLogs/ReportStrip.h"
+#include "warcraftlogs_manager/include/Auth/Site.h"
 #include "warcraftlogs_manager/include/Storage/ResponseCache.h"
 #include "Utils/ExecutablePath.h"
 #include <GLFW/glfw3.h>
@@ -79,6 +81,17 @@ void installPendingUpdater() {
         } else {
             AWOW_LOG_WARNING("UPDATER", "Failed to install pending updater: " + ec.message());
         }
+    }
+}
+
+// Once at start and once at the end: when the old one has just started the
+// app, it is still in use at first
+void renewInstaller() {
+    std::error_code ec;
+    if (awow::update_check::renewInstaller(awow::getExecutableDirectory(), ec)) {
+        AWOW_LOG_INFO("UPDATER", "Replaced the old AwowLabUpdater.exe beside the app");
+    } else if (ec) {
+        AWOW_LOG_WARNING("UPDATER", "Could not replace the old AwowLabUpdater.exe: " + ec.message());
     }
 }
 #endif
@@ -107,7 +120,7 @@ constexpr int kFallbackWindowHeight = 720;
 constexpr double kDefaultWindowScreenFraction = 0.8;
 
 std::string reportFightUrl(const std::string& reportCode, int32_t fightId) {
-    return "https://www.warcraftlogs.com/reports/" + reportCode
+    return std::string("https://") + warcraftlogs::site::host() + "/reports/" + reportCode
          + "#fight=" + std::to_string(fightId);
 }
 
@@ -137,6 +150,9 @@ void noteWclFailure(const warcraftlogs::WarcraftLogsSession* session, const std:
     if (session && awow::isUserPointsError(error)) {
         failure.kind = awow::WclFailure::Points;
         failure.message = userPointsSpentText(*session);
+    } else if (awow::isConnectionError(error)) {   // before the sign-in check: an address can contain "auth"
+        failure.kind = awow::WclFailure::Report;
+        failure.message = L("wcl.err_no_answer");
     } else if (awow::isSignInError(error)) {
         failure.kind = awow::WclFailure::SignIn;
         failure.message.clear();
@@ -306,6 +322,7 @@ Application::Application(int width, int height, const std::string& title)
         auto savedLocale = LocalizationManager::parseLocale(settings.locale);
         if (savedLocale) {
             locMgr.setLocale(*savedLocale);
+            if (*savedLocale == Locale::zh_CN) warcraftlogs::site::useChina();
         }
     }
 
@@ -367,6 +384,10 @@ void Application::loadSettings() {
 }
 
 Application::~Application() {
+#if AWOWLAB_ENABLE_UPDATER
+    awow::update_check::finish();
+    renewInstaller();
+#endif
     SettingsCache::instance().flush();
 }
 
@@ -394,6 +415,8 @@ bool Application::importPendingSnapshot() {
 int Application::run() {
 #if AWOWLAB_ENABLE_UPDATER
     installPendingUpdater();
+    renewInstaller();
+    if (SettingsCache::instance().get().lookForUpdates) awow::update_check::start();
 #endif
 
 #if AWOWLAB_UI_CAPTURE

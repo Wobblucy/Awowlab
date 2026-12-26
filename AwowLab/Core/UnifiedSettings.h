@@ -57,6 +57,11 @@ public:
         // costs from the user's points; off once "Don't ask again" is ticked
         bool wclAskBeforeSpending = true;
 
+        // Look for a newer AwowLab at start, and the version whose notice the
+        // user closed, so it isn't shown again
+        bool lookForUpdates = true;
+        std::string updateNoticeClosed;
+
         // The replay's panels: Free lets the user move and resize them,
         // otherwise each sits in its Beginner place
         bool replayLayoutFree = false;
