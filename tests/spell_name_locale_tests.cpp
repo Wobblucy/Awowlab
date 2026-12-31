@@ -90,6 +90,21 @@ TEST_CASE("A language without a names file keeps the English names", "[spellname
     CHECK(db.revision() == before);
 }
 
+TEST_CASE("The names file isn't read through again for a spell it hasn't got", "[spellnames]") {
+    NamesFolder folder(false);
+    auto& db = SpellNameDatabase::instance();
+    db.setDataDirectory(folder.dir.string());
+    db.setSpellNameLocale(Locale::en_US);
+    db.clearCache();
+    CHECK(db.loadSpellIds({100, 987654}) == 1);
+    // Only reading it would find this one
+    writeGzip(folder.dir / "spell_names.csv.gz", "spell_id,name\r\n987654,Late\r\n");
+    CHECK(db.loadSpellIds({987654}) == 0);
+    db.clearCache();
+    CHECK(db.loadSpellIds({987654}) == 1);
+    CHECK(nameOf(987654) == "Late");
+}
+
 TEST_CASE("A name with a comma loses its quotes, whatever the line ends", "[spellnames]") {
     NamesFolder folder(false);
     writeGzip(folder.dir / "spell_names.csv.gz",

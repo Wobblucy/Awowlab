@@ -12,4 +12,7 @@ namespace BrowserHelper {
 
     // Open the folder holding a file, with the file selected. `path` is UTF-8.
     void showInFolder(const std::string& path);
+
+    // Open a file with whatever this PC opens its kind with. `path` is UTF-8.
+    void openFile(const std::string& path);
 }

@@ -5,6 +5,8 @@
 // Run:  node headless-map.js <install-dir> <product> <encounters.json> <out-dir>
 //           [--radius 250]   how far from a boss a tile is still wanted, yards
 //           [--list]         only print the buildings, largest first
+//           [--ground 4096]  only the ground's pictures (tex_*.png), this many
+//                            pixels along a tile of 533 yards
 //
 // encounters.json comes from tools/arena-maps/boss_positions.py. A map that is
 // one world WMO without tiles is written as that WMO.
@@ -202,6 +204,17 @@ async function main() {
 		exporter.setDoodadSetMask({ 0: { checked: true }, [p.doodadSetIndex]: { checked: true } });
 		await exporter.exportAsOBJ(path.join(outDir, `wmo_${fileDataID}.obj`), helper);
 		console.log(`exported world WMO ${fileDataID}`);
+		return;
+	}
+
+	const ground = args.indexOf('--ground');
+	if (ground !== -1) {
+		const { bakeGround } = require('./headless-ground');
+		for (const index of tiles) {
+			const started = Date.now(), name = `tex_${Math.floor(index / MAP_SIZE)}_${index % MAP_SIZE}.png`;
+			await bakeGround(casc, wdt, wdt.entries[index], Number(args[ground + 1]), path.join(outDir, name));
+			console.log(`  ${name} ${((Date.now() - started) / 1000).toFixed(0)} s`);
+		}
 		return;
 	}
 

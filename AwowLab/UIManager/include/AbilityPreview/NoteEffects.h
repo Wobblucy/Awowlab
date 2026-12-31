@@ -6,6 +6,7 @@
 #include <memory>
 #include <string>
 #include <string_view>
+#include <unordered_map>
 #include <vector>
 
 class AutoAnnotationTriggerManager;
@@ -38,15 +39,32 @@ public:
     bool canPlay(const AutoAnnotationTrigger& note);
 
     // What the enemies do in the pull at `nowMs`, for them to move as they did. Before
-    // placeEnemy, every frame. `pull` changes when another one is opened.
+    // placeEnemy, every frame. `number` changes when another one is opened, `version` when this one has changed.
     struct Pull {
         uint32_t number = 0;
+        uint32_t version = 0;
         int32_t nowMs = 0;
         const SpellCastDatabase* casts = nullptr;
         const DeathDatabase* deaths = nullptr;
         const CombatDatabase* damage = nullptr;    // for the swings of a log that has them as damage only
     };
     void setPull(const Pull& pull);
+
+    // An enemy that a plan gives another body from a moment on, by guid
+    struct Chosen {
+        int32_t fromMs = 0;
+        uint32_t display = 0;
+        float size = 1;
+    };
+    using ChosenBodies = std::unordered_map<std::string, std::vector<Chosen>>;
+    void setChosen(ChosenBodies chosen) { chosen_ = std::move(chosen); }
+    // Those there are for the fight now open
+    struct Choice {
+        std::string name;
+        uint32_t display = 0;
+        float height = 0;             // yards
+    };
+    std::vector<Choice> choices();
 
     // Puts an enemy where it is this frame. How tall it stands, in yards; 0 when the art
     // hasn't got it.
@@ -72,13 +90,17 @@ private:
     };
     struct Live {
         const NotePlay* play = nullptr;
+        MapStage stage;                       // with its caster's body, as it was opened
         std::unique_ptr<EffectScene> scene;
     };
 
     bool loadPack();       // for the encounter now open; true when it has art
     void plan();           // again, when the notes or their events have changed
     bool readyToDraw();
+    const Chosen* chosenNow(std::string_view guid) const;
+    const Caster* lookOf(uint32_t display) const;
     Body* bodyFor(const Caster& look, std::string_view guid);
+    const Body* casterOf(const MapStage& stage) const;   // none: nobody is drawn there
     MapStage withBody(MapStage stage) const;
     CreatureMotion motionOf(const Caster& look, std::string_view guid) const;
 
@@ -103,6 +125,7 @@ private:
     CreatureLooks looks_;
     std::vector<Body> bodies_;
     Pull pull_;
+    ChosenBodies chosen_;
     uint64_t frame_ = 1;
 };
 

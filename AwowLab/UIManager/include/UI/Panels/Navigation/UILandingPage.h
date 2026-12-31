@@ -29,7 +29,7 @@ enum class LandingPageChoice {
     LocalFile,
     WarcraftLogs,
     CachedFight,    // User selected a cached fight
-    ImportSnapshot, // Import .awsnap file
+    ImportSnapshot, // Open localFilePath, an .awsnap or .awplan file, or ask for one when it is empty
     LoadPendingFile, // Load file received from another instance
     ExitForUpdate,  // Exit app to run updater
     OverlayMode,    // Launch real-time combat overlay
@@ -49,6 +49,8 @@ enum class LandingPageChoice {
     BossPreview,
     // Repeated mistakes across every pull of a boss
     ProgressReport,
+    // Plans of fights: who stands where and when
+    FightPlanner,
     // Where WoW's Logs folder is, for an install outside the default place
     ChooseLogsFolder,
     Exit
@@ -61,7 +63,8 @@ struct ToolResult {
     std::string caption;   // the tool, "Package a fight for AI"
     std::string file;      // the file it wrote, shown in monospace
     std::string status;
-    std::string path;      // for Show in folder
+    std::string path;      // for Show in folder, or the file to try again with
+    LandingPageChoice again = LandingPageChoice::None;   // what Try again does; None: pick a fight to package
 };
 
 struct LandingPageResult {

@@ -120,6 +120,45 @@ add_executable(database_tests
     playalong_keybind_tests.cpp
     ${CMAKE_SOURCE_DIR}/AwowLab/UIManager/src/PlayAlong/PlayAlongKeybindSettings.cpp
     settings_key_test.cpp
+    fight_plan_tests.cpp
+    plan_file_tests.cpp
+    plan_names_tests.cpp
+    plan_from_pull_tests.cpp
+    plan_sheet_tests.cpp
+    plan_for_game_tests.cpp
+    plan_shelf_tests.cpp
+    plan_edit_tests.cpp
+    boss_book_tests.cpp
+    plan_rebuild_tests.cpp
+    ${CMAKE_SOURCE_DIR}/AwowLab/UIManager/src/Planner/BossBook.cpp
+    ${CMAKE_SOURCE_DIR}/AwowLab/UIManager/src/AbilityPreview/PreviewPack.cpp
+    ${CMAKE_SOURCE_DIR}/AwowLab/UIManager/src/AbilityPreview/PackWords.cpp
+    ${CMAKE_SOURCE_DIR}/AwowLab/UIManager/src/Geometry/PackFile.cpp
+    ${CMAKE_SOURCE_DIR}/AwowLab/Core/Plan/FightPlan.cpp
+    ${CMAKE_SOURCE_DIR}/AwowLab/Core/Plan/PlanFight.cpp
+    ${CMAKE_SOURCE_DIR}/AwowLab/Core/Plan/PlanFile.cpp
+    ${CMAKE_SOURCE_DIR}/AwowLab/Core/Plan/NewPlan.cpp
+    ${CMAKE_SOURCE_DIR}/AwowLab/Core/Plan/PlanFromPull.cpp
+    ${CMAKE_SOURCE_DIR}/AwowLab/Core/Plan/PlanNames.cpp
+    ${CMAKE_SOURCE_DIR}/AwowLab/Core/Plan/PlanCasts.cpp
+    ${CMAKE_SOURCE_DIR}/AwowLab/Core/Plan/PlanCheck.cpp
+    ${CMAKE_SOURCE_DIR}/AwowLab/Core/Plan/PlanDesk.cpp
+    ${CMAKE_SOURCE_DIR}/AwowLab/Core/Plan/PlanEdit.cpp
+    ${CMAKE_SOURCE_DIR}/AwowLab/Core/Plan/PlanSpells.cpp
+    ${CMAKE_SOURCE_DIR}/AwowLab/Core/Plan/PlanSheet.cpp
+    ${CMAKE_SOURCE_DIR}/AwowLab/Core/Plan/PlanShelf.cpp
+    ${CMAKE_SOURCE_DIR}/AwowLab/Core/Plan/PlanAreas.cpp
+    ${CMAKE_SOURCE_DIR}/AwowLab/Core/Plan/PlanCrowds.cpp
+    ${CMAKE_SOURCE_DIR}/AwowLab/Core/Plan/PlanDuties.cpp
+    ${CMAKE_SOURCE_DIR}/AwowLab/Core/Plan/PlanPage.cpp
+    ${CMAKE_SOURCE_DIR}/AwowLab/Core/Plan/PlanReminders.cpp
+    ${CMAKE_SOURCE_DIR}/AwowLab/Core/Plan/PlanTake.cpp
+    ${CMAKE_SOURCE_DIR}/AwowLab/Core/Plan/PlanForGame.cpp
+    ${CMAKE_SOURCE_DIR}/AwowLab/Core/Plan/PlanLinks.cpp
+    ${CMAKE_SOURCE_DIR}/AwowLab/Core/Plan/PlanSlots.cpp
+    ${CMAKE_SOURCE_DIR}/AwowLab/Core/Plan/PlanCharacters.cpp
+    ${CMAKE_SOURCE_DIR}/AwowLab/Core/Plan/PlanSteps.cpp
+    ${CMAKE_SOURCE_DIR}/AwowLab/Core/Plan/WritePlan.cpp
     appearance_settings_tests.cpp
     ${CMAKE_SOURCE_DIR}/AwowLab/Core/Settings/SettingsExportManager.cpp
     ${CMAKE_SOURCE_DIR}/AwowLab/Core/Settings/ExportableSettingsAdapters.cpp
@@ -150,6 +189,7 @@ target_link_libraries(database_tests
     PRIVATE
         Catch2::Catch2WithMain
         awowlab_lib
+        GameFiles    # the recipes the planner reads a boss's abilities from
         OpenSSL::Crypto
         ZLIB::ZLIB  # SpellNameDatabase reads spell_names.csv.gz
         crypt32  # DPAPI wrapping of the WCL token (WclSettings.cpp)
@@ -160,6 +200,7 @@ target_compile_definitions(database_tests
         REAL_LOG_PATH="${AWOWLAB_REAL_LOG}"
         SPELL_NAMES_DIR="${CMAKE_SOURCE_DIR}/AwowLab/data/spellnames"
         TEST_EVENTS_FILE="${CMAKE_CURRENT_SOURCE_DIR}/testevents.txt"
+        PLANS_DIR="${CMAKE_CURRENT_SOURCE_DIR}/fixtures/plans"
         HASTE_BUFFS_DIR="${CMAKE_SOURCE_DIR}/AwowLab/data"
         # The shipped map-note rules and the strings their sentences read
         TRIGGERS_DIR="${CMAKE_SOURCE_DIR}/AwowLab/data/triggers"
@@ -205,6 +246,7 @@ add_executable(benchmark_tests
     ${CMAKE_SOURCE_DIR}/AwowLab/Core/Progress/RaidNote.cpp
     ${CMAKE_SOURCE_DIR}/AwowLab/Core/ReportLink.cpp
     ${CMAKE_SOURCE_DIR}/AwowLab/Core/SetupProbe.cpp
+    ${CMAKE_SOURCE_DIR}/AwowLab/Core/LastRaid.cpp
     ${CMAKE_SOURCE_DIR}/AwowLab/Core/Cleanup.cpp
     ${CMAKE_SOURCE_DIR}/AwowLab/Core/Benchmark/LivePullBridge.cpp
     # LivePullBridge pulls in the tokenizer and OutputWriter, which need these
@@ -321,6 +363,33 @@ add_executable(parity_tests
     parity/press_groups_test.cpp
     parity/wcl_damaged_cache_test.cpp
     parity/role_survey_test.cpp
+    parity/plan_from_pull_test.cpp  # hidden: plans made of cached fights
+    ${CMAKE_SOURCE_DIR}/AwowLab/UIManager/src/Planner/BossBook.cpp
+    ${CMAKE_SOURCE_DIR}/AwowLab/UIManager/src/Planner/PullGuide.cpp
+    ${CMAKE_SOURCE_DIR}/AwowLab/UIManager/src/AbilityPreview/PreviewPack.cpp
+    ${CMAKE_SOURCE_DIR}/AwowLab/UIManager/src/AbilityPreview/PackWords.cpp
+    ${CMAKE_SOURCE_DIR}/AwowLab/UIManager/src/Geometry/PackFile.cpp
+    ${CMAKE_SOURCE_DIR}/AwowLab/UIManager/src/Animation/ActorPositionInterpolator.cpp
+    ${CMAKE_SOURCE_DIR}/AwowLab/Core/Plan/FightPlan.cpp
+    ${CMAKE_SOURCE_DIR}/AwowLab/Core/Plan/PlanFight.cpp
+    ${CMAKE_SOURCE_DIR}/AwowLab/Core/Plan/NewPlan.cpp
+    ${CMAKE_SOURCE_DIR}/AwowLab/Core/Plan/PlanFromPull.cpp
+    ${CMAKE_SOURCE_DIR}/AwowLab/Core/Plan/PlanCasts.cpp
+    ${CMAKE_SOURCE_DIR}/AwowLab/Core/Plan/PlanCheck.cpp
+    ${CMAKE_SOURCE_DIR}/AwowLab/Core/Plan/PlanEdit.cpp
+    ${CMAKE_SOURCE_DIR}/AwowLab/Core/Plan/PlanSpells.cpp
+    ${CMAKE_SOURCE_DIR}/AwowLab/Core/Plan/PlanSheet.cpp
+    ${CMAKE_SOURCE_DIR}/AwowLab/Core/Plan/PlanAreas.cpp
+    ${CMAKE_SOURCE_DIR}/AwowLab/Core/Plan/PlanCrowds.cpp
+    ${CMAKE_SOURCE_DIR}/AwowLab/Core/Plan/PlanDuties.cpp
+    ${CMAKE_SOURCE_DIR}/AwowLab/Core/Plan/PlanPage.cpp
+    ${CMAKE_SOURCE_DIR}/AwowLab/Core/Plan/PlanLinks.cpp
+    ${CMAKE_SOURCE_DIR}/AwowLab/Core/Plan/PlanSlots.cpp
+    ${CMAKE_SOURCE_DIR}/AwowLab/Core/Plan/PlanCharacters.cpp
+    ${CMAKE_SOURCE_DIR}/AwowLab/Core/Plan/PlanSteps.cpp
+    ${CMAKE_SOURCE_DIR}/AwowLab/Core/Plan/WritePlan.cpp
+    ${CMAKE_SOURCE_DIR}/AwowLab/Core/Progress/EncounterNorms.cpp
+    ${CMAKE_SOURCE_DIR}/AwowLab/Core/Progress/PullFacts.cpp
     parity/wcl_import_events_test.cpp
     parity/wcl_map_notes_survey_test.cpp  # hidden: shipped map rules over cached fights
     ${CMAKE_SOURCE_DIR}/AwowLab/Core/Benchmark/SpellClassification.cpp  # the role survey
@@ -347,6 +416,7 @@ target_link_libraries(parity_tests
         Catch2::Catch2WithMain
         awowlab_lib
         warcraftlogs_manager
+        GameFiles    # the recipes the planner reads a boss's abilities from
         OpenSSL::Crypto
         ZLIB::ZLIB  # SpellNameDatabase reads the gzipped names
         crypt32  # DPAPI wrapping of the WCL token (WclSettings.cpp)
@@ -376,6 +446,7 @@ target_include_directories(parity_tests
         ${CMAKE_SOURCE_DIR}/AwowLab/warcraftlogs_manager/include
         ${CMAKE_SOURCE_DIR}/AwowLab/Core
         ${CMAKE_SOURCE_DIR}/AwowLab/Core/Utils
+        ${CMAKE_SOURCE_DIR}/AwowLab/UIManager/include  # the planner reads the pulls
         ${RAPIDJSON_INCLUDE_DIRS}
 )
 
@@ -453,11 +524,13 @@ set_source_files_properties(${CMAKE_SOURCE_DIR}/AwowLab/Updater/miniz.c PROPERTI
 
 add_executable(updater_tests
     updater_tests.cpp
+    updater_download_tests.cpp
     ${CMAKE_SOURCE_DIR}/AwowLab/Updater/SignatureVerifier.cpp
     ${CMAKE_SOURCE_DIR}/AwowLab/Updater/ManifestParser.cpp
     ${CMAKE_SOURCE_DIR}/AwowLab/Updater/ReleaseChecks.cpp
     ${CMAKE_SOURCE_DIR}/AwowLab/Updater/PathValidator.cpp
     ${CMAKE_SOURCE_DIR}/AwowLab/Updater/HttpDownloader.cpp
+    ${CMAKE_SOURCE_DIR}/AwowLab/Updater/ResumingDownload.cpp
     ${CMAKE_SOURCE_DIR}/AwowLab/Updater/FileReplacer.cpp
     ${CMAKE_SOURCE_DIR}/AwowLab/Updater/HashVerifier.cpp
     ${CMAKE_SOURCE_DIR}/AwowLab/Updater/ZipExtractor.cpp
@@ -612,11 +685,22 @@ add_executable(game_files_tests
 target_link_libraries(game_files_tests PRIVATE Catch2::Catch2WithMain GameFiles ZLIB::ZLIB)
 target_compile_definitions(game_files_tests PRIVATE AWOWLAB_SHIPPED_RECIPES="${CMAKE_SOURCE_DIR}/AwowLab/data/encounter_previews")
 
+# Films of plans
+add_executable(video_tests
+    ${CMAKE_SOURCE_DIR}/AwowLab/utf8.manifest
+    video_writer_tests.cpp
+    ${CMAKE_SOURCE_DIR}/AwowLab/Core/Video/VideoWriter.cpp
+)
+target_link_libraries(video_tests PRIVATE Catch2::Catch2WithMain)
+target_include_directories(video_tests PRIVATE ${CMAKE_SOURCE_DIR}/AwowLab)
+
 # The UI kit on its own: formatting and other helpers that need no window
 add_executable(awlui_tests
     awlui_tests.cpp
     panel_column_tests.cpp
+    floor_pen_tests.cpp
     ${CMAKE_SOURCE_DIR}/AwowLab/UIManager/src/Core/PanelColumn.cpp
+    ${CMAKE_SOURCE_DIR}/AwowLab/UIManager/src/Planner/FloorPen.cpp
 )
 
 target_link_libraries(awlui_tests
@@ -628,6 +712,7 @@ target_link_libraries(awlui_tests
 # Debug builds log every item drawn, so a test can click one by its label
 target_include_directories(awlui_tests
     PRIVATE
+        ${CMAKE_SOURCE_DIR}/AwowLab
         ${CMAKE_SOURCE_DIR}/AwowLab/UIManager/include
 )
 
@@ -644,11 +729,19 @@ endif()
 # Suites that need local data or live WarcraftLogs access skip themselves.
 foreach(suite
         tokenizer_tests parser_tests core_utility_tests parser_unit_tests
-        parser_integration_tests position_test database_tests benchmark_tests
+        parser_integration_tests position_test benchmark_tests
         rollforward_e2e parity_tests livelog_scan_tests updater_tests
         localization_tests color_utils_tests oauth_callback_tests update_check_tests
-        render_logic_tests awlui_tests game_files_tests)
+        render_logic_tests awlui_tests game_files_tests video_tests)
     add_test(NAME ${suite} COMMAND ${suite} WORKING_DIRECTORY $<TARGET_FILE_DIR:${suite}>)
+endforeach()
+
+# The longest suite by far, in parts that run next to each other
+set(database_parts 20)
+math(EXPR last_part "${database_parts} - 1")
+foreach(part RANGE ${last_part})
+    add_test(NAME database_tests_${part} COMMAND database_tests --shard-count ${database_parts} --shard-index ${part}
+             WORKING_DIRECTORY $<TARGET_FILE_DIR:database_tests>)
 endforeach()
 
 # Every test program reports a failed assert or abort on stderr and exits,

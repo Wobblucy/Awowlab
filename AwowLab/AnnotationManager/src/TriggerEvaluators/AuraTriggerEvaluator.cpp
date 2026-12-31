@@ -139,7 +139,9 @@ void buildDebuffCache(
                         cached.worldX = x;
                         cached.worldY = y;
                         cached.targetGuid = anchorGuid;
-                        cached.hasSourcePosition = false;
+                        // A plan's landing points away from whoever cast it
+                        cached.hasSourcePosition = trigger->effectHalf == EffectHalf::Landing &&
+                            findPositionAtTime(eventDb, instance.source_guid, t, cached.sourceX, cached.sourceY);
                         cached.stackCount = instance.getStackCountAt(t);
 
                         if (needsFacing) {

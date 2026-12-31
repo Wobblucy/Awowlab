@@ -26,12 +26,12 @@ inline std::string openCombatLogFile(const std::string& initialFolder = "") {
     return "";
 }
 
-// Open cross-platform file dialog to select a snapshot file
+// Open cross-platform file dialog to select a snapshot or a plan
 inline std::string openSnapshotFile() {
     auto selection = pfd::open_file(
         "Open Replay Snapshot",
         "",
-        { "AwowLab Snapshots (*.awsnap)", "*.awsnap", "All Files", "*" },
+        { "AwowLab Snapshots and Plans (*.awsnap, *.awplan)", "*.awsnap *.awplan", "All Files", "*" },
         pfd::opt::none
     ).result();
 
@@ -39,6 +39,33 @@ inline std::string openSnapshotFile() {
         return selection[0];
     }
     return "";
+}
+
+// A plan to open, starting in `folder`
+inline std::string openPlanFile(const std::string& title, const std::string& folder) {
+    auto selection = pfd::open_file(title, folder, {"AwowLab plans (*.awplan, *.html)", "*.awplan *.html", "All Files", "*"}, pfd::opt::none).result();
+    return selection.empty() ? std::string() : selection[0];
+}
+
+// Where a copy of a plan goes; ".awplan" is added when left off. Empty when cancelled.
+inline std::string savePlanFile(const std::string& title, const std::string& fileName) {
+    std::string selection = pfd::save_file(title, fileName, {"AwowLab plans (*.awplan)", "*.awplan"}, pfd::opt::none).result();
+    if (!selection.empty() && !selection.ends_with(".awplan")) selection += ".awplan";
+    return selection;
+}
+
+// Where a web page goes; ".html" is added when left off. Empty when cancelled.
+inline std::string savePageFile(const std::string& title, const std::string& fileName) {
+    std::string selection = pfd::save_file(title, fileName, {"HTML (*.html)", "*.html"}, pfd::opt::none).result();
+    if (!selection.empty() && !selection.ends_with(".html")) selection += ".html";
+    return selection;
+}
+
+// Where a video goes; ".mp4" is added when left off. Empty when cancelled.
+inline std::string saveVideoFile(const std::string& title, const std::string& fileName) {
+    std::string selection = pfd::save_file(title, fileName, {"MP4 (*.mp4)", "*.mp4"}, pfd::opt::none).result();
+    if (!selection.empty() && !selection.ends_with(".mp4")) selection += ".mp4";
+    return selection;
 }
 
 // Save cross-platform file dialog to save a snapshot file

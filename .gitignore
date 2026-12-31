@@ -414,10 +414,14 @@ tools/ability-preview/*
 !tools/ability-preview/*.py
 !tools/ability-preview/enemy_spells.txt
 !tools/ability-preview/spell_flags.csv
+!tools/ability-preview/rooms_*.json
 !tools/ability-preview/prototype/
 tools/ability-preview/prototype/*
 !tools/ability-preview/prototype/*.py
 !tools/ability-preview/prototype/*.js
+
+# Makes what a new fight plan begins with.
+!tools/planner/
 
 # Release packaging, manifest signing and the static asset checksums.
 !tools/release/

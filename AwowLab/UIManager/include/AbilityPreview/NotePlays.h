@@ -15,6 +15,9 @@ struct NotePlay {
     int32_t startMs = 0, endMs = 0;                // log time; startMs is the ability's 0
     std::shared_ptr<const Ability> ability;        // cut and stretched to fit the note
     MapStage stage;                                // its places' ms count from startMs
+
+    // The same thing at the same time and place, so one that is playing can go on
+    bool operator==(const NotePlay& other) const;
 };
 
 // Whether the pack has something to show for this note

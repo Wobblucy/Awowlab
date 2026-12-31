@@ -13,6 +13,8 @@
 #include "PlayAlong/UIPlayerSelector.h"
 
 namespace progress { class ProgressScreen; }
+class Camera3D;
+namespace planner { class PlannerScreen; class PlanView; }
 struct ActorEvent;
 struct EncounterSegment;
 struct CombatantInfoEvent;
@@ -35,6 +37,7 @@ using ExportSnapshotCallback = std::function<SnapshotSaveResult(
     int32_t startTimeMs,
     int32_t endTimeMs
 )>;
+namespace ability_preview { class NoteEffects; }
 class EventDatabase;
 class SpellCastDatabase;
 class ResourceDatabase;
@@ -206,6 +209,13 @@ public:
     // coming back from the replay finds it as it was.
     bool runProgressReport(progress::ProgressScreen& screen);
 
+    // The Fight Planner's page, until the user picks a plan to open; false
+    // when they leave it, close the window, or another instance sends a file
+    // (shouldLoadPendingFile)
+    bool runPlannerPage(planner::PlannerScreen& screen);
+    ability_preview::NoteEffects* enemyArt();      // how enemies look and what their casts do
+    std::vector<uint16_t> roomsOf(uint32_t encounter) const;   // that there are floor pictures of
+
     // Moves the loaded replay to a time in the pull
     void showReplayAt(int32_t ms);
 
@@ -235,6 +245,24 @@ public:
     // Unload databases before switching encounters
     void unloadDatabases();
 
+    // See MapVisualizer: what is loaded between these takes the place of the
+    // pull on screen without anything else moving
+    void beginSwap();
+    void endSwap();
+    bool canSwap() const;
+
+    // See MapVisualizer: what is loaded is a plan, shown in the planner's view
+    void setPlanView(planner::PlanView* view);
+    void setSceneOverlay(std::function<void(Camera3D& camera, double seconds)> overlay);
+    void goTo(double seconds);           // of the pull on the screen
+
+    // Loads the Chinese, Japanese and Korean glyphs these need. Between frames.
+    void loadLetters(const std::vector<std::string>& texts);
+
+    // Called by run() before each picture, for a pull that can change while
+    // it is on screen. Empty for none.
+    void setFrameTask(std::function<void()> task) { frameTask_ = std::move(task); }
+
     // Get auto-annotation trigger manager for direct access (e.g., snapshot import)
     AutoAnnotationTriggerManager* getAutoAnnotationTriggerManager();
     // The hand-placed notes that came with a snapshot
@@ -250,6 +278,8 @@ public:
     // Something that went wrong opening a fight, shown across the top of the
     // home page the next time it shows
     void setLandingNotice(const std::string& message) { landingNotice_ = message; }
+    // For another page to say it
+    std::string takeLandingNotice() { return std::exchange(landingNotice_, {}); }
 
     // Show landing page and wait for user choice
     // Returns the user's choice (LocalFile, WarcraftLogs, CachedFight, or Exit)
@@ -297,4 +327,5 @@ private:
     // External file checker callback
     std::function<bool()> pendingFileChecker_;
     bool pendingFileFlag_ = false;
+    std::function<void()> frameTask_;
 };

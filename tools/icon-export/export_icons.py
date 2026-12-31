@@ -81,8 +81,8 @@ def png_name(blp_name):
 
 
 def icons_from_listfile(path):
-    """{fileDataID: png name} for every interface/icons/*.blp line of a listfile."""
-    pattern = re.compile(r"^(\d+);interface[\\/]icons[\\/]([^\\/]+\.blp)$", re.IGNORECASE)
+    """{fileDataID: png name} for every interface/icons/*.blp line of a listfile, and the raid markers."""
+    pattern = re.compile(r"^(\d+);interface[\\/](?:icons[\\/]|targetingframe[\\/](?=ui-raidtargetingicon_\d))([^\\/]+\.blp)$", re.IGNORECASE)
     icons = {}
     with open(path, encoding="utf-8", errors="replace") as f:
         for line in f:
@@ -93,12 +93,12 @@ def icons_from_listfile(path):
 
 
 def icons_from_manifest(path):
-    """{fileDataID: png name} for every Interface\\ICONS\\ row of manifestinterfacedata.
+    """{fileDataID: png name} for every Interface\\ICONS\\ row of manifestinterfacedata, and the raid markers.
 
     Rows look like "136243: Interface\\ICONS\\,Trade_Engineering.blp"; the row id
     is the fileDataID.
     """
-    pattern = re.compile(r"^(\d+):\s*interface[\\/]icons[\\/]?,(.+\.blp)$", re.IGNORECASE)
+    pattern = re.compile(r"^(\d+):\s*interface[\\/](?:icons[\\/]?,|targetingframe[\\/]?,(?=ui-raidtargetingicon_\d))(.+\.blp)$", re.IGNORECASE)
     icons = {}
     with open(path, encoding="utf-8-sig", errors="replace") as f:
         for line in f:

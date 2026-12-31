@@ -8,13 +8,17 @@
 namespace awow {
 namespace FileAssociation {
 
-// Registry path constants
-static const wchar_t* EXTENSION_KEY = L"Software\\Classes\\.awsnap";
-static const wchar_t* PROG_ID = L"AwowLab.Snapshot";
-static const wchar_t* PROG_ID_KEY = L"Software\\Classes\\AwowLab.Snapshot";
-static const wchar_t* PROG_ID_ICON_KEY = L"Software\\Classes\\AwowLab.Snapshot\\DefaultIcon";
-static const wchar_t* PROG_ID_COMMAND_KEY = L"Software\\Classes\\AwowLab.Snapshot\\shell\\open\\command";
-static const wchar_t* DESCRIPTION = L"AwowLab Combat Snapshot";
+// The files AwowLab opens, each a type of its own in the registry
+struct FileType {
+    const wchar_t* extension;
+    const wchar_t* id;
+    const wchar_t* description;
+};
+static constexpr FileType FILE_TYPES[] = {
+    {L".awsnap", L"AwowLab.Snapshot", L"AwowLab Combat Snapshot"},
+    {L".awplan", L"AwowLab.Plan", L"AwowLab Fight Plan"},
+};
+static std::wstring keyOf(const wchar_t* name) { return std::wstring(L"Software\\Classes\\") + name; }
 
 #ifdef _WIN32
 
@@ -108,74 +112,46 @@ static void deleteRegistryKey(HKEY hRootKey, const wchar_t* keyPath) {
     RegDeleteTreeW(hRootKey, keyPath);
 }
 
+static bool isRegistered(const FileType& type, const std::wstring& exePath) {
+    std::wstring progId, command;
+    return getRegistryStringValue(HKEY_CURRENT_USER, keyOf(type.extension).c_str(), nullptr, progId) && progId == type.id &&
+           getRegistryStringValue(HKEY_CURRENT_USER, (keyOf(type.id) + L"\\shell\\open\\command").c_str(), nullptr, command) &&
+           command.find(exePath) != std::wstring::npos;
+}
+
 bool isRegistered() {
-    std::wstring progId;
-    if (!getRegistryStringValue(HKEY_CURRENT_USER, EXTENSION_KEY, nullptr, progId)) {
-        return false;
+    const std::wstring exePath = getExecutablePathW();
+    if (exePath.empty()) return false;
+    for (const FileType& type : FILE_TYPES) {
+        if (!isRegistered(type, exePath)) return false;
     }
-
-    // Check if it points to our ProgID
-    if (progId != PROG_ID) {
-        return false;
-    }
-
-    // Verify command points to our executable
-    std::wstring command;
-    if (!getRegistryStringValue(HKEY_CURRENT_USER, PROG_ID_COMMAND_KEY, nullptr, command)) {
-        return false;
-    }
-
-    std::wstring exePath = getExecutablePathW();
-    if (exePath.empty()) {
-        return false;
-    }
-
-    // Check if the command contains our executable path
-    return command.find(exePath) != std::wstring::npos;
+    return true;
 }
 
 bool registerAssociation() {
-    std::wstring exePath = getExecutablePathW();
-    if (exePath.empty()) {
-        return false;
-    }
-
-    // 1. Set .awsnap extension to point to our ProgID
-    if (!setRegistryStringValue(HKEY_CURRENT_USER, EXTENSION_KEY, nullptr, PROG_ID)) {
-        return false;
-    }
-
-    // 2. Create ProgID with description
-    if (!setRegistryStringValue(HKEY_CURRENT_USER, PROG_ID_KEY, nullptr, DESCRIPTION)) {
-        return false;
-    }
-
-    // 3. Set default icon (use first icon from executable)
-    std::wstring iconPath = exePath + L",0";
-    if (!setRegistryStringValue(HKEY_CURRENT_USER, PROG_ID_ICON_KEY, nullptr, iconPath)) {
-        return false;
-    }
-
-    // 4. Set open command
-    std::wstring command = L"\"" + exePath + L"\" \"%1\"";
-    if (!setRegistryStringValue(HKEY_CURRENT_USER, PROG_ID_COMMAND_KEY, nullptr, command)) {
-        return false;
+    const std::wstring exePath = getExecutablePathW();
+    if (exePath.empty()) return false;
+    for (const FileType& type : FILE_TYPES) {
+        const std::wstring id = keyOf(type.id);
+        if (!setRegistryStringValue(HKEY_CURRENT_USER, keyOf(type.extension).c_str(), nullptr, type.id) ||
+            !setRegistryStringValue(HKEY_CURRENT_USER, id.c_str(), nullptr, type.description) ||
+            !setRegistryStringValue(HKEY_CURRENT_USER, (id + L"\\DefaultIcon").c_str(), nullptr, exePath + L",0") ||
+            !setRegistryStringValue(HKEY_CURRENT_USER, (id + L"\\shell\\open\\command").c_str(), nullptr, L"\"" + exePath + L"\" \"%1\"")) {
+            return false;
+        }
     }
 
     // Notify shell of association change
     SHChangeNotify(SHCNE_ASSOCCHANGED, SHCNF_IDLIST, nullptr, nullptr);
-
     return true;
 }
 
 bool unregisterAssociation() {
-    // Delete our keys (order matters - delete children first)
-    deleteRegistryKey(HKEY_CURRENT_USER, PROG_ID_KEY);
-    deleteRegistryKey(HKEY_CURRENT_USER, EXTENSION_KEY);
-
-    // Notify shell of association change
+    for (const FileType& type : FILE_TYPES) {
+        deleteRegistryKey(HKEY_CURRENT_USER, keyOf(type.id).c_str());
+        deleteRegistryKey(HKEY_CURRENT_USER, keyOf(type.extension).c_str());
+    }
     SHChangeNotify(SHCNE_ASSOCCHANGED, SHCNF_IDLIST, nullptr, nullptr);
-
     return true;
 }
 

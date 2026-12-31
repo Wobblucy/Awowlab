@@ -34,7 +34,9 @@ bool WeightCell(const char* id, float* weight, float width, bool rowHovered, boo
 // it, Esc drops it); Up/Down step, Shift ten steps, the mouse wheel steps
 // while hovered. Out-of-range text gets a Danger edge and is not kept.
 // `clock` shows and takes the value as m:ss (milliseconds), stepping 1 s and
-// 10 s with Shift. True when the value changed.
+// 10 s with Shift. `tenths` takes one decimal: the value then counts tenths
+// (35 is 3.5), or with `clock` it is shown as m:ss.t and steps half a second
+// and 5 s with Shift. True when the value changed.
 struct NumberSpec {
     int32_t lo = 0;
     int32_t hi = 1 << 30;
@@ -42,6 +44,7 @@ struct NumberSpec {
     const char* zeroLabel = nullptr;   // shown for 0, such as "No minimum"
     const char* suffix = nullptr;      // Caption after the number inside the field: "s", "stacks"
     bool clock = false;
+    bool tenths = false;
 };
 bool NumberField(const char* id, int32_t* value, const NumberSpec& spec, float width);
 

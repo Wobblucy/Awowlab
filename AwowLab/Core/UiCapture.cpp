@@ -3,6 +3,8 @@
 #include "UiCapture.h"
 #include "AbilityPreview/BossPreviewScreen.h"
 #include "Progress/ProgressScreen.h"
+#include "Core/Plan/PlanFight.h"
+#include "Core/Plan/PlanFile.h"
 #include "Core/FrameProfiler.h"
 #include "AwlUI/Layout.h"
 #include "MobWeightSettings.h"
@@ -412,6 +414,7 @@ private:
     bool enterStage(Stage stage);
     bool loadReplay();
     bool loadReport(const std::string& pull, EncounterSegment& encounter, ExtractedData& data);
+    bool loadPlan(const std::filesystem::path& file, EncounterSegment& encounter);
     void resetReplay();
     void resetImGuiState();
 
@@ -460,6 +463,7 @@ private:
 
     // Kept alive while the replay shows them
     ExtractedData replayData_;
+    std::optional<fight_plan::PlannedFight> planned_;    // when the replay is a plan's; replayData_ points into its names
     DatabaseBundle replayBundle_;
     MapVisualizer* replay_ = nullptr;
     int32_t replayTime_ = 0;
@@ -3497,6 +3501,20 @@ bool Driver::loadReport(const std::string& pull, EncounterSegment& encounter, Ex
     return true;
 }
 
+bool Driver::loadPlan(const std::filesystem::path& file, EncounterSegment& encounter) {
+    const auto plan = fight_plan::readPlanFile(file).and_then([](const std::string& text) { return fight_plan::readPlan(text); });
+    if (!plan) {
+        reportError("AWOWLAB_CAPTURE_REPORT: " + plan.error());
+        return false;
+    }
+    encounter.encounterId = plan->encounter;
+    encounter.encounterName = plan->encounterName;
+    encounter.endTimestamp_ms = static_cast<int32_t>(plan->seconds * 1000);
+    planned_ = fight_plan::playPlan(*plan);
+    replayData_ = std::move(*planned_->data);
+    return true;
+}
+
 bool Driver::loadReplay() {
     const size_t index = encounterIndex(log_->getEncounters().size());
     std::vector<std::vector<std::string_view>> lines;
@@ -3504,7 +3522,7 @@ bool Driver::loadReplay() {
     const std::string report = environment("AWOWLAB_CAPTURE_REPORT");
     if (!report.empty()) {
         encounter = EncounterSegment{};
-        if (!loadReport(report, encounter, replayData_)) return false;
+        if (report.ends_with(".awplan") ? !loadPlan(report, encounter) : !loadReport(report, encounter, replayData_)) return false;
     } else {
         lines = log_->getEncounterLines(index);
     }
@@ -3532,6 +3550,10 @@ bool Driver::loadReplay() {
 
     replay_ = renderer_.getImGuiManager()->getMapVisualizer();
     stage_ = Stage::Replay;
+    if (planned_ && !replay_->getAutoAnnotationTriggerManager()->loadFromJson(planned_->notes)) {
+        reportError("The plan's notes did not load");
+        return false;
+    }
 
     // A few frames first: some panels build their caches on first draw
     for (int i = 0; i < kSettleFrames; ++i) {

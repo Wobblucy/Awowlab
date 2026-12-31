@@ -1,5 +1,6 @@
 #pragma once
 
+#include <functional>
 #include <imgui.h>
 #include "AwlUI/Theme.h"
 
@@ -38,6 +39,9 @@ void Plus(ImDrawList* draw, ImVec2 topLeft, float size, ImU32 colour);
 void Edit(ImDrawList* draw, ImVec2 topLeft, float size, ImU32 colour);
 // A bin, for deleting
 void Trash(ImDrawList* draw, ImVec2 topLeft, float size, ImU32 colour);
+// An arrow turning back, and one turning forward
+void Undo(ImDrawList* draw, ImVec2 topLeft, float size, ImU32 colour);
+void Redo(ImDrawList* draw, ImVec2 topLeft, float size, ImU32 colour);
 // A five-pointed star, outlined (not a favourite) and filled (a favourite)
 void Star(ImDrawList* draw, ImVec2 topLeft, float size, ImU32 colour);
 void StarFilled(ImDrawList* draw, ImVec2 topLeft, float size, ImU32 colour);
@@ -64,6 +68,9 @@ void RoleHealer(ImDrawList* draw, ImVec2 topLeft, float size, ImU32 colour);
 void RoleMelee(ImDrawList* draw, ImVec2 topLeft, float size, ImU32 colour);
 void RoleRanged(ImDrawList* draw, ImVec2 topLeft, float size, ImU32 colour);
 void RoleMultiSpec(ImDrawList* draw, ImVec2 topLeft, float size, ImU32 colour);
+// The same signs in `colour`, for on top of another one such as a class's
+enum class RoleKind : unsigned char { Tank, Healer, Melee, Ranged };
+void RoleSign(ImDrawList* draw, RoleKind role, ImVec2 topLeft, float size, ImU32 colour);
 
 // A triangle with "!" in it, for warnings
 void Warning(ImDrawList* draw, ImVec2 topLeft, float size, ImU32 colour);
@@ -71,6 +78,8 @@ void Warning(ImDrawList* draw, ImVec2 topLeft, float size, ImU32 colour);
 // A raid marker as the game shows it, `size` across, centred on `centre`,
 // in its own colour with a dark edge
 void MarkerGlyph(ImDrawList* draw, ImVec2 centre, float size, theme::MarkerKind kind);
+// The game's own picture of a marker, or none while there isn't one: then it is drawn
+void SetMarkerPictures(std::function<ImTextureID(theme::MarkerKind)> pictures);
 
 // The shapes a map note can be, outlined in `colour` with a light fill; in
 // the order of AnnotationShape

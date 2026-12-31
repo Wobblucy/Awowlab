@@ -27,6 +27,12 @@ void PlaybackController::loadTimeRange(int32_t minTime, int32_t maxTime) {
     accumulatedTimeMs_ = 0.0;
 }
 
+void PlaybackController::changeTimeRange(int32_t minTime, int32_t maxTime) {
+    minTimestamp_ = minTime;
+    maxTimestamp_ = maxTime;
+    setCurrentTime(currentTime_);
+}
+
 void PlaybackController::update(double deltaTime) {
     if (!isPlaying_ || maxTimestamp_ <= minTimestamp_) {
         return;

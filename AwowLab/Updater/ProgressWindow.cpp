@@ -94,7 +94,7 @@ bool ProgressWindow::create(const std::string& title) {
         L"STATIC",
         L"Checking for updates...",
         WS_CHILD | WS_VISIBLE | SS_LEFT,
-        20, 20, WINDOW_WIDTH - 40, 25,
+        20, 15, WINDOW_WIDTH - 40, 32,      // two lines
         static_cast<HWND>(hwnd_), nullptr, GetModuleHandle(nullptr), nullptr
     );
 

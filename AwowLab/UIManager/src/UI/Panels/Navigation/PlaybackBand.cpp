@@ -69,15 +69,6 @@ int nearestSpeed(float speed) {
     return best;
 }
 
-// "0:29.4", or "-0:12.0" before the pull
-std::string timeWithTenths(int32_t ms) {
-    const bool negative = ms < 0;
-    const int32_t a = std::abs(ms);
-    char text[24];
-    std::snprintf(text, sizeof(text), "%s%d:%02d.%d", negative ? "-" : "", a / 60000, (a / 1000) % 60, (a / 100) % 10);
-    return text;
-}
-
 }  // namespace
 
 float PlaybackBand::height() const {
@@ -135,7 +126,7 @@ void PlaybackBand::renderPickLine(const Inputs& in, float left, float right, flo
     awlui::TextAt(ImVec2(x, midY - awlui::LineHeight(TextRole::NumberSmall) * 0.5f), TextRole::NumberSmall, lengthText,
                   0.0f, T::TextMuted);
     x -= 8.0f * s;
-    const std::string range = timeWithTenths(pickFromMs_) + " \xE2\x80\x93 " + timeWithTenths(pickToMs_);
+    const std::string range = awlui::format::formatClockTenths(pickFromMs_) + " \xE2\x80\x93 " + awlui::format::formatClockTenths(pickToMs_);
     x -= awlui::TextWidth(TextRole::Number, range.c_str());
     awlui::TextAt(ImVec2(x, midY - awlui::LineHeight(TextRole::Number) * 0.5f), TextRole::Number, range.c_str(), 0.0f,
                   T::TextPrimary);
@@ -258,7 +249,7 @@ void PlaybackBand::renderNext(const Inputs& in, float left, float right, float m
         const std::string title = names[static_cast<size_t>(result.hovered)] +
                                   (cast.sourceName && !cast.sourceName->empty() ? " \xC2\xB7 " + *cast.sourceName : "");
         const std::string tip = title + "\n" +
-                                LF("band.next_tip_in_fmt", (cast.ms - now) / 1000.0, timeWithTenths(cast.ms - start).c_str()) +
+                                LF("band.next_tip_in_fmt", (cast.ms - now) / 1000.0, awlui::format::formatClockTenths(cast.ms - start).c_str()) +
                                 "\n" + LF("playback.watch_from", awlui::format::formatDuration(watchFrom - start).c_str());
         awlui::ShowTooltip(tip.c_str());
         if (result.clicked && in.playback) in.playback->setCurrentTime(watchFrom);
@@ -539,7 +530,7 @@ void PlaybackBand::render(const Inputs& in) {
         playback.setCurrentTime(std::min(start + length, now + kSkipMs));
     }
     const float timeX = left + (28.0f + 4.0f + 40.0f + 4.0f + 28.0f + 16.0f) * s;
-    const std::string current = timeWithTenths(now - start);
+    const std::string current = awlui::format::formatClockTenths(now - start);
     const std::string total = " / " + awlui::format::formatDuration(length);
     const float numberY = midY - awlui::LineHeight(TextRole::Number) * 0.5f;
     awlui::TextAt(ImVec2(timeX, numberY), TextRole::Number, current.c_str(), 0.0f, T::TextPrimary);

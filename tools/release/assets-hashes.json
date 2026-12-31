@@ -1,14 +1,14 @@
 {
-  "assets_tag": "assets-v7",
-  "generated_at": "2026-12-25T19:28:03.572120+00:00",
+  "assets_tag": "assets-v8",
+  "generated_at": "2026-12-31T05:37:50.749964+00:00",
   "archives": {
     "Worldmaps.zip": {
       "sha256": "2691e6ca875e9889acecced133d64892ff9834c465c25cea42ca39d0c435b815",
       "size": 18855126
     },
     "EncounterMaps.zip": {
-      "sha256": "e06f276b40d0fe75b69fd282b50e7871afcdfa316adfb5ef3679cd7537e8899a",
-      "size": 13802918
+      "sha256": "3677c5731eedb7bdfee015d204264391bca5a84a91bd946ce9acdca088291cfc",
+      "size": 38286867
     }
   },
   "chunked_archives": {
@@ -40,9 +40,9 @@
         {
           "filename": "SpellIcons-004.zip",
           "part": 4,
-          "sha256": "ff957d6275d1ae0787c64c8afee8cfbc13e4a3a14516513dc5ee4edbc9286fa6",
-          "size": 2730605,
-          "file_count": 1269
+          "sha256": "4f6b99f2e7ded6dffa43d7d0c5d4ebe735cb0a7812ad9b5587c8f7405878aef6",
+          "size": 2758919,
+          "file_count": 1277
         }
       ]
     },

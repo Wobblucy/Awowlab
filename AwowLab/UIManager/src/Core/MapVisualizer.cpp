@@ -54,6 +54,8 @@
 #include "AwlUI/Theme.h"
 #include "Core/LocalizationManager.h"
 #include "Core/ErrorLogger.h"
+#include "Planner/PlanTimeline.h"
+#include "Planner/PlanView.h"
 #include "PlayAlong/PlayAlongLayer.h"
 #include "PlayAlong/PlayAlongSetup.h"
 #include <imgui.h>
@@ -303,8 +305,31 @@ void MapVisualizer::cleanup3D(VkDevice device) {
     renderingCoordinator_->cleanup3D(device);
 }
 
+void MapVisualizer::beginSwap() {
+    swapping_ = true;
+    uiWindowManager_->pullChanged();
+    // The ones on the map right now were made from the old version
+    if (autoAnnotationTriggerManager_) {
+        autoAnnotationTriggerManager_->clearAutoAnnotations(annotationManager_.get());
+        autoAnnotationTriggerManager_->clearCache();
+    }
+}
+
+void MapVisualizer::endSwap() {
+    swapping_ = false;
+    // Somebody the new version hasn't got can't stay picked
+    const std::string selected = getSelectedActorGuid();
+    if (!selected.empty() && !frameDataProvider_->getGuidToName().contains(selected)) {
+        uiWindowManager_->getActorSelector()->clearSelection();
+    }
+}
+
 void MapVisualizer::loadEventDatabase(const EventDatabase* db) {
-    frameDataProvider_->loadEventDatabase(db);
+    frameDataProvider_->loadEventDatabase(db, swapping_);
+    if (swapping_) {
+        updateMinimapBounds();
+        return;
+    }
 
     // The time spent in menus or loading isn't a frame delta
     lastFrameTime_ = -1.0;
@@ -345,7 +370,7 @@ void MapVisualizer::centerCameraOnEncounter() {
 }
 
 void MapVisualizer::loadSpellCastDatabase(const SpellCastDatabase* db) {
-    frameDataProvider_->loadSpellCastDatabase(db);
+    frameDataProvider_->loadSpellCastDatabase(db, swapping_);
 
     if (db && !db->empty()) {
         renderingCoordinator_->preloadSpellIcons(db->getUniqueSpellIDs());
@@ -385,6 +410,7 @@ void MapVisualizer::loadAuraDatabase(const AuraDatabase* db) {
 
     // Needs both SpellCastDatabase and AuraDatabase, so it runs here
     buildHostileCreatureSpells();
+    if (swapping_) return;
 
     if (autoAnnotationTriggerManager_) {
         autoAnnotationTriggerManager_->setSpellNameMap(&spellNameMap_);
@@ -464,12 +490,75 @@ bool MapVisualizer::openPlayAlongSetup(const std::string& self, const std::strin
     return true;
 }
 
+std::optional<VkExtent2D> MapVisualizer::filmSize() const {
+    const auto size = planView_ ? planView_->filmSize() : std::nullopt;
+    if (!size) return std::nullopt;
+    return VkExtent2D{size->first, size->second};
+}
+
+MapVisualizer::FilmPicture MapVisualizer::nextFilmPicture() {
+    using Next = planner::PlanView::FilmNext;
+    if (!planView_) return FilmPicture::None;
+    const Next next = planView_->nextFilmPicture(*playbackController_);
+    if (next == Next::None) return FilmPicture::None;
+    if (next == Next::Soon) return FilmPicture::Soon;
+    followTime();
+    return next == Next::Keep ? FilmPicture::Keep : FilmPicture::Unkept;
+}
+
+void MapVisualizer::drawFilmScene(VkDevice device, VkCommandBuffer cmd, VkExtent2D extent) {
+    const VkExtent2D window = cachedExtent_;
+    const Camera3D users = *camera3D_;
+    planView_->placeFilmCamera(*camera3D_);
+    drawingFilm_ = true;
+    render3D(device, cmd, extent);
+    drawingFilm_ = false;
+    *camera3D_ = users;
+    cachedExtent_ = window;
+}
+
+void MapVisualizer::drawOverFilm(ImDrawList* draw, ImVec2 size) {
+    const Camera3D users = *camera3D_;
+    planView_->placeFilmCamera(*camera3D_);
+    if (annotationManager_) NoteIconOverlay::renderMarkers(*annotationManager_, *camera3D_, playbackController_->getCurrentTime(), draw, size);
+    planView_->drawOverFilm({*playbackController_, *camera3D_, renderingCoordinator_->getSpellIconLoader()}, draw, size);
+    *camera3D_ = users;
+}
+
+void MapVisualizer::takeFilmPicture(const uint8_t* pixels, bool bgra) { planView_->takeFilmPicture(pixels, bgra); }
+void MapVisualizer::showFilmPicture(ImTextureID picture) { planView_->showFilmPicture(picture); }
+void MapVisualizer::filmFailed() { planView_->filmFailed(); }
+
+void MapVisualizer::goTo(double seconds) { planner::goTo(*playbackController_, seconds); }
+
+void MapVisualizer::setPlanView(planner::PlanView* view) {
+    if (planView_) planView_->giveCameraBack(*camera3D_);
+    planView_ = view;
+    if (planView_) planView_->takeCamera(*camera3D_);
+}
+
+std::pair<void*, MapWorldBounds> MapVisualizer::floorOf(uint32_t encounterId) {
+    if (!encounterTextureManager_ || !encounterTextureManager_->isInitialized()) return {};
+    const MapWorldBounds bounds = encounterTextureManager_->setCurrentEncounter(encounterId);
+    return {bounds.valid ? encounterTextureManager_->getCurrentImGuiTextureID() : nullptr, bounds};
+}
+
+ability_preview::NoteEffects& MapVisualizer::enemyArt() { return renderingCoordinator_->noteEffects(); }
+
+std::vector<uint16_t> MapVisualizer::roomsOf(uint32_t encounterId) const {
+    return encounterTextureManager_ ? encounterTextureManager_->roomsOf(encounterId) : std::vector<uint16_t>{};
+}
+
 void MapVisualizer::generateFallbackColors() {
     // Call after loadCombatantInfo() so player class colors are already set
     frameDataProvider_->generateFallbackColors();
 }
 
 void MapVisualizer::loadMapChangeEvents(const std::vector<MapChangeEvent>& mapChanges, uint32_t encounterId) {
+    if (swapping_) {
+        mapChangeController_->replaceMapChangeEvents(mapChanges);
+        return;
+    }
     mapChangeController_->setCurrentEncounterId(encounterId);
     mapChangeController_->loadMapChangeEvents(mapChanges);
 }
@@ -710,6 +799,8 @@ void MapVisualizer::render3D(VkDevice device, VkCommandBuffer commandBuffer, VkE
     if (playAlongSetup_ || !renderingCoordinator_->isInitialized() || !frameDataProvider_->hasEvents()) {
         return;
     }
+    // The window shows the film's last picture, and effects can't be asked for two views at once
+    if (planView_ && planView_->filmSize() && !drawingFilm_) return;
 
     {
         FRAME_PROFILE_SCOPE("Frame data");
@@ -754,12 +845,57 @@ void MapVisualizer::render3D(VkDevice device, VkCommandBuffer commandBuffer, VkE
         FRAME_PROFILE_SCOPE("Scene record");
         renderingCoordinator_->render3D(device, commandBuffer, extent,
                                          frameDataProvider_.get(),
-                                         uiWindowManager_->getVisibilitySettings(),
-                                         cameraSettings,
-                                         uiWindowManager_->getNameplateSettings(),
+                                         planView_ ? planView_->units() : uiWindowManager_->getVisibilitySettings(),
+                                         planView_ ? planView_->camera() : cameraSettings,
+                                         planView_ ? planView_->nameplates() : uiWindowManager_->getNameplateSettings(),
                                          uiWindowManager_->getFacingIndicatorSettings(),
-                                         getSelectedActorGuid(),
+                                         planView_ ? std::string() : getSelectedActorGuid(),
                                          deltaTime);
+    }
+}
+
+// Everything the scene and the notes over it need for the moment the playback is at
+void MapVisualizer::followTime() {
+    int32_t currentTime = playbackController_->getCurrentTime();
+    // Map notes' menu can hide every automatic note at once. A plan's are
+    // what its casts look like.
+    const bool automaticShown = planView_ || mapNotesPanel_->automaticShown();
+    if (!automaticShown && automaticDrawn_ && autoAnnotationTriggerManager_) {
+        autoAnnotationTriggerManager_->clearAutoAnnotations(annotationManager_.get());
+    }
+    automaticDrawn_ = automaticShown;
+    renderingCoordinator_->noteEffects().setNotes(automaticShown ? autoAnnotationTriggerManager_.get() : nullptr);
+    if (automaticShown && autoAnnotationTriggerManager_ && autoAnnotationTriggerManager_->hasTriggers()) {
+        FRAME_PROFILE_SCOPE("Map notes (automatic)");
+        if (!autoAnnotationTriggerManager_->isCacheValid()) {
+            autoAnnotationTriggerManager_->buildCache(
+                frameDataProvider_->getSpellCastDatabase(),
+                frameDataProvider_->getCombatDatabase(),
+                uiWindowManager_->getAuraDatabase(),
+                frameDataProvider_->getEventDatabase(),
+                frameDataProvider_->getDeathDatabase()
+            );
+        }
+
+        // Cache has pre-computed positions, so scrubbing works correctly
+        autoAnnotationTriggerManager_->updateAnnotations(
+            currentTime,
+            annotationManager_.get()
+        );
+    }
+
+    // Preload upcoming map textures (10s lookahead, cheap if already cached)
+    mapChangeController_->preloadUpcomingMapTextures();
+
+    {
+        FRAME_PROFILE_SCOPE("Frame data (UI pass)");
+        frameDataProvider_->updateFrame();
+    }
+
+    if (annotationManager_ && frameDataProvider_ && frameDataProvider_->hasPositions()) {
+        FRAME_PROFILE_SCOPE("Map notes (positions)");
+        annotationManager_->updatePositions(frameDataProvider_->getActorPositions(),
+                                            playbackController_->getCurrentTime());
     }
 }
 
@@ -802,46 +938,19 @@ void MapVisualizer::render() {
         registry->processLoadQueue();
     }
 
-    int32_t currentTime = playbackController_->getCurrentTime();
-    // Map notes' menu can hide every automatic note at once
-    const bool automaticShown = mapNotesPanel_->automaticShown();
-    if (!automaticShown && automaticDrawn_ && autoAnnotationTriggerManager_) {
-        autoAnnotationTriggerManager_->clearAutoAnnotations(annotationManager_.get());
-    }
-    automaticDrawn_ = automaticShown;
-    renderingCoordinator_->noteEffects().setNotes(automaticShown ? autoAnnotationTriggerManager_.get() : nullptr);
-    if (automaticShown && autoAnnotationTriggerManager_ && autoAnnotationTriggerManager_->hasTriggers()) {
-        FRAME_PROFILE_SCOPE("Map notes (automatic)");
-        if (!autoAnnotationTriggerManager_->isCacheValid()) {
-            autoAnnotationTriggerManager_->buildCache(
-                frameDataProvider_->getSpellCastDatabase(),
-                frameDataProvider_->getCombatDatabase(),
-                uiWindowManager_->getAuraDatabase(),
-                frameDataProvider_->getEventDatabase(),
-                frameDataProvider_->getDeathDatabase()
-            );
-        }
+    followTime();
 
-        // Cache has pre-computed positions, so scrubbing works correctly
-        autoAnnotationTriggerManager_->updateAnnotations(
-            currentTime,
-            annotationManager_.get()
-        );
+    if (annotationManager_) NoteIconOverlay::renderMarkers(*annotationManager_, *camera3D_, playbackController_->getCurrentTime(), awlui::SceneDrawList(), awlui::DisplaySize());
+
+    if (planView_) {
+        FRAME_PROFILE_SCOPE("Plan");
+        const auto goes = planView_->render({*playbackController_, *camera3D_, renderingCoordinator_->getSpellIconLoader()});
+        shouldReturnToLandingPage_ = shouldReturnToLandingPage_ || goes == planner::PlanView::Goes::Home;
+        shouldReturnToEncounterSelector_ = shouldReturnToEncounterSelector_ || goes == planner::PlanView::Goes::Planner;
+        return;
     }
 
-    // Preload upcoming map textures (10s lookahead, cheap if already cached)
-    mapChangeController_->preloadUpcomingMapTextures();
-
-    {
-        FRAME_PROFILE_SCOPE("Frame data (UI pass)");
-        frameDataProvider_->updateFrame();
-    }
-
-    if (annotationManager_ && frameDataProvider_ && frameDataProvider_->hasPositions()) {
-        FRAME_PROFILE_SCOPE("Map notes (positions)");
-        annotationManager_->updatePositions(frameDataProvider_->getActorPositions(),
-                                            playbackController_->getCurrentTime());
-    }
+    if (sceneOverlay_) sceneOverlay_(*camera3D_, playbackController_->getCurrentTime() / 1000.0);
 
     // While practising, the bar (its trail only) and the band are the only
     // things over the scene: the windows and the minimap come back as they
@@ -944,8 +1053,10 @@ void MapVisualizer::render() {
     // Play Along shows its own prompts over the scene
     if (!playAlong_ && annotationManager_ && renderingCoordinator_->getSpellIconLoader()) {
         FRAME_PROFILE_SCOPE("Note icons");
-        NoteIconOverlay::render(*annotationManager_, *camera3D_, *renderingCoordinator_->getSpellIconLoader(),
-                                playbackController_->getCurrentTime());
+        SpellIconLoader* icons = renderingCoordinator_->getSpellIconLoader();
+        std::function<void(uint32_t)> tip;
+        if (planView_) tip = [&](uint32_t spell) { planView_->spellTip({*playbackController_, *camera3D_, icons}, spell); };
+        NoteIconOverlay::render(*annotationManager_, *camera3D_, *icons, playbackController_->getCurrentTime(), tip);
     }
 
     {

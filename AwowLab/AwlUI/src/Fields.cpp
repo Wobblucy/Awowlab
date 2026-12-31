@@ -239,14 +239,58 @@ bool gNumberStart = false;
 ImGuiID gNumberRefocus = 0;
 
 std::string numberText(int32_t value, const NumberSpec& spec) {
-    if (spec.clock) return format::formatClock(value);
+    if (spec.clock) return spec.tenths ? format::formatClockTenths(value) : format::formatClock(value);
+    if (spec.tenths) {
+        const int32_t size = std::abs(value);
+        return (value < 0 ? "-" : "") + std::to_string(size / 10) + "." + std::to_string(size % 10);
+    }
     return std::to_string(value);
+}
+
+// "3.5", "3,5" or "1:04.5", in units of which one has `perUnit`; seconds go before the point, minutes before the colon
+bool parseDecimal(const char* text, bool clock, int perUnit, int32_t* out) {
+    const char* p = text;
+    while (*p == ' ') ++p;
+    const bool below = *p == '-';
+    if (below) ++p;
+    double value = 0;
+    int digits = 0;
+    bool colon = false;
+    for (;; ++p) {
+        if (*p >= '0' && *p <= '9' && digits < 8) {
+            value = value * 10 + (*p - '0');
+            ++digits;
+        } else if (*p == ':' && clock && !colon && digits > 0) {
+            // What came before it was minutes
+            const char* rest = p + 1;
+            double seconds = 0;
+            int more = 0;
+            for (; *rest >= '0' && *rest <= '9' && more < 3; ++rest, ++more) seconds = seconds * 10 + (*rest - '0');
+            if (more == 0 || seconds >= 60) return false;
+            value = value * 60 + seconds;
+            colon = true;
+            p = rest;
+            break;
+        } else {
+            break;
+        }
+    }
+    if (*p == '.' || *p == ',') {
+        ++p;
+        for (double part = 0.1; *p >= '0' && *p <= '9'; ++p, part /= 10, ++digits) value += (*p - '0') * part;
+    }
+    while (*p == ' ') ++p;
+    if (*p != '\0' || digits == 0 || value > 1e6) return false;
+    *out = static_cast<int32_t>(std::lround(value * 10)) * (perUnit / 10) * (below ? -1 : 1);
+    return true;
 }
 
 // The typed text as a value in range, or false
 bool parseNumber(const char* text, const NumberSpec& spec, int32_t* out) {
     int32_t parsed = 0;
-    if (spec.clock) {
+    if (spec.tenths) {
+        if (!parseDecimal(text, spec.clock, spec.clock ? 1000 : 10, &parsed)) return false;
+    } else if (spec.clock) {
         if (!format::parseClock(text, &parsed)) return false;
     } else {
         const char* p = text;
@@ -296,10 +340,11 @@ bool NumberField(const char* id, int32_t* value, const NumberSpec& spec, float w
     const float cell = 20.0f * s;
     const ImVec2 min = ImGui::GetCursorScreenPos();
     const ImVec2 max(min.x + width, min.y + h);
-    const int32_t step = spec.clock ? 1000 : std::max(spec.step, 1);
-    const int32_t bigStep = spec.clock ? 10000 : step * 10;
-    const int32_t before = *value;
+    const int32_t step = spec.clock ? (spec.tenths ? 500 : 1000) : std::max(spec.step, 1);
+    const int32_t bigStep = step * 10;
+    // One beyond the limits stays as it is until somebody changes it
     int32_t v = std::clamp(*value, spec.lo, spec.hi);
+    const int32_t before = v;
     const auto stepBy = [&](int32_t from, int32_t delta) {
         const long long next = static_cast<long long>(from) + delta;
         return static_cast<int32_t>(std::clamp<long long>(next, spec.lo, spec.hi));
@@ -420,8 +465,9 @@ bool NumberField(const char* id, int32_t* value, const NumberSpec& spec, float w
     ImGui::SetCursorScreenPos(min);
     ImGui::Dummy(ImVec2(width, h));
     ImGui::PopID();
+    if (v == before) return false;
     *value = v;
-    return v != before;
+    return true;
 }
 
 float SegmentedChoiceWidth(const char* const labels[], int count) {

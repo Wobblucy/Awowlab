@@ -4,14 +4,17 @@
 #include <memory>
 #include <optional>
 #include <unordered_map>
+#include <vector>
 #include "UI/WorldMapTextureManager.h"  // For MapWorldBounds
 #include "../../Core/LRUCache.h"
 #include "Vulkan/Textures/VulkanTextureManager.h"
 
 // Encounter texture info parsed from filename
-// Format: encounter_{encounterId}_x{centerX}_y{centerY}_s{scale}.png
+// Format: encounter_{encounterId}_x{centerX}_y{centerY}_s{scale}.png, and for
+// the rooms a fight goes on to encounter_{encounterId}_{room}_x..., from 2
 struct EncounterTextureInfo {
     uint32_t encounterId = 0;
+    uint16_t room = 1;
     float centerX = 0.0f;
     float centerY = 0.0f;
     float scale = 0.0f;          // Blender orthographic scale (vertical coverage = scale * 2)
@@ -44,7 +47,10 @@ public:
     // Set the current encounter (loads texture if available)
     // Returns valid bounds if encounter texture found, invalid bounds otherwise
     // Caller should fall back to mapId-based loading if bounds are invalid
-    MapWorldBounds setCurrentEncounter(uint32_t encounterId);
+    MapWorldBounds setCurrentEncounter(uint32_t encounterId, uint16_t room = 1);
+
+    // The rooms there are pictures of, by number
+    std::vector<uint16_t> roomsOf(uint32_t encounterId) const;
 
     // Check if an encounter texture exists for the given encounter ID
     bool hasEncounterTexture(uint32_t encounterId);
@@ -75,18 +81,19 @@ public:
     // Process deferred texture deletions - call once per frame
     void processTextureCleanup();
 
-private:
-    // Find and parse encounter texture file for given encounter ID
-    // Scans user directory first, then defaults/
-    std::optional<EncounterTextureInfo> findEncounterTexture(uint32_t encounterId);
-
-    // Helper to scan a single directory for encounter texture
-    std::optional<EncounterTextureInfo> scanDirectoryForEncounter(
-        const std::string& directory, uint32_t encounterId);
-
     // Parse encounter texture filename to extract bounds info
     // Format: encounter_{encounterId}_x{centerX}_y{centerY}_s{scale}.png
     static std::optional<EncounterTextureInfo> parseEncounterFilename(const std::string& filename);
+
+private:
+    // Find and parse encounter texture file for given encounter ID
+    // Scans user directory first, then defaults/
+    std::optional<EncounterTextureInfo> findEncounterTexture(uint32_t encounterId, uint16_t room = 1);
+
+    // Helper to scan a single directory for encounter texture
+    std::optional<EncounterTextureInfo> scanDirectoryForEncounter(
+        const std::string& directory, uint32_t encounterId, uint16_t room);
+
 
     // Calculate world bounds from encounter texture info and actual texture dimensions
     MapWorldBounds calculateEncounterBounds(const EncounterTextureInfo& info,
@@ -95,7 +102,10 @@ private:
     // Texture manager for Vulkan operations
     std::unique_ptr<VulkanTextureManager> textureManager_;
 
-    // LRU cache of loaded textures (encounterId -> texture handle)
+    // A room of an encounter, for the caches
+    static uint32_t keyOf(uint32_t encounterId, uint16_t room) { return encounterId | static_cast<uint32_t>(room) << 16; }
+
+    // LRU cache of loaded textures (keyOf -> texture handle)
     std::unique_ptr<LRUCache<uint32_t, TextureHandle>> textureCache_;
 
     // Currently active texture (for rendering)
@@ -104,7 +114,7 @@ private:
     // Base path for encounter map files
     std::string encounterMapBasePath_;
 
-    // Encounter ID -> texture info cache (avoids re-scanning directory)
+    // keyOf -> texture info cache (avoids re-scanning directory)
     std::unordered_map<uint32_t, EncounterTextureInfo> encounterTextureCache_;
 
     // Currently active bounds

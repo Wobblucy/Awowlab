@@ -64,7 +64,7 @@ ARCHIVE_SOURCES = {
         'source': 'AwowLab/data',
         'from_build': False,
         'extract_to': 'data',
-        'required_files': ['lang/en_US.csv', 'fonts/NotoSans-Regular.ttf'],
+        'required_files': ['lang/en_US.csv', 'fonts/NotoSans-Regular.ttf', 'example_plans/xalatath-mythic.awplan'],
         'leave_out': 'GAME_DATA',
     },
 }

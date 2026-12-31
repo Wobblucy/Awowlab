@@ -102,6 +102,7 @@ export WOWEXPORT_MMAP_NODE="C:/path/to/wow.export/mmap.node"
 |--------|------|-------|
 | `headless-extract.js` | Exports a list of `.m2` models as OBJ. Used for the season enemy models, see `tools/model-extractor/SEASON_MODELS_README.md` | `node headless-extract.js <wow-install> <product> <fdid-list.txt> <out-dir>` |
 | `headless-map.js` | Exports the terrain, buildings and models around a map's bosses as OBJ, for the arena maps | `node headless-map.js <wow-install> <product> <encounters.json> <out-dir>` |
+| `headless-ground.js` | Bakes the terrain's pictures sharp, with the textures mixed as in the game. Part of `headless-map.js`, copy both | `headless-map.js` with `--ground 4096` |
 | `headless-encounters.js` | Writes journal encounter world positions for a map as JSON, from wow.export's own tables. `tools/arena-maps/boss_positions.py` does this from our exports. Needs patch 3.5 | `node headless-encounters.js <wow-install> <product> <map-id> <out.json>` |
 | `build-bundle-only.js` | Builds only the `app.js` bundle, as above (uses bun's bundler, so this one needs bun) | `bun build-bundle-only.js` |
 

@@ -62,6 +62,7 @@ MOST_LOOKS = 2         # shown at once of spells a script picks from
 HOLD, END = 158, 159   # the animations of an effect: it begins with 0
 WARNING_MS = 4000      # an area up to this long, ended by a hit, is the hit's warning
 HIT_MS = 500           # a script ticking faster is keeping watch, not hitting
+HIGH = 5               # yards: a missile that ends higher up makes something that hangs there
 NEARBY_IDS = 2000      # helpers the boss spell list misses sit just past its own ids
 HINTS = HERE.parent.parent / "AwowLab/data/boss_spell_hints_12.2.json"
 # SpellEffect.ImplicitTarget_0 of a burst: around where its caster or its target stands. 22, everyone near
@@ -148,7 +149,7 @@ class Text:
             r = self.w.by_id("SpellRadius", {int(e["EffectRadiusIndex_0"]) or int(e["EffectRadiusIndex_1"])})
             return next((float(x["Radius"]) if float(x["Radius"]) >= 0.5 else None for x in r.values()), None)
         if kind in "smow":
-            amount = self.tuning.damage(e, self.diff) if self.tuning else None
+            amount = self.tuning.amount(e, self.diff) if self.tuning else None
             if amount:
                 return Amount(amount)
             # Direct damage, or a periodic/absorb aura: a coefficient, not a number.
@@ -475,6 +476,12 @@ def plan(game, result, seqs_of, notes, helpers, id_range, difficulty, made, othe
         confidence = confidence if known else "name match" if guessed else "tooltip"
     shows = lambda x: x.get("model") or made_model(game, x, difficulty, {})
     chosen, bursts, tells = after_the_tell(game, chosen, shows, notes)
+    # How far over their target a spell's missiles end. What is there then is up there too, and so is an area that
+    # is part of the same ability: lances that meet over somebody, and the hammer they make.
+    ends = {s["id"]: max((f["impactOffset"][2] for v in s["visuals"] for m, f in zip(v["missiles"], v["flights"]) if m), default=0) for s, _ in chosen}
+    over = max((ends[s["id"]] for s, _ in chosen if s["via"] == "part"), default=0)
+    over = over if over >= HIGH else 0
+    struck = [clock[e["start"]] for v in root["visuals"] for e in v["events"] if e["start"] == "aura end" and e["on"] == "target" and any(map(shows, e["effects"]))]
     items = []
     for spell, begin in chosen:
         t = spell_clock(spell, begin, MARK_MS if spell["id"] in tells else MAX_MS)
@@ -523,11 +530,17 @@ def plan(game, result, seqs_of, notes, helpers, id_range, difficulty, made, othe
                             rel = []
                     if end - begin_ms < 1:
                         end = begin_ms + pl[0]["dur"]
+                    hangs = over and e["start"] == "areatrigger start" and spell["via"] == "part"
+                    up = over if hangs else ends[spell["id"]] if e["start"] in ("impact", "travel end") and ends[spell["id"]] >= HIGH else 0
+                    if up:
+                        notes["over its target"] += 1
+                    if hangs and struck:
+                        end = min(end, struck[0])       # it comes down on them
                     items.append({"model": m, "on": "caster" if x.get("onCaster", e["on"] == "caster") and spell["id"] not in bursts else "target",
-                                  "attachment": x["attachment"], "offset": x["offset"], "yaw": x["rotation"][0],
+                                  "attachment": x["attachment"], "offset": [*x["offset"][:2], x["offset"][2] + up], "yaw": x["rotation"][0],
                                   "pitch": x["rotation"][1], "roll": x["rotation"][2], "scale": x["scale"] or 1,
                                   "start": round(begin_ms), "end": round(end), "play": pl, "release": rel,
-                                  "spell": spell["id"]})
+                                  "spell": spell["id"], **({"falls": True} if hangs and struck else {})})
     unique = {json.dumps(i, sort_keys=True): i for i in items}
     items = sorted(unique.values(), key=lambda i: i["start"])
     own_cast = any(s["via"] == "part" and s["castMs"] for s, _ in chosen)      # charging up, then what comes of it

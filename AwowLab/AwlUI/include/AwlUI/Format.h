@@ -121,6 +121,14 @@ inline std::string formatClock(int32_t ms) {
     return buffer;
 }
 
+// The same with tenths: "0:29.4", or "-0:12.0" before the pull
+inline std::string formatClockTenths(int32_t ms) {
+    const uint32_t a = ms < 0 ? 0u - static_cast<uint32_t>(ms) : static_cast<uint32_t>(ms);
+    char buffer[24];
+    std::snprintf(buffer, sizeof(buffer), "%s%u:%02u.%u", ms < 0 ? "-" : "", a / 60000, (a / 1000) % 60, (a / 100) % 10);
+    return buffer;
+}
+
 // A length of time as "m:ss". Never negative: anything below zero shows as 0:00.
 inline std::string formatDuration(int32_t ms) {
     return formatClock(ms < 0 ? 0 : ms);

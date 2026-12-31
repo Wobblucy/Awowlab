@@ -38,9 +38,9 @@ public:
     void setColorGenerator(std::shared_ptr<ActorColorGenerator> colorGen);
     void setActorSelector(UIActorSelector* selector);
 
-    // Load event databases
-    void loadEventDatabase(const EventDatabase* db);
-    void loadSpellCastDatabase(const SpellCastDatabase* db);
+    // Load event databases. `sameSwapped`: another version of the pull that is there, whose place in time stays.
+    void loadEventDatabase(const EventDatabase* db, bool sameSwapped = false);
+    void loadSpellCastDatabase(const SpellCastDatabase* db, bool sameSwapped = false);
     void loadResourceDatabase(const ResourceDatabase* db);
     void loadCombatDatabase(const CombatDatabase* db);
     void loadDeathDatabase(const DeathDatabase* db);
@@ -101,8 +101,9 @@ public:
     // `keepMs` shows it for that much longer after its death
     bool shouldHideActor(std::string_view guid, int32_t keepMs = 0) const;
     const DeathDatabase* getDeathDatabase() const { return deathDatabase_; }
-    // Changes when another pull's casts are loaded
+    // Changes when another pull's casts are loaded, and `pullVersion` when the pull itself has changed
     uint32_t pullNumber() const { return pullNumber_; }
+    uint32_t pullVersion() const { return pullVersion_; }
 
     // Bounds accessors (raw world coordinates)
     float getMinX() const { return cachedMinX_; }
@@ -124,6 +125,7 @@ private:
     const EventDatabase* eventDatabase_;
     const SpellCastDatabase* spellCastDatabase_;
     uint32_t pullNumber_ = 0;
+    uint32_t pullVersion_ = 0;
     const ResourceDatabase* resourceDatabase_;
     const CombatDatabase* combatDatabase_;
     const DeathDatabase* deathDatabase_;

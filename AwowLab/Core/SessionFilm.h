@@ -24,6 +24,9 @@ class Session;
 // the window. Null when the script can't be read. Keep it until the app is done.
 std::shared_ptr<Session> begin(UIManager& ui);
 
+// The middle of an open plan's floor, which its spots are counted from
+void setFloor(double middleX, double middleY);
+
 }  // namespace session_film
 
 #endif

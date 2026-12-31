@@ -5,7 +5,6 @@
 #include <memory>
 #include <cstdint>
 #include <string>
-#include "AnnotationWorldMarkerRenderer.h"
 
 class AnnotationManager;
 class ICamera3D;
@@ -69,7 +68,6 @@ private:
     GpuMesh coneMesh_;
     GpuMesh donutMesh_;
 
-    AnnotationWorldMarkerRenderer worldMarkerRenderer_;
 
     VkBuffer cameraUBO_ = VK_NULL_HANDLE;
 

@@ -410,6 +410,9 @@ bool PasteField(const char* id, char* buf, size_t size, const char* hint, float 
 bool ActionRow(const char* id, const char* label, float width, bool enabled = true, const char* tooltip = nullptr,
                bool selected = false, const char* figure = nullptr, const char* tag = nullptr);
 
+// Such a word by itself, its left edge at `leftMiddle`; returns its width
+float WordTag(ImVec2 leftMiddle, const char* text);
+
 // A small table of figures: a label at the left and right-aligned columns,
 // each `right` from the table's left edge
 struct MiniTableColumn {

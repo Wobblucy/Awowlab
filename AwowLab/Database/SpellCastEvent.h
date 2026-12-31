@@ -18,6 +18,7 @@ struct SpellCastEvent {
     int32_t power_cost = 0;          // Resource cost of the spell (drives resource-based CD reductions)
     int8_t power_type = -1;          // The resource power_cost was paid in (PowerType), -1 when nothing was
     int32_t gcd_ms = 0;              // GCD duration in ms (pre-calculated with haste)
+    int32_t gone_ms = INT32_MAX;     // When what it leaves is gone: a plan says, a log never does
 
     // For backward compatibility and convenience
     int32_t timestamp_ms() const { return end_timestamp_ms; }

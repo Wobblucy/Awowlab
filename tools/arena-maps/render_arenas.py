@@ -29,6 +29,8 @@ parser = argparse.ArgumentParser(prog="render_arenas.py")
 parser.add_argument("out_dir")
 parser.add_argument("--framing")
 parser.add_argument("--encounters")
+parser.add_argument("--resolution", type=int, default=2048)
+parser.add_argument("--ground", help="folder with the tex_*.png of headless-map.js --ground")
 args = parser.parse_args(sys.argv[sys.argv.index("--") + 1:])
 if not args.framing and not args.encounters:
     parser.error("give --framing, --encounters or both")
@@ -54,7 +56,9 @@ if args.framing:
             arenas[int(key)] = framed
 
 os.makedirs(args.out_dir, exist_ok=True)
-scene, camera = arena_scene.prepare(resolution=1024)
+if args.ground:
+    arena_scene.use_ground(args.ground)
+scene, camera = arena_scene.prepare(resolution=args.resolution)
 
 for encounter_id, arena in sorted(arenas.items()):
     x, y, scale = arena["x"], arena["y"], arena["scale"]

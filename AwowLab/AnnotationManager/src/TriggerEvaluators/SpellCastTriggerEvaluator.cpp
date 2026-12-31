@@ -86,6 +86,7 @@ void buildCastCache(
                 cached.worldX = x;
                 cached.worldY = y;
                 cached.targetGuid = anchorGuid;
+                cached.negatedAt_ms = cast.gone_ms;
 
                 if (needsFacing) {
                     cached.anchorFacing = facing;
@@ -195,6 +196,7 @@ void buildCastCache(
                 cached.worldX = x;
                 cached.worldY = y;
                 cached.targetGuid = anchorGuid;
+                cached.negatedAt_ms = cast.gone_ms;
 
                 if (needsFacing) {
                     cached.anchorFacing = facing;

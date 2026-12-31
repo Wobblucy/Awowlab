@@ -25,7 +25,7 @@ ROOT_DIR = SCRIPT_DIR.parent.parent
 
 OUTPUT_DIR = ROOT_DIR / "AwowLab" / "PNG" / "EncounterMaps"
 BUNDLED_PNGQUANT = ROOT_DIR / "tools" / "worldmap-builder" / "pngquant.exe"
-QUALITY = 50  # Same as spell icons
+QUALITY = 95  # At 50 the detailed 12.2 floors turn grainy, and at 90 small blue crystals turn grey
 
 
 def find_pngquant():
@@ -85,6 +85,7 @@ def main():
         cmd = [
             str(PNGQUANT),
             f"--quality=0-{QUALITY}",
+            "--speed", "1",
             "--force",
             "--output", str(output_file),
             str(png_file)

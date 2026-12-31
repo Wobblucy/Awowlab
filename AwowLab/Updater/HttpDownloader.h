@@ -1,13 +1,12 @@
 #pragma once
 
+#include "ResumingDownload.h"
+
 #include <string>
 #include <functional>
 #include <cstdint>
 
 namespace awow::updater {
-
-// totalBytes is 0 when the server sends no Content-Length.
-using DownloadProgressCallback = std::function<void(size_t bytesReceived, size_t totalBytes)>;
 
 // HTTPS downloader on WinHTTP, kept free of third-party libraries so the
 // updater binary stays small.
@@ -19,19 +18,15 @@ public:
     HttpDownloader(const HttpDownloader&) = delete;
     HttpDownloader& operator=(const HttpDownloader&) = delete;
 
-    // For small responses such as JSON.
-    bool downloadToString(const std::string& url, std::string& outContent);
+    using ReplyHandler = std::function<bool(const HttpReply&)>;
+    using DataHandler = std::function<bool(const char* data, size_t size)>;
 
-    bool downloadToFile(const std::string& url,
-                        const std::string& destPath,
-                        DownloadProgressCallback progress = nullptr);
+    // One try at one GET, as HttpGet describes it. False, with getLastError
+    // set, if the connection failed or broke off.
+    bool get(const std::string& url, uint64_t firstByte,
+             const ReplyHandler& onReply, const DataHandler& onData);
 
     const std::string& getLastError() const { return lastError_; }
-
-    // Connect and read timeout.
-    void setTimeout(int timeoutMs) { timeoutMs_ = timeoutMs; }
-
-    int getLastStatusCode() const { return lastStatusCode_; }
 
     struct UrlParts {
         std::string host;
@@ -46,15 +41,14 @@ public:
     static constexpr int MAX_REDIRECTS = 5;
 
 private:
-    bool performRequest(const UrlParts& parts,
-                        std::string* outString,
-                        const std::string* outFile,
-                        DownloadProgressCallback progress,
+    bool performRequest(const UrlParts& parts, uint64_t firstByte,
+                        const ReplyHandler& onReply, const DataHandler& onData,
                         int redirectsLeft = MAX_REDIRECTS);
 
+    // Sets getLastError from a WinHTTP call that just failed.
+    bool failed(const std::string& what);
+
     std::string lastError_;
-    int timeoutMs_ = 60000;
-    int lastStatusCode_ = 0;
 };
 
 } // namespace awow::updater

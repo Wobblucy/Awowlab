@@ -1,0 +1,33 @@
+{
+"format": 1,
+"name": "People arriving, and groups that change between the stages",
+"encounter": 3541,
+"encounterName": "Test Boss",
+"difficulty": 16,
+"seconds": 60,
+"middle": [-5897, 1214],
+"between": {},
+"players": [
+    {"id": "tank1", "spec": 250}, {"id": "tank2", "spec": 268}, {"id": "heal1", "spec": 65}, {"id": "heal2", "spec": 264},
+    {"id": "rogue", "spec": 259}, {"id": "ret", "spec": 70}, {"id": "mage", "spec": 62}, {"id": "hunter", "spec": 254},
+    {"id": "shadow", "spec": 258}, {"id": "moonkin", "spec": 102}],
+"enemies": [{"id": "boss", "name": "Test Boss", "npc": 266276, "boss": true, "at": [0, 20]}],
+"groups": {"left": ["heal1", "mage", "rogue"], "right": ["heal2", "hunter", "ret"]},
+"stages": [
+    {"name": "Stage One", "phase": 1, "at": 0},
+    {"name": "Intermission", "phase": 1.5, "at": {"cast": "roar"}, "groups": {"left": ["heal1", "shadow"], "soakers": ["tank2", "left"]}},
+    {"name": "Stage Two", "phase": 2, "at": 40, "groups": {"right": ["heal2", "moonkin"]}}],
+"casts": [{"id": "roar", "by": "boss", "spell": 100, "name": "Roar", "at": 22.5, "seconds": 3, "target": "tank1", "shows": 2}],
+"moves": [
+    {"who": "everyone", "at": 0, "to": [0, 0], "shape": "spread", "size": 8, "spread": 5},
+    {"who": "left", "by": 10, "to": [-25, 0], "shape": "line", "size": 12, "spread": 3},
+    {"who": "right", "at": 7, "to": [25, 0], "places": [[0, 5], [-4, -3], [4.5, -3]], "spread": 2},
+    {"who": "soakers", "by": 9, "to": [0, -18], "speed": 9.1, "spread": 1, "number": 40},
+    {"who": "rogue", "by": 14, "until": 18, "to": {"unit": "boss", "plus": [3, 0]}},
+    {"who": "left", "by": {"cast": "roar", "plus": 3}, "until": {"cast": "roar", "plus": 9}, "to": [-15, 25], "spread": 2},
+    {"who": "right", "by": {"cast": "roar", "plus": 1}, "to": "tank1", "shape": "ring", "size": 6, "spread": 2.5},
+    {"who": "tank1", "at": 27, "to": [-30, -10]},
+    {"who": "right", "by": 44, "to": [10, -10], "spread": 4},
+    {"who": "everyone", "by": 58, "to": [0, 12], "shape": "ring", "size": 14, "spread": 6}],
+"deaths": [{"who": "hunter", "at": 30, "back": 45}]
+}

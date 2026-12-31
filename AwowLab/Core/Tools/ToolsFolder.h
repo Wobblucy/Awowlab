@@ -17,4 +17,7 @@ std::string snapshotsFolder();
 // Documents\AwowLab\Settings, made if it isn't there yet. UTF-8.
 std::string settingsBackupFolder();
 
+// Where browsers put what is downloaded. UTF-8, empty when Windows doesn't say.
+std::string downloadsFolder();
+
 }  // namespace awow

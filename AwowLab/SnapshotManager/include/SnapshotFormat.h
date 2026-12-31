@@ -203,7 +203,7 @@ static_assert(sizeof(CompactResurrectEvent) == 12, "CompactResurrectEvent must b
 #pragma pack(push, 1)
 struct CompactMapChangeEvent {
     int32_t timestamp_ms;       // Relative to window_start
-    uint32_t map_id;            // uiMapID
+    uint32_t map_id;            // uiMapID; the room is in the upper 16 bits
     uint32_t map_name_id;       // String table index for map name
     float x1, y1;               // Top-left world bounds
     float x2, y2;               // Bottom-right world bounds

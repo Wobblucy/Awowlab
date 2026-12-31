@@ -72,6 +72,11 @@ void TextAt(ImVec2 pos, TextRole role, const char* text, float maxWidth = 0.0f);
 // The same in another colour than the role's
 void TextAt(ImVec2 pos, TextRole role, const char* text, float maxWidth, ImVec4 colour);
 
+// The same on a draw list of the caller's
+void TextOn(ImDrawList* draw, ImVec2 pos, TextRole role, const char* text, float maxWidth, ImVec4 colour);
+// Lines as they fit into `width`. Returns their height; without a draw list it only measures.
+float LinesOn(ImDrawList* draw, ImVec2 pos, TextRole role, const char* text, float width, ImVec4 colour);
+
 // Measuring in a role's font, before drawing
 float LineHeight(TextRole role);
 float TextWidth(TextRole role, const char* text);

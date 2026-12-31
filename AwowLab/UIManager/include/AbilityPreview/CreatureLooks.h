@@ -1,6 +1,7 @@
 #pragma once
 #include "AbilityPreview/PreviewPack.h"
 #include <cstdint>
+#include <optional>
 #include <string>
 #include <string_view>
 #include <unordered_map>
@@ -32,7 +33,16 @@ public:
     bool load(const std::string& path);
     float of(uint32_t display) const;              // 1 where none is known
 
+    struct Look {
+        uint32_t npc = 0;
+        uint32_t display = 0;
+        float height = 0;                          // yards, as it stands in the game
+    };
+    // Of this display, or when that is 0 of the creature with this number
+    std::optional<Look> look(uint32_t npc, uint32_t display) const;
+
 private:
+    std::vector<Look> looks_;
     std::unordered_map<uint32_t, float> scales_;
 };
 

@@ -83,6 +83,8 @@ public:
     // What the log says each boss ability did, worked out once when a pull loads
     void setRoles(boss_roles::PullRoles roles);
     void resetForNewPull();
+    // Another version of the same pull: what was worked out from it goes, what is being looked at stays
+    void pullChanged();
     // The Adventure Guide's spells by encounter; the caller keeps them
     void setGuideSpells(const boss_spells::GuideSpells* guide) { guide_ = guide; }
 

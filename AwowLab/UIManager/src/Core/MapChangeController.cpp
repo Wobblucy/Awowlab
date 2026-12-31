@@ -8,14 +8,24 @@
 #include "AwlUI/Layout.h"
 #include <imgui.h>
 
+#include <algorithm>
+
 MapChangeController::MapChangeController() = default;
 
 void MapChangeController::loadMapChangeEvents(const std::vector<MapChangeEvent>& mapChanges) {
-    mapChangeEvents_ = mapChanges;
-    mapIdToData_.clear();
     currentMapId_ = 0;
+    currentRoom_ = 0;
+    roomsKnown_ = false;
     hasEncounterFloor_ = false;
     encounterFloorMapId_ = 0;
+    replaceMapChangeEvents(mapChanges);
+}
+
+void MapChangeController::replaceMapChangeEvents(const std::vector<MapChangeEvent>& mapChanges) {
+    // Once there were rooms, it stays with the clock: the last one may be gone
+    roomsKnown_ = roomsKnown_ || std::ranges::any_of(mapChanges, [](const MapChangeEvent& e) { return e.room != 0; });
+    mapChangeEvents_ = mapChanges;
+    mapIdToData_.clear();
 
     // Build mapId -> full event data lookup (includes bounds for floor positioning)
     for (const auto& mapEvent : mapChanges) {
@@ -25,11 +35,11 @@ void MapChangeController::loadMapChangeEvents(const std::vector<MapChangeEvent>&
     }
 }
 
-bool MapChangeController::showEncounterFloor() {
+bool MapChangeController::showEncounterFloor(uint16_t room) {
     if (currentEncounterId_ == 0 || !encounterTextureManager_ || !renderingCoordinator_) {
         return false;
     }
-    const MapWorldBounds bounds = encounterTextureManager_->setCurrentEncounter(currentEncounterId_);
+    const MapWorldBounds bounds = encounterTextureManager_->setCurrentEncounter(currentEncounterId_, room);
     if (!bounds.valid) {
         return false;
     }
@@ -44,6 +54,24 @@ bool MapChangeController::showEncounterFloor() {
         bounds.minX, bounds.maxX, bounds.minY, bounds.maxY,
         encounterTextureManager_->getCurrentImGuiTextureID());
     return true;
+}
+
+void MapChangeController::followRooms() {
+    const MapChangeEvent* now = &mapChangeEvents_.front();
+    for (const MapChangeEvent& e : mapChangeEvents_) {
+        if (e.timestamp_ms <= playbackController_->getCurrentTime()) now = &e;
+    }
+    const auto mapId = static_cast<uint16_t>(now->map_id);
+    const uint16_t room = (std::max)(now->room, uint16_t{1});
+    if (mapId == currentMapId_ && room == currentRoom_) return;
+    // The first map is the one the first picture is of
+    const bool ours = room > 1 || mapId == static_cast<uint16_t>(mapChangeEvents_.front().map_id);
+    currentMapId_ = mapId;
+    currentRoom_ = room;
+    CurrentEncounter::instance().setMapId(mapId);
+    if (ours && (showEncounterFloor(room) || room > 1)) return;      // without a picture the one before stays
+    renderingCoordinator_->setMapBounds(mapId, now->map_name, now->x1, now->y1, now->x2, now->y2);
+    renderingCoordinator_->syncMinimapWorldMap();
 }
 
 void MapChangeController::switchMap(uint16_t mapId, const std::string& name,
@@ -74,7 +102,12 @@ void MapChangeController::setInitialMap(uint16_t mapId, float fallbackX, float f
 
     // An encounter-specific texture overrides mapId-based loading. It is keyed
     // by encounter id, so it works even when mapId == 0.
+    // The later rooms' pictures are read now, not in the middle of the fight.
+    for (const MapChangeEvent& e : mapChangeEvents_) {
+        if (e.room > 1 && encounterTextureManager_) encounterTextureManager_->setCurrentEncounter(currentEncounterId_, e.room);
+    }
     if (showEncounterFloor()) {
+        currentRoom_ = 1;
         hasEncounterFloor_ = true;
         encounterFloorMapId_ = mapId;
         if (mapId != 0) {
@@ -133,6 +166,7 @@ void MapChangeController::setInitialMap(uint16_t mapId, float fallbackX, float f
 }
 
 void MapChangeController::updateMapFromActorPositions() {
+    if (roomsKnown_) return;
     double currentTime = awlui::Now();
 
     if (currentTime - lastCheckTime_ < 0.5) {
@@ -172,6 +206,11 @@ void MapChangeController::preloadUpcomingMapTextures() {
         return;
     }
 
+    if (roomsKnown_) {
+        followRooms();
+        return;
+    }
+
     int32_t currentTime = playbackController_->getCurrentTime();
     constexpr int32_t PRELOAD_WINDOW_MS = 10000;
     constexpr int32_t SWITCH_WINDOW_MS = 3000;
@@ -205,6 +244,8 @@ void MapChangeController::clear() {
     mapChangeEvents_.clear();
     mapIdToData_.clear();
     currentMapId_ = 0;
+    currentRoom_ = 0;
+    roomsKnown_ = false;
     hasEncounterFloor_ = false;
     encounterFloorMapId_ = 0;
     lastMapChangeTime_ = 0.0;

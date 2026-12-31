@@ -26,6 +26,8 @@ public:
 
     // Load map change events from parsed log
     void loadMapChangeEvents(const std::vector<MapChangeEvent>& mapChanges);
+    // The same fight with its rooms changed; what is up stays up until it is wrong
+    void replaceMapChangeEvents(const std::vector<MapChangeEvent>& mapChanges);
 
     // Set initial map from first event (called when EventDatabase is loaded)
     // fallbackX/fallbackY: center for fallback grid when no map bounds available
@@ -55,7 +57,10 @@ public:
 
 private:
     // Puts up the encounter's own floor picture. False if it has none.
-    bool showEncounterFloor();
+    bool showEncounterFloor(uint16_t room = 1);
+    // Whoever says which room it is knows it for every moment, so the floor
+    // goes by the clock alone, forwards and backwards
+    void followRooms();
     // Follows the raid to another map: the encounter's picture if this is its
     // map, the world map otherwise
     void switchMap(uint16_t mapId, const std::string& name, float x1, float y1, float x2, float y2);
@@ -71,6 +76,8 @@ private:
     std::vector<MapChangeEvent> mapChangeEvents_;
     std::unordered_map<uint16_t, MapChangeEvent> mapIdToData_;
     uint16_t currentMapId_ = 0;
+    uint16_t currentRoom_ = 0;
+    bool roomsKnown_ = false;
     uint32_t currentEncounterId_ = 0;
     bool hasEncounterFloor_ = false;
     uint16_t encounterFloorMapId_ = 0;  // 0 until an event names the map

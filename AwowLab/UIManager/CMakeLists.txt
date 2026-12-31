@@ -158,6 +158,8 @@ add_library(UIManager STATIC
     ${CMAKE_CURRENT_SOURCE_DIR}/src/Vulkan/Rendering/VulkanRenderer/DatabaseLoading.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/Vulkan/Rendering/VulkanRenderer/FrameRendering.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/Vulkan/Rendering/VulkanRenderer/FrameCapture.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/Vulkan/Rendering/VulkanRenderer/Filming.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/Vulkan/Rendering/FilmTarget.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/Vulkan/Rendering/VulkanRenderer/SwapchainManagement.cpp
 
     # Vulkan Textures - Texture Management (main app only; the overlay
@@ -210,6 +212,32 @@ add_library(UIManager STATIC
     # Progress report
     ${CMAKE_CURRENT_SOURCE_DIR}/src/Progress/ProgressScreen.cpp
 
+    # Fight planner
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/Planner/BossBook.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/Planner/CastTip.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/Planner/FilmMenu.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/Planner/PageFiles.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/Planner/PlanFilm.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/Planner/PlanLine.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/Planner/PlanMarks.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/Planner/PlanMenus.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/Planner/PlanMisses.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/Planner/PlanShow.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/Planner/FloorPen.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/Planner/PlanPick.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/Planner/PlannerScreen.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/Planner/PullPage.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/Planner/ShareMenu.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/Planner/TakeMenu.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/Planner/RaidMenu.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/Planner/PlanTimeline.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/Planner/PlanView.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/Planner/PlanBuild.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/Planner/PlanBetween.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/Planner/PlanCharacters.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/Planner/PlanWho.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/Planner/PullGuide.cpp
+
     # UI Panels
     ${CMAKE_CURRENT_SOURCE_DIR}/src/UI/Panels/Navigation/PlaybackBand.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/UI/UIActorSelector.cpp
@@ -253,6 +281,7 @@ add_library(UIManager STATIC
     ${CMAKE_CURRENT_SOURCE_DIR}/src/UI/Panels/Navigation/UIHelpPanel.cpp
 
     # Boss preview
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/AbilityPreview/PackWords.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/AbilityPreview/PreviewPack.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/AbilityPreview/EffectScene.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/AbilityPreview/CreatureLooks.cpp
@@ -315,6 +344,10 @@ set_target_properties(UIManager PROPERTIES
     UNITY_BUILD ON
     UNITY_BUILD_BATCH_SIZE 16
 )
+# Sixteen files at once are past the compiler's usual limit in Debug
+if(MSVC)
+    target_compile_options(UIManager PRIVATE /bigobj)
+endif()
 
 # VulkanTextureManager.cpp compiles the stb_image implementation
 # (STB_IMAGE_IMPLEMENTATION). Keep it out of the unity batches so the

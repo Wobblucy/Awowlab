@@ -17,6 +17,9 @@ namespace {
 
 // Rejects icon filenames that could escape the icon folder, since the
 // mapping file could contain paths like "../../secrets.txt".
+// No spell has these numbers
+constexpr uint32_t kFirstMarker = 0xFFFFFF00;
+
 bool isValidIconFilename(const std::string& filename) {
     if (filename.empty()) return false;
 
@@ -71,6 +74,7 @@ bool SpellIconLoader::initialize(VkDevice device, VkPhysicalDevice physicalDevic
         return false;
     }
     defaultTexture_ = defaultOpt.value();
+    for (uint32_t i = 0; i < 8; ++i) spellToFilename_[kFirstMarker + i] = "ui-raidtargetingicon_" + std::to_string(i + 1) + ".png";
 
     return true;
 }
@@ -425,6 +429,11 @@ ImTextureID SpellIconLoader::getSpellIcon(uint32_t spellId) {
     decodeCv_.notify_one();
 
     return getDefaultIcon();
+}
+
+ImTextureID SpellIconLoader::getMarkerIcon(int marker) {
+    const ImTextureID icon = getSpellIcon(kFirstMarker + static_cast<uint32_t>(marker));
+    return icon == getDefaultIcon() ? ImTextureID{} : icon;
 }
 
 ImTextureID SpellIconLoader::getDefaultIcon() {

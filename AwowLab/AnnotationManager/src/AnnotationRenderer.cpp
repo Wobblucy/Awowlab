@@ -142,11 +142,6 @@ bool AnnotationRenderer::initialize(VkDevice device, VkPhysicalDevice physicalDe
         return false;
     }
 
-    if (!worldMarkerRenderer_.initialize(device, physicalDevice)) {
-        AWOW_LOG_ERROR("ANNOTATION", "Failed to initialize world marker renderer");
-        return false;
-    }
-
     isInitialized_ = true;
     return true;
 }
@@ -158,8 +153,6 @@ void AnnotationRenderer::cleanup(VkDevice device) {
     destroyMesh(device, rectMesh_);
     destroyMesh(device, coneMesh_);
     destroyMesh(device, donutMesh_);
-
-    worldMarkerRenderer_.cleanup(device);
 
     destroyHandle(device, descriptorPool_, vkDestroyDescriptorPool);
     destroyHandle(device, pipeline_, vkDestroyPipeline);
@@ -239,22 +232,10 @@ void AnnotationRenderer::render([[maybe_unused]] VkDevice device, VkCommandBuffe
 
     float elapsedTime_s = static_cast<float>(currentTime_ms) / 1000.0f;
 
-    // World marker symbols are billboards drawn in a second pass
-    std::vector<const Annotation*> worldMarkers;
-
     for (const auto* annotation : visibleAnnotations) {
         if (annotation->drawnAsEffect) continue;
         float fadeAlpha = annotation->getFadeAtTime(currentTime_ms);
         renderAnnotation(commandBuffer, *annotation, aspectRatio, fadeAlpha, elapsedTime_s, currentTime_ms);
-
-
-        if (annotation->worldMarkerType != WorldMarkerType::None) {
-            worldMarkers.push_back(annotation);
-        }
-    }
-
-    if (!worldMarkers.empty()) {
-        worldMarkerRenderer_.render(commandBuffer, pipelineLayout_, worldMarkers, camera);
     }
 }
 

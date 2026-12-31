@@ -28,11 +28,20 @@ std::string specLabel(uint16_t specId) {
     return label;
 }
 
+namespace {
+Roster roster;
+const SpellCastDatabase* builtFor = nullptr;
+size_t builtCount = 0;
+}  // namespace
+
+void forgetRoster() {
+    roster = Roster{};
+    builtFor = nullptr;
+    builtCount = 0;
+}
+
 const Roster& rosterFor(const SpellCastDatabase* casts, const ActorColorGenerator* colours,
                         const std::unordered_map<std::string_view, std::string_view>* names) {
-    static Roster roster;
-    static const SpellCastDatabase* builtFor = nullptr;
-    static size_t builtCount = 0;
     if (!colours || !names) return roster;
     // A pull's names can arrive after its casts; rebuild when they do
     if (casts == builtFor && names->size() == builtCount && !roster.players.empty()) return roster;

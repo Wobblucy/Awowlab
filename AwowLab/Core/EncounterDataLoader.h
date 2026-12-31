@@ -52,7 +52,7 @@ struct DatabaseBundle {
     std::unique_ptr<awow::TalentDatabase> talentDb;
     std::unique_ptr<awow::CooldownReductionTable> reductionTable;
     std::unique_ptr<awow::CooldownCalculator> cooldownCalc;
-    std::unique_ptr<awow::SpellDataTable> spellDataTable;
+    std::shared_ptr<const awow::SpellDataTable> spellDataTable;   // the pull after this one shares it
     std::unique_ptr<ChargeManager> chargeManager;
 
     // Health scaling data
@@ -104,6 +104,12 @@ public:
     void loadIntoUI(UIManager* ui, DatabaseBundle& bundle, ExtractedData& data,
                     uint32_t encounterId);
 
+    // The same for another version of the pull on screen, in the same room:
+    // takes its place while the camera, the clock and the models stay. The old
+    // bundle and data can go once this returns. Only when ui->canSwap().
+    void swapIntoUI(UIManager* ui, DatabaseBundle& bundle, ExtractedData& data,
+                    uint32_t encounterId);
+
     // Enable/disable performance monitoring during load
     void setPerformanceMonitoring(bool enable) { perfMonitoring_ = enable; }
 
@@ -124,11 +130,11 @@ private:
     // Apply cooldowns to spell cast database using talent modifiers
     void applyCooldowns(SpellCastDatabase& spellCastDb,
                         awow::CooldownCalculator& cooldownCalc,
-                        awow::SpellDataTable& spellDataTable);
+                        const awow::SpellDataTable& spellDataTable);
 
     // Apply GCDs to spell cast database (pre-calculate with haste)
     void applyGCDs(SpellCastDatabase& spellCastDb,
-                   awow::SpellDataTable& spellDataTable);
+                   const awow::SpellDataTable& spellDataTable);
 
     // Compute health scaling from resource events
     void computeHealthScaling(const ExtractedData& data, DatabaseBundle& bundle);

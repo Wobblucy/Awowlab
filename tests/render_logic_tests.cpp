@@ -58,6 +58,26 @@ TEST_CASE("a window in the background draws less, at the right replay speed", "[
     REQUIRE(playback.getCurrentTime() <= 10000);
 }
 
+TEST_CASE("a pull that was changed plays on from where it is", "[playback]") {
+    PlaybackController playback;
+    playback.loadTimeRange(0, 60000);
+    playback.setSpeed(2.0f);
+    playback.setCurrentTime(40000);
+    playback.play();
+
+    playback.changeTimeRange(0, 90000);
+    CHECK(playback.getCurrentTime() == 40000);
+    CHECK(playback.isPlaying());
+    CHECK(playback.getSpeed() == 2.0f);
+    CHECK(playback.getMaxTime() == 90000);
+    playback.update(0.05);
+    CHECK(playback.getCurrentTime() == 40100);
+
+    // It got shorter than where it was
+    playback.changeTimeRange(0, 30000);
+    CHECK(playback.getCurrentTime() == 30000);
+}
+
 TEST_CASE("loading the next fight starts it from 0:00, paused", "[playback]") {
     PlaybackController playback;
     playback.loadTimeRange(-5000, 60000);

@@ -35,6 +35,8 @@ struct Roster {
 // generator's specs and the log's names
 const Roster& rosterFor(const SpellCastDatabase* casts, const ActorColorGenerator* colours,
                         const std::unordered_map<std::string_view, std::string_view>* names);
+// The pull is going away: the next one's database can land at the same address
+void forgetRoster();
 
 Role roleOf(uint16_t specId);
 // "Guardian Druid"

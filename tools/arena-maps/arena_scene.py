@@ -5,6 +5,7 @@ io_scene_wowobj addon. Keeping the lighting and material fixes in one place
 means a sweep shot looks exactly like the final render it is chosen for.
 """
 
+import os
 import re
 
 import bpy
@@ -13,6 +14,17 @@ from mathutils import Vector
 # Surfaces closer together than this are the same structure (a floor and its
 # trim) rather than a separate storey.
 STOREY_GAP = 12.0
+
+
+def use_ground(folder):
+    """Show the terrain with sharper pictures than the scene was built with."""
+    for image in bpy.data.images:
+        name = image.filepath.replace("\\", "/").rsplit("/", 1)[-1]
+        path = os.path.join(folder, name)
+        if name.startswith("tex_") and os.path.exists(path):
+            image.filepath = os.path.abspath(path)
+            image.reload()
+            print(f"ground {name}")
 
 
 def load_images():

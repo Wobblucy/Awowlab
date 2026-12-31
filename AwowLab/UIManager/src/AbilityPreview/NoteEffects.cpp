@@ -15,12 +15,13 @@
 #include <cmath>
 #include <filesystem>
 #include <iterator>
+#include <utility>
 
 namespace ability_preview {
 
 namespace {
 
-constexpr size_t kMostAtOnce = 24;
+constexpr size_t kMostAtOnce = 120;               // a debuff on the whole raid is twenty on its own
 constexpr float kSameSpot = 2.0f;                // yards; an effect starting this close to an enemy is its own
 // Warcraft Logs adds this to the encounters of a test realm or beta
 constexpr uint32_t kTestRealmEncounters = 50000;
@@ -100,7 +101,13 @@ void NoteEffects::setPull(const Pull& pull) {
     if (pull.number != pull_.number) {
         for (Body& b : bodies_) b.guid.clear();
     }
+    const bool changed = pull.version != pull_.version;
     pull_ = pull;
+    if (!changed) return;
+    // The same enemies, who may do something else now
+    for (Body& b : bodies_) {
+        if (b.scene && !b.guid.empty()) b.motion = motionOf(*b.look, b.guid);
+    }
 }
 
 CreatureMotion NoteEffects::motionOf(const Caster& look, std::string_view guid) const {
@@ -144,13 +151,40 @@ NoteEffects::Body* NoteEffects::bodyFor(const Caster& look, std::string_view gui
     return &*body;
 }
 
+const NoteEffects::Chosen* NoteEffects::chosenNow(std::string_view guid) const {
+    if (chosen_.empty()) return nullptr;
+    const auto own = chosen_.find(std::string(guid));
+    if (own == chosen_.end()) return nullptr;
+    const auto next = std::ranges::upper_bound(own->second, pull_.nowMs, {}, &Chosen::fromMs);
+    return next == own->second.begin() ? nullptr : &*std::prev(next);
+}
+
+const Caster* NoteEffects::lookOf(uint32_t display) const {
+    const auto look = std::ranges::find_if(pack_.casters(), [&](const Caster& c) { return c.model == (kCreature | display) && !c.standsIn; });
+    return look == pack_.casters().end() ? nullptr : &*look;
+}
+
+std::vector<NoteEffects::Choice> NoteEffects::choices() {
+    std::vector<Choice> all;
+    if (!loadPack()) return all;
+    for (const Caster& c : pack_.casters()) {
+        const Model* model = pack_.model(c.model);
+        if (c.standsIn || !model || !isCreature(c.model)) continue;
+        const uint32_t display = c.model - kCreature;
+        if (!std::ranges::contains(all, display, &Choice::display)) all.push_back({c.name, display, reachOf(*model).high[2] * c.scale});
+    }
+    return all;
+}
+
 float NoteEffects::placeEnemy(const EnemyPlace& enemy) {
     if (device_ == VK_NULL_HANDLE || !loadPack()) return 0.0f;
-    const Caster* look = looks_.find(enemy.plainModel, enemy.name);
+    const Chosen* chosen = chosenNow(enemy.guid);
+    const Caster* look = chosen ? lookOf(chosen->display) : nullptr;
+    if (!look) look = looks_.find(enemy.plainModel, enemy.name);
     if (!look || !readyToDraw()) return 0.0f;
     Body& body = *bodyFor(*look, enemy.guid);
     if (!body.scene) return 0.0f;
-    const float scale = look->scale * enemy.ofGameSize;
+    const float scale = look->scale * enemy.ofGameSize * (chosen ? chosen->size : 1.0f);
     body.scene->moveBody({enemy.x, enemy.y, 0.0f}, enemy.facing, scale);
     body.x = enemy.x;
     body.y = enemy.y;
@@ -204,14 +238,24 @@ void NoteEffects::plan() {
     }
     if (now == planned_) return;
     planned_ = std::move(now);
-    live_.clear();
-    plays_ = notePlays(pack_, notes_->getTriggers(), notes_->getCachedEvents());
+    const std::vector<NotePlay> before = std::exchange(plays_, notePlays(pack_, notes_->getTriggers(), notes_->getCachedEvents()));
+    // One that is still there goes on. Opened again it would look different, since smoke
+    // depends on where the camera was while it rose.
+    std::vector<Live> kept;
+    for (Live& l : live_) {
+        const auto same = std::ranges::find_if(plays_, [&](const NotePlay& p) {
+            return p == *l.play && std::ranges::none_of(kept, [&](const Live& k) { return k.play == &p; }) && withBody(p.stage) == l.stage;
+        });
+        if (same == plays_.end()) continue;
+        l.play = &*same;
+        kept.push_back(std::move(l));
+    }
+    live_ = std::move(kept);
 }
 
 // The caster is the enemy standing where the effect starts. A note on the caster alone
 // doesn't say which way it faces, but its body does.
-MapStage NoteEffects::withBody(MapStage stage) const {
-    if (!stage.hasCaster) return stage;
+const NoteEffects::Body* NoteEffects::casterOf(const MapStage& stage) const {
     const Vec3& at = stage.places.front().caster;
     const Body* nearest = nullptr;
     float least = kSameSpot;
@@ -221,6 +265,11 @@ MapStage NoteEffects::withBody(MapStage stage) const {
         nearest = &b;
         least = away;
     }
+    return nearest;
+}
+
+MapStage NoteEffects::withBody(MapStage stage) const {
+    const Body* nearest = stage.hasCaster ? casterOf(stage) : nullptr;
     if (!nearest) return stage;
     stage.body = pack_.model(nearest->look->model);
     stage.bodyScale = nearest->scale;
@@ -245,9 +294,9 @@ void NoteEffects::draw(VkCommandBuffer cmd, VkExtent2D extent, Camera3D& camera,
         if (play.startMs > nowMs) break;
         if (play.endMs < nowMs || live_.size() >= kMostAtOnce) continue;
         if (std::ranges::any_of(live_, [&](const Live& l) { return l.play == &play; })) continue;
-        Live l{&play, std::make_unique<EffectScene>()};
+        Live l{&play, withBody(play.stage), std::make_unique<EffectScene>()};
         // Kept even when empty, so it is only tried once
-        if (l.scene->openOnMap(pack_, *play.ability, withBody(play.stage))) renderer_.prepare(pack_, *l.scene);
+        if (l.scene->openOnMap(pack_, *play.ability, l.stage)) renderer_.prepare(pack_, *l.scene);
         live_.push_back(std::move(l));
     }
     if (live_.empty()) return;
@@ -256,6 +305,9 @@ void NoteEffects::draw(VkCommandBuffer cmd, VkExtent2D extent, Camera3D& camera,
     std::vector<const EffectScene*> scenes;
     for (const Live& l : live_) {
         if (l.scene->instances().empty()) continue;
+        if (l.stage.turnsWithCaster) {
+            if (const Body* caster = casterOf(l.stage)) l.scene->turnCaster(caster->facing);
+        }
         l.scene->seek(nowMs - l.play->startMs, view);
         scenes.push_back(l.scene.get());
     }

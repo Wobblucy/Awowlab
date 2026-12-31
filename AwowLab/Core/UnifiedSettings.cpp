@@ -103,6 +103,7 @@ std::string UnifiedSettings::serializeToJson(const AllSettings& settings) {
     doc.AddMember("noteIcons", settings.noteIcons, alloc);
     doc.AddMember("advancedSpellDetails", settings.advancedSpellDetails, alloc);
     doc.AddMember("meterBreakdownsOpened", settings.meterBreakdownsOpened, alloc);
+    doc.AddMember("plannerNames", settings.plannerNames, alloc);
 
     // Custom model rotations
     doc.AddMember("customModelRotationsJson", rapidjson::Value(settings.customModelRotationsJson.c_str(), alloc), alloc);
@@ -282,6 +283,7 @@ bool UnifiedSettings::deserializeFromJson(const std::string& json, AllSettings& 
     if (doc.HasMember("meterBreakdownsOpened") && doc["meterBreakdownsOpened"].IsInt()) {
         settings.meterBreakdownsOpened = doc["meterBreakdownsOpened"].GetInt();
     }
+    if (doc.HasMember("plannerNames") && doc["plannerNames"].IsInt()) settings.plannerNames = doc["plannerNames"].GetInt();
 
     // Custom model rotations
     if (doc.HasMember("customModelRotationsJson") && doc["customModelRotationsJson"].IsString()) {
@@ -319,7 +321,7 @@ bool UnifiedSettings::deserializeFromJson(const std::string& json, AllSettings& 
         "nameplateSettingsJson", "raidFrameConfigJson",
         "bossTimerSettingsJson", "facingIndicatorSettingsJson",
         "mobWeightSettingsJson", "phaseSettingsJson", "meterClassColors",
-        "meterShowRealms", "meterBreakdownsOpened", "noteIcons", "advancedSpellDetails",
+        "meterShowRealms", "meterBreakdownsOpened", "noteIcons", "advancedSpellDetails", "plannerNames",
         "customModelRotationsJson", "overlayLogsFolder",
         "overlayX", "overlayY", "overlayWidth", "overlayHeight",
         "trackedDefensiveSpellIds",

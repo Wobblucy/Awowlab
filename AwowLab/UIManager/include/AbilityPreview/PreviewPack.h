@@ -1,6 +1,7 @@
 #pragma once
 #include <array>
 #include <cstdint>
+#include <filesystem>
 #include <functional>
 #include <memory>
 #include <string>
@@ -154,6 +155,8 @@ struct PlaySegment {
     float speed = 1.0f;
     uint32_t duration = 0;
     bool loop = false;
+
+    bool operator==(const PlaySegment&) const = default;
 };
 
 struct TimelineItem {
@@ -169,6 +172,8 @@ struct TimelineItem {
     std::vector<PlaySegment> release;  // plays once the item ends
     // Missile flight, evenly spaced: front, right, up, yaw, pitch, roll, scale
     std::vector<std::array<float, 7>> path;
+
+    bool operator==(const TimelineItem&) const = default;
 };
 
 // How the effect was tied to the ability, most certain first.
@@ -267,8 +272,14 @@ public:
     bool load(const std::string& path);
     // The same from memory, 4-byte aligned; keeps the bytes for as long as it needs them
     bool load(std::shared_ptr<const uint8_t> bytes, size_t size);
+    // The words alone, from the recipe the packs of a boss are made with
+    bool loadWords(const std::filesystem::path& recipeFile);
     // The last load failed because an earlier AwowLab made the file
     bool madeByOlder() const { return madeByOlder_; }
+
+    // The words of another pack of the same boss, for the abilities both have: art a player made with an earlier
+    // AwowLab then says what this one knows
+    void takeWords(const PreviewPack& newer);
 
     // Makes each creature as many times bigger as `times` says for its display
     void enlarge(const std::function<float(uint32_t display)>& times);

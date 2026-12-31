@@ -128,6 +128,7 @@ struct MapChangeEvent {
     std::string map_name;          // Display name (e.g., "Manaforge Omega")
     float x1, y1;                  // Top-left world bounds
     float x2, y2;                  // Bottom-right world bounds
+    uint16_t room = 0;             // Which of the encounter's own floor pictures, from 1; 0: the log doesn't say
 };
 
 // SPELL_SUMMON event - tracks pet/guardian summoning for owner attribution

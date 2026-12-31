@@ -5,14 +5,14 @@
 namespace awow {
 namespace FileAssociation {
 
-// Check if .awsnap file association is already registered for this user
+// Whether AwowLab already opens .awsnap and .awplan files for this user
 bool isRegistered();
 
-// Register .awsnap file association in HKEY_CURRENT_USER (no admin required)
+// Make it so, in HKEY_CURRENT_USER (no admin required)
 // Returns true on success
 bool registerAssociation();
 
-// Unregister .awsnap file association
+// Undo that
 // Returns true on success
 bool unregisterAssociation();
 

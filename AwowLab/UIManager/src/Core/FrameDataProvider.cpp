@@ -53,8 +53,11 @@ void FrameDataProvider::setActorSelector(UIActorSelector* selector) {
     actorSelector_ = selector;
 }
 
-void FrameDataProvider::loadEventDatabase(const EventDatabase* db) {
+void FrameDataProvider::loadEventDatabase(const EventDatabase* db, bool sameSwapped) {
     eventDatabase_ = db;
+    // The minimap only grows, so it doesn't change its scale while somebody is being moved about
+    const bool keepBounds = sameSwapped && boundsCached_;
+    const float oldMinX = cachedMinX_, oldMaxX = cachedMaxX_, oldMinY = cachedMinY_, oldMaxY = cachedMaxY_;
     boundsCached_ = false;
     currentMapId_ = 0;
     lastCreatureEventTime_ = 0;
@@ -74,7 +77,9 @@ void FrameDataProvider::loadEventDatabase(const EventDatabase* db) {
     // Signed: pre-encounter events have negative timestamps
     int32_t minTimestamp = db->getMinTimestamp();
     int32_t maxTimestamp = db->getMaxTimestamp();
-    if (playbackController_) {
+    if (playbackController_ && sameSwapped) {
+        playbackController_->changeTimeRange(minTimestamp, maxTimestamp);
+    } else if (playbackController_) {
         playbackController_->loadTimeRange(minTimestamp, maxTimestamp);
     }
 
@@ -131,11 +136,17 @@ void FrameDataProvider::loadEventDatabase(const EventDatabase* db) {
     }
 
     boundsCached_ = !firstEvent;
+    if (keepBounds) {
+        cachedMinX_ = std::min(cachedMinX_, oldMinX);
+        cachedMaxX_ = std::max(cachedMaxX_, oldMaxX);
+        cachedMinY_ = std::min(cachedMinY_, oldMinY);
+        cachedMaxY_ = std::max(cachedMaxY_, oldMaxY);
+    }
 }
 
-void FrameDataProvider::loadSpellCastDatabase(const SpellCastDatabase* db) {
+void FrameDataProvider::loadSpellCastDatabase(const SpellCastDatabase* db, bool sameSwapped) {
     spellCastDatabase_ = db;
-    ++pullNumber_;
+    ++(sameSwapped ? pullVersion_ : pullNumber_);
 }
 
 void FrameDataProvider::loadResourceDatabase(const ResourceDatabase* db) {

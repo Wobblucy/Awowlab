@@ -26,6 +26,7 @@ public:
         float x;
         float y;
         bool visible;
+        bool inFront = false;   // of the camera: x and y are good, if maybe outside the picture
     };
     ScreenProjection worldToScreen(float worldX, float worldY, float worldZ,
                                     float screenWidth, float screenHeight);

@@ -12,6 +12,18 @@ void BrowserHelper::openUrl(const std::string& url) {
 #endif
 }
 
+void BrowserHelper::openFile(const std::string& path) {
+#ifdef _WIN32
+    const int length = MultiByteToWideChar(CP_UTF8, 0, path.c_str(), -1, nullptr, 0);
+    if (length <= 0) return;
+    std::wstring wide(static_cast<size_t>(length), L'\0');
+    MultiByteToWideChar(CP_UTF8, 0, path.c_str(), -1, wide.data(), length);
+    ShellExecuteW(nullptr, L"open", wide.c_str(), nullptr, nullptr, SW_SHOWNORMAL);
+#else
+    (void)path;
+#endif
+}
+
 void BrowserHelper::showInFolder(const std::string& path) {
 #ifdef _WIN32
     // Explorer's /select takes the path in quotes; paths may hold any

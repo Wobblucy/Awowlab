@@ -12,10 +12,12 @@
 #include <Windows.h>
 #include <ShlObj.h>
 #include <shobjidl.h>
+#include <atomic>
 #include <string>
 #include <thread>
 #include <chrono>
 #include <filesystem>
+#include <mutex>
 #include <optional>
 #include <vector>
 
@@ -153,13 +155,67 @@ std::optional<std::string> chooseInstallFolder() {
     return chosen;
 }
 
-// Shows the updater's progress in the window and keeps it responsive. A
-// click on Cancel is read through isCancelled() once the update returns.
-UpdateProgressCallback showProgressIn(ProgressWindow& progress) {
-    return [&progress](const std::string& status, float fraction) {
-        progress.setProgress(fraction, status);
-        progress.processMessages();
+// Runs work on a thread of its own and shows its progress in the window, which
+// still answers while the connection is silent. A click on Cancel reaches work
+// through the callback it is given.
+template <typename Work>
+auto runBesideWindow(ProgressWindow& window, const Work& work) {
+    std::mutex mutex;   // guards the four below
+    std::string status;
+    float fraction = 0.0f;
+    bool changed = false;
+    bool cancelled = false;
+
+    const UpdateProgressCallback report = [&](const std::string& newStatus, float newFraction) {
+        const std::lock_guard lock(mutex);
+        status = newStatus;
+        fraction = newFraction;
+        changed = true;
+        return !cancelled;
     };
+
+    std::optional<decltype(work(report))> result;
+    std::atomic<bool> done = false;
+    std::thread worker([&] {
+        result.emplace(work(report));
+        done = true;
+    });
+    while (!done) {
+        std::this_thread::sleep_for(std::chrono::milliseconds(50));
+        window.processMessages();
+
+        const std::lock_guard lock(mutex);
+        if (window.isCancelled() && !cancelled) {
+            cancelled = true;
+            status = "Stopping...";     // a silent connection can take half a minute
+            changed = true;
+        }
+        if (changed) {
+            window.setProgress(fraction, status);
+            changed = false;
+        }
+    }
+    worker.join();
+    return std::move(*result);
+}
+
+// What an update that didn't finish leaves behind, and how to go on from there.
+std::string whatIsLeft(const UpdateResult& result, bool freshInstall) {
+    if (result.changedInstall) {
+        return freshInstall
+            ? "Run setup again and choose the same folder to finish it."
+            : "Some files are already new, so AwowLab may not start. To finish the update, "
+              "run AwowLabUpdater.exe in the updater folder next to AwowLab.exe.";
+    }
+
+    std::string text = freshInstall ? "AwowLab is not installed yet."
+                                    : "Nothing was changed. The version you have stays as it is.";
+    if (result.bytesArrived > 0) {
+        text += "\n\n" + describeArrived(result.bytesArrived, result.bytesWanted) + " and are kept. ";
+        text += freshInstall ? "Run setup again and choose the same folder: it goes on where it stopped."
+                             : "The next update goes on where this one stopped.";
+    }
+    return text;
 }
 
 // With no arguments the updater installs everything when AwowLab.exe is
@@ -214,17 +270,19 @@ int WINAPI WinMain(HINSTANCE /*hInstance*/, HINSTANCE /*hPrevInstance*/,
         progress.setProgress(0.0f, "Preparing to download AwowLab...");
         progress.processMessages();
 
-        auto result = updater.performUpdate(showProgressIn(progress));
+        auto result = runBesideWindow(progress, [&](const UpdateProgressCallback& report) {
+            return updater.performUpdate(report);
+        });
 
-        if (progress.isCancelled()) {
-            progress.showMessage("Download cancelled.", "Cancelled", true);
+        if (progress.isCancelled() && !result.changedInstall) {
+            progress.showMessage("Setup was cancelled. " + whatIsLeft(result, true), "Cancelled", true);
             progress.close();
             return 1;
         }
 
         if (!result.success) {
-            progress.showMessage("Download failed: " + result.errorMessage,
-                                 "Download Failed", true);
+            progress.showMessage(result.errorMessage + "\n\n" + whatIsLeft(result, true),
+                                 "Setup Did Not Finish", true);
             progress.close();
             return 1;
         }
@@ -236,21 +294,30 @@ int WINAPI WinMain(HINSTANCE /*hInstance*/, HINSTANCE /*hPrevInstance*/,
         progress.setProgress(0.0f, "Checking for updates...");
         progress.processMessages();
 
-        auto newVersion = updater.checkForUpdate();
+        auto newVersion = runBesideWindow(progress, [&](const UpdateProgressCallback& report) {
+            return updater.checkForUpdate(report);
+        });
 
         if (!newVersion) {
-            progress.setProgress(1.0f, "You're already up to date!");
-            std::this_thread::sleep_for(std::chrono::milliseconds(1500));
+            if (updater.getLastError().empty()) {
+                progress.setProgress(1.0f, "You're already up to date!");
+                std::this_thread::sleep_for(std::chrono::milliseconds(1500));
+            } else if (!progress.isCancelled()) {
+                progress.showMessage(updater.getLastError() + "\n\n" + whatIsLeft({}, false),
+                                     "Could Not Check for Updates", true);
+            }
 
             progress.close();
             updater.launchMainApp();
             return 0;
         }
 
-        auto result = updater.performUpdate(showProgressIn(progress));
+        auto result = runBesideWindow(progress, [&](const UpdateProgressCallback& report) {
+            return updater.performUpdate(report);
+        });
 
-        if (progress.isCancelled()) {
-            progress.showMessage("Update cancelled. The application may be in an inconsistent state.",
+        if (progress.isCancelled() && !result.changedInstall && !result.needsRestart) {
+            progress.showMessage("The update was cancelled. " + whatIsLeft(result, false),
                                  "Update Cancelled", true);
             progress.close();
             updater.launchMainApp();
@@ -262,9 +329,8 @@ int WINAPI WinMain(HINSTANCE /*hInstance*/, HINSTANCE /*hPrevInstance*/,
                                  "Please click 'Check for Updates' again to continue.",
                                  "Updater Updated", false);
         } else if (!result.success) {
-            progress.showMessage("Update failed: " + result.errorMessage +
-                                 "\n\nThe application will now launch with the previous version.",
-                                 "Update Failed", true);
+            progress.showMessage(result.errorMessage + "\n\n" + whatIsLeft(result, false),
+                                 "Update Did Not Finish", true);
         } else {
             progress.setProgress(1.0f, "Update complete! " + std::to_string(result.filesUpdated) + " files updated.");
             std::this_thread::sleep_for(std::chrono::milliseconds(1500));

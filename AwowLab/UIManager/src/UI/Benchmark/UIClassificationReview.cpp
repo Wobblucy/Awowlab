@@ -4,6 +4,7 @@
 #include "Core/Benchmark/BenchmarkStore.h"
 #include "Core/LocalizationManager.h"
 #include "Parser/SpecializationColors.h"
+#include "AwlUI/FightRow.h"
 #include "AwlUI/Layout.h"
 #include "AwlUI/Components.h"
 #include "AwlUI/Format.h"

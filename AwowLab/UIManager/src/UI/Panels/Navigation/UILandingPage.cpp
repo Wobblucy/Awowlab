@@ -1523,6 +1523,9 @@ void UILandingPage::toolsPreview(float width) {
     if (awlui::ActionRow("##progress", L("progress.title"), width, true, L("progress.home_desc"), false, nullptr, L("common.alpha"))) {
         result_.choice = LandingPageChoice::ProgressReport;
     }
+    if (awlui::ActionRow("##planner", L("planner.title"), width, true, L("planner.home_desc"), false, nullptr, L("common.alpha"))) {
+        result_.choice = LandingPageChoice::FightPlanner;
+    }
 }
 
 void UILandingPage::toolsOverlay(float width) {
@@ -1768,6 +1771,10 @@ void UILandingPage::renderToolStrip(const Layout& layout) {
             toolResult_.open = false;
             openBaseline();
             baselineShowRun_ = false;
+        } else if (toolResult_.again != LandingPageChoice::None) {
+            toolResult_.open = false;
+            result_.choice = toolResult_.again;
+            result_.localFilePath = toolResult_.path;
         } else {
             // Try again: pick a fight again
             toolResult_.open = false;

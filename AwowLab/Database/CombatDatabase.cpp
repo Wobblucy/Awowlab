@@ -11,6 +11,7 @@ void CombatDatabase::loadFromActorMap(
     actorMap_ = actorMap;
     min_timestamp_ = 0;  // the pull; events before it are negative
     max_timestamp_ = 0;
+    anyoneDidAnything_ = false;
     petToOwnerMap_.clear();
     ownerToPetsMap_.clear();
     timeSeriesCache_.clear();
@@ -23,6 +24,7 @@ void CombatDatabase::loadFromActorMap(
     for (const auto& [guid, table] : *actorMap_) {
         auto updateBounds = [this](const std::vector<CombatRecord>& records) {
             if (!records.empty()) {
+                anyoneDidAnything_ = true;
                 min_timestamp_ = std::min(min_timestamp_, records.front().timestamp_ms);
                 max_timestamp_ = std::max(max_timestamp_, records.back().timestamp_ms);
             }

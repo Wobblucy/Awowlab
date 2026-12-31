@@ -1065,6 +1065,68 @@ TEST_CASE("a number field keeps typed values in range", "[awlui][forms]") {
     CHECK(clock == 80000);
 }
 
+TEST_CASE("a number field takes tenths, of a number or of a time", "[awlui][forms]") {
+    int32_t yards = 35;
+    awlui::NumberSpec spec;
+    spec.lo = -50;
+    spec.hi = 600;
+    spec.step = 5;
+    spec.tenths = true;
+    bool shown = false;
+    int32_t up = 0, typed = 0, refused = 0;
+    runFrames([&](int frame, ImGuiIO& io) {
+        if (frame == 1) tapKey(io, ImGuiKey_Tab);
+        if (frame == 3) shown = awlui_test::findItem("3.5", nullptr);
+        if (frame == 3) tapKey(io, ImGuiKey_UpArrow);
+        if (frame == 5) tapKey(io, ImGuiKey_Enter);
+        if (frame == 9) typeText(io, "12,5");
+        if (frame == 11) tapKey(io, ImGuiKey_Enter);
+        if (frame == 14) tapKey(io, ImGuiKey_Enter);
+        if (frame == 18) typeText(io, "1:30");
+        if (frame == 20) tapKey(io, ImGuiKey_Enter);
+        if (frame == 24) tapKey(io, ImGuiKey_Enter);
+        if (frame == 28) typeText(io, "-2.5");
+        if (frame == 30) tapKey(io, ImGuiKey_Enter);
+    }, [&](int frame) {
+        awlui::NumberField("##yards", &yards, spec, 120.0f);
+        if (frame == 4) up = yards;
+        if (frame == 13) typed = yards;
+        if (frame == 23) refused = yards;
+    }, 33);
+    CHECK(shown);
+    CHECK(up == 40);
+    CHECK(typed == 125);
+    CHECK(refused == 125);
+    CHECK(yards == -25);
+
+    int32_t clock = 64500;
+    awlui::NumberSpec clockSpec;
+    clockSpec.hi = 3600000;
+    clockSpec.clock = true;
+    clockSpec.tenths = true;
+    bool shownAsClock = false;
+    int32_t stepped = 0, plain = 0;
+    runFrames([&](int frame, ImGuiIO& io) {
+        if (frame == 1) tapKey(io, ImGuiKey_Tab);
+        if (frame == 3) shownAsClock = awlui_test::findItem("1:04.5", nullptr);
+        if (frame == 3) tapKey(io, ImGuiKey_DownArrow);
+        if (frame == 5) tapKey(io, ImGuiKey_Enter);
+        if (frame == 9) typeText(io, "33.2");
+        if (frame == 11) tapKey(io, ImGuiKey_Enter);
+        if (frame == 14) tapKey(io, ImGuiKey_Enter);
+        if (frame == 18) typeText(io, "2:07.3");
+        if (frame == 20) tapKey(io, ImGuiKey_Enter);
+    }, [&](int frame) {
+        awlui::NumberField("##moment", &clock, clockSpec, 120.0f);
+        if (frame == 4) stepped = clock;
+        if (frame == 13) plain = clock;
+    }, 23);
+    CHECK(shownAsClock);
+    CHECK(stepped == 64000);
+    CHECK(plain == 33200);
+    CHECK(clock == 127300);
+}
+
 TEST_CASE("a radio list walks with the arrows past disabled rows", "[awlui][forms]") {
     const awlui::RadioItem items[] = {
         {"This one", "Only the spell you clicked", true, nullptr},

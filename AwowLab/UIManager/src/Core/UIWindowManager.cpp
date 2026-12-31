@@ -1281,14 +1281,38 @@ void UIWindowManager::clearSpellAssignmentCache() {
     if (spellsSheet_) spellsSheet_->resetForNewFight();
 }
 
+void UIWindowManager::forgetPullAddresses() {
+    // Phases are rebuilt when the encounter or the cast database changes
+    phaseEncounterId_ = 0;
+    phaseSpellCastDb_ = nullptr;
+    bossRolesFor_ = nullptr;
+    rolesPreparedFor_ = nullptr;
+    spell_places::PlacesCache::instance().setPull(nullptr);
+    pull_roster::forgetRoster();
+    if (spellsSheet_) spellsSheet_->resetForNewFight();
+    if (raidFramePanel_) raidFramePanel_->resetForNewFight();
+    if (enemyGridPanel_) enemyGridPanel_->resetForNewFight();
+
+    // Max health is added per actor on every load, so without this it grows
+    // with every fight opened and an old value can size a new mob
+    if (appearanceSettings_) appearanceSettings_->clearHealthData();
+}
+
+void UIWindowManager::pullChanged() {
+    forgetPullAddresses();
+    for (UIMeterPanel* meter : {meterPanel1_.get(), meterPanel2_.get(), meterPanel3_.get()}) {
+        if (meter) meter->pullChanged();
+    }
+    // These two are about something that happened in the old version
+    if (breakdownPanel_ && breakdownPanel_->isOpen()) breakdownPanel_->close();
+    if (deathRecapPanel_ && deathRecapPanel_->isOpen()) deathRecapPanel_->close();
+    if (mapNotesPanel_) mapNotesPanel_->pullChanged();
+}
+
 void UIWindowManager::resetForNewReplay() {
     deathDatabase_ = nullptr;
     auraDatabase_ = nullptr;
-
-    // Phases are rebuilt when the encounter or the cast database changes.
-    // The next fight's database can land at the address this one had.
-    phaseEncounterId_ = 0;
-    phaseSpellCastDb_ = nullptr;
+    forgetPullAddresses();
 
     if (actorSelector_) actorSelector_->clearSelection();
     for (UIMeterPanel* meter : {meterPanel1_.get(), meterPanel2_.get(), meterPanel3_.get()}) {
@@ -1297,17 +1321,9 @@ void UIWindowManager::resetForNewReplay() {
             meter->setPhases({});
         }
     }
-    if (spellsSheet_) spellsSheet_->resetForNewFight();
-    if (raidFramePanel_) raidFramePanel_->resetForNewFight();
-    if (enemyGridPanel_) enemyGridPanel_->resetForNewFight();
     if (breakdownPanel_ && breakdownPanel_->isOpen()) breakdownPanel_->close();
     if (deathRecapPanel_ && deathRecapPanel_->isOpen()) deathRecapPanel_->close();
     if (mapNotesPanel_) mapNotesPanel_->resetForNewPull();
-    bossRolesFor_ = nullptr;
-
-    // Max health is added per actor on every load, so without this it grows
-    // with every fight opened and an old value can size a new mob
-    if (appearanceSettings_) appearanceSettings_->clearHealthData();
 
     exportRequest_.active = false;
     playbackBand_->endPickRange();
@@ -1577,6 +1593,8 @@ void UIWindowManager::renderCombatPanels(FrameDataProvider* dataProvider,
                                           uint32_t currentTime) {
     const auto* combatDb = dataProvider ? dataProvider->getCombatDatabase() : nullptr;
     const auto* dispelDb = dataProvider ? dataProvider->getDispelDatabase() : nullptr;
+
+    if (combatDb && !combatDb->hasFigures()) return;     // a plan: a meter would stay empty
 
     const bool breakdownOpen = breakdownPanel_ && breakdownPanel_->isOpen();
     if (!breakdownOpen) breakdownOwner_ = nullptr;

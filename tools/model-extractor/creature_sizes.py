@@ -36,6 +36,13 @@ from export_scene import M2
 
 OUT = HERE.parent.parent / "AwowLab" / "data" / "creature_sizes.csv"
 
+# The server's multiplier for creatures no client of ours has met, estimated from logs: how
+# far from its middle melee swings on it land, next to bosses whose size is known. A creature
+# cache that knows better wins.
+MEASURED = {
+    271466: 3.0, 272734: 3.0,   # Azhemoth: swings land up to 12.5 yards out, as on bosses 10 to 15 yards wide
+}
+
 
 def server_scales(paths):
     """{(npc, display): multiplier} from a client's creature cache.
@@ -60,7 +67,7 @@ def server_scales(paths):
                 own, chance = struct.unpack_from("<2f", record, p + 4)
                 if 0.05 < own < 20 and 0 <= chance <= 1:
                     return own
-        return 1.0
+        return MEASURED.get(npc, 1.0)
     return scale
 
 

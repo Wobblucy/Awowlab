@@ -752,7 +752,8 @@ void SnapshotImporter::parseMetadata(
 
         MapChangeEvent mc;
         mc.timestamp_ms = cmc.timestamp_ms + windowStartMs;
-        mc.map_id = cmc.map_id;
+        mc.map_id = cmc.map_id & 0xFFFF;
+        mc.room = static_cast<uint16_t>(cmc.map_id >> 16);
         mc.map_name = strings.lookupCopy(cmc.map_name_id);
         mc.x1 = cmc.x1;
         mc.y1 = cmc.y1;

@@ -2,6 +2,8 @@
 #include "Core/Utils/ExecutablePath.h"
 #include "AssetResolver.h"
 #include "Core/ErrorLogger.h"
+#include <charconv>
+#include <set>
 #include <vector>
 #include <algorithm>
 #include <filesystem>
@@ -100,6 +102,15 @@ std::optional<EncounterTextureInfo> EncounterTextureManager::parseEncounterFilen
     }
     pos = nextUnderscore + 1;
 
+    // The room, if it isn't the first
+    if (params[pos] >= '0' && params[pos] <= '9') {
+        nextUnderscore = params.find('_', pos);
+        if (nextUnderscore == std::string::npos) return std::nullopt;
+        const auto [end, error] = std::from_chars(params.data() + pos, params.data() + nextUnderscore, info.room);
+        if (error != std::errc{} || end != params.data() + nextUnderscore || info.room < 2) return std::nullopt;
+        pos = nextUnderscore + 1;
+    }
+
     // Parse x{centerX}
     if (params.substr(pos, 1) != "x") {
         return std::nullopt;
@@ -144,7 +155,7 @@ std::optional<EncounterTextureInfo> EncounterTextureManager::parseEncounterFilen
 }
 
 std::optional<EncounterTextureInfo> EncounterTextureManager::scanDirectoryForEncounter(
-    const std::string& directory, uint32_t encounterId) {
+    const std::string& directory, uint32_t encounterId, uint16_t room) {
     if (!std::filesystem::exists(directory)) {
         return std::nullopt;
     }
@@ -167,7 +178,7 @@ std::optional<EncounterTextureInfo> EncounterTextureManager::scanDirectoryForEnc
 
     for (const auto& path : candidates) {
         auto infoOpt = parseEncounterFilename(path.filename().string());
-        if (infoOpt.has_value()) {
+        if (infoOpt.has_value() && infoOpt->room == room) {
             infoOpt->filePath = path.string();
             return infoOpt;
         }
@@ -176,9 +187,10 @@ std::optional<EncounterTextureInfo> EncounterTextureManager::scanDirectoryForEnc
     return std::nullopt;
 }
 
-std::optional<EncounterTextureInfo> EncounterTextureManager::findEncounterTexture(uint32_t encounterId) {
+std::optional<EncounterTextureInfo> EncounterTextureManager::findEncounterTexture(uint32_t encounterId, uint16_t room) {
     // Check cache first
-    auto cacheIt = encounterTextureCache_.find(encounterId);
+    const uint32_t key = keyOf(encounterId, room);
+    auto cacheIt = encounterTextureCache_.find(key);
     if (cacheIt != encounterTextureCache_.end()) {
         if (cacheIt->second.valid) {
             return cacheIt->second;
@@ -187,22 +199,22 @@ std::optional<EncounterTextureInfo> EncounterTextureManager::findEncounterTextur
     }
 
     // Check user directory first (PNG/EncounterMaps/)
-    auto result = scanDirectoryForEncounter(encounterMapBasePath_, encounterId);
+    auto result = scanDirectoryForEncounter(encounterMapBasePath_, encounterId, room);
     if (result.has_value()) {
-        encounterTextureCache_[encounterId] = *result;
+        encounterTextureCache_[key] = *result;
         return result;
     }
 
     // Fall back to defaults directory (PNG/EncounterMaps/defaults/)
     std::string defaultsPath = encounterMapBasePath_ + "defaults\\";
-    result = scanDirectoryForEncounter(defaultsPath, encounterId);
+    result = scanDirectoryForEncounter(defaultsPath, encounterId, room);
     if (result.has_value()) {
-        encounterTextureCache_[encounterId] = *result;
+        encounterTextureCache_[key] = *result;
         return result;
     }
 
     // Not found - cache negative result
-    encounterTextureCache_[encounterId] = EncounterTextureInfo{};
+    encounterTextureCache_[key] = EncounterTextureInfo{};
     return std::nullopt;
 }
 
@@ -250,7 +262,7 @@ bool EncounterTextureManager::hasEncounterTexture(uint32_t encounterId) {
     return infoOpt.has_value();
 }
 
-MapWorldBounds EncounterTextureManager::setCurrentEncounter(uint32_t encounterId) {
+MapWorldBounds EncounterTextureManager::setCurrentEncounter(uint32_t encounterId, uint16_t room) {
     if (encounterId == 0) {
         return MapWorldBounds{};  // Invalid
     }
@@ -259,23 +271,24 @@ MapWorldBounds EncounterTextureManager::setCurrentEncounter(uint32_t encounterId
     // Normalize to last 4 digits to match Blizzard encounter IDs
     uint32_t normalizedId = encounterId % 10000;
     encounterId = normalizedId;
+    const uint32_t key = keyOf(encounterId, room);
 
     // Clear info cache to re-scan directory (in case textures were added)
     // This is cheap - just clears the filename lookup cache, not loaded textures
     encounterTextureCache_.clear();
 
-    TextureHandle* cached = textureCache_->get(encounterId);
+    TextureHandle* cached = textureCache_->get(key);
     if (cached) {
         currentTexture_ = cached;
         // Recalculate bounds (in case we need them)
-        auto infoOpt = findEncounterTexture(encounterId);
+        auto infoOpt = findEncounterTexture(encounterId, room);
         if (infoOpt.has_value()) {
             currentBounds_ = calculateEncounterBounds(*infoOpt, currentTexture_->width, currentTexture_->height);
         }
         return currentBounds_;
     }
 
-    auto infoOpt = findEncounterTexture(encounterId);
+    auto infoOpt = findEncounterTexture(encounterId, room);
     if (!infoOpt.has_value()) {
         return MapWorldBounds{};  // Caller should fall back to mapId
     }
@@ -287,15 +300,15 @@ MapWorldBounds EncounterTextureManager::setCurrentEncounter(uint32_t encounterId
         return MapWorldBounds{};
     }
 
-    std::string debugName = "EncounterFloor_" + std::to_string(encounterId);
+    std::string debugName = "EncounterFloor_" + std::to_string(encounterId) + "_" + std::to_string(room);
     auto textureOpt = textureManager_->loadTextureFromFile(info.filePath, debugName.c_str());
     if (!textureOpt.has_value()) {
         AWOW_LOG_INFO("TEXTURE", "Failed to load encounter texture: " + info.filePath);
         return MapWorldBounds{};
     }
 
-    textureCache_->put(encounterId, std::move(textureOpt.value()));
-    currentTexture_ = textureCache_->get(encounterId);
+    textureCache_->put(key, std::move(textureOpt.value()));
+    currentTexture_ = textureCache_->get(key);
 
     if (!currentTexture_) {
         return MapWorldBounds{};
@@ -304,4 +317,16 @@ MapWorldBounds EncounterTextureManager::setCurrentEncounter(uint32_t encounterId
     currentBounds_ = calculateEncounterBounds(info, currentTexture_->width, currentTexture_->height);
 
     return currentBounds_;
+}
+
+std::vector<uint16_t> EncounterTextureManager::roomsOf(uint32_t encounterId) const {
+    std::set<uint16_t> rooms;
+    for (const std::string& directory : {encounterMapBasePath_, encounterMapBasePath_ + "defaults\\"}) {
+        std::error_code error;
+        for (const auto& entry : std::filesystem::directory_iterator(directory, error)) {
+            const auto info = parseEncounterFilename(entry.path().filename().string());
+            if (info && info->encounterId == encounterId % 10000) rooms.insert(info->room);
+        }
+    }
+    return {rooms.begin(), rooms.end()};
 }

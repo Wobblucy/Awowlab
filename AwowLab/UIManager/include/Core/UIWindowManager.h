@@ -181,6 +181,10 @@ public:
     // caches, open breakdowns and the phase list. Saved settings and the
     // panel layout stay.
     void resetForNewReplay();
+    // Another version of the same pull is about to be loaded over this one:
+    // only what was worked out from the old one goes. The selection, the
+    // panels and what they show stay.
+    void pullChanged();
 
     // Map notes (owned by MapVisualizer, opened from the menus and drawn here)
     void setMapNotesPanel(MapNotesPanel* panel) { mapNotesPanel_ = panel; }
@@ -383,6 +387,10 @@ private:
     // push them to all three meter panels. Called when an encounter
     // loads and after a phase rule is added or removed.
     void rebuildPhases(FrameDataProvider* dataProvider);
+
+    // What is kept by the address of a pull's data. The next pull's can land
+    // at the same one.
+    void forgetPullAddresses();
 
     // Track when a new encounter (or a fresh pull) comes in so phases
     // are rebuilt exactly once per load

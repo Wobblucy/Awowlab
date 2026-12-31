@@ -166,6 +166,9 @@ public:
 
     bool empty() const { return !actorMap_ || actorMap_->empty(); }
 
+    // Whether anybody dealt damage or healed. Nobody does in a plan.
+    bool hasFigures() const { return anyoneDidAnything_; }
+
     size_t actorCount() const { return actorMap_ ? actorMap_->size() : 0; }
 
     // Get underlying ActorMap for direct access (used by auto-annotation triggers)
@@ -423,6 +426,7 @@ private:
     const ActorMap* actorMap_ = nullptr;
     int32_t min_timestamp_ = 0;
     int32_t max_timestamp_ = 0;
+    bool anyoneDidAnything_ = false;
 
     // Pet/Guardian to Owner mapping (pet guid id -> owner guid id)
     // Built during loadFromActorMap by scanning owner_guid in combat records

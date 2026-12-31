@@ -304,13 +304,15 @@ Camera3D::ScreenProjection Camera3D::worldToScreen(float worldX, float worldY, f
     float ndcX = clipPos[0] / clipPos[3];
     float ndcY = clipPos[1] / clipPos[3];
 
+    // The projection flips Y, so NDC -1 is the top of the screen
+    result.x = (ndcX + 1.0f) * 0.5f * screenWidth;
+    result.y = (ndcY + 1.0f) * 0.5f * screenHeight;
+    result.inFront = true;
+
     if (ndcX < -1.0f || ndcX > 1.0f || ndcY < -1.0f || ndcY > 1.0f) {
         return result;
     }
 
-    // The projection flips Y, so NDC -1 is the top of the screen
-    result.x = (ndcX + 1.0f) * 0.5f * screenWidth;
-    result.y = (ndcY + 1.0f) * 0.5f * screenHeight;
     result.visible = true;
 
     return result;

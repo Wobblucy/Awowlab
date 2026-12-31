@@ -1,6 +1,17 @@
 # Required icons that must always be included in the culled pack
 # These are referenced by filename (not spell ID) in the codebase
 
+# === RAID MARKERS ===
+# From interface/targetingframe, not interface/icons
+ui-raidtargetingicon_1.png
+ui-raidtargetingicon_2.png
+ui-raidtargetingicon_3.png
+ui-raidtargetingicon_4.png
+ui-raidtargetingicon_5.png
+ui-raidtargetingicon_6.png
+ui-raidtargetingicon_7.png
+ui-raidtargetingicon_8.png
+
 # === CLASS ICONS ===
 # Used by UICachedFightsPanel for group composition display
 classicon_deathknight.png

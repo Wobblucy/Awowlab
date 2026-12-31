@@ -63,6 +63,9 @@ public:
      */
     std::string getAndClearPendingFile();
 
+    // Whether the file that was taken last was dropped on the window here, not sent by another instance
+    bool wasDropped() const;
+
     /**
      * Check if there's a pending file.
      */

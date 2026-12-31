@@ -220,9 +220,21 @@ void TextAt(ImVec2 pos, TextRole role, const char* text, float maxWidth) {
 }
 
 void TextAt(ImVec2 pos, TextRole role, const char* text, float maxWidth, ImVec4 colour) {
+    TextOn(ImGui::GetWindowDrawList(), pos, role, text, maxWidth, colour);
+}
+
+float LinesOn(ImDrawList* draw, ImVec2 pos, TextRole role, const char* text, float width, ImVec4 colour) {
     const RoleStyle style = styleFor(role);
     if (style.font) ImGui::PushFont(style.font);
-    ImDrawList* draw = ImGui::GetWindowDrawList();
+    if (draw) draw->AddText(ImGui::GetFont(), ImGui::GetFontSize(), pos, ImGui::GetColorU32(colour), text, nullptr, width);
+    const float height = ImGui::CalcTextSize(text, nullptr, false, width).y;
+    if (style.font) ImGui::PopFont();
+    return height;
+}
+
+void TextOn(ImDrawList* draw, ImVec2 pos, TextRole role, const char* text, float maxWidth, ImVec4 colour) {
+    const RoleStyle style = styleFor(role);
+    if (style.font) ImGui::PushFont(style.font);
     const ImU32 c = ImGui::GetColorU32(colour);
     const char* cut = maxWidth > 0.0f ? EllipsisCut(text, maxWidth, nullptr) : nullptr;
     if (!cut) {

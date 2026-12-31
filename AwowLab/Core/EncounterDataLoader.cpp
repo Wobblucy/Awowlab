@@ -29,6 +29,24 @@
 #endif
 #include <algorithm>
 
+namespace {
+
+// The spell data in this file. While a pull that has it is open, the next one gets the same, so a plan that is
+// changed every other second doesn't read it from the disk each time.
+std::shared_ptr<const awow::SpellDataTable> spellDataFrom(const std::string& path) {
+    static std::weak_ptr<const awow::SpellDataTable> last;
+    static std::string lastPath;
+    if (std::shared_ptr<const awow::SpellDataTable> open = last.lock(); open && lastPath == path) return open;
+    auto table = std::make_shared<awow::SpellDataTable>();
+    if (table->loadFromBinary(path)) {
+        last = table;
+        lastPath = path;
+    }
+    return table;
+}
+
+}  // namespace
+
 EncounterDataLoader::EncounterDataLoader() = default;
 EncounterDataLoader::~EncounterDataLoader() = default;
 
@@ -45,7 +63,7 @@ awow::CooldownModifierRegistry& EncounterDataLoader::ensureModifierRegistry() {
 
 void EncounterDataLoader::applyCooldowns(SpellCastDatabase& spellCastDb,
                                           awow::CooldownCalculator& cooldownCalc,
-                                          awow::SpellDataTable& spellDataTable) {
+                                          const awow::SpellDataTable& spellDataTable) {
     for (auto& [guid, castList] : spellCastDb.getMutableActorCasts()) {
         for (auto& cast : castList) {
             int32_t base_cooldown = spellDataTable.getBaseCooldown(cast.spell_id);
@@ -63,7 +81,7 @@ void EncounterDataLoader::applyCooldowns(SpellCastDatabase& spellCastDb,
 }
 
 void EncounterDataLoader::applyGCDs(SpellCastDatabase& spellCastDb,
-                                     awow::SpellDataTable& spellDataTable) {
+                                     const awow::SpellDataTable& spellDataTable) {
     for (auto& [guid, castList] : spellCastDb.getMutableActorCasts()) {
         for (auto& cast : castList) {
             int32_t base_gcd = spellDataTable.getBaseGCD(cast.spell_id);
@@ -212,24 +230,27 @@ DatabaseBundle EncounterDataLoader::loadFromExtractedData(ExtractedData& data) {
     bundle.cooldownCalc = std::make_unique<awow::CooldownCalculator>(
         bundle.talentDb.get(), &modifierRegistry);
 
-    bundle.spellDataTable = std::make_unique<awow::SpellDataTable>();
     std::string spellDataVersion = SettingsCache::instance().get().spellDataVersion;
     std::string binPath = awow::getExecutableDirectory() + "data\\spell_data_" + spellDataVersion + ".bin";
 
     {
         if (perfMonitoring_) { AWOW_PERF_SCOPE("SpellDataTable::loadAndApplyCooldowns"); }
-        if (bundle.spellDataTable->loadFromBinary(binPath)) {
+        bundle.spellDataTable = spellDataFrom(binPath);
+        if (bundle.spellDataTable->size() > 0) {
             applyCooldowns(*bundle.spellCastDb,
                           *bundle.cooldownCalc, *bundle.spellDataTable);
             applyGCDs(*bundle.spellCastDb, *bundle.spellDataTable);
         }
     }
 
-    bundle.chargeManager = std::make_unique<ChargeManager>();
     {
         if (perfMonitoring_) { AWOW_PERF_SCOPE("ChargeManager::loadFromJson"); }
-        std::string chargeSpellsPath = awow::getExecutableDirectory() + "data\\charge_spells.json";
-        bundle.chargeManager->loadFromJson(chargeSpellsPath);
+        static const ChargeManager shipped = [] {
+            ChargeManager charges;
+            charges.loadFromJson(awow::getExecutableDirectory() + "data\\charge_spells.json");
+            return charges;
+        }();
+        bundle.chargeManager = std::make_unique<ChargeManager>(shipped);
         bundle.chargeManager->setTalentDatabase(bundle.talentDb.get());
         bundle.chargeManager->setModifierRegistry(&modifierRegistry);
         bundle.chargeManager->setSpellDataTable(bundle.spellDataTable.get());
@@ -423,4 +444,12 @@ void EncounterDataLoader::loadIntoUI(UIManager* ui, DatabaseBundle& bundle, Extr
     // data comes back through here too, so the lifetime matches
     // setExtractedData.
     benchmark::BenchmarkSession::instance().setLiveExtractedData(&data);
+}
+
+void EncounterDataLoader::swapIntoUI(UIManager* ui, DatabaseBundle& bundle, ExtractedData& data,
+                                     uint32_t encounterId) {
+    if (!ui || !bundle.isValid()) return;
+    ui->beginSwap();
+    loadIntoUI(ui, bundle, data, encounterId);
+    ui->endSwap();
 }

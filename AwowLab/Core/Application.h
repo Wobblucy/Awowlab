@@ -21,6 +21,14 @@ namespace awow::analysis {
     enum class PackageSource;
 }
 
+namespace fight_plan {
+    class NameBook;
+    struct FightPlan;
+}
+namespace planner {
+    class PlannerScreen;
+}
+
 namespace warcraftlogs {
     class WarcraftLogsSession;
     class ResponseCache;
@@ -126,7 +134,29 @@ private:
     // Show the report card, then act on any rebuild it asked for. The card
     // can only request; re-opening a log or report is this layer's job.
     void showBenchmarkReport();
+    // Shows a snapshot, or a plan (.awplan) in the planner. False when a snapshot couldn't be opened; what is wrong with
+    // a plan is on the planner's page.
     bool runSnapshotImport(const std::string& filepath);
+    // The Fight Planner: its page and the plans opened from it, until the user goes home. Starts with `file`, when there
+    // is one.
+    // `watch`: the file is shown as a replay first
+    void runPlanner(std::filesystem::path file, bool watch = false);
+    // Reads the pull the planner's page asks for, and gives it what a plan can use of it
+    void readPullFor(planner::PlannerScreen& screen);
+    // Shows a plan, and each new version of its file, until the user leaves it. False when it can't be opened.
+    // True when the plan is to be shown again: it was left for the replay, and that for the plan
+    enum class PlanEnd : uint8_t { Failed, Left, Again, Pull };      // Pull: to pick one to hold against it
+    struct HeldPull;                     // a pull held against a plan
+    void readNight(HeldPull& held);      // the other pulls of its night that need no download
+    PlanEnd runPlan(const std::filesystem::path& file, bool fresh, fight_plan::NameBook& names, HeldPull& held);
+    // That pull as any other, with what the plan wants drawn over it
+    PlanEnd watchPull(const HeldPull& held, fight_plan::FightPlan plan, double at);
+    // Reads a pull of a log or a report, and shows it unless takePull_ takes it. False when it can't be read.
+    bool openPull(const std::string& log, int32_t startMs, const std::string& report, int32_t fight, const std::string& token);
+    void startAtMoment();
+    PlanEnd endOfReplay() const;
+    // The plan as any other pull
+    PlanEnd watchPlan(fight_plan::FightPlan plan, double at, const fight_plan::NameBook& names);
     // Starts AwowLabOverlay.exe, or says on the home page why it couldn't
     void launchOverlay();
 
@@ -152,6 +182,10 @@ private:
     int32_t pendingMomentMs_ = INT32_MIN;
     // The report pull being opened is packaged for AI rather than replayed
     bool packageNext_ = false;
+    // While it is set, a pull that was read goes to it and not into a replay
+    std::function<void(const ExtractedData&, int32_t which)> takePull_;      // `which`: its start in the log, or the report's fight
+    // The replay on screen was opened from a plan, and goes back to that
+    bool fromPlan_ = false;
     // The combat log open now, for indexing the pulls parsed from it
     std::string loadedLogPath_;
     std::unique_ptr<warcraftlogs::WarcraftLogsSession> wclSession_;  // WarcraftLogs API session

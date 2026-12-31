@@ -2674,6 +2674,10 @@ def season_instances():
     return set(TARGET_INSTANCES)
 
 
+# In the new patch's data, but fought in the season before it
+EARLIER_BOSSES = {3513}  # Kith'ix
+
+
 def write_season(data, db2_dir, encounters, version, out_dir):
     """The season's raid bosses and dungeons, with the names and ids logs give
     them, for the home page's "This season". WarcraftLogs lists a season only once it opens
@@ -2689,7 +2693,8 @@ def write_season(data, db2_dir, encounters, version, out_dir):
                          "challengeModes": sorted(c for c, m in maps.items() if by_map.get(m) == i)}
                         for i in sorted(played - raids, key=data.instance_names.get)],
            "raidBosses": [{"id": data.encounters[e]["dungeon_encounter"], "name": log_name(data, e)}
-                          for e in encounters if data.encounters[e]["instance"] in raids]}
+                          for e in encounters if data.encounters[e]["instance"] in raids
+                          and data.encounters[e]["dungeon_encounter"] not in EARLIER_BOSSES]}
     path = out_dir / "season_encounters.json"
     with open(path, "w", encoding="utf-8", newline="\n") as f:
         json.dump(doc, f, indent=4, ensure_ascii=False)

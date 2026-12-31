@@ -54,6 +54,10 @@ public:
     // Implements ISpellIconRenderer interface
     ImTextureID getSpellIcon(uint32_t spellId) override;
 
+    // The game's picture of a raid marker, 0 the star to 7 the skull. None while
+    // it is loading, or when the icon pack has none.
+    ImTextureID getMarkerIcon(int marker);
+
     // Whether this spell has an icon of its own, as opposed to falling back
     // to the generic placeholder.
     //
@@ -107,10 +111,8 @@ public:
     // This ensures textures aren't destroyed while still in use by GPU
     void processTextureCleanup();
 
-#if AWOWLAB_UI_CAPTURE
-    // Icons asked for but not on screen yet; the UI capture mode waits for none
+    // Icons asked for but not on screen yet; a video of a plan and the UI capture mode wait for none
     bool hasIconsInFlight() const { return !iconsInFlight_.empty(); }
-#endif
 
 private:
     // Texture manager for Vulkan operations

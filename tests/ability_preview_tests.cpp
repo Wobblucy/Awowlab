@@ -40,6 +40,7 @@ struct Bytes {
 };
 
 struct PackOptions {
+    bool windUp = false;                                                   // something on the target while it is cast
     uint32_t badIndex = 0;       // added to the last triangle index
     int16_t boneParent = -1;
     uint8_t vertexBone = 0;
@@ -77,10 +78,15 @@ std::vector<uint8_t> makePack(const PackOptions& o = {}) {
 
     Bytes ability;
     ability.put<uint32_t>(100).put<uint8_t>(0).put<int32_t>(2000).put<int32_t>(500).put<uint8_t>(1).put<uint16_t>(0b10).put<uint32_t>(7).text("Beam").text("It falls.").text("Imp");
-    ability.put<uint16_t>(1).put<uint32_t>(o.modelId).put<uint32_t>(100).put<uint8_t>(o.itemOn).put<int32_t>(-1).put<int32_t>(-1)
-        .floats({0, 0, 0, 0, 0, 0}).floats({0, 0, 0, 1}).put<int32_t>(500).put<int32_t>(1500);
-    ability.put<uint16_t>(1).put<int32_t>(0).put<uint16_t>(0).put<int32_t>(0).put(1.0f).put<uint32_t>(1000).put<uint8_t>(1);
-    ability.put<uint16_t>(0).put<uint16_t>(0);
+    const auto item = [&](int32_t start, int32_t end) {
+        ability.put<uint32_t>(o.modelId).put<uint32_t>(100).put<uint8_t>(o.itemOn).put<int32_t>(-1).put<int32_t>(-1)
+            .floats({0, 0, 0, 0, 0, 0}).floats({0, 0, 0, 1}).put<int32_t>(start).put<int32_t>(end);
+        ability.put<uint16_t>(1).put<int32_t>(0).put<uint16_t>(0).put<int32_t>(0).put(1.0f).put<uint32_t>(1000).put<uint8_t>(1);
+        ability.put<uint16_t>(0).put<uint16_t>(0);
+    };
+    ability.put<uint16_t>(o.windUp ? 2 : 1);
+    if (o.windUp) item(0, 500);
+    item(500, 1500);
     ability.put<uint16_t>(1).text("Boss").put<uint32_t>(o.modelId).put(2.0f).put<uint8_t>(0);                                 // casters
     ability.put<uint16_t>(1).put<uint32_t>(100).put<uint8_t>(o.actWhen).put<int32_t>(700).put<uint16_t>(1).put<int32_t>(0)
         .put<uint16_t>(3).put<int32_t>(0).put(1.0f).put<uint32_t>(1000).put<uint8_t>(0).put<uint16_t>(0);     // and how they move
@@ -183,6 +189,24 @@ TEST_CASE("a preview pack gives back what was written", "[preview][pack]") {
     REQUIRE(pack.texture(9) != nullptr);
     REQUIRE(pack.model(6) == nullptr);
     REQUIRE(pack.texture(10) == nullptr);
+}
+
+TEST_CASE("older art says what the app knows now", "[preview][pack]") {
+    TempFile file(makePack());
+    PreviewPack pack;
+    REQUIRE(pack.load(file.name()));
+    std::vector<uint8_t> newer = makePack();
+    const std::string_view old = "It falls.";
+    const auto at = std::search(newer.begin(), newer.end(), old.begin(), old.end());
+    REQUIRE(at != newer.end());
+    std::ranges::copy(std::string_view("It heals."), at);
+    TempFile newerFile(newer);
+    PreviewPack words;
+    REQUIRE(words.load(newerFile.name()));
+    pack.takeWords(words);
+    REQUIRE(pack.abilities()[0].description == "It heals.");
+    REQUIRE(pack.abilities()[0].items.size() == 1);
+    REQUIRE(pack.model(5) != nullptr);
 }
 
 TEST_CASE("a picture that grows over the whole surface reveals the first one", "[preview][pack]") {
@@ -484,7 +508,13 @@ TEST_CASE("an effect follows the unit its note is on and lasts as long", "[previ
     REQUIRE(play.endMs == 38500);                          // the half second after it is kept
 
     EffectScene scene;
-    REQUIRE(scene.openOnMap(pack, *play.ability, play.stage));
+    {
+        // It goes on when the notes are planned again and the ability it was opened with is gone
+        Ability gone = *play.ability;
+        REQUIRE(scene.openOnMap(pack, gone, play.stage));
+        gone.items[0].offset = {500, 500, 500};
+        gone.items[0].on = TimelineItem::On::Caster;
+    }
     REQUIRE(scene.instances().size() == 1);                // no boss standing there
     const auto at = [&](double ms) {
         scene.seek(ms, kCamera);
@@ -515,6 +545,28 @@ TEST_CASE("only notes that ask for it play an effect", "[preview][notes]") {
     note.spell_id = 100;
     note.anchor = TriggerAnchor::Caster;                   // the effect is on the target, wherever that is
     REQUIRE_FALSE(canPlay(pack, note));
+}
+
+TEST_CASE("an effect is the same when nothing about it changed", "[preview][notes]") {
+    PreviewPack pack;
+    REQUIRE(loadFrom(pack, makePack()));
+    const std::vector<CachedAnnotationEvent> events = {sampleAt(30000, 1, 0, 0), sampleAt(50000, 2, 0, 0)};
+    const AutoAnnotationTrigger note = noteOn(TriggerTiming::OnCastSuccess);
+    const auto plays = notePlays(pack, {note}, events);
+    REQUIRE(plays.size() == 2);
+    REQUIRE(notePlays(pack, {note}, events) == plays);     // worked out again, as after a change elsewhere
+    REQUIRE_FALSE(plays[0] == plays[1]);
+
+    auto moved = events;
+    moved[0].worldX = 3;
+    REQUIRE_FALSE(notePlays(pack, {note}, moved)[0] == plays[0]);
+    REQUIRE(notePlays(pack, {note}, moved)[1] == plays[1]);
+    auto later = events;
+    later[0].timestamp_ms = later[0].eventTimestamp_ms = 30001;
+    REQUIRE_FALSE(notePlays(pack, {note}, later)[0] == plays[0]);
+    AutoAnnotationTrigger longer = note;
+    longer.durationMs = 7000;
+    REQUIRE_FALSE(notePlays(pack, {longer}, events)[0] == plays[0]);
 }
 
 TEST_CASE("a note cut short ends its effect then", "[preview][notes]") {
@@ -609,6 +661,28 @@ TEST_CASE("an effect in the caster's hand is where its body has that hand", "[pr
     REQUIRE(chest < 5);
 }
 
+TEST_CASE("what stands beside the caster turns with them", "[preview][notes]") {
+    PackOptions o;
+    o.itemOn = 0;
+    PreviewPack pack;
+    REQUIRE(loadFrom(pack, makePack(o)));
+    Ability a = pack.abilities()[0];
+    a.items[0].attachment = -1;
+    a.items[0].offset = {10, 3, 1};                        // in front, to the left, up
+    MapStage stage;
+    Place here;
+    here.caster = {100, 40, 0};
+    here.casterYaw = 1.5708f;                              // towards +Y
+    stage.places = {here};
+    stage.hasCaster = true;
+
+    EffectScene scene;
+    REQUIRE(scene.openOnMap(pack, a, stage));
+    scene.seek(500, kCamera);
+    CHECK(scene.instances()[0].root[12] == Approx(97).margin(0.01));
+    CHECK(scene.instances()[0].root[13] == Approx(50).margin(0.01));
+}
+
 TEST_CASE("an enemy of the replay finds its look in the pack", "[preview][enemies]") {
     PreviewPack pack;
     REQUIRE(loadFrom(pack, makePack()));                   // one creature, called Boss
@@ -658,6 +732,56 @@ TEST_CASE("creatures an ability brings in stand apart, however big they are", "[
     CHECK(across(scene, 1) == Approx(3.6));
 }
 
+TEST_CASE("a moment far into an effect looks the same jumped to or played up to", "[preview][scene]") {
+    PreviewPack pack;
+    REQUIRE(loadFrom(pack, makePack()));
+    const auto always = [](float value) {
+        Track t;
+        t.keys.push_back({0, {0}, {value}});
+        return t;
+    };
+    Emitter smoke;
+    smoke.type = 1;
+    smoke.life = always(2.0f);
+    smoke.lifeVariation = 0.5f;
+    smoke.rate = always(12.0f);
+    smoke.speed = always(3.0f);
+    smoke.length = smoke.width = always(1.0f);
+    smoke.verticalRange = smoke.horizontalRange = always(1.0f);
+    smoke.sizeRange = {1, 1};
+    const_cast<Model*>(pack.model(5))->emitters = {smoke};
+    Ability a = pack.abilities()[0];
+    a.items[0].start = 0;
+    a.items[0].end = 200'000;
+    a.lengthMs = 200'000;
+
+    const auto same = [&](double to) {
+        EffectScene played, jumped;
+        REQUIRE(played.open(pack, a, pack.casters()[0]));
+        REQUIRE(jumped.open(pack, a, pack.casters()[0]));
+        for (double t = 0; t < to; t += 700) played.seek(t, kCamera);
+        played.seek(to, kCamera);
+        jumped.seek(to, kCamera);
+        const auto& one = played.instances().back().emitters.front().live;
+        const auto& other = jumped.instances().back().emitters.front().live;
+        REQUIRE(one.size() > 10);                          // 12 a second that last two
+        REQUIRE(one.size() < 40);
+        REQUIRE(one.size() == other.size());
+        for (size_t i = 0; i < one.size(); ++i) {
+            CHECK(one[i].position == other[i].position);
+            CHECK(one[i].age == other[i].age);
+        }
+        // And back again
+        played.seek(5000, kCamera);
+        played.seek(to, kCamera);
+        CHECK(played.instances().back().emitters.front().live.front().position == other.front().position);
+    };
+    same(4000);
+    same(10'500);                                          // just past where it draws anew
+    same(12'600);
+    same(131'000);
+}
+
 TEST_CASE("a creature the server makes bigger is bigger in its pack", "[preview][enemies]") {
     const auto path = std::filesystem::temp_directory_path() / "awowlab_server_scales_test.csv";
     std::ofstream(path) << "npcId,width,height,display,server\n1,2.0,3.0,7,1.75\n2,2.0,3.0,8,1\nbroken\n3,2.0,3.0\n";
@@ -668,6 +792,10 @@ TEST_CASE("a creature the server makes bigger is bigger in its pack", "[preview]
     CHECK(scales.of(7) == Approx(1.75));
     CHECK(scales.of(8) == 1.0f);
     CHECK(scales.of(9) == 1.0f);
+    REQUIRE(scales.look(2, 0));
+    CHECK(scales.look(2, 0)->display == 8);
+    CHECK(scales.look(2, 7)->height == 3.0f);
+    CHECK_FALSE(scales.look(4, 0));
 
     const auto times = [&](uint32_t display) { return scales.of(display); };
     PackOptions o;
@@ -878,4 +1006,101 @@ TEST_CASE("a sliding texture is moved before it is enlarged", "[preview][scene]"
     REQUIRE(across(0.57f, 0.5f) == Approx(0.5).margin(0.001));
     REQUIRE(across(0.60f, 0.5f) == Approx(0.74).margin(0.001));
     REQUIRE(uv[1] * 0.57f + uv[3] * 0.5f + uv[5] == Approx(0.75));
+}
+
+TEST_CASE("a plan's cast plays its two halves, each from its own moment", "[preview][notes]") {
+    PreviewPack pack;
+    REQUIRE(loadFrom(pack, makePack()));                   // something on the target only
+    AutoAnnotationTrigger note = noteOn(TriggerTiming::OnCastStart);
+    note.anchor = TriggerAnchor::CasterFacing;
+    note.effectHalf = EffectHalf::Boss;
+    CHECK_FALSE(canPlay(pack, note));
+    // A cast at nobody has only the boss to show it on
+    note.effectHalf = EffectHalf::Alone;
+    CHECK(canPlay(pack, note));
+    note = noteOn(TriggerTiming::OnCastSuccess);
+    note.effectHalf = EffectHalf::Landing;
+    REQUIRE(canPlay(pack, note));
+    const auto plays = notePlays(pack, {note}, {sampleAt(30000, 1, 0, 0)});
+    REQUIRE(plays.size() == 1);
+    CHECK(plays[0].startMs + plays[0].ability->items[0].start == 30000);
+    note.spell_id = 999;
+    CHECK_FALSE(canPlay(pack, note));
+    note.effectName = pack.abilities()[0].name;            // cast as another spell of the same name
+    CHECK(canPlay(pack, note));
+}
+
+TEST_CASE("what lands comes when the cast is done, whatever was there before", "[preview][notes]") {
+    PreviewPack pack;
+    REQUIRE(loadFrom(pack, makePack({.windUp = true})));
+    AutoAnnotationTrigger note = noteOn(TriggerTiming::OnCastSuccess);
+    note.effectHalf = EffectHalf::Landing;
+    note.durationMs = 9000;
+    const auto plays = notePlays(pack, {note}, {sampleAt(30000, 1, 0, 0)});
+    REQUIRE(plays.size() == 1);
+    const auto& items = plays[0].ability->items;
+    REQUIRE(items.size() == 2);
+    CHECK(plays[0].startMs + items[0].start == 29500);
+    CHECK(plays[0].startMs + items[0].end == 30000);
+    CHECK(plays[0].startMs + items[1].start == 30000);
+    CHECK(plays[0].startMs + items[1].end == 39000);
+}
+
+TEST_CASE("a plan's landing points away from whoever cast it", "[preview][notes]") {
+    PreviewPack pack;
+    REQUIRE(loadFrom(pack, makePack()));
+    AutoAnnotationTrigger note = noteOn(TriggerTiming::DuringDebuff);
+    note.anchor = TriggerAnchor::SourceToTarget;
+    note.effectHalf = EffectHalf::Landing;
+    CachedAnnotationEvent east = sampleAt(30000, 0, 4000, 7);
+    east.worldY = -20;                                     // the game's y runs west
+    east.hasSourcePosition = true;
+    const auto plays = notePlays(pack, {note}, {east});
+    REQUIRE(plays.size() == 1);
+    CHECK(plays[0].stage.places[0].targetYaw == Approx(-1.5708).margin(0.001));
+    CHECK(plays[0].startMs + plays[0].ability->items[0].start == 30000);
+    CHECK(plays[0].ability->items[0].end - plays[0].ability->items[0].start == 4000);
+}
+
+// What a plan can show of each cast in the real packs: AWL_PACKS names their folder
+TEST_CASE("survey of what plan notes play", "[.][plan-effects-survey]") {
+    const char* folder = std::getenv("AWL_PACKS");
+    REQUIRE(folder);
+    for (const auto& file : std::filesystem::directory_iterator(folder)) {
+        PreviewPack pack;
+        if (file.path().extension() != ".awap" || !pack.load(file.path().string())) continue;
+        std::printf("== %s %u\n", pack.encounterName().c_str(), pack.encounterId());
+        for (const Ability& a : pack.abilities()) {
+            AutoAnnotationTrigger n = noteOn(TriggerTiming::OnCastStart);
+            n.spell_id = a.moves ? a.moves : a.spell;
+            n.anchor = TriggerAnchor::CasterFacing;
+            n.effectHalf = EffectHalf::Boss;
+            const bool boss = canPlay(pack, n);
+            n.effectHalf = EffectHalf::Alone;
+            const bool alone = canPlay(pack, n);
+            n.anchor = TriggerAnchor::Target;
+            n.timing = TriggerTiming::OnCastSuccess;
+            n.effectHalf = EffectHalf::Landing;
+            std::printf("%u|%u|%s|%zu items|boss %d landing %d alone %d\n", a.spell, n.spell_id, a.name.c_str(), a.items.size(), boss, canPlay(pack, n), alone);
+            std::printf("items|%u", pack.encounterId());
+            for (const TimelineItem& i : a.items) std::printf("|%u:%d", i.spell, static_cast<int>(i.on));
+            std::printf("|%s|%u|%u\n", a.name.c_str(), a.spell, a.moves);
+        }
+    }
+}
+
+// Whether the app can read everything in the real packs: AWL_PACKS names their folder
+TEST_CASE("every model of the packs can be read", "[.][packs-readable]") {
+    const char* folder = std::getenv("AWL_PACKS");
+    REQUIRE(folder);
+    for (const auto& file : std::filesystem::directory_iterator(folder)) {
+        PreviewPack pack;
+        if (file.path().extension() != ".awap" || !pack.load(file.path().string())) continue;
+        for (const Ability& a : pack.abilities()) {
+            for (const TimelineItem& i : a.items) {
+                INFO(pack.encounterName() << ": " << a.name << " " << a.spell << ", model " << i.model);
+                CHECK(pack.model(i.model));
+            }
+        }
+    }
 }

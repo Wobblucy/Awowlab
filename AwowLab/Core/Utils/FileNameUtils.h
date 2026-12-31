@@ -69,6 +69,15 @@ inline bool isSnapshotPath(std::string_view path) {
     return path.size() > extension.size() && path.ends_with(extension);
 }
 
+// The same for an .awplan plan
+inline bool isPlanPath(std::string_view path) {
+    constexpr std::string_view extension = ".awplan";
+    return path.size() > extension.size() && path.ends_with(extension);
+}
+
+// A web page, which may have a plan in it
+inline bool isPagePath(std::string_view path) { return path.size() > 5 && (path.ends_with(".html") || path.ends_with(".htm")); }
+
 inline std::filesystem::path pathFromUtf8(std::string_view utf8) {
     return std::filesystem::path(std::u8string(utf8.begin(), utf8.end()));
 }

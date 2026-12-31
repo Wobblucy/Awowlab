@@ -1,0 +1,328 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>%TITLE%</title>
+<style>
+:root { --back: #0b0b0d; --panel: #15151b; --lift: #202029; --line: #34343f; --text: #f1f1f4; --soft: #b6b6c2; --faint: #858592; --accent: #f9ac2f; }
+* { box-sizing: border-box; }
+html, body { height: 100%; margin: 0; }
+body { display: grid; grid-template: auto minmax(0, 1fr) auto / minmax(0, 1fr) 380px; background: var(--back); color: var(--text); font: 15px/1.4 "Segoe UI", system-ui, sans-serif; overflow: hidden; }
+header { grid-column: 1 / 3; display: flex; align-items: center; gap: 16px; padding: 10px 16px; border-bottom: 1px solid var(--line); background: var(--panel); }
+h1 { margin: 0; font-size: 18px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+header label { margin-left: auto; display: flex; align-items: center; gap: 10px; color: var(--soft); white-space: nowrap; }
+select, button { font: inherit; color: var(--text); background: var(--lift); border: 1px solid var(--line); border-radius: 6px; padding: 7px 12px; }
+select { max-width: 45vw; }
+button { cursor: pointer; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+#map { position: relative; min-width: 0; min-height: 0; }
+canvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: none; }
+#now { position: absolute; left: 14px; top: 14px; display: grid; gap: 8px; width: min(330px, calc(100% - 28px)); pointer-events: none; }
+#now div { display: grid; grid-template-columns: 32px 1fr auto; gap: 2px 10px; align-items: center; padding: 8px 10px; background: rgb(14 14 18 / .88); border: 1px solid var(--line); border-radius: 8px; }
+#now img { width: 32px; height: 32px; border-radius: 4px; }
+#now b { font-weight: 600; grid-column: 2; }
+#now i { font-style: normal; color: var(--accent); font-variant-numeric: tabular-nums; }
+#now p { grid-column: 1 / 4; margin: 4px 0 0; }
+aside { min-height: 0; overflow-y: auto; background: var(--panel); border-left: 1px solid var(--line); padding: 8px; }
+aside h2 { margin: 14px 8px 6px; font-size: 13px; font-weight: 600; color: var(--faint); }
+.step { display: grid; grid-template-columns: 44px 30px 1fr; gap: 10px; width: 100%; padding: 8px; text-align: left; background: none; border: 0; border-left: 3px solid transparent; }
+.step:hover { background: var(--lift); }
+.step.on { background: var(--lift); border-left-color: var(--accent); }
+.step time { color: var(--faint); font-size: 13px; font-variant-numeric: tabular-nums; padding-top: 2px; }
+.step img { width: 30px; height: 30px; border-radius: 4px; }
+.step b { display: block; font-weight: 400; color: var(--soft); font-size: 14px; }
+.step.all b { color: var(--text); font-size: 15px; }
+.step span { display: block; }
+.step.all span:not(.note) { color: var(--faint); font-size: 14px; }
+.step .late { color: var(--faint); font-size: 14px; }
+.none { padding: 12px; color: var(--soft); }
+footer { grid-column: 1 / 3; display: flex; align-items: center; gap: 14px; padding: 10px 16px; border-top: 1px solid var(--line); background: var(--panel); }
+#play { background: var(--accent); border-color: var(--accent); color: #17120a; min-width: 84px; font-weight: 600; }
+#clock { color: var(--soft); font-variant-numeric: tabular-nums; white-space: nowrap; }
+#bar { flex: 1; position: relative; height: 34px; min-width: 60px; }
+#bar input { position: absolute; inset: 0; width: 100%; margin: 0; background: none; accent-color: var(--accent); }
+#ticks { position: absolute; left: 8px; right: 8px; top: 0; bottom: 0; pointer-events: none; }
+#ticks i { position: absolute; bottom: 0; width: 2px; height: 7px; background: var(--faint); }
+#ticks i.stage { height: 34px; background: var(--line); }
+#from { color: var(--faint); font-size: 13px; white-space: nowrap; }
+@media (max-width: 800px) {
+  body { grid-template: auto minmax(0, 1fr) auto minmax(0, .8fr) / minmax(0, 1fr); }
+  header, footer { grid-column: 1; }
+  header { flex-wrap: wrap; gap: 8px 16px; }
+  footer { order: 1; }
+  aside { order: 2; border-left: 0; }
+  #from { display: none; }
+}
+</style>
+</head>
+<body>
+<header><h1 id="name"></h1><label><span id="pick"></span><select id="who"></select></label></header>
+<div id="map"><canvas id="floor"></canvas><div id="now"></div></div>
+<aside id="steps"></aside>
+<footer><button id="play"></button><span id="clock"></span><div id="bar"><div id="ticks"></div><input id="at" type="range" min="0" step="0.1"></div><span id="from"></span></footer>
+<script id="plan" type="application/json">"%PLAN%"</script>
+<script>
+"use strict";
+const plan = JSON.parse(document.getElementById("plan").textContent), say = plan.texts;
+const $ = id => document.getElementById(id);
+const canvas = $("floor"), draw = canvas.getContext("2d");
+let t = plan.from, playing = false, me = -1, before = 0;
+
+// ---- Where everybody is ---------------------------------------------------------------------------------------------
+function wayOf(short) {
+  const way = [];
+  let e = 0, n = 0, last = null;
+  for (const one of short) {
+    if (typeof one === "number") { for (let i = 0; i < one; ++i) way.push(last); continue; }
+    if (one.length) { e += one[0]; n += one[1]; last = [e / 10, n / 10]; } else last = null;
+    way.push(last);
+  }
+  return way;
+}
+for (const one of [...plan.players, ...plan.enemies]) one.way = wayOf(one.way);
+function where(one, at) {
+  const since = (at - plan.first) / plan.every, i = Math.max(0, Math.min(Math.floor(since), one.way.length - 1)), a = one.way[i], b = one.way[Math.min(i + 1, one.way.length - 1)];
+  if (!a || !b) return a;
+  const part = Math.max(0, Math.min(since - i, 1));
+  return [a[0] + (b[0] - a[0]) * part, a[1] + (b[1] - a[1]) * part];
+}
+const stageAt = at => plan.stages.reduce((now, stage, i) => stage.at <= at + .01 ? i : now, 0);
+const roomAt = at => plan.stages.length ? plan.stages[stageAt(at)].room : 1;
+
+// ---- The map --------------------------------------------------------------------------------------------------------
+const pictures = {};
+for (const [room, floor] of Object.entries(plan.rooms)) { const img = new Image(); img.onload = paint; img.src = floor.png; pictures[room] = img; }
+let view = { east: 0, north: 0, zoom: 6 }, seenRoom = null, moved = false, wide = 0, high = 0, sharp = 1;
+function fit(room) {
+  let e0 = 1e9, e1 = -1e9, n0 = 1e9, n1 = -1e9;
+  for (const one of [...plan.players, ...plan.enemies.filter(x => x.boss)]) one.way.forEach((at, i) => {
+    if (!at || roomAt(plan.first + i * plan.every) !== room) return;
+    e0 = Math.min(e0, at[0]); e1 = Math.max(e1, at[0]); n0 = Math.min(n0, at[1]); n1 = Math.max(n1, at[1]);
+  });
+  if (e1 < e0) { e0 = n0 = -30; e1 = n1 = 30; }
+  view = { east: (e0 + e1) / 2, north: (n0 + n1) / 2, zoom: Math.max(1.5, Math.min(wide / (e1 - e0 + 24), high / (n1 - n0 + 24))) };
+}
+const px = (e, n) => [wide / 2 + (e - view.east) * view.zoom, high / 2 - (n - view.north) * view.zoom];
+const signs = [["#f7e04b", "star"], ["#f58a2a", "ring"], ["#c35be8", "diamond"], ["#3fd15a", "triangle"], ["#b9cbe0", "moon"], ["#3e9bf0", "square"], ["#ee4540", "cross"], ["#f3f1e8", "skull"]];
+function marker(kind, x, y, r) {
+  const [colour, shape] = signs[kind];
+  draw.beginPath(); draw.arc(x, y, r * 1.5, 0, 7); draw.fillStyle = "rgb(12 12 16 / .6)"; draw.fill();
+  draw.lineWidth = 2; draw.strokeStyle = draw.fillStyle = colour; draw.stroke();
+  draw.beginPath();
+  const poly = (...at) => { at.forEach(([a, b], i) => i ? draw.lineTo(x + a * r, y + b * r) : draw.moveTo(x + a * r, y + b * r)); draw.closePath(); };
+  if (shape === "star") poly(...Array.from({ length: 10 }, (_, i) => { const a = i * Math.PI / 5 - Math.PI / 2, d = i % 2 ? .45 : 1; return [Math.cos(a) * d, Math.sin(a) * d]; }));
+  else if (shape === "ring") { draw.arc(x, y, r * .85, 0, 7); draw.arc(x, y, r * .4, 0, 7, true); }
+  else if (shape === "diamond") poly([0, -1], [.8, 0], [0, 1], [-.8, 0]);
+  else if (shape === "triangle") poly([-.95, -.7], [.95, -.7], [0, .95]);
+  else if (shape === "moon") { draw.arc(x, y, r * .95, .9, 5.4); draw.arc(x + r * .5, y, r * .75, 4.9, 1.4, true); }
+  else if (shape === "square") poly([-.75, -.75], [.75, -.75], [.75, .75], [-.75, .75]);
+  else if (shape === "cross") { poly([-1, -.6], [-.6, -1], [1, .6], [.6, 1]); draw.fill(); draw.beginPath(); poly([1, -.6], [.6, -1], [-1, .6], [-.6, 1]); }
+  else { draw.arc(x, y - r * .15, r * .8, 0, 7); draw.rect(x - r * .4, y + r * .45, r * .8, r * .5); }
+  draw.fill();
+}
+function roleSign(role, x, y, r) {
+  const s = r * .55;
+  draw.strokeStyle = draw.fillStyle = "#0d0d10"; draw.lineWidth = Math.max(1.6, r * .2); draw.lineCap = "round";
+  draw.beginPath();
+  if (role === 0) { draw.moveTo(x - s * .8, y - s * .8); draw.lineTo(x + s * .8, y - s * .8); draw.lineTo(x + s * .75, y + s * .2); draw.lineTo(x, y + s); draw.lineTo(x - s * .75, y + s * .2); draw.closePath(); draw.fill(); return; }
+  if (role === 1) { draw.lineWidth *= 1.5; draw.moveTo(x - s * .8, y); draw.lineTo(x + s * .8, y); draw.moveTo(x, y - s * .8); draw.lineTo(x, y + s * .8); }
+  else if (role === 2) { draw.moveTo(x - s * .8, y + s * .8); draw.lineTo(x + s * .8, y - s * .8); draw.moveTo(x - s * .8, y); draw.lineTo(x, y + s * .8); }
+  else { draw.moveTo(x - s * .8, y + s * .8); draw.lineTo(x + s * .8, y - s * .8); draw.moveTo(x, y - s * .8); draw.lineTo(x + s * .8, y - s * .8); draw.lineTo(x + s * .8, y); }
+  draw.stroke();
+}
+let taken = [];          // where there are words already
+function label(words, x, y, colour) {
+  draw.font = "600 12px 'Segoe UI', system-ui, sans-serif"; draw.textAlign = "center"; draw.textBaseline = "middle";
+  const half = draw.measureText(words).width / 2 + 2;
+  if (taken.some(one => Math.abs(one[0] - x) < one[2] + half && Math.abs(one[1] - y) < 13)) return;
+  taken.push([x, y, half]);
+  draw.lineWidth = 3; draw.strokeStyle = "rgb(8 8 10 / .9)"; draw.lineJoin = "round"; draw.strokeText(words, x, y);
+  draw.fillStyle = colour; draw.fillText(words, x, y);
+}
+function onFloor(one) {
+  const [, , kind, ...rest] = one;
+  if (kind === 3) {
+    const [x, y] = px(rest[0] / 10, rest[1] / 10);
+    draw.setLineDash([5, 4]); draw.lineWidth = 2; draw.strokeStyle = "#f9ac2f"; draw.fillStyle = "rgb(12 12 16 / .55)";
+    draw.beginPath(); draw.arc(x, y, 14, 0, 7); draw.fill(); draw.stroke(); draw.setLineDash([]);
+    if (rest[2]) label(rest[2], x, y, "#f9ac2f");
+    if (rest[3]) label(rest[3], x, y + 24, "#f9ac2f");
+    return;
+  }
+  const [e, n, e2, n2, size, arc, safe, landed] = rest, [x, y] = px(e / 10, n / 10), [x2, y2] = px(e2 / 10, n2 / 10), r = size / 10 * view.zoom;
+  draw.beginPath();
+  if (kind === 1) {
+    const long = Math.hypot(x2 - x, y2 - y) || 1, a = -(y2 - y) / long * r / 2, b = (x2 - x) / long * r / 2;
+    draw.moveTo(x + a, y + b); draw.lineTo(x2 + a, y2 + b); draw.lineTo(x2 - a, y2 - b); draw.lineTo(x - a, y - b); draw.closePath();
+  } else if (kind === 2) {
+    const to = Math.atan2(y2 - y, x2 - x), half = arc / 10 * Math.PI / 360;
+    draw.moveTo(x, y); draw.arc(x, y, r, to - half, to + half); draw.closePath();
+  } else draw.arc(x, y, r, 0, 7);
+  const colour = safe ? "76 201 120" : "239 83 60";
+  draw.fillStyle = `rgb(${colour} / ${landed ? .34 : .16})`; draw.fill();
+  draw.lineWidth = 2; draw.strokeStyle = `rgb(${colour} / .85)`; draw.stroke();
+}
+function paint() {
+  const box = canvas.parentElement.getBoundingClientRect(), dense = window.devicePixelRatio || 1;
+  if (box.width !== wide || box.height !== high || dense !== sharp) {
+    wide = box.width; high = box.height; sharp = dense;
+    canvas.width = Math.round(wide * dense); canvas.height = Math.round(high * dense);
+    if (!moved) seenRoom = null;         // it fits again, unless somebody chose what to look at
+  }
+  if (wide < 2 || high < 2) return;      // not on the screen yet
+  const room = roomAt(t);
+  if (room !== seenRoom) { seenRoom = room; moved = false; fit(room); }
+  draw.setTransform(sharp, 0, 0, sharp, 0, 0);
+  draw.fillStyle = "#101014"; draw.fillRect(0, 0, wide, high);
+  taken = [];
+  const floor = plan.rooms[room] || plan.rooms[1], img = pictures[plan.rooms[room] ? room : 1];
+  if (floor && img && img.complete && img.naturalWidth) {
+    // The picture has south at its top
+    const [x, y] = px(floor.east, floor.north), h = floor.high * view.zoom, w = h * img.naturalWidth / img.naturalHeight;
+    draw.save(); draw.translate(x, y); draw.rotate(Math.PI); draw.imageSmoothingQuality = "high"; draw.drawImage(img, -w / 2, -h / 2, w, h); draw.restore();
+  }
+  for (const one of plan.markers) if (one.room === room && t >= one.at && t < one.until) marker(one.is, ...px(one.east, one.north), 9);
+  for (const one of plan.floor) { if (one[0] > t) break; if (t < one[1]) onFloor(one); }
+  const bosses = [], names = [];         // over everybody
+  for (const one of plan.enemies) {
+    const at = where(one, t);
+    if (!at) continue;
+    const [x, y] = px(...at), r = one.boss ? 24 : 15, colour = one.friend ? "#4cc978" : "#e85a50";
+    draw.beginPath(); draw.arc(x, y, r, 0, 7); draw.fillStyle = one.friend ? "rgb(30 90 50 / .55)" : "rgb(120 30 30 / .6)"; draw.fill();
+    draw.lineWidth = 2.5; draw.strokeStyle = colour; draw.stroke();
+    bosses.push([one.name, x, y + r + 11, "#fff"]);
+  }
+  const order = plan.players.map((_, i) => i).filter(i => i !== me);
+  if (me >= 0) order.push(me);
+  for (const i of order) {
+    const one = plan.players[i], at = where(one, t);
+    if (!at) continue;
+    const [x, y] = px(...at), r = i === me ? 14 : 11, colour = "#" + one.colour.toString(16).padStart(6, "0");
+    draw.globalAlpha = me >= 0 && i !== me ? .35 : 1;
+    draw.beginPath(); draw.arc(x, y, r, 0, 7); draw.fillStyle = colour; draw.fill();
+    draw.lineWidth = i === me ? 3 : 1.5; draw.strokeStyle = i === me ? "#fff" : "#0d0d10"; draw.stroke();
+    roleSign(one.role, x, y, r);
+    if (me < 0 ? view.zoom > 4 : i === me) names.unshift([one.name, x, y + r + 9, colour]);
+    draw.globalAlpha = 1;
+  }
+  for (const name of [...bosses, ...names]) label(...name);
+}
+
+// ---- What to do -----------------------------------------------------------------------------------------------------
+const clock = s => Math.floor(Math.round(s) / 60) + ":" + String(Math.round(s) % 60).padStart(2, "0");
+const element = (kind, words, name) => { const one = document.createElement(kind); if (words) one.textContent = words; if (name) one.className = name; return one; };
+let rows = [];
+function list() {
+  const box = $("steps"); box.replaceChildren(); rows = [];
+  let stage = -1;
+  for (const step of plan.steps) {
+    const mine = me >= 0 ? step.yours[me] : null;
+    if (me >= 0 && !mine) continue;
+    const now = stageAt(step.at);
+    if (plan.stages.length && now !== stage) { stage = now; box.append(element("h2", plan.stages[now].name)); }
+    const row = element("button", "", me < 0 ? "step all" : "step"), at = mine ? mine.at : step.at, says = element("div");
+    row.append(element("time", clock(at)));
+    if (plan.icons[step.spell]) { const icon = element("img"); icon.src = plan.icons[step.spell]; icon.alt = ""; row.append(icon); } else row.append(element("i"));
+    says.append(element("b", step.title || (step.at < .05 ? say.at_pull : say.movement_only)));
+    if (step.note) says.append(element("span", step.note, "note"));
+    if (mine) for (const words of mine.says) says.append(element("span", words));
+    else if (step.says) says.append(element("span", step.says));
+    if (mine && mine.leaves !== undefined) says.append(element("span", say.page_leaves.replace("%s", clock(mine.leaves)), "late"));
+    row.append(says);
+    row.onclick = () => { stop(); go(at); };
+    box.append(row); rows.push({ row, from: Math.min(step.at, mine && mine.leaves !== undefined ? mine.leaves : step.at) });
+  }
+  if (!rows.length) box.append(element("p", say.page_none, "none"));
+  lit = null; light();
+}
+let lit = null;
+function light() {
+  let now = null;
+  for (const one of rows) if (one.from <= t + .05) now = one.row;
+  if (now === lit) return;
+  if (lit) lit.classList.remove("on");
+  lit = now;
+  if (!now) return;
+  now.classList.add("on");
+  if (playing) now.scrollIntoView({ block: "nearest" });
+}
+let cards = "";
+function shout() {
+  const now = plan.casts.filter(cast => t >= Math.min(cast.at, cast.lands - 2.5) && t < cast.lands + 1).slice(-3);
+  const key = now.map(cast => cast.title + (t < cast.lands ? (cast.lands - t).toFixed(1) : "")).join();
+  if (key === cards) return;
+  cards = key;
+  $("now").replaceChildren(...now.map(cast => {
+    const card = element("div"), icon = element(plan.icons[cast.spell] ? "img" : "i");
+    if (plan.icons[cast.spell]) { icon.src = plan.icons[cast.spell]; icon.alt = ""; }
+    card.append(icon, element("b", cast.title), element("i", t < cast.lands ? (cast.lands - t).toFixed(1) : ""));
+    const step = plan.steps.find(one => one.title === cast.title && Math.abs(one.at - cast.at) < 1.1);
+    if (step && step.note) card.append(element("p", step.note));
+    return card;
+  }));
+}
+
+// ---- Time -----------------------------------------------------------------------------------------------------------
+function go(to) {
+  t = Math.max(plan.from, Math.min(plan.seconds, to));
+  $("at").value = t; $("clock").textContent = clock(Math.floor(t)) + " / " + clock(plan.seconds);
+  paint(); light(); shout();
+}
+function run(now) {
+  if (!playing) return;
+  const by = Math.min((now - before) / 1000, .25); before = now;
+  go(t + by);
+  if (t >= plan.seconds) stop(); else requestAnimationFrame(run);
+}
+function stop() { playing = false; $("play").textContent = say.page_play; }
+function start() { if (t >= plan.seconds) t = plan.from; playing = true; $("play").textContent = say.page_pause; before = performance.now(); requestAnimationFrame(run); }
+const toggle = () => playing ? stop() : start();
+function choose(who) {
+  me = who; $("who").value = who;
+  // So a reload still knows. A preview in a chat app may not have an address to keep it in.
+  try { history.replaceState(null, "", who < 0 ? "#" : "#" + encodeURIComponent(plan.players[who].name)); } catch { }
+  list(); paint();
+}
+
+$("name").textContent = plan.name === plan.boss || plan.name.includes(plan.boss) ? plan.name : plan.name + " (" + plan.boss + ")";
+$("pick").textContent = say.page_pick;
+$("from").textContent = say.page_made_with;
+$("who").append(new Option(say.page_everybody, -1), ...plan.players.map((one, i) => new Option(one.name, i)));
+$("who").onchange = () => choose(Number($("who").value));
+$("play").onclick = toggle;
+$("at").min = plan.from; $("at").max = plan.seconds; $("at").oninput = () => { stop(); go(Number($("at").value)); };
+for (const [all, name] of [[plan.stages, "stage"], [plan.casts, ""]]) for (const one of all) {
+  const tick = element("i", "", name); tick.style.left = (one.at - plan.from) / (plan.seconds - plan.from) * 100 + "%"; $("ticks").append(tick);
+}
+addEventListener("keydown", press => {
+  if (press.target.matches("select, input") || press.ctrlKey || press.metaKey || press.altKey) return;
+  if (press.key === " " && !press.target.matches("button")) { press.preventDefault(); toggle(); }
+  if (press.key === "ArrowLeft" || press.key === "ArrowRight") { press.preventDefault(); go(t + (press.key === "ArrowLeft" ? -5 : 5)); }
+});
+const fingers = new Map();
+canvas.onpointerdown = one => { try { canvas.setPointerCapture(one.pointerId); } catch { } fingers.set(one.pointerId, [one.offsetX, one.offsetY]); };
+canvas.onpointerup = canvas.onpointercancel = one => fingers.delete(one.pointerId);
+canvas.onpointermove = one => {
+  const was = fingers.get(one.pointerId);
+  if (!was) return;
+  const other = [...fingers].find(([id]) => id !== one.pointerId), now = [one.offsetX, one.offsetY];
+  if (other) zoom(Math.hypot(now[0] - other[1][0], now[1] - other[1][1]) / (Math.hypot(was[0] - other[1][0], was[1] - other[1][1]) || 1), ...other[1]);
+  else { view.east -= (now[0] - was[0]) / view.zoom; view.north += (now[1] - was[1]) / view.zoom; }
+  moved = true; fingers.set(one.pointerId, now); paint();
+};
+function zoom(by, x, y) {
+  const next = Math.max(1, Math.min(40, view.zoom * by)), e = view.east + (x - wide / 2) / view.zoom, n = view.north - (y - high / 2) / view.zoom;
+  view.zoom = next; view.east = e - (x - wide / 2) / next; view.north = n + (y - high / 2) / next;
+}
+canvas.addEventListener("wheel", turn => { turn.preventDefault(); moved = true; zoom(Math.exp(-turn.deltaY * .0012), turn.offsetX, turn.offsetY); paint(); }, { passive: false });
+canvas.ondblclick = () => { seenRoom = null; paint(); };
+new ResizeObserver(paint).observe($("map"));
+stop();
+let asked = "";
+try { asked = decodeURIComponent(location.hash.slice(1)); } catch { }
+choose(plan.players.findIndex(one => one.name === asked));
+go(plan.from);
+</script>
+</body>
+</html>

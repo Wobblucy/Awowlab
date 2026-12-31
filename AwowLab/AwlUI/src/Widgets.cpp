@@ -998,7 +998,7 @@ bool MenuItem(const MenuItemSpec& item) {
 
     ImGui::PushID(text);
     ImGuiSelectableFlags flags = item.enabled ? ImGuiSelectableFlags_None : ImGuiSelectableFlags_Disabled;
-    if (context) flags |= ImGuiSelectableFlags_NoAutoClosePopups;
+    if (context || item.keepOpen) flags |= ImGuiSelectableFlags_NoAutoClosePopups;
     const bool clicked = ImGui::Selectable("##item", false, flags, ImVec2(0.0f, height));
 #if AWOWLAB_UI_CAPTURE
     imgui_item_log::labelLastItem(text);
@@ -2218,6 +2218,16 @@ bool PasteField(const char* id, char* buf, size_t size, const char* hint, float 
     return (entered || pasted) && buf[0] != '\0';
 }
 
+float WordTag(ImVec2 leftMiddle, const char* text) {
+    const float s = ImGui::GetIO().FontGlobalScale;
+    const auto [x, midY] = leftMiddle;
+    const float w = TextWidth(TextRole::Caption, text) + 12.0f * s, h = LineHeight(TextRole::Caption) + 4.0f * s;
+    ImGui::GetWindowDrawList()->AddRectFilled(ImVec2(x, midY - h * 0.5f), ImVec2(x + w, midY + h * 0.5f),
+                                              U32(ImVec4(T::Accent.x, T::Accent.y, T::Accent.z, 0.16f)), kRadiusTight * s);
+    TextAt(ImVec2(x + 6.0f * s, midY - LineHeight(TextRole::Caption) * 0.5f), TextRole::Caption, text, 0.0f, T::Accent);
+    return w;
+}
+
 bool ActionRow(const char* id, const char* label, float width, bool enabled, const char* tooltip, bool selected,
                const char* figure, const char* tag) {
     const float s = ImGui::GetIO().FontGlobalScale;
@@ -2246,11 +2256,7 @@ bool ActionRow(const char* id, const char* label, float width, bool enabled, con
     TextAt(ImVec2(min.x, midY - LineHeight(TextRole::Body) * 0.5f), TextRole::Body, label, width - 20.0f * s,
            enabled ? T::TextPrimary : T::TextDisabled);
     if (tag && tag[0]) {
-        const float x = min.x + (std::min)(TextWidth(TextRole::Body, label), width - 20.0f * s) + 8.0f * s;
-        const float w = TextWidth(TextRole::Caption, tag) + 12.0f * s, h = LineHeight(TextRole::Caption) + 4.0f * s;
-        draw->AddRectFilled(ImVec2(x, midY - h * 0.5f), ImVec2(x + w, midY + h * 0.5f),
-                            U32(ImVec4(T::Accent.x, T::Accent.y, T::Accent.z, 0.16f)), kRadiusTight * s);
-        TextAt(ImVec2(x + 6.0f * s, midY - LineHeight(TextRole::Caption) * 0.5f), TextRole::Caption, tag, 0.0f, T::Accent);
+        WordTag(ImVec2(min.x + (std::min)(TextWidth(TextRole::Body, label), width - 20.0f * s) + 8.0f * s, midY), tag);
     }
     const float chevron = 14.0f * s;
     icons::ChevronRight(draw, ImVec2(max.x - chevron, midY - chevron * 0.5f), chevron, U32(T::TextMuted));

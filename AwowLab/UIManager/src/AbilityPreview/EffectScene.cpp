@@ -10,6 +10,7 @@ namespace {
 constexpr double kStepMs = 1000.0 / 48.0;
 constexpr double kTailMs = 1500.0;            // how long an ended item may take to leave
 constexpr size_t kMaxParticles = 600;         // per emitter
+constexpr int64_t kChapter = 480;             // steps, 10 seconds, see startChapter
 
 // The stage: the boss on the right, what it aims at in front of the camera
 constexpr Vec3 kTarget{16.0f, 5.6f, 0.0f};
@@ -67,6 +68,24 @@ float random01(uint32_t& state) {
     uint32_t t = (state ^ (state >> 15)) * (1u | state);
     t = (t + (t ^ (t >> 7)) * (61u | t)) ^ t;
     return static_cast<float>((t ^ (t >> 14)) / 4294967296.0);
+}
+
+// How many steps back anything a model's emitters put out can still be there from
+int64_t stepsOfPast(const Model& m) {
+    float longest = 0;
+    for (const Emitter& e : m.emitters) {
+        for (const Track::Keys& k : e.life.keys) {
+            for (const float life : k.values) longest = std::max(longest, life + std::abs(e.lifeVariation));
+        }
+    }
+    return static_cast<int64_t>(std::min(longest, 3600.0f) * 1000.0 / kStepMs) + 2;
+}
+
+// Every ten seconds an effect draws its luck anew, by nothing but how far in it is. So a moment far in looks the same
+// whether it was played up to or jumped to, without all that came before.
+void startChapter(EffectScene::Instance& n, size_t index, int64_t chapter) {
+    n.random = static_cast<uint32_t>(1000 + index) + static_cast<uint32_t>(chapter) * 0x9E3779B9u;
+    for (EffectScene::EmitterState& e : n.emitters) e.owed = random01(n.random);
 }
 
 double wrap(double value, double period) {
@@ -260,8 +279,7 @@ bool clockAt(const TimelineItem& item, double time, Clock& out) {
 void EffectScene::add(const Model& model, const TimelineItem* source, float lift) {
     Instance n;
     n.model = &model;
-    n.source = source;
-    if (source) n.item = *source;
+    if (source) n.source = n.item = *source;
     n.lift = lift;
     n.bones.resize(model.bones.size());
     n.emitters.resize(model.emitters.size());
@@ -407,14 +425,15 @@ void EffectScene::aim(Instance& n, const Place& at) const {
     const TimelineItem& source = *n.source;
     const bool missile = source.on == TimelineItem::On::Missile;
     const bool caster = source.on == TimelineItem::On::Caster;
-    n.item.yaw = source.yaw + (caster || missile ? at.casterYaw : 0.0f);
+    n.item.yaw = source.yaw + (caster || missile ? at.casterYaw : at.targetYaw);
     n.to = caster ? onCaster(source.attachment) : onTarget(source.attachment);
-    for (int k = 0; k < 3; ++k) n.to[k] += source.offset[k];
+    // Offsets are in their unit's own frame: front, left, up
+    const Vec3 offset = transformDirection(caster ? facing : compose({}, axisQuat(2, at.targetYaw), {1, 1, 1}), source.offset);
+    for (int k = 0; k < 3; ++k) n.to[k] += offset[k];
     n.to[1] += n.aside;
     n.to[2] += n.lift;
     n.from = n.to;
     if (missile) {
-        // Launch offsets are in the caster's own frame: front, left, up
         n.from = onCaster(source.fromAttachment > 0 ? source.fromAttachment : kDefaultMissileAttachment);
         const Vec3 o = transformDirection(facing, source.castOffset);
         for (int k = 0; k < 3; ++k) n.from[k] += o[k];
@@ -445,6 +464,7 @@ Place EffectScene::placeAt(double time) const {
     }
     constexpr float kPi = 3.14159265358979f;
     p.casterYaw += std::remainder(b.casterYaw - a.casterYaw, 2.0f * kPi) * f;   // the short way round
+    p.targetYaw += std::remainder(b.targetYaw - a.targetYaw, 2.0f * kPi) * f;
     return p;
 }
 
@@ -470,6 +490,18 @@ void EffectScene::moveBody(const Vec3& at, float yaw, float scale) {
     body.item.yaw = yaw;
     body.item.scale = scale;
     body.from = body.to = at;
+}
+
+void EffectScene::turnCaster(float yaw) {
+    if (stage_.places.empty() || std::abs(yaw - stage_.places.front().casterYaw) < 1e-4f) return;
+    for (Place& p : stage_.places) {
+        const float reach = std::hypot(p.target[0] - p.caster[0], p.target[1] - p.caster[1]);
+        p.casterYaw = yaw;
+        if (stage_.facesFarEnd) p.target = {p.caster[0] + std::cos(yaw) * reach, p.caster[1] + std::sin(yaw) * reach, p.target[2]};
+    }
+    for (Instance& n : instances_) {
+        if (n.source) aim(n, stage_.places.front());
+    }
 }
 
 bool EffectScene::openBody(const PreviewPack& pack, const Caster& who) {
@@ -540,15 +572,24 @@ void EffectScene::seek(double ms, const Camera& camera) {
     time_ = std::clamp(ms, 0.0, end);
     const int64_t wanted = std::llround(time_ / kStepMs);
     if (wanted < ticks_) restart();
-    while (ticks_ < wanted) {
-        const double t = static_cast<double>(++ticks_) * kStepMs;
-        for (Instance& i : instances_) {
-            // Only what has particles needs its past; the rest is posed below
-            if (i.emitters.empty()) continue;
-            pose(i, t, camera);
-            if (i.visible) step(i, t, static_cast<float>(kStepMs / 1000.0));
+    for (size_t index = 0; index < instances_.size(); ++index) {
+        Instance& n = instances_[index];
+        // Only what has particles needs its past; the rest is posed below
+        if (n.emitters.empty()) continue;
+        int64_t tick = ticks_ + 1;
+        const int64_t start = (wanted - stepsOfPast(*n.model)) / kChapter * kChapter;
+        if (start > tick) {
+            tick = start;
+            for (EmitterState& e : n.emitters) e.live.clear();
+        }
+        for (; tick <= wanted; ++tick) {
+            if (tick > 0 && tick % kChapter == 0) startChapter(n, index, tick / kChapter);
+            const double t = static_cast<double>(tick) * kStepMs;
+            pose(n, t, camera);
+            if (n.visible) step(n, t, static_cast<float>(kStepMs / 1000.0));
         }
     }
+    ticks_ = std::max(ticks_, wanted);
     for (Instance& i : instances_) pose(i, time_, camera);
 }
 

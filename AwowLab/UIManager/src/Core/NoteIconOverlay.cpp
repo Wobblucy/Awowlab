@@ -4,6 +4,7 @@
 #include "AnnotationManager/include/AnnotationMotionCalculator.h"
 #include "AnnotationManager/include/NoteIconPlacement.h"
 #include "AwlUI/Components.h"
+#include "AwlUI/Icons.h"
 #include "AwlUI/Layout.h"
 #include "AwlUI/Theme.h"
 #include "Camera/Camera3D.h"
@@ -47,7 +48,8 @@ void NoteIconOverlay::setShown(bool shown) {
 
 std::optional<std::pair<float, float>> NoteIconOverlay::pointForCapture() { return firstDrawn; }
 
-void NoteIconOverlay::render(const AnnotationManager& notes, Camera3D& camera, SpellIconLoader& icons, int32_t now) {
+void NoteIconOverlay::render(const AnnotationManager& notes, Camera3D& camera, SpellIconLoader& icons, int32_t now,
+                             const std::function<void(uint32_t spell)>& tip) {
     firstDrawn.reset();
     if (!shown()) return;
     const std::vector<const Annotation*> visible = notes.getVisibleAnnotations(now);
@@ -122,8 +124,37 @@ void NoteIconOverlay::render(const AnnotationManager& notes, Camera3D& camera, S
     for (auto it = drawn.rbegin(); it != drawn.rend(); ++it) {
         const float reach = it->second * 0.5f + kFrame * s;
         if (std::abs(mouse.x - it->first->at.x) > reach || std::abs(mouse.y - it->first->at.y) > reach) continue;
+        if (tip) {
+            tip(it->first->spellId);
+            break;
+        }
         const char* name = SPELL_NAME(it->first->spellId);
         awlui::ShowTooltip(name && name[0] ? name : std::to_string(it->first->spellId).c_str());
         break;
+    }
+}
+
+void NoteIconOverlay::renderMarkers(const AnnotationManager& notes, Camera3D& camera, int32_t now, ImDrawList* draw, ImVec2 screen) {
+    constexpr float kYards = 3.0f, kSmallest = 18.0f;
+    float view[16];
+    camera.getViewMatrix(view);
+    struct Floating {
+        const Annotation* note;
+        ImVec2 at;
+        float size;
+    };
+    std::vector<Floating> all;
+    for (const Annotation* note : notes.getVisibleAnnotations(now)) {
+        if (note->worldMarkerType == WorldMarkerType::None || note->drawnAsEffect) continue;
+        const auto at = camera.worldToScreen(note->currentX, note->currentY, note->markerHeight, screen.x, screen.y);
+        // A yard to the right, as the camera sees it
+        const auto beside = camera.worldToScreen(note->currentX + view[0], note->currentY + view[4], note->markerHeight + view[8], screen.x, screen.y);
+        if (!at.visible || !beside.inFront) continue;
+        all.push_back({note, ImVec2(at.x, at.y), (std::max)(std::hypot(beside.x - at.x, beside.y - at.y) * kYards, kSmallest * awlui::Scale())});
+    }
+    // The nearer ones over those behind them
+    std::ranges::stable_sort(all, {}, &Floating::size);
+    for (const Floating& one : all) {
+        awlui::icons::MarkerGlyph(draw, one.at, one.size, static_cast<awlui::theme::MarkerKind>(static_cast<int>(one.note->worldMarkerType) - 1));
     }
 }

@@ -4,6 +4,8 @@
 #include "AwlUI/Icons.h"
 #include "AwlUI/Theme.h"
 
+#include <string>
+
 // Placing things, reading keys and plain drawing for panels. Thin on purpose:
 // most of these are one ImGui call, so a panel never has to call ImGui itself
 // and every page reads and behaves the same way.
@@ -11,6 +13,17 @@ namespace awlui {
 
 // The UI scale; every pixel size in a panel is multiplied by it
 float Scale();
+// Another scale for a picture that isn't the window's, for as long as it lives
+class ScaleFor {
+public:
+    explicit ScaleFor(float scale);
+    ~ScaleFor();
+    ScaleFor(const ScaleFor&) = delete;
+    ScaleFor& operator=(const ScaleFor&) = delete;
+
+private:
+    float was_;
+};
 // Seconds since the app started, for timers and fades
 double Now();
 // How long the last frame took, in seconds
@@ -38,7 +51,9 @@ ImVec2 Available();
 // Takes up space without drawing
 void Reserve(ImVec2 size);
 // A hit area with nothing drawn; true when clicked
-bool HitArea(const char* id, ImVec2 size);
+// What the click driver calls the item before this one; nothing in a normal build
+void NameLastItem(const char* name);
+bool HitArea(const char* id, ImVec2 size, const char* says = nullptr);   // `says`: the words drawn over it
 
 ImVec2 LastItemMin();
 ImVec2 LastItemMax();
@@ -134,6 +149,12 @@ ImVec2 ToolWindowSize();
 // opens in its first place again; saved with the other places
 void ForgetWindowPlace(const char* id);
 
+// A plain opaque box over the scene, for what no tool window's title row
+// fits: a line about what is shown, a panel that hangs from the bar. Draw
+// into [min, max]; EndSceneBox after it.
+void BeginSceneBox(const char* id, ImVec2 min, ImVec2 max, float rounding = theme::RadiusCard);
+void EndSceneBox();
+
 // Text size: the steps offered, and setting one. The size is the layout
 // scale (Scale() reads it back), so text, controls and gaps grow together.
 constexpr float kUiScaleSteps[] = {0.9f, 1.0f, 1.1f, 1.25f, 1.5f, 1.75f, 2.0f};
@@ -158,6 +179,9 @@ void SetAreaScroll(float y);
 float AreaHeight();
 // Scrolls so the cursor's line sits at `ratio` of the area's height
 void ScrollToCursor(float ratio);
+// Scrolls as little as it takes to see all from `top` (as Cursor() gave it)
+// to the cursor, or its beginning when it is taller than the area
+void ScrollIntoView(float top, float margin);
 // A fade over the area's bottom edge while there is more below
 void FadeAreaBottom(float height, ImVec4 colour);
 
@@ -202,6 +226,8 @@ bool ShiftHeld();
 // Shift+F10 or the Menu key: open the context menu of what has the keys
 bool MenuKeyPressed();
 
+// The text on the clipboard, if any
+std::string Clipboard();
 // Puts text on the clipboard
 void SetClipboard(const char* text);
 
@@ -261,6 +287,9 @@ bool SceneKeyPressed(ImGuiKey key, bool repeat = true);
 // A key held down, for movement that runs while held; also the caller
 // checks Typing()
 bool SceneKeyHeld(ImGuiKey key);
+// Asked for in every frame, this key is only the scene's: it doesn't move the
+// focus ring from one control to the next
+void KeepForScene(ImGuiKey key);
 // The frame being drawn, counted from the start
 int FrameNumber();
 // Input came in since the last frame (keys, the mouse, the window), so the

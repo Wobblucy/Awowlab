@@ -10,16 +10,20 @@ kill on Normal, where Heat Vent, Destabilize and Realmbreaker Round match to the
 
 It is the hit before armour, defensives and other reductions, and before a shared
 hit is split. The other raid difficulties use the same tables but were not checked.
+
+Absorbs, of healing and of damage, grow with the players' health instead of the difficulty's
+own damage: PlayerHealthMod in place of CreatureSpellDamageMod. That matches logged pulls to
+the point: Wrack and Dreadmarch on normal, heroic and mythic, Veil of Twilight on mythic.
 """
 DIFFICULTIES = (17, 14, 15, 16)    # raid finder, normal, heroic, mythic: the pack's bit order
 GROUP_SIZE = 3                     # a spell heading its own section has at least this many below it
 
 
 class Tuning:
-    """What a 100% creature spell hits for, per difficulty, in one encounter."""
+    """What a 100% creature spell hits for and absorbs, per difficulty, in one encounter."""
 
     def __init__(self, game, dungeon_encounter):
-        self.full_hit = {}
+        self.full_hit, self.full_absorb = {}, {}
         row = game.by_id("DungeonEncounter", {dungeon_encounter}).get(dungeon_encounter)
         for d in game.rows("MapDifficulty", "MapID", {int(row["MapID"])}) if row else []:
             tuning = int(d["ContentTuningID"])
@@ -30,20 +34,24 @@ class Tuning:
             stat = stats.get(int(content["ExpansionID"])) or stats.get(-2)   # -2: any expansion
             if not stat:
                 continue
-            hit = float(stat["CreatureSpellDamage"])
+            hit = absorb = float(stat["CreatureSpellDamage"])
             mods = {int(r["ExpectedStatModID"]) for r in game.rows("ContentTuningXExpected", "ContentTuningID", {tuning})}
             for m in game.by_id("ExpectedStatMod", mods).values():
                 hit *= float(m["CreatureSpellDamageMod"])
+                absorb *= float(m["PlayerHealthMod"])
             self.full_hit[int(d["DifficultyID"])] = hit
+            self.full_absorb[int(d["DifficultyID"])] = absorb
 
-    def damage(self, effect, difficulty):
+    def amount(self, effect, difficulty):
         """An amount, or None for an effect this scaling doesn't cover."""
+        on_unit = int(effect["Effect"]) in (6, 35, 27, 65, 119, 128, 129, 143, 202)
         direct = int(effect["Effect"]) in (2, 9)
-        periodic = int(effect["Effect"]) in (6, 35, 27, 65, 119, 128, 129, 143, 202) and int(effect["EffectAura"]) in (3, 53)
+        periodic = on_unit and int(effect["EffectAura"]) in (3, 53)
+        absorbs = on_unit and int(effect["EffectAura"]) in (69, 301)
         percent = float(effect["EffectBasePointsF"])
-        if not (direct or periodic) or percent <= 0 or float(effect["Coefficient"]) or difficulty not in self.full_hit:
+        if not (direct or periodic or absorbs) or percent <= 0 or float(effect["Coefficient"]) or difficulty not in self.full_hit:
             return None
-        return self.full_hit[difficulty] * percent / 100
+        return (self.full_absorb if absorbs else self.full_hit)[difficulty] * percent / 100
 
 
 def phases(game, encounter, boss, boss_in_phase, name_of, done_by={}):

@@ -69,7 +69,10 @@ void ImGuiTestEngineHook_ItemAdd(ImGuiContext* ctx, ImGuiID id, const ImRect& bb
     item.max = bb.Max;
     if (window) {
         item.window = window->Name;
-        item.visible = bb.Overlaps(window->ClipRect);
+        // A row that is half cut off can't be clicked for sure
+        const ImVec2 middle = bb.GetCenter();
+        const float half = bb.GetHeight() < 100.0f ? bb.GetHeight() * 0.35f : 0.0f;
+        item.visible = window->ClipRect.Contains(ImVec2(middle.x, middle.y - half)) && window->ClipRect.Contains(ImVec2(middle.x, middle.y + half));
         if (!window->IDStack.empty()) {
             item.idSeed = window->IDStack.back();
         }

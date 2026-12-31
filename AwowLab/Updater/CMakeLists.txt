@@ -10,6 +10,7 @@ set(UPDATER_SOURCES
     main.cpp
     Updater.cpp
     HttpDownloader.cpp
+    ResumingDownload.cpp
     HashVerifier.cpp
     FileReplacer.cpp
     ProgressWindow.cpp
@@ -26,6 +27,7 @@ set_source_files_properties(miniz.c PROPERTIES COMPILE_FLAGS "/W0")
 set(UPDATER_HEADERS
     Updater.h
     HttpDownloader.h
+    ResumingDownload.h
     HashVerifier.h
     FileReplacer.h
     ProgressWindow.h

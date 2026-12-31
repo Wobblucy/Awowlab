@@ -307,6 +307,9 @@ bool ImGuiManager::initialize(GLFWwindow* window, VkInstance instance,
 
     ImGuiIO& io = ImGui::GetIO();
     io.ConfigFlags |= ImGuiConfigFlags_NavEnableKeyboard;
+#if defined(NDEBUG) && !AWOWLAB_UI_CAPTURE
+    io.ConfigDebugHighlightIdConflicts = false;     // a box for developers
+#endif
 
     // On first run the text size starts at the monitor's Windows scale:
     // GLFW makes the app DPI aware, so at 150% it would otherwise draw at
@@ -825,7 +828,7 @@ void ImGuiManager::followTextSize() {
     }
     // and the fonts drawn again at it once it has held for a moment, or at
     // once for a language they lack the characters of
-    const float density = std::max(1.0f, savedFontScale_);
+    const float density = std::max({1.0f, savedFontScale_, filmDensity_});
     const bool resized = density != fontDensity_ && now - fontScaleChangedAt_ >= 0.15;
     if (resized) fontDensity_ = density;
     if (takeLanguageGlyphs() || resized) rebuildFontAtlas();

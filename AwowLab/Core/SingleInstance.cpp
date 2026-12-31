@@ -1,4 +1,5 @@
 #include "SingleInstance.h"
+#include "Core/Utils/FileNameUtils.h"
 
 #ifdef _WIN32
 #include <windows.h>
@@ -26,7 +27,12 @@ public:
     HWND hwnd_ = nullptr;
     WNDPROC originalWndProc_ = nullptr;
     std::function<void(const std::string&)> fileReceivedCallback_;
-    std::queue<std::string> pendingFiles_;
+    struct Pending {
+        std::string file;
+        bool dropped = false;
+    };
+    std::queue<Pending> pendingFiles_;
+    bool wasDropped_ = false;
     std::mutex queueMutex_;
 
     static Impl* instance_;  // For window proc callback
@@ -142,7 +148,7 @@ public:
             std::string filePath(static_cast<const char*>(cds->lpData), cds->cbData - 1);
 
             std::lock_guard<std::mutex> lock(queueMutex_);
-            pendingFiles_.push(filePath);
+            pendingFiles_.push({filePath});
 
             if (fileReceivedCallback_) {
                 fileReceivedCallback_(filePath);
@@ -176,6 +182,17 @@ public:
 
         instance_ = this;
 
+        // The first of the files dropped on the window that AwowLab can open
+        glfwSetDropCallback(static_cast<GLFWwindow*>(glfwWindow), [](GLFWwindow*, int count, const char** paths) {
+            for (int i = 0; instance_ && i < count; ++i) {
+                const std::string_view path = paths[i];
+                if (!files::isPlanPath(path) && !files::isSnapshotPath(path) && !files::isPagePath(path)) continue;
+                std::lock_guard<std::mutex> lock(instance_->queueMutex_);
+                instance_->pendingFiles_.push({std::string(path), true});
+                return;
+            }
+        });
+
         // Subclass the window to intercept WM_COPYDATA
         originalWndProc_ = reinterpret_cast<WNDPROC>(
             SetWindowLongPtrW(hwnd_, GWLP_WNDPROC, reinterpret_cast<LONG_PTR>(subclassedWndProc))
@@ -187,9 +204,10 @@ public:
         if (pendingFiles_.empty()) {
             return "";
         }
-        std::string file = pendingFiles_.front();
+        Pending next = std::move(pendingFiles_.front());
         pendingFiles_.pop();
-        return file;
+        wasDropped_ = next.dropped;
+        return std::move(next.file);
     }
 
     bool hasPendingFile() const {
@@ -241,6 +259,8 @@ bool SingleInstance::hasPendingFile() const {
     return pImpl_->hasPendingFile();
 }
 
+bool SingleInstance::wasDropped() const { return pImpl_->wasDropped_; }
+
 } // namespace awow
 
 #else
@@ -269,6 +289,7 @@ void SingleInstance::installWindowHook(void*) {}
 void SingleInstance::processPendingFiles() {}
 std::string SingleInstance::getAndClearPendingFile() { return pImpl_->getAndClearPendingFile(); }
 bool SingleInstance::hasPendingFile() const { return pImpl_->hasPendingFile(); }
+bool SingleInstance::wasDropped() const { return false; }
 
 } // namespace awow
 

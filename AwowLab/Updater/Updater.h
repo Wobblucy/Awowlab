@@ -1,6 +1,7 @@
 #pragma once
 
 #include "ManifestParser.h"
+#include "ResumingDownload.h"
 #include "AwowLabBuildOptions.h"
 #include <string>
 #include <vector>
@@ -9,8 +10,6 @@
 
 namespace awow::updater {
 
-class HttpDownloader;
-
 struct UpdateResult {
     bool success = false;
     std::string errorMessage;
@@ -18,10 +17,14 @@ struct UpdateResult {
     int filesSkipped = 0;       // already up to date
     int filesFailed = 0;
     bool needsRestart = false;  // the updater replaced itself; run it again to continue
+    bool changedInstall = false;    // until this is set, the installed version is untouched
+    uint64_t bytesArrived = 0;  // downloaded and kept, of bytesWanted
+    uint64_t bytesWanted = 0;
 };
 
-// overallProgress runs from 0.0 to 1.0.
-using UpdateProgressCallback = std::function<void(const std::string& status, float overallProgress)>;
+// overallProgress runs from 0.0 to 1.0. Returns false once the user has
+// cancelled, which stops the update as long as nothing has been replaced.
+using UpdateProgressCallback = std::function<bool(const std::string& status, float overallProgress)>;
 
 // Finds the latest GitHub release, verifies its manifest, and downloads only
 // the files whose hashes differ from what is installed.
@@ -48,8 +51,9 @@ public:
     // which is how the app launches it.
     bool runsFromInstall() const { return runsFromInstall_; }
 
-    // The new version, or nullopt when everything is current (or on error).
-    std::optional<std::string> checkForUpdate();
+    // The new version, or nullopt when everything is current. Also nullopt on
+    // an error, with getLastError set.
+    std::optional<std::string> checkForUpdate(const UpdateProgressCallback& progress = nullptr);
 
     // Permit installing a release older than the current one. Off by
     // default; meant for support and recovery.
@@ -66,34 +70,42 @@ public:
 private:
     bool loadLocalVersion();
     bool saveLocalVersion();
-    bool fetchRemoteVersion();
-    bool fetchManifest();
+    bool fetchRemoteVersion(const DownloadHooks& hooks);
+    bool fetchManifest(const DownloadHooks& hooks);
     bool isBlockedDowngrade(const std::string& availableVersion);
     std::string calculateLocalFileHash(const std::string& relativePath);
 
-    // True if a newer updater was staged and this run should stop there.
-    bool checkAndPerformSelfUpdate(UpdateProgressCallback progress, UpdateResult& result);
+    // What the manifest lists and the install doesn't have.
+    std::vector<Download> missingDownloads();
+    DownloadFolder downloadFolder(const DownloadHooks& hooks) const;
 
-    // The steps of performUpdate, in the order it runs them.
+    // True if the release needs a newer updater, and this run should stop there.
+    bool checkAndPerformSelfUpdate(const DownloadHooks& hooks, UpdateResult& result);
+
+    // The steps of performUpdate once every download is there, in the order it
+    // runs them.
     void createManifestFolders();
-    void installFiles(HttpDownloader& downloader,
+    void installFiles(const DownloadFolder& downloads,
                       const UpdateProgressCallback& progress,
                       UpdateResult& result);
-    // Downloads only the chunks whose hash changed.
+    // Unpacks only the chunks whose hash changed.
     void installChunkedArchive(const ArchiveEntry& archive,
                                const std::string& extractDir,
-                               HttpDownloader& downloader,
+                               const DownloadFolder& downloads,
                                const UpdateProgressCallback& progress,
                                UpdateResult& result);
     void installSingleArchive(const ArchiveEntry& archive,
                               const std::string& extractDir,
-                              HttpDownloader& downloader,
+                              const DownloadFolder& downloads,
                               const UpdateProgressCallback& progress,
                               UpdateResult& result);
 
     // Clears map assets left in the folder roots by installs from before
     // the defaults/ layout (0.22.0).
     void migrateToDefaultsLayout(UpdateProgressCallback progress);
+
+    // Clears what earlier updaters downloaded to and left when closed midway.
+    void removeOldTempFiles();
 
     std::string repoOwner_ = AWOWLAB_UPDATE_REPO_OWNER;
     std::string repoName_ = AWOWLAB_UPDATE_REPO_NAME;

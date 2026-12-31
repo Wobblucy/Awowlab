@@ -10,6 +10,9 @@
 #include "AwlUI/Icons.h"
 #include "AwlUI/Text.h"
 #include "AwlUI/Widgets.h"
+#if AWOWLAB_UI_CAPTURE
+#include "Core/ImGuiItemLog.h"
+#endif
 #include <imgui_internal.h>
 
 #include <algorithm>
@@ -19,6 +22,18 @@ namespace awlui {
 float Scale() {
     return ImGui::GetIO().FontGlobalScale;
 }
+
+namespace {
+// ImGui works the text size out again only when a font is set
+void setScale(float scale) {
+    ImGui::GetIO().FontGlobalScale = scale;
+    ImGui::PushFont(ImGui::GetFont());
+    ImGui::PopFont();
+}
+}  // namespace
+
+ScaleFor::ScaleFor(float scale) : was_(Scale()) { setScale(scale); }
+ScaleFor::~ScaleFor() { setScale(was_); }
 
 double Now() {
     return ImGui::GetTime();
@@ -87,8 +102,18 @@ void Reserve(ImVec2 size) {
     ImGui::Dummy(size);
 }
 
-bool HitArea(const char* id, ImVec2 size) {
-    return ImGui::InvisibleButton(id, ImVec2(std::max(size.x, 1.0f), std::max(size.y, 1.0f)));
+void NameLastItem([[maybe_unused]] const char* name) {
+#if AWOWLAB_UI_CAPTURE
+    imgui_item_log::labelLastItem(name);
+#endif
+}
+
+bool HitArea(const char* id, ImVec2 size, [[maybe_unused]] const char* says) {
+    const bool pressed = ImGui::InvisibleButton(id, ImVec2(std::max(size.x, 1.0f), std::max(size.y, 1.0f)));
+#if AWOWLAB_UI_CAPTURE
+    if (says) imgui_item_log::labelLastItem(says);
+#endif
+    return pressed;
 }
 
 ImVec2 LastItemMin() {
@@ -405,6 +430,25 @@ void EndToolWindow() {
     ImGui::End();
 }
 
+void BeginSceneBox(const char* id, ImVec2 min, ImVec2 max, float rounding) {
+    ImGui::SetNextWindowPos(min);
+    ImGui::SetNextWindowSize(ImVec2(max.x - min.x, max.y - min.y));
+    ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(0.0f, 0.0f));
+    ImGui::PushStyleVar(ImGuiStyleVar_WindowBorderSize, 1.0f);
+    ImGui::PushStyleVar(ImGuiStyleVar_WindowRounding, rounding);
+    ImGui::PushStyleColor(ImGuiCol_WindowBg, theme::Surface1);
+    ImGui::PushStyleColor(ImGuiCol_Border, theme::BorderStrong);
+    ImGui::Begin(id, nullptr,
+                 ImGuiWindowFlags_NoDecoration | ImGuiWindowFlags_NoMove | ImGuiWindowFlags_NoSavedSettings |
+                     ImGuiWindowFlags_NoScrollWithMouse);
+    ImGui::PopStyleColor(2);
+    ImGui::PopStyleVar(3);
+}
+
+void EndSceneBox() {
+    ImGui::End();
+}
+
 ImVec2 ToolWindowSize() {
     return ImGui::GetWindowSize();
 }
@@ -470,6 +514,13 @@ float AreaHeight() {
 
 void ScrollToCursor(float ratio) {
     ImGui::SetScrollHereY(ratio);
+}
+
+void ScrollIntoView(float top, float margin) {
+    const float above = top - margin - ImGui::GetWindowPos().y;
+    const float below = ImGui::GetCursorScreenPos().y + margin - (ImGui::GetWindowPos().y + ImGui::GetWindowHeight());
+    const float by = above < 0 ? above : (std::min)((std::max)(below, 0.0f), above);
+    if (by != 0) ImGui::SetScrollY((std::max)(ImGui::GetScrollY() + by, 0.0f));
 }
 
 void FadeAreaBottom(float height, ImVec4 colour) {
@@ -548,6 +599,11 @@ constexpr ImGuiKey kBindable[] = {
 };
 
 }  // namespace
+
+std::string Clipboard() {
+    const char* text = ImGui::GetClipboardText();
+    return text ? text : "";
+}
 
 void SetClipboard(const char* text) {
     ImGui::SetClipboardText(text ? text : "");
@@ -936,6 +992,10 @@ bool SceneKeyPressed(ImGuiKey key, bool repeat) {
 
 bool SceneKeyHeld(ImGuiKey key) {
     return ImGui::IsKeyDown(key);
+}
+
+void KeepForScene(ImGuiKey key) {
+    ImGui::SetKeyOwner(key, ImGui::GetID("##scene_keys"));
 }
 
 int FrameNumber() {

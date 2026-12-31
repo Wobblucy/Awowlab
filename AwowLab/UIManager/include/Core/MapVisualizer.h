@@ -6,12 +6,15 @@
 #include <cstdint>
 #include <optional>
 #include <unordered_map>
+#include <utility>
 #include <functional>
 #include <vulkan/vulkan.h>
 #include <imgui.h>
 #include "Core/SnapshotSaveResult.h"
 #include "UI/Replay/SubjectMenu.h"
+#include "UI/WorldMapTextureManager.h"  // For MapWorldBounds
 
+namespace ability_preview { class NoteEffects; }
 class EventDatabase;
 class SpellCastDatabase;
 class SpellGCDDatabase;
@@ -42,6 +45,7 @@ class AnnotationManager;
 class VulkanTextureManager;
 class AutoAnnotationTriggerManager;
 class MapNotesPanel;
+namespace planner { class PlanView; }
 class MapChangeController;
 class EncounterTextureManager;
 struct HostileCreatureSpells;
@@ -177,6 +181,42 @@ public:
     // Unload databases before switching encounters
     void unloadDatabases();
 
+    // Everything loaded between these two is another version of the pull on
+    // screen, in the same room: a plan that was changed. The camera, the
+    // clock, the models, the floor, the placed notes, the selection and the
+    // open panels stay. The old version has to live until endSwap().
+    void beginSwap();
+    void endSwap();
+    // Not while Play Along or its setup is on: they hold the pull's casts
+    bool canSwap() const { return !playAlong_ && !playAlongSetup_; }
+
+    // Shows the pull, which is a plan's, in the planner's view instead of the
+    // replay's: its bar, map and timeline, and its own camera. Null puts the
+    // replay's back. Leaving by the view's trail sets the navigation flags:
+    // the landing page for Home, the encounter selector for one step back.
+    void setPlanView(planner::PlanView* view);
+    void goTo(double seconds);           // of the pull
+    // Drawn over the scene, under the panels, at so many seconds of the pull
+    using SceneOverlay = std::function<void(Camera3D& camera, double seconds)>;
+    void setSceneOverlay(SceneOverlay overlay) { sceneOverlay_ = std::move(overlay); }
+
+    // The open plan being saved as a video, for VulkanRenderer: how big, or nothing when none is
+    std::optional<VkExtent2D> filmSize() const;
+    enum class FilmPicture : uint8_t { None, Soon, Unkept, Keep };   // Unkept: only to get things going
+    FilmPicture nextFilmPicture();       // goes to its moment
+    void drawFilmScene(VkDevice device, VkCommandBuffer cmd, VkExtent2D extent);
+    void drawOverFilm(ImDrawList* draw, ImVec2 size);
+    void takeFilmPicture(const uint8_t* pixels, bool bgra);
+    void showFilmPicture(ImTextureID picture);
+    void filmFailed();
+
+    // A boss's floor from above, for a page to draw: its picture, north up,
+    // and the world coordinates of its edges. Null picture without one.
+    std::pair<void*, MapWorldBounds> floorOf(uint32_t encounterId);
+    // The rooms of a fight there are floor pictures of, from 1
+    std::vector<uint16_t> roomsOf(uint32_t encounterId) const;
+    ability_preview::NoteEffects& enemyArt();
+
     // Play Along over this pull as the given player. Opens at 0:00, paused,
     // and stops at the end rather than looping. Esc and a yes go back to
     // the plain replay.
@@ -286,6 +326,10 @@ private:
     std::unique_ptr<PlayAlong::PlayAlongSetup> playAlongSetup_;
     // The pull's players and their specs, from COMBATANT_INFO, for the setup
     std::vector<std::pair<std::string, uint16_t>> combatants_;
+    planner::PlanView* planView_ = nullptr;
+    SceneOverlay sceneOverlay_;
+    bool drawingFilm_ = false;
+    void followTime();
     struct CameraBefore {
         float yaw = 0.0f, pitch = 0.0f, distance = 0.0f, height = 0.0f;
         bool chase = false;
@@ -316,6 +360,7 @@ private:
 
     // Frame timing for playback
     double lastFrameTime_;
+    bool swapping_ = false;
 
     // Navigation flags
     bool shouldReturnToEncounterSelector_;

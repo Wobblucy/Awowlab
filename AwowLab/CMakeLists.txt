@@ -292,6 +292,50 @@ add_executable(AwowLab WIN32
     Core/ReplayNavigation.h
     Core/FightIndex.cpp
     Core/FightIndex.h
+    Core/Plan/FightPlan.cpp
+    Core/Plan/FightPlan.h
+    Core/Plan/PlanFight.cpp
+    Core/Plan/WritePlan.cpp
+    Core/Plan/PlanFight.h
+    Core/Plan/PlanFile.cpp
+    Core/Plan/PlanFile.h
+    Core/Plan/PlanFromPull.cpp
+    Core/Plan/PlanFromPull.h
+    Core/Plan/PlanNames.cpp
+    Core/Plan/PlanNames.h
+    Core/Plan/NewPlan.cpp
+    Core/Plan/NewPlan.h
+    Core/Plan/PlanCasts.cpp
+    Core/Plan/PlanCheck.cpp
+    Core/Plan/PlanDesk.cpp
+    Core/Plan/PlanDesk.h
+    Core/Plan/PlanEdit.cpp
+    Core/Plan/PlanEdit.h
+    Core/Plan/PlanMoments.h
+    Core/Plan/PlanCharacters.cpp
+    Core/Plan/PlanCharacters.h
+    Core/Plan/PlanSpells.cpp
+    Core/Plan/PlanSpells.h
+    Core/Plan/PlanSheet.cpp
+    Core/Plan/PlanSheet.h
+    Core/Plan/PlanShelf.cpp
+    Core/Plan/PlanShelf.h
+    Core/Plan/PlanAreas.cpp
+    Core/Plan/PlanForGame.cpp
+    Core/Plan/PlanForGame.h
+    Core/Plan/PlanCrowds.cpp
+    Core/Plan/PlanDuties.cpp
+    Core/Plan/PlanPage.cpp
+    Core/Plan/PlanReminders.cpp
+    Core/Plan/PlanTake.cpp
+    Core/Plan/PlanLinks.cpp
+    Core/Plan/PlanSlots.cpp
+    Core/Plan/PlanSteps.cpp
+    Core/Video/VideoWriter.cpp
+    Core/Video/VideoWriter.h
+    Core/PlanSession.cpp
+    Core/PlanSession.h
+    Core/SpecJobs.h
     Core/Progress/Assignments.cpp
     Core/Progress/Assignments.h
     Core/Progress/EncounterNorms.cpp
@@ -310,6 +354,7 @@ add_executable(AwowLab WIN32
     Core/Progress/RaidNote.h
     Core/FightIndexSources.cpp
     Core/SetupProbe.cpp
+    Core/LastRaid.cpp
     Core/ReportLink.cpp
     Core/Tools/BaselineRun.cpp
     Core/Tools/BaselineRun.h
@@ -394,6 +439,9 @@ add_executable(AwowLab WIN32
     Core/Overlay/PullEndHook.h
     $<$<PLATFORM_ID:Windows>:AwowLab.rc>
 )
+
+# Brings Windows' video headers with it
+set_source_files_properties(Core/Video/VideoWriter.cpp PROPERTIES SKIP_UNITY_BUILD_INCLUSION ON)
 
 # The capture mode's many small steps are past the compiler's usual limit in Debug
 if(MSVC)

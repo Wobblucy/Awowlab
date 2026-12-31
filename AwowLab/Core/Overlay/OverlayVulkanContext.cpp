@@ -562,6 +562,9 @@ bool OverlayVulkanContext::initImGui(GLFWwindow* window) {
     ImGui::SetCurrentContext(overlayContext_);
     ImGuiIO& io = ImGui::GetIO();
     io.ConfigFlags |= ImGuiConfigFlags_NavEnableKeyboard;
+#ifdef NDEBUG
+    io.ConfigDebugHighlightIdConflicts = false;     // a box for developers
+#endif
 
     // Setup style
     ImGui::StyleColorsDark();

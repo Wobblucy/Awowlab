@@ -1,5 +1,6 @@
 #include "Core/UIManager.h"
 #include "AbilityPreview/BossPreviewScreen.h"
+#include "Planner/PlannerScreen.h"
 #include "Progress/ProgressScreen.h"
 #include "Core/ErrorLogger.h"
 #include "Core/GameSpellNames.h"
@@ -327,7 +328,8 @@ void UIManager::run() {
 
     while (!windowManager->shouldClose()) {
         const MapVisualizer* replay = vulkanRenderer->getMapVisualizer();
-        windowManager->waitForNextFrame(replay && replay->isPlaybackActive());
+        if (replay && replay->filmSize()) windowManager->pollEvents();   // as fast as it goes
+        else windowManager->waitForNextFrame(replay && replay->isPlaybackActive());
 
         if (windowManager->wasResized()) {
             vulkanRenderer->handleResize();
@@ -336,6 +338,7 @@ void UIManager::run() {
 
         // The home page may have been left while it was reading them
         pollGameSpellNames();
+        if (frameTask_) frameTask_();
         vulkanRenderer->drawFrame();
 
         // Check for auto-save of settings (every 10s if dirty), and take in
@@ -416,6 +419,35 @@ void UIManager::unloadDatabases() {
     if (vulkanRenderer) {
         vulkanRenderer->unloadDatabases();
     }
+}
+
+void UIManager::beginSwap() {
+    if (MapVisualizer* map = vulkanRenderer->getMapVisualizer()) map->beginSwap();
+}
+
+void UIManager::endSwap() {
+    if (MapVisualizer* map = vulkanRenderer->getMapVisualizer()) map->endSwap();
+}
+
+void UIManager::setPlanView(planner::PlanView* view) {
+    if (MapVisualizer* map = vulkanRenderer->getMapVisualizer()) map->setPlanView(view);
+}
+
+void UIManager::setSceneOverlay(std::function<void(Camera3D& camera, double seconds)> overlay) {
+    if (MapVisualizer* map = vulkanRenderer->getMapVisualizer()) map->setSceneOverlay(std::move(overlay));
+}
+
+void UIManager::goTo(double seconds) {
+    if (MapVisualizer* map = vulkanRenderer->getMapVisualizer()) map->goTo(seconds);
+}
+
+void UIManager::loadLetters(const std::vector<std::string>& texts) {
+    vulkanRenderer->getImGuiManager()->loadCjkFontsForStrings(texts);
+}
+
+bool UIManager::canSwap() const {
+    const MapVisualizer* map = vulkanRenderer->getMapVisualizer();
+    return map && map->canSwap();
 }
 
 void UIManager::showSnapshotNotes(const std::vector<Annotation>& notes) {
@@ -662,6 +694,46 @@ bool UIManager::runProgressReport(progress::ProgressScreen& screen) {
         if (outcome == progress::ProgressScreen::Outcome::Leave) return false;
     }
     return false;
+}
+
+bool UIManager::runPlannerPage(planner::PlannerScreen& screen) {
+    using planner::PlannerScreen;
+    vulkanRenderer->ensureSceneResources();   // the floors come with them
+    screen.setIcons(vulkanRenderer->getSpellIconLoader());
+    screen.setFloors([this](uint32_t encounter) -> std::optional<PlannerScreen::Floor> {
+        MapVisualizer* map = vulkanRenderer->getMapVisualizer();
+        if (!map) return std::nullopt;
+        const auto [texture, bounds] = map->floorOf(encounter);
+        if (!texture) return std::nullopt;
+        return PlannerScreen::Floor{(ImTextureID)texture, bounds.minX, bounds.maxX, bounds.minY, bounds.maxY};
+    });
+    screen.refresh();
+    while (!windowManager->shouldClose()) {
+        windowManager->waitForNextFrame();
+        if (windowManager->wasResized()) {
+            vulkanRenderer->handleResize();
+            windowManager->resetResizedFlag();
+        }
+        if (pendingFileChecker_ && pendingFileChecker_()) {
+            pendingFileFlag_ = true;
+            return false;
+        }
+        if (const std::vector<std::string> names = screen.takeNewNames(); !names.empty()) loadLetters(names);
+        auto outcome = PlannerScreen::Outcome::Stay;
+        vulkanRenderer->drawFrameWithImGuiCallback([&]() { outcome = screen.render(); });
+        if (outcome != PlannerScreen::Outcome::Stay) return outcome != PlannerScreen::Outcome::Leave;
+    }
+    return false;
+}
+
+ability_preview::NoteEffects* UIManager::enemyArt() {
+    MapVisualizer* map = vulkanRenderer->getMapVisualizer();
+    return map ? &map->enemyArt() : nullptr;
+}
+
+std::vector<uint16_t> UIManager::roomsOf(uint32_t encounter) const {
+    const MapVisualizer* map = vulkanRenderer->getMapVisualizer();
+    return map ? map->roomsOf(encounter) : std::vector<uint16_t>{};
 }
 
 void UIManager::showReplayAt(int32_t ms) {

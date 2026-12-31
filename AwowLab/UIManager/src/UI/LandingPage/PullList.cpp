@@ -55,7 +55,18 @@ bool PullList::draw(float left, float top, float right, float bottom, float wind
         }
     }
 
-    const awlui::FightRowColumns columns = rows_.columns(width, windowWidth);
+    awlui::FightRowColumns columns = rows_.columns(width, windowWidth);
+    // A boss's name goes first: the length can say how it went, and who was there can be left out
+    float names = 0.0f;
+    for (const RecentRow& row : rows) names = std::max(names, awlui::TextWidth(TextRole::Subheading, row.name.c_str()));
+    names = std::min(names, 220.0f * s);
+    const auto tight = [&] {
+        const awlui::FightRowLayout at = awlui::LayoutFightRow(width, columns);
+        return at.nameRight - at.name < names;
+    };
+    if (tight()) columns.strip = std::min(columns.strip, 120.0f * s);
+    if (tight()) columns.result = 0.0f;
+    if (tight()) columns.group = 0.0f;
     awlui::MoveTo(ImVec2(left, top));
     awlui::FightRowLabels labels;
     labels.fight = L("home.col_fight");

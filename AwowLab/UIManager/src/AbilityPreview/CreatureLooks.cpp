@@ -11,12 +11,13 @@ bool ServerScales::load(const std::string& path) {
     std::string line;
     if (!std::getline(file, line)) return false;    // the column names
     scales_.clear();
+    looks_.clear();
     while (std::getline(file, line)) {
-        uint32_t display = 0;
+        Look look;
         float scale = 1.0f;
-        if (sscanf_s(line.c_str(), "%*u,%*f,%*f,%u,%f", &display, &scale) == 2 && scale > 0.0f && scale != 1.0f) {
-            scales_.try_emplace(display, scale);
-        }
+        if (sscanf_s(line.c_str(), "%u,%*f,%f,%u,%f", &look.npc, &look.height, &look.display, &scale) != 4 || scale <= 0.0f) continue;
+        looks_.push_back(look);
+        if (scale != 1.0f) scales_.try_emplace(look.display, scale);
     }
     return true;
 }
@@ -24,6 +25,11 @@ bool ServerScales::load(const std::string& path) {
 float ServerScales::of(uint32_t display) const {
     const auto it = scales_.find(display);
     return it == scales_.end() ? 1.0f : it->second;
+}
+
+std::optional<ServerScales::Look> ServerScales::look(uint32_t npc, uint32_t display) const {
+    const auto it = std::ranges::find_if(looks_, [&](const Look& one) { return display ? one.display == display : one.npc == npc; });
+    return it == looks_.end() ? std::nullopt : std::optional(*it);
 }
 
 const ServerScales& serverScales() {

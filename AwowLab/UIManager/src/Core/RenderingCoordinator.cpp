@@ -71,12 +71,14 @@ bool RenderingCoordinator::initializeSpellIcons(VkDevice device, VkPhysicalDevic
     // Only the path is set here; mappings load on demand after parsing
     std::string mappingPath = awow::shippedDataFile(awow::getExecutableDirectory(), "spell_icon_table.bin").string();
     spellIconLoader_->setBinaryMappingPath(mappingPath);
+    awlui::icons::SetMarkerPictures([icons = spellIconLoader_.get()](awlui::theme::MarkerKind kind) { return icons->getMarkerIcon(static_cast<int>(kind)); });
 
     return true;
 }
 
 void RenderingCoordinator::cleanup3D(VkDevice device) {
     noteEffects_->cleanup();
+    awlui::icons::SetMarkerPictures({});
     if (spellIconLoader_) {
         spellIconLoader_->cleanup();
     }
@@ -231,7 +233,8 @@ void RenderingCoordinator::render3D(VkDevice device, VkCommandBuffer commandBuff
     const auto& actorResources = dataProvider->getActorResources();
     const auto& guidToName = dataProvider->getGuidToName();
 
-    noteEffects_->setPull({dataProvider->pullNumber(), static_cast<int32_t>(dataProvider->getCurrentTime()),
+    noteEffects_->setPull({dataProvider->pullNumber(), dataProvider->pullVersion(),
+                           static_cast<int32_t>(dataProvider->getCurrentTime()),
                            dataProvider->getSpellCastDatabase(), dataProvider->getDeathDatabase(),
                            dataProvider->getCombatDatabase()});
 

@@ -62,6 +62,7 @@ struct JournalHint {
     float yards = 0.0f;       // a circle's radius, or a frontal's length
     float angle = 0.0f;       // a frontal's width in degrees
     int32_t durationMs = 0;   // a pool's
+    bool other = false;       // it names a role the map has no drawing for, such as dodging it
 };
 using JournalHints = std::unordered_map<uint32_t, JournalHint>;
 

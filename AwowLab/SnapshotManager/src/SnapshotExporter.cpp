@@ -558,7 +558,7 @@ std::vector<uint8_t> SnapshotExporter::serializeMetadata(
         if (mc.timestamp_ms <= options.windowEndMs) {
             CompactMapChangeEvent cmc{};
             cmc.timestamp_ms = mc.timestamp_ms - options.windowStartMs;
-            cmc.map_id = mc.map_id;
+            cmc.map_id = (mc.map_id & 0xFFFF) | static_cast<uint32_t>(mc.room) << 16;
             cmc.map_name_id = strings_.intern(mc.map_name);
             cmc.x1 = mc.x1;
             cmc.y1 = mc.y1;
@@ -586,10 +586,14 @@ std::vector<uint8_t> SnapshotExporter::serializeMetadata(
             }
         }
     }
+    uint16_t startingRoom = 0;
+    for (const auto& mc : data.mapChangeEvents) {
+        if (mc.timestamp_ms <= options.windowStartMs) startingRoom = mc.room;
+    }
     if (resolvedMapId != 0) {
         CompactMapChangeEvent cmc{};
         cmc.timestamp_ms = 0;
-        cmc.map_id = resolvedMapId;
+        cmc.map_id = resolvedMapId | static_cast<uint32_t>(startingRoom) << 16;
         cmc.map_name_id = 0;
         cmc.x1 = cmc.y1 = cmc.x2 = cmc.y2 = 0;
         mapChanges.insert(mapChanges.begin(), cmc);

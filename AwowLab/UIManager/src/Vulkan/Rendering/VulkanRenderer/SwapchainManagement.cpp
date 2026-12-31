@@ -1,4 +1,5 @@
 #include "Vulkan/Rendering/VulkanRenderer.h"
+#include "Vulkan/Rendering/FilmTarget.h"
 #include <GLFW/glfw3.h>
 
 void VulkanRenderer::handleResize() {
@@ -81,6 +82,7 @@ void VulkanRenderer::cleanup() {
     if (vulkanDevice && vulkanDevice->getLogicalDevice()) {
         vkDeviceWaitIdle(vulkanDevice->getLogicalDevice());
 
+        film_.reset();
         // Reverse creation order: app resources, swapchain, render pass and
         // sync objects, then device and instance
         if (imguiManager) {
@@ -101,7 +103,7 @@ void VulkanRenderer::cleanup() {
             vkDestroyRenderPass(vulkanDevice->getLogicalDevice(), renderPass, nullptr);
             renderPass = VK_NULL_HANDLE;
         }
-        for (VkRenderPass* pass : {&scenePass_, &overlayPass_}) {
+        for (VkRenderPass* pass : {&scenePass_, &overlayPass_, &filmPass_}) {
             if (*pass != VK_NULL_HANDLE) {
                 vkDestroyRenderPass(vulkanDevice->getLogicalDevice(), *pass, nullptr);
                 *pass = VK_NULL_HANDLE;

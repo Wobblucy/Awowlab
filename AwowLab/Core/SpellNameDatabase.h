@@ -91,6 +91,8 @@ private:
     std::unordered_map<uint32_t, std::string> spellNames_;
     // Every id loadSpellIds was asked for, read again on a language change
     std::unordered_set<uint32_t> requestedIds_;
+    // Asked for, and in none of the files, so they aren't read through for it again
+    std::unordered_set<uint32_t> unknownIds_;
     uint32_t revision_ = 0;
 
     // Backing storage for the "Spell 12345" strings getSpellName hands out

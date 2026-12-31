@@ -547,7 +547,9 @@ JournalHints loadJournalHints(const std::string& path) {
         const rapidjson::Value& entry = it->value;
         if (!entry.IsObject() || !entry.HasMember("role") || !entry["role"].IsString()) continue;
         JournalHint hint;
-        hint.role = journalRole(entry["role"].GetString());
+        const std::string role = entry["role"].GetString();
+        hint.role = journalRole(role);
+        hint.other = hint.role == BossRole::None && !role.empty() && role != "unknown";
         if (entry.HasMember("yards") && entry["yards"].IsNumber()) hint.yards = entry["yards"].GetFloat();
         if (entry.HasMember("angle") && entry["angle"].IsNumber()) hint.angle = entry["angle"].GetFloat();
         if (entry.HasMember("durationMs") && entry["durationMs"].IsInt()) hint.durationMs = entry["durationMs"].GetInt();

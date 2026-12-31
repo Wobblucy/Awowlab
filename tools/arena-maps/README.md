@@ -49,6 +49,15 @@ node --max-old-space-size=8192 headless-map.js "<wow-install>" <wow|wowt|wowxptr
 This writes the terrain tiles within 250 yards of a boss with every building and
 model on them. Export one map at a time: they share wow.export's cache.
 
+The ground comes out of that step coarse and with hard-edged squares, for the
+exporter's quick way of mixing its textures. Bake it again the way the game
+mixes it, with `headless-ground.js` copied next to `headless-map.js`:
+
+```bash
+node --max-old-space-size=8192 headless-map.js "<wow-install>" <wow|wowt|wowxptr> \
+    <work>/encounters_3051.json <work>/ground_3051 --ground 4096
+```
+
 ### 3. Build the scene
 
 ```bash
@@ -101,7 +110,8 @@ comes out covered in white sheets. See `framing/venomous_abyss_12.1.json`.
 
 ```bash
 blender -b scene.blend --python render_arenas.py -- renders \
-    --framing framing/<dungeon>.json --encounters <work>/encounters_<map id>.json
+    --framing framing/<dungeon>.json --encounters <work>/encounters_<map id>.json \
+    --ground <work>/ground_<map id>
 ```
 
 Encounters in the framing file use the picked values; any others get a

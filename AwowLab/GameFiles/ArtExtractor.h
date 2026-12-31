@@ -32,6 +32,8 @@ public:
     const std::string& build() const { return build_; }      // the game version it was made from
     const std::vector<Quality>& qualities() const { return qualities_; }
     std::vector<uint32_t> files() const;                     // what CascStorage::open should look for
+    // The pack without any art: only what the boss's abilities are and when they are used
+    std::vector<uint8_t> wordsOnly() const;
     // The creatures in the pack: each one's id there and its model file
     std::vector<std::pair<uint32_t, uint32_t>> creatures() const;
 

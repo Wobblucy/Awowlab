@@ -46,7 +46,7 @@ private:
     bool windowClassRegistered_ = false;
 
     static constexpr int WINDOW_WIDTH = 450;
-    static constexpr int WINDOW_HEIGHT = 150;
+    static constexpr int WINDOW_HEIGHT = 175;
     static constexpr int ID_CANCEL_BUTTON = 1001;
 };
 

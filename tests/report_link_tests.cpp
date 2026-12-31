@@ -53,4 +53,8 @@ TEST_CASE("Report links that can't load say why", "[report_link]") {
     CHECK(bad.problem == Problem::BadChar);
     CHECK(bad.badChar == '-');
     CHECK(bad.code.empty());
+
+    // Words and other alphabets hold no single wrong character one could point at
+    CHECK(parseReportLink("hello there").problem == Problem::NoReport);
+    CHECK(parseReportLink("\xEB\xA1\x9C\xEA\xB7\xB8").problem == Problem::NoReport);
 }

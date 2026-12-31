@@ -50,11 +50,18 @@ void MapNotesPanel::setRoles(boss_roles::PullRoles roles) {
     rolesReady_ = true;
 }
 
-void MapNotesPanel::resetForNewPull() {
-    roles_ = {};
-    rolesReady_ = false;
+void MapNotesPanel::pullChanged() {
     spells_.clear();
     spellsKey_ = 0;
+    sentences_.clear();
+    drawCounts_.clear();
+    countedEvents_ = static_cast<uint64_t>(-1);
+}
+
+void MapNotesPanel::resetForNewPull() {
+    pullChanged();
+    roles_ = {};
+    rolesReady_ = false;
     spellSearch_[0] = '\0';
     selectedRule_ = 0;
     newRule_.reset();
@@ -63,9 +70,6 @@ void MapNotesPanel::resetForNewPull() {
     confirmDeleteNote_ = 0;
     confirmClearPlaced_ = false;
     hoveredSpell_ = 0;
-    sentences_.clear();
-    drawCounts_.clear();
-    countedEvents_ = static_cast<uint64_t>(-1);
     strip_.reset();
     clearPreview();
 }

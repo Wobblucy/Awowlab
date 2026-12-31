@@ -103,6 +103,13 @@ bool Recipe::load(const std::filesystem::path& file) {
     return load({reinterpret_cast<const uint8_t*>(bytes.data()), bytes.size()});
 }
 
+std::vector<uint8_t> Recipe::wordsOnly() const {
+    std::vector<uint8_t> out = {'A', 'W', 'A', 'P'};
+    for (const uint32_t n : {packVersion_, encounter_, abilities_, 0u, 0u}) put(out, n);
+    out.insert(out.end(), middle_.begin(), middle_.end());
+    return out;
+}
+
 std::vector<uint32_t> Recipe::files() const {
     std::vector<uint32_t> out;
     for (const auto& [id, hash] : files_) out.push_back(id);

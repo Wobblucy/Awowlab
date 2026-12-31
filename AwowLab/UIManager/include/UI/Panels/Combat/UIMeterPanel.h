@@ -263,6 +263,15 @@ public:
         tooltipGuid_.clear();
     }
 
+    // Another version of the same pull: the figures are worked out again, and
+    // what is picked stays
+    void pullChanged() {
+        cachedCombatStats_.clear();
+        cachedEnemyTypes_.clear();
+        lines_.clear();
+        linesDirty_ = true;
+    }
+
     // Replace the phase list for the current pull. Resets the phase
     // selection and clears any phase time filter that was active.
     void setPhases(std::vector<MeterPhase> phases);

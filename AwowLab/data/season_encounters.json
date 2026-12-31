@@ -52,10 +52,6 @@
     ],
     "raidBosses": [
         {
-            "id": 3513,
-            "name": "Kith'ix"
-        },
-        {
             "id": 3540,
             "name": "Azerite Elemental"
         },

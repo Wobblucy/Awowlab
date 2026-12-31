@@ -214,7 +214,8 @@ bool BeginPanelPopup(const char* id, ImVec2 anchorMin, ImVec2 anchorMax, float w
     const bool upward = above > below;
     const bool right = align == MenuAlign::Right;
     const float gap = (upward ? 8.0f : 4.0f) * s;
-    const float x = right ? anchorMax.x : anchorMin.x;
+    // Never out of the window on either side
+    const float x = right ? std::max(anchorMax.x, viewport->WorkPos.x + width + 8.0f * s) : std::min(anchorMin.x, viewport->WorkPos.x + viewport->WorkSize.x - width - 8.0f * s);
     const float y = upward ? anchorMin.y - gap : anchorMax.y + gap;
     ImGui::SetNextWindowPos(ImVec2(x, y), ImGuiCond_Always, ImVec2(right ? 1.0f : 0.0f, upward ? 1.0f : 0.0f));
     const float room = std::max(80.0f * s, (upward ? above : below) - gap - 8.0f * s);
@@ -1378,7 +1379,7 @@ TaskFrame BeginTaskFrame(const char* id, const char* appName, const Crumb* crumb
     const float markFrom = x;
     x = AppMark(x, midY, appName);
     int clicked = -1;
-    CrumbTrail(x, midY, crumbs, crumbCount, clickableCrumbs, &clicked);
+    frame.trailEnd = ImVec2(CrumbTrail(x, midY, crumbs, crumbCount, clickableCrumbs, &clicked), midY);
     if (crumbCount > 0 && clickableCrumbs > 0 && AppMarkHome(markFrom, x, midY, crumbs[0].label)) clicked = 0;
     frame.crumbClicked = clicked;
 

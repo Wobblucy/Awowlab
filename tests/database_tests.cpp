@@ -60,7 +60,13 @@ TEST_CASE("Pet breakdown merges same-type summons into one row",
     summon[ghoulA] = owner; summon[ghoulB] = owner; summon[magus] = owner;
 
     CombatDatabase db;
+    // Somebody who is there and does nothing gives a meter nothing to show
+    ActorMap idle;
+    idle[owner];
+    db.loadFromActorMap(&idle);
+    CHECK_FALSE(db.hasFigures());
     db.loadFromActorMap(&actorMap, &summon);
+    CHECK(db.hasFigures());
 
     auto ranked = db.getRankedByActorWithPets(
         CombatMetricType::DamageDealt, 0, 10000, 40, /*includeBreakdowns=*/true);

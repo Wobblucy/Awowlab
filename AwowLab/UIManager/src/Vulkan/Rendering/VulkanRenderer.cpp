@@ -296,6 +296,11 @@ bool VulkanRenderer::createScenePasses() {
                                                     VK_IMAGE_LAYOUT_PRESENT_SRC_KHR)},
                                   overlaySubpass, colourOnlyDependency());
     if (overlayPass_ == VK_NULL_HANDLE) return false;
+    filmPass_ = makeRenderPass(device,
+                               {colourAttachment(format, VK_ATTACHMENT_LOAD_OP_LOAD,
+                                                 VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL,
+                                                 VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL)},
+                               overlaySubpass, colourOnlyDependency());
 
     return createSceneFramebuffers();
 }

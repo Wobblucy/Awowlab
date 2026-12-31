@@ -29,6 +29,27 @@ namespace {
 // updater/pending and AwowLab.exe swaps it in on its next launch.
 constexpr const char* kUpdaterManifestPath = "updater/AwowLabUpdater.exe";
 
+// How much of the progress bar the downloads fill; installing them is the rest.
+constexpr float kDownloadShare = 0.8f;
+
+DownloadHooks hooksFor(const UpdateProgressCallback& progress) {
+    DownloadHooks hooks;
+    hooks.get = [](const std::string& url, uint64_t firstByte,
+                   const HttpDownloader::ReplyHandler& onReply,
+                   const HttpDownloader::DataHandler& onData) {
+        HttpDownloader downloader;
+        return downloader.get(url, firstByte, onReply, onData) ? std::string() : downloader.getLastError();
+    };
+    hooks.report = [progress](const DownloadState& state) {
+        const float arrived = state.total > 0
+            ? static_cast<float>(static_cast<double>(state.arrived) / static_cast<double>(state.total))
+            : 0.0f;
+        return !progress || progress(describe(state), arrived * kDownloadShare);
+    };
+    hooks.sleepOneSecond = [] { Sleep(1000); };
+    return hooks;
+}
+
 std::string toWindowsPath(std::string path) {
     std::replace(path.begin(), path.end(), '/', '\\');
     return path;
@@ -168,14 +189,14 @@ bool Updater::saveLocalVersion() {
     return true;
 }
 
-bool Updater::fetchRemoteVersion() {
+bool Updater::fetchRemoteVersion(const DownloadHooks& hooks) {
     std::string apiUrl = "https://api.github.com/repos/" + repoOwner_ + "/" + repoName_ + "/releases/latest";
 
-    HttpDownloader downloader;
     std::string response;
+    std::string error;
 
-    if (!downloader.downloadToString(apiUrl, response)) {
-        lastError_ = "Failed to check for updates: " + downloader.getLastError();
+    if (!fetchText(apiUrl, hooks, response, error)) {
+        lastError_ = "Failed to check for updates: " + error;
         return false;
     }
 
@@ -206,7 +227,7 @@ bool Updater::fetchRemoteVersion() {
 
             std::string versionUrl = asset["browser_download_url"].GetString();
             std::string versionContent;
-            if (downloader.downloadToString(versionUrl, versionContent)) {
+            if (fetchText(versionUrl, hooks, versionContent, error)) {
                 ManifestParser::parseVersionInfo(versionContent, remoteVersion_);
             }
         }
@@ -225,7 +246,7 @@ bool Updater::fetchRemoteVersion() {
     return true;
 }
 
-bool Updater::fetchManifest() {
+bool Updater::fetchManifest(const DownloadHooks& hooks) {
     if (remoteVersion_.manifestUrl.empty()) {
         lastError_ = "No manifest URL available";
         return false;
@@ -239,11 +260,11 @@ bool Updater::fetchManifest() {
         return false;
     }
 
-    HttpDownloader downloader;
     std::string manifestContent;
+    std::string error;
 
-    if (!downloader.downloadToString(remoteVersion_.manifestUrl, manifestContent)) {
-        lastError_ = "Failed to download manifest: " + downloader.getLastError();
+    if (!fetchText(remoteVersion_.manifestUrl, hooks, manifestContent, error)) {
+        lastError_ = "Failed to download manifest: " + error;
         return false;
     }
 
@@ -253,9 +274,7 @@ bool Updater::fetchManifest() {
     // signature that can simply be left off protects nothing.
     if (kSigningKeyConfigured) {
         std::string signatureContent;
-        HttpDownloader sigDownloader;
-        bool haveSignature = sigDownloader.downloadToString(
-            remoteVersion_.manifestUrl + ".sig", signatureContent);
+        bool haveSignature = fetchText(remoteVersion_.manifestUrl + ".sig", hooks, signatureContent, error);
 
         std::string signatureError;
         if (!ReleaseChecks::checkManifestSignature(
@@ -265,7 +284,7 @@ bool Updater::fetchManifest() {
                 signatureError)) {
             lastError_ = signatureError;
             if (!haveSignature) {
-                lastError_ += ": " + sigDownloader.getLastError();
+                lastError_ = "Failed to download the release signature: " + error;
             }
             return false;
         }
@@ -307,27 +326,43 @@ bool Updater::isBlockedDowngrade(const std::string& availableVersion) {
     return false;
 }
 
-std::optional<std::string> Updater::checkForUpdate() {
+std::optional<std::string> Updater::checkForUpdate(const UpdateProgressCallback& progress) {
+    const DownloadHooks hooks = hooksFor(progress);
+    lastError_.clear();
+
     if (!loadLocalVersion()) {
         return std::nullopt;
     }
 
-    if (!fetchRemoteVersion()) {
+    if (!fetchRemoteVersion(hooks)) {
         return std::nullopt;
     }
 
     if (isBlockedDowngrade(remoteVersion_.version)) {
+        lastError_.clear();     // what is installed is newer, which is no error
         return std::nullopt;
     }
 
-    if (!fetchManifest()) {
+    if (!fetchManifest(hooks)) {
         return std::nullopt;
     }
+
+    if (!missingDownloads().empty()) {
+        return remoteVersion_.version;
+    }
+
+    // Parts of a release that has since been installed some other way.
+    downloadFolder(hooks).removeAllBut({});
+    return std::nullopt;
+}
+
+std::vector<Download> Updater::missingDownloads() {
+    std::vector<Download> missing;
 
     for (const auto& file : manifest_.files) {
         std::string localHash = calculateLocalFileHash(file.path);
         if (localHash.empty() || localHash != file.sha256) {
-            return remoteVersion_.version;
+            missing.push_back({file.path, file.url, file.sha256, file.size});
         }
     }
 
@@ -336,18 +371,23 @@ std::optional<std::string> Updater::checkForUpdate() {
 
         if (archive.isChunked()) {
             auto installed = readChunkHashes(archiveDir + "\\.archive_hashes");
-            if (!changedChunks(archive, installed).empty()) {
-                return remoteVersion_.version;
+            for (const auto* chunk : changedChunks(archive, installed)) {
+                missing.push_back({archive.group + " part " + std::to_string(chunk->part),
+                                   chunk->url, chunk->sha256, chunk->size});
             }
         } else {
             std::string localHash = readArchiveHash(archiveDir + "\\.archive_hash");
             if (localHash.empty() || localHash != archive.sha256) {
-                return remoteVersion_.version;
+                missing.push_back({archive.extractTo, archive.url, archive.sha256, archive.size});
             }
         }
     }
 
-    return std::nullopt;
+    return missing;
+}
+
+DownloadFolder Updater::downloadFolder(const DownloadHooks& hooks) const {
+    return DownloadFolder(appDir_ + "\\updater\\downloads", hooks);
 }
 
 std::string Updater::calculateLocalFileHash(const std::string& relativePath) {
@@ -362,9 +402,10 @@ std::string Updater::calculateLocalFileHash(const std::string& relativePath) {
 
 UpdateResult Updater::performUpdate(UpdateProgressCallback progress) {
     UpdateResult result;
+    const DownloadHooks hooks = hooksFor(progress);
 
     if (remoteVersion_.manifestUrl.empty()) {
-        if (!fetchRemoteVersion()) {
+        if (!fetchRemoteVersion(hooks)) {
             result.errorMessage = lastError_;
             return result;
         }
@@ -378,12 +419,12 @@ UpdateResult Updater::performUpdate(UpdateProgressCallback progress) {
         return result;
     }
 
-    if (!manifestLoaded_ && !fetchManifest()) {
+    if (!manifestLoaded_ && !fetchManifest(hooks)) {
         result.errorMessage = lastError_;
         return result;
     }
 
-    if (checkAndPerformSelfUpdate(progress, result)) {
+    if (checkAndPerformSelfUpdate(hooks, result)) {
         return result;
     }
 
@@ -391,10 +432,28 @@ UpdateResult Updater::performUpdate(UpdateProgressCallback progress) {
         progress("Analyzing files...", 0.0f);
     }
 
-    createManifestFolders();
+    const std::vector<Download> missing = missingDownloads();
+    DownloadFolder downloads = downloadFolder(hooks);
+    downloads.removeAllBut(missing);
+    removeOldTempFiles();
 
-    HttpDownloader downloader;
-    installFiles(downloader, progress, result);
+    // Everything is fetched before anything is replaced. A connection that
+    // gives out leaves the installed version whole, not half of each.
+    const bool haveAll = downloads.fetchAll(missing);
+    result.bytesArrived = downloads.getArrived();
+    result.bytesWanted = downloads.getTotal();
+    if (!haveAll) {
+        result.errorMessage = downloads.getLastError();
+        return result;
+    }
+
+    createManifestFolders();
+    installFiles(downloads, progress, result);
+    if (result.filesFailed > 0 && result.filesUpdated == 0) {
+        // Nothing replaced yet, so the old version is still whole.
+        return result;
+    }
+    result.changedInstall = true;
 
     // Migrate legacy installs: if .archive_hash exists in root folders,
     // delete stale v2 assets so archives re-extract to defaults/
@@ -411,14 +470,17 @@ UpdateResult Updater::performUpdate(UpdateProgressCallback progress) {
         extractDir = toWindowsPath(extractDir);
 
         if (archive.isChunked()) {
-            installChunkedArchive(archive, extractDir, downloader, progress, result);
+            installChunkedArchive(archive, extractDir, downloads, progress, result);
         } else {
-            installSingleArchive(archive, extractDir, downloader, progress, result);
+            installSingleArchive(archive, extractDir, downloads, progress, result);
         }
     }
 
     localVersion_.version = manifest_.version;
     saveLocalVersion();
+
+    // Only what couldn't be installed is left there now, for the next run.
+    downloads.removeAllBut(missing);
 
     result.success = (result.filesFailed == 0);
 
@@ -456,7 +518,7 @@ void Updater::createManifestFolders() {
     }
 }
 
-void Updater::installFiles(HttpDownloader& downloader,
+void Updater::installFiles(const DownloadFolder& downloads,
                            const UpdateProgressCallback& progress,
                            UpdateResult& result) {
     std::vector<const FileEntry*> filesToUpdate;
@@ -476,6 +538,10 @@ void Updater::installFiles(HttpDownloader& downloader,
     int currentFile = 0;
 
     for (const auto* file : filesToUpdate) {
+        // AwowLab.exe comes first. If it can't be replaced, leave the rest as well.
+        if (result.filesFailed > 0 && result.filesUpdated == 0) {
+            return;
+        }
         currentFile++;
 
         // validateAndCanonicalize rejects paths that escape appDir_.
@@ -487,13 +553,12 @@ void Updater::installFiles(HttpDownloader& downloader,
         }
 
         if (progress) {
-            std::string status = "Downloading " + file->path + " (" +
+            std::string status = "Installing " + file->path + " (" +
                                  std::to_string(currentFile) + "/" + std::to_string(totalFiles) + ")";
-            float overallProgress = static_cast<float>(currentFile - 1) / totalFiles;
-            progress(status, overallProgress);
+            progress(status, kDownloadShare);
         }
 
-        std::string tempPath = toWindowsPath(FileReplacer::getTempPath(targetPath));
+        std::string tempPath = downloads.pathOf(file->sha256);
         targetPath = toWindowsPath(targetPath);
 
         bool isUpdaterFile = (file->path == kUpdaterManifestPath);
@@ -506,24 +571,6 @@ void Updater::installFiles(HttpDownloader& downloader,
         if (!FileReplacer::ensureDirectoryExists(dirToCreate)) {
             result.filesFailed++;
             result.errorMessage = "Failed to create directory for " + file->path + ": " + FileReplacer::getLastError();
-            continue;
-        }
-
-        bool downloadSuccess = downloader.downloadToFile(file->url, tempPath,
-            [&progress, currentFile, totalFiles, &file](size_t received, size_t total) {
-                if (progress && total > 0) {
-                    float fileProgress = static_cast<float>(received) / total;
-                    float overallProgress = (static_cast<float>(currentFile - 1) + fileProgress) / totalFiles;
-                    std::string status = "Downloading " + file->path + "...";
-                    progress(status, overallProgress);
-                }
-            }
-        );
-
-        if (!downloadSuccess) {
-            result.filesFailed++;
-            result.errorMessage = "Failed to download " + file->path + ": " + downloader.getLastError();
-            std::filesystem::remove(tempPath);
             continue;
         }
 
@@ -553,7 +600,7 @@ void Updater::installFiles(HttpDownloader& downloader,
 
 void Updater::installChunkedArchive(const ArchiveEntry& archive,
                                     const std::string& extractDir,
-                                    HttpDownloader& downloader,
+                                    const DownloadFolder& downloads,
                                     const UpdateProgressCallback& progress,
                                     UpdateResult& result) {
     std::string hashFilePath = extractDir + "\\.archive_hashes";
@@ -574,32 +621,7 @@ void Updater::installChunkedArchive(const ArchiveEntry& archive,
     for (const auto* chunk : chunksToDownload) {
         currentChunk++;
 
-        if (progress) {
-            std::string status = "Downloading " + archive.group + " chunk " +
-                                 std::to_string(currentChunk) + "/" + std::to_string(totalChunks);
-            float chunkProgress = 0.8f + (static_cast<float>(currentChunk - 1) / totalChunks) * 0.15f;
-            progress(status, chunkProgress);
-        }
-
-        std::string tempZipPath = appDir_ + "\\temp_chunk.zip";
-
-        bool downloadSuccess = downloader.downloadToFile(chunk->url, tempZipPath,
-            [&progress, &archive, currentChunk, totalChunks](size_t received, size_t total) {
-                if (progress && total > 0) {
-                    float fileProgress = static_cast<float>(received) / total;
-                    float baseProgress = 0.8f + (static_cast<float>(currentChunk - 1) / totalChunks) * 0.15f;
-                    float chunkRange = 0.15f / totalChunks;
-                    progress("Downloading " + archive.group + "...", baseProgress + fileProgress * chunkRange * 0.7f);
-                }
-            }
-        );
-
-        if (!downloadSuccess) {
-            result.filesFailed++;
-            result.errorMessage = "Failed to download " + archive.group + " chunk " + std::to_string(chunk->part);
-            std::filesystem::remove(tempZipPath);
-            continue;
-        }
+        std::string tempZipPath = downloads.pathOf(chunk->sha256);
 
         if (HashVerifier::hashFile(tempZipPath) != chunk->sha256) {
             result.filesFailed++;
@@ -622,7 +644,6 @@ void Updater::installChunkedArchive(const ArchiveEntry& archive,
         if (!extractSuccess) {
             result.filesFailed++;
             result.errorMessage = "Failed to extract " + archive.group + " chunk: " + ZipExtractor::getLastError();
-            std::filesystem::remove(tempZipPath);
             continue;
         }
 
@@ -638,7 +659,7 @@ void Updater::installChunkedArchive(const ArchiveEntry& archive,
 
 void Updater::installSingleArchive(const ArchiveEntry& archive,
                                    const std::string& extractDir,
-                                   HttpDownloader& downloader,
+                                   const DownloadFolder& downloads,
                                    const UpdateProgressCallback& progress,
                                    UpdateResult& result) {
     std::string hashFilePath = extractDir + "\\.archive_hash";
@@ -649,27 +670,7 @@ void Updater::installSingleArchive(const ArchiveEntry& archive,
         return;
     }
 
-    if (progress) {
-        progress("Downloading " + archive.extractTo + "...", 0.8f);
-    }
-
-    std::string tempZipPath = appDir_ + "\\temp_archive.zip";
-
-    bool downloadSuccess = downloader.downloadToFile(archive.url, tempZipPath,
-        [&progress, &archive](size_t received, size_t total) {
-            if (progress && total > 0) {
-                float fileProgress = static_cast<float>(received) / total;
-                progress("Downloading " + archive.extractTo + "...", 0.8f + fileProgress * 0.1f);
-            }
-        }
-    );
-
-    if (!downloadSuccess) {
-        result.filesFailed++;
-        result.errorMessage = "Failed to download " + archive.extractTo + ": " + downloader.getLastError();
-        std::filesystem::remove(tempZipPath);
-        return;
-    }
+    std::string tempZipPath = downloads.pathOf(archive.sha256);
 
     if (HashVerifier::hashFile(tempZipPath) != archive.sha256) {
         result.filesFailed++;
@@ -701,7 +702,6 @@ void Updater::installSingleArchive(const ArchiveEntry& archive,
     if (!extractSuccess) {
         result.filesFailed++;
         result.errorMessage = "Failed to extract " + archive.extractTo + ": " + ZipExtractor::getLastError();
-        std::filesystem::remove(tempZipPath);
         return;
     }
 
@@ -756,7 +756,7 @@ bool Updater::launchMainApp() {
     return true;
 }
 
-bool Updater::checkAndPerformSelfUpdate(UpdateProgressCallback progress, UpdateResult& result) {
+bool Updater::checkAndPerformSelfUpdate(const DownloadHooks& hooks, UpdateResult& result) {
     // updater_version 0 (or absent) means no self-update is required.
     if (manifest_.updaterVersion <= UPDATER_VERSION) {
         return false;
@@ -768,40 +768,18 @@ bool Updater::checkAndPerformSelfUpdate(UpdateProgressCallback progress, UpdateR
         return false;
     }
 
-    if (progress) {
-        progress("Updating updater...", 0.1f);
+    DownloadFolder downloads = downloadFolder(hooks);
+    if (!downloads.fetchAll({{"the new updater", updaterEntry->url, updaterEntry->sha256, updaterEntry->size}})) {
+        // The rest of the release would need this file as well.
+        result.errorMessage = downloads.getLastError();
+        return true;
     }
 
     std::string pendingDir = appDir_ + "\\updater\\pending";
-    std::string pendingPath = pendingDir + "\\AwowLabUpdater.exe";
-    std::string tempPath = appDir_ + "\\temp_updater.exe";
 
     std::error_code ec;
     std::filesystem::create_directories(pendingDir, ec);
-
-    HttpDownloader downloader;
-    bool downloadSuccess = downloader.downloadToFile(updaterEntry->url, tempPath,
-        [&progress](size_t received, size_t total) {
-            if (progress && total > 0) {
-                float fileProgress = static_cast<float>(received) / total;
-                progress("Downloading updater...", 0.1f + fileProgress * 0.3f);
-            }
-        }
-    );
-
-    if (!downloadSuccess) {
-        // Carry on with the normal update; the old updater can still install
-        // content that isn't chunked.
-        std::filesystem::remove(tempPath, ec);
-        return false;
-    }
-
-    if (HashVerifier::hashFile(tempPath) != updaterEntry->sha256) {
-        std::filesystem::remove(tempPath, ec);
-        return false;
-    }
-
-    if (!moveIntoPlace(tempPath, pendingPath, ec)) {
+    if (!moveIntoPlace(downloads.pathOf(updaterEntry->sha256), pendingDir + "\\AwowLabUpdater.exe", ec)) {
         return false;
     }
 
@@ -882,6 +860,19 @@ void Updater::migrateToDefaultsLayout(UpdateProgressCallback progress) {
 
     if (progress && filesRemoved > 0) {
         progress("Cleaned up " + std::to_string(filesRemoved) + " legacy files", 0.96f);
+    }
+}
+
+void Updater::removeOldTempFiles() {
+    std::error_code ec;
+    for (const char* name : {"temp_updater.exe", "temp_chunk.zip", "temp_archive.zip"}) {
+        std::filesystem::remove(appDir_ + "\\" + name, ec);
+    }
+    for (const auto& file : manifest_.files) {
+        std::string targetPath = PathValidator::validateAndCanonicalize(appDir_, file.path);
+        if (!targetPath.empty()) {
+            std::filesystem::remove(FileReplacer::getTempPath(targetPath), ec);
+        }
     }
 }
 

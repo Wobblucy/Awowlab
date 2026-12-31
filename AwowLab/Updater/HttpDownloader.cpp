@@ -8,7 +8,6 @@
 #endif
 #include <Windows.h>
 #include <winhttp.h>
-#include <fstream>
 #include <algorithm>
 #include <cctype>
 #include <charconv>
@@ -23,32 +22,57 @@ namespace {
 
 constexpr size_t kReadBufferSize = 64 * 1024;
 
+// For connecting, and for a connection that has gone silent. A try that is
+// given up costs little, since the next one goes on from the same byte.
+constexpr int kTimeoutMs = 30000;
+
 struct WinHttpCloser {
     void operator()(HINTERNET handle) const { WinHttpCloseHandle(handle); }
 };
 using WinHttpHandle = std::unique_ptr<void, WinHttpCloser>;
 
-// The Location header of a redirect, or empty if there is none.
-std::string redirectLocation(HINTERNET request) {
-    DWORD locationSize = 0;
-    WinHttpQueryHeaders(request, WINHTTP_QUERY_LOCATION, WINHTTP_HEADER_NAME_BY_INDEX,
-                        nullptr, &locationSize, WINHTTP_NO_HEADER_INDEX);
-    if (locationSize == 0) {
+// A header of the answer, or empty if it isn't there.
+std::string headerText(HINTERNET request, DWORD header) {
+    DWORD size = 0;
+    WinHttpQueryHeaders(request, header, WINHTTP_HEADER_NAME_BY_INDEX,
+                        nullptr, &size, WINHTTP_NO_HEADER_INDEX);
+    if (size == 0) {
         return {};
     }
 
-    std::wstring location(locationSize / sizeof(wchar_t), L'\0');
-    WinHttpQueryHeaders(request, WINHTTP_QUERY_LOCATION, WINHTTP_HEADER_NAME_BY_INDEX,
-                        location.data(), &locationSize, WINHTTP_NO_HEADER_INDEX);
+    std::wstring wide(size / sizeof(wchar_t), L'\0');
+    WinHttpQueryHeaders(request, header, WINHTTP_HEADER_NAME_BY_INDEX,
+                        wide.data(), &size, WINHTTP_NO_HEADER_INDEX);
 
-    // Location headers are ASCII, so narrowing each character is enough.
-    std::string url;
-    url.reserve(location.size());
-    for (wchar_t wc : location) {
+    // The headers asked for are ASCII, so narrowing each character is enough.
+    std::string text;
+    text.reserve(wide.size());
+    for (wchar_t wc : wide) {
         if (wc == L'\0') break;
-        url.push_back(static_cast<char>(wc));
+        text.push_back(static_cast<char>(wc));
     }
-    return url;
+    return text;
+}
+
+// 0 if the header isn't there or isn't a number.
+template <typename Number>
+Number headerNumber(HINTERNET request, DWORD header) {
+    const std::string text = headerText(request, header);
+    Number number = 0;
+    auto [end, ec] = std::from_chars(text.data(), text.data() + text.size(), number);
+    return ec == std::errc() && end == text.data() + text.size() ? number : 0;
+}
+
+HttpReply readReply(HINTERNET request) {
+    HttpReply reply;
+    reply.status = headerNumber<int>(request, WINHTTP_QUERY_STATUS_CODE);
+    reply.retryAfterSeconds = headerNumber<int>(request, WINHTTP_QUERY_RETRY_AFTER);
+    if (reply.status == 206) {
+        parseContentRange(headerText(request, WINHTTP_QUERY_CONTENT_RANGE), reply.firstByte, reply.totalBytes);
+    } else {
+        reply.totalBytes = headerNumber<uint64_t>(request, WINHTTP_QUERY_CONTENT_LENGTH);
+    }
+    return reply;
 }
 
 } // namespace
@@ -98,23 +122,23 @@ bool HttpDownloader::parseUrl(const std::string& url, UrlParts& parts) {
     return true;
 }
 
-bool HttpDownloader::downloadToFile(const std::string& url,
-                                     const std::string& destPath,
-                                     DownloadProgressCallback progress) {
+bool HttpDownloader::failed(const std::string& what) {
+    lastError_ = what + ", error " + std::to_string(GetLastError());
+    return false;
+}
+
+bool HttpDownloader::get(const std::string& url, uint64_t firstByte,
+                         const ReplyHandler& onReply, const DataHandler& onData) {
     UrlParts parts;
     if (!parseUrl(url, parts)) {
         return false;
     }
-    return performRequest(parts, nullptr, &destPath, progress);
+    return performRequest(parts, firstByte, onReply, onData);
 }
 
-bool HttpDownloader::performRequest(const UrlParts& parts,
-                                     std::string* outString,
-                                     const std::string* outFile,
-                                     DownloadProgressCallback progress,
-                                     int redirectsLeft) {
-    lastStatusCode_ = 0;
-
+bool HttpDownloader::performRequest(const UrlParts& parts, uint64_t firstByte,
+                                    const ReplyHandler& onReply, const DataHandler& onData,
+                                    int redirectsLeft) {
     std::wstring wideHost(parts.host.begin(), parts.host.end());
     std::wstring widePath(parts.path.begin(), parts.path.end());
 
@@ -127,16 +151,14 @@ bool HttpDownloader::performRequest(const UrlParts& parts,
     ));
 
     if (!session) {
-        lastError_ = "Failed to open WinHTTP session";
-        return false;
+        return failed("Failed to open WinHTTP session");
     }
 
-    WinHttpSetTimeouts(session.get(), timeoutMs_, timeoutMs_, timeoutMs_, timeoutMs_);
+    WinHttpSetTimeouts(session.get(), kTimeoutMs, kTimeoutMs, kTimeoutMs, kTimeoutMs);
 
     WinHttpHandle connection(WinHttpConnect(session.get(), wideHost.c_str(), parts.port, 0));
     if (!connection) {
-        lastError_ = "Failed to connect to " + parts.host;
-        return false;
+        return failed("Failed to connect to " + parts.host);
     }
 
     WinHttpHandle request(WinHttpOpenRequest(
@@ -150,32 +172,31 @@ bool HttpDownloader::performRequest(const UrlParts& parts,
     ));
 
     if (!request) {
-        lastError_ = "Failed to create HTTP request";
-        return false;
+        return failed("Failed to create HTTP request");
+    }
+
+    if (firstByte > 0) {
+        const std::wstring range = L"Range: bytes=" + std::to_wstring(firstByte) + L"-";
+        if (!WinHttpAddRequestHeaders(request.get(), range.c_str(), static_cast<DWORD>(-1),
+                                      WINHTTP_ADDREQ_FLAG_ADD)) {
+            return failed("Failed to create HTTP request");
+        }
     }
 
     if (!WinHttpSendRequest(request.get(), WINHTTP_NO_ADDITIONAL_HEADERS, 0,
                             WINHTTP_NO_REQUEST_DATA, 0, 0, 0)) {
-        lastError_ = "Failed to send HTTP request";
-        return false;
+        return failed("Failed to send HTTP request to " + parts.host);
     }
 
     if (!WinHttpReceiveResponse(request.get(), nullptr)) {
-        lastError_ = "Failed to receive HTTP response";
-        return false;
+        return failed("Failed to receive HTTP response from " + parts.host);
     }
 
-    DWORD statusCode = 0;
-    DWORD statusCodeSize = sizeof(statusCode);
-    WinHttpQueryHeaders(request.get(),
-                        WINHTTP_QUERY_STATUS_CODE | WINHTTP_QUERY_FLAG_NUMBER,
-                        WINHTTP_HEADER_NAME_BY_INDEX,
-                        &statusCode, &statusCodeSize, WINHTTP_NO_HEADER_INDEX);
-    lastStatusCode_ = static_cast<int>(statusCode);
+    const HttpReply reply = readReply(request.get());
 
     // GitHub release downloads redirect to a CDN.
-    if (statusCode >= 300 && statusCode < 400) {
-        std::string redirectUrl = redirectLocation(request.get());
+    if (reply.status >= 300 && reply.status < 400) {
+        std::string redirectUrl = headerText(request.get(), WINHTTP_QUERY_LOCATION);
         if (!redirectUrl.empty()) {
             // Closed before following, so a chain of redirects doesn't keep
             // a connection open for every hop.
@@ -190,47 +211,25 @@ bool HttpDownloader::performRequest(const UrlParts& parts,
 
             UrlParts redirectParts;
             if (parseUrl(redirectUrl, redirectParts)) {
-                return performRequest(redirectParts, outString, outFile, progress, redirectsLeft - 1);
+                return performRequest(redirectParts, firstByte, onReply, onData, redirectsLeft - 1);
             }
             lastError_ = "Invalid redirect URL";
             return false;
         }
     }
 
-    if (statusCode != 200) {
-        lastError_ = "HTTP error: " + std::to_string(statusCode);
-        return false;
-    }
-
-    size_t totalBytes = 0;
-    DWORD contentLength = 0;
-    DWORD contentLengthSize = sizeof(contentLength);
-    if (WinHttpQueryHeaders(request.get(),
-                            WINHTTP_QUERY_CONTENT_LENGTH | WINHTTP_QUERY_FLAG_NUMBER,
-                            WINHTTP_HEADER_NAME_BY_INDEX,
-                            &contentLength, &contentLengthSize, WINHTTP_NO_HEADER_INDEX)) {
-        totalBytes = contentLength;
-    }
-
-    std::ofstream outFileStream;
-    if (outFile) {
-        outFileStream.open(*outFile, std::ios::binary);
-        if (!outFileStream) {
-            lastError_ = "Failed to open output file: " + *outFile;
-            return false;
-        }
+    if (!onReply(reply)) {
+        return true;
     }
 
     std::vector<char> buffer(kReadBufferSize);
-    size_t bytesReceived = 0;
 
     while (true) {
         DWORD bytesAvailable = 0;
         if (!WinHttpQueryDataAvailable(request.get(), &bytesAvailable)) {
             // A dropped connection mid-body lands here; treating it as the
             // end of the data would hand back a truncated download.
-            lastError_ = "Failed to read HTTP data";
-            return false;
+            return failed("Failed to read HTTP data");
         }
 
         if (bytesAvailable == 0) {
@@ -240,52 +239,15 @@ bool HttpDownloader::performRequest(const UrlParts& parts,
         DWORD toRead = std::min(bytesAvailable, static_cast<DWORD>(buffer.size()));
         DWORD bytesRead = 0;
         if (!WinHttpReadData(request.get(), buffer.data(), toRead, &bytesRead)) {
-            lastError_ = "Failed to read HTTP data";
-            return false;
+            return failed("Failed to read HTTP data");
         }
 
-        if (bytesRead == 0) {
+        if (bytesRead == 0 || !onData(buffer.data(), bytesRead)) {
             break;
-        }
-
-        if (outString) {
-            outString->append(buffer.data(), bytesRead);
-        }
-        if (outFile) {
-            outFileStream.write(buffer.data(), bytesRead);
-            if (!outFileStream) {
-                lastError_ = "Failed to write output file (disk full?): " + *outFile;
-                return false;
-            }
-        }
-
-        bytesReceived += bytesRead;
-
-        if (progress) {
-            progress(bytesReceived, totalBytes);
-        }
-    }
-
-    if (outFile) {
-        // Buffered bytes only reach the disk here, so a full disk can still
-        // fail at this point.
-        outFileStream.close();
-        if (outFileStream.fail()) {
-            lastError_ = "Failed to write output file (disk full?): " + *outFile;
-            return false;
         }
     }
 
     return true;
-}
-
-bool HttpDownloader::downloadToString(const std::string& url, std::string& outContent) {
-    outContent.clear();
-    UrlParts parts;
-    if (!parseUrl(url, parts)) {
-        return false;
-    }
-    return performRequest(parts, &outContent, nullptr, nullptr);
 }
 
 } // namespace awow::updater

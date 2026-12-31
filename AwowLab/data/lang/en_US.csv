@@ -1451,6 +1451,696 @@ warnings.cat.parser,Reading the log
 warnings.cat.icons,Spell icons
 warnings.cat.maps,Maps
 warnings.cat.other,Other
+planner.title,Fight Planner
+planner.home_desc,"Plan who stands where and when, and play it back on the boss's own floor. Still being built."
+planner.your_plans,Your plans
+planner.examples,Examples
+planner.open_file,Open a plan file
+planner.open,Open the plan
+planner.cant_open,Can't be opened
+planner.broken_hint,"Something in the file is wrong, so it wasn't opened. AwowLab hasn't changed the file."
+planner.none_title,No plans yet
+planner.none_hint,"Start one for a boss, or drop a plan that somebody sent you on this window."
+planner.drop_hint,Or drop a plan on this window: the file or its web page.
+planner.difficulty,Difficulty
+planner.stages,Stages
+planner.groups,Groups
+planner.one_player,1 player
+planner.something_else,It is something else
+planner.players_fmt,%d players
+planner.key_frames_fmt,Moves: %d
+planner.key_frame_of_fmt,Move %d of %d
+planner.rows_show_tip,"Show a row for everybody who goes somewhere, to drag when they are there"
+planner.rows_hide_tip,Hide the rows and give the map the room
+planner.prev_frame_tip,The move before (Shift+Q)
+planner.next_frame_tip,The next move (Shift+E)
+planner.keys_skip,5 seconds back or forward
+planner.keys_frames,The move before or after
+planner.who_does_what,Who does what
+planner.who_empty,"Nothing here yet. Add what the boss casts, then say who it needs and where they go."
+planner.everybody,Everybody
+planner.only_fmt,Only %s
+planner.only_caption,Only one player's part
+planner.eg_fmt,e.g. %s
+planner.whoever_tip_fmt,The boss picks somebody from: %s. This one is an example.
+planner.nobody,nobody
+planner.check_button,Check a pull
+planner.check_tip,Hold a pull against this plan and see who wasn't where they should be
+planner.watch_pull,Watch the pull
+planner.all_pulls_fmt,All %d pulls
+planner.all_pulls_tip,"Goes through every pull of this boss in the same log and shows who keeps missing the same thing. Of a report, those that are on this PC."
+planner.found_title,Missed in this pull
+planner.found_hint,Who was late or somewhere else than the plan wants. Click one to see it on the map.
+planner.miss_late_fmt,%.1f s late
+planner.miss_away_fmt,%d yd away
+planner.night_title,Who keeps missing it
+planner.night_fmt,"Missed in two or more of %d pulls. Click one to see where they were."
+planner.night_elsewhere_one,Not counted: 1 cast that most of the raid did somewhere else than the plan.
+planner.night_elsewhere_fmt,"Not counted: %d casts that most of the raid did somewhere else than the plan."
+planner.night_count_fmt,%d of %d pulls
+planner.night_clean,Nobody missed the same thing twice.
+planner.night_pull_fmt,Pull %d
+planner.watch_pull_tip,"The real pull as a replay, with the spots your plan wants drawn over it"
+planner.check_title,Check a pull against the plan
+planner.check_hint,The app goes through a pull of this boss and shows who was late or somewhere else.
+planner.last_pull,My last pull
+planner.last_pull_tip,The latest one in your newest combat log. The game writes the log while combat logging is on.
+planner.last_pull_none,No raid pull in your newest combat logs. Turn on combat logging in the game or paste a report link.
+planner.last_pull_none_fmt,No pull of %s in your newest combat logs. Turn on combat logging in the game or paste a report link.
+planner.no_pulls_of_fmt,No other pulls of %s here yet. Paste a report link or open a combat log.
+planner.other_boss,That pull is of another boss.
+planner.no_misses,No misses found.
+planner.cant_tell_fmt,"%d the log can't tell"
+planner.nothing_to_check,Nothing in this pull can be held against the plan. Give the casts spots and people first.
+planner.miss_before,The miss before
+planner.miss_next,The next miss
+planner.miss_fmt,Miss %d of %d
+planner.misses_fmt,%d misses
+planner.was_late_fmt,"%s came %.1f s late: %s"
+planner.was_away_fmt,"%s was %d yd away: %s"
+planner.in_pull_at_fmt,at %s in the pull
+planner.skipped_fmt,"Casts of the plan that weren't in the pull: %d. What follows them may not match."
+planner.nobody_yet,nobody yet
+planner.part_now_fmt,now %s
+planner.part_next_fmt,next %s
+planner.part_clash,Needed in two places at once
+planner.part_none,nothing more to do
+planner.part_prev_tip,What they do before (Shift+Q)
+planner.part_next_tip,What they do next (Shift+E)
+planner.part_close_tip,Show everybody again (Esc)
+planner.tip_there_fmt,%s: there by %s
+planner.tip_from_fmt,%s: from %s
+planner.tip_off_fmt,%s: set off at %s
+planner.tip_thrown_fmt,%s at %s
+planner.tip_back_fmt,Back at %s
+planner.tip_before_fmt,%s s before %s
+planner.tip_after_fmt,%s s after %s
+planner.tip_late_fmt,Too far for the time there is: they are there at %s
+planner.new_plan,New plan
+planner.new_hint,"The players are named after their class. You can rename them later."
+planner.its_casts,Boss casts
+planner.note_hint,Say what happens here
+planner.what_does_fmt,What %s does
+planner.duty_none,Nothing in this plan is for them.
+planner.duty_boss,Hold the boss here
+planner.duty_add_fmt,Hold %s here
+planner.duty_yours,Yours
+planner.duty_maybe,It may pick you
+planner.duty_maybe_one,"If it picks you, go to the spot"
+planner.duty_maybe_fmt,"If it picks you, take one of the %d spots"
+planner.duty_start,Start here
+planner.duty_start_fmt,Start with %s
+planner.duty_move,Move to your spot
+planner.duty_move_fmt,Move with %s
+planner.duty_beside_fmt,at the %s
+planner.duty_leaves_fmt,Set off at %s
+planner.did_note,the note of a step
+planner.did_take,steps from another copy
+planner.casts_filled,Filled in
+planner.casts_none,None yet
+planner.timeline_fmt,"%d casts over %s, as they came in a real pull (%s, test realm)."
+planner.timeline_other_fmt,There is no good pull on %s yet.
+planner.timeline_drag,"You say who goes where. When your raid is faster or slower, drag the sign of a stage and everything after it moves along."
+planner.no_timeline,"AwowLab has no timings for this boss yet. Start from a log, or add its casts yourself."
+planner.start_empty,For a boss
+planner.from_log,From a log
+planner.pull_hint,"Build a first plan from a pull: the raid as it was, the boss's casts, and a rough spot for everything they brought."
+planner.pick_pull,Use
+planner.no_pulls,No raid pulls yet. Paste a report link or open a combat log.
+planner.how_much,How much of it
+planner.how_much_from,From
+planner.whole_pull,The whole pull
+planner.into_fmt,%s into %s
+planner.comes_along,What comes along
+planner.only_casts_fmt,Without spots: %s
+planner.no_places,"This log doesn't say where anybody stood, so nothing has a spot."
+planner.another_pull,Another pull
+planner.from_log_hint,"Spots are where people stood in this pull, and are marked as rough until you change or keep them. Names stay on this PC."
+planner.build_plan,Build the plan
+planner.only_bosses,"Plans are for one boss. Pick a boss, not a whole dungeon run."
+planner.no_raid,This pull doesn't say who was in it.
+planner.begins_in,Begins with
+planner.whole_fight,The pull
+planner.start_fmt,Start with %d players
+planner.saved,Saved
+planner.saving,Saving…
+planner.not_saved,Not saved
+planner.kept_other_fmt,Somebody else changed the file. Their version is kept as %s
+planner.refused_fmt,That can't be done: %s
+planner.undo_fmt,Undo: %s (Ctrl+Z)
+planner.redo_fmt,Redo: %s (Ctrl+Y)
+planner.undo_none,Nothing to undo
+planner.redo_none,Nothing to redo
+planner.did_move,moving
+planner.did_shape,the formation
+planner.did_crowd,the group sizes
+planner.did_time,the time
+planner.did_arrival,how they arrive
+planner.did_back,when they go back
+planner.did_remove_move,removing a move
+planner.did_add_cast,adding a cast
+planner.did_move_cast,moving a cast
+planner.did_aim,who a cast is at
+planner.did_caster,who casts it
+planner.did_cast_length,how long a cast takes
+planner.did_remove_cast,removing a cast
+planner.did_jobs,who has a job
+planner.did_group,a group
+planner.did_stage,a stage
+planner.did_repeat,repeating
+planner.did_paste,pasting
+planner.did_rename,a name
+planner.did_death,a death
+planner.did_keep,keeping a rough spot
+planner.did_file,a change to the file
+planner.did_body,another body
+planner.did_character,who is in the fight
+planner.did_health,somebody's health
+planner.did_length,how long the fight is
+planner.go_to_tip,"Click to type a time. Past the end, it makes the fight longer."
+planner.length_tip,How long the fight is. Click to change it.
+planner.did_effect,an effect on somebody
+planner.did_marker,a marker
+planner.did_ignore,ignoring a cast
+planner.did_between,where a role stands between steps
+planner.left,Left
+planner.right,Right
+planner.split_sides,Split left and right…
+planner.split_tanks,"Split left and right, a tank each…"
+planner.split_tanks_tip,"For two bosses at once. The sides are the same people as before, and each gets a tank in this stage."
+planner.split_sides_tip,"Half of the healers, melee and ranged on each side. Click where the left goes, then the right."
+planner.between,When not assigned
+planner.between_tip,"Everybody follows the boss by default. A step or an assignment comes first."
+planner.between_off,Everybody stays where a step leaves them
+planner.between_front,In front of the boss
+planner.between_behind,Behind the boss
+planner.between_loose,Loose in range
+planner.between_stay,Stay where they are
+planner.between_front_fmt,In front of %s
+planner.between_behind_fmt,Behind %s
+planner.between_loose_fmt,Loose around %s
+planner.between_nearest,Follow the nearest boss
+planner.between_with_tip,"Whom they follow while it is there, and otherwise the nearest boss"
+planner.between_front_tip,Holds the boss turned away from the ranged
+planner.between_behind_tip,Stacked at its back wherever it goes
+planner.between_loose_tip,Spread out. They only walk when the boss gets too far away or too close.
+planner.between_stay_tip,Wherever their last step left them
+planner.between_front_short,in front
+planner.between_behind_short,behind
+planner.between_loose_short,loose
+planner.marker_here,World marker here
+planner.marker_from_fmt,Somewhere else from %s on…
+planner.marker_from,there from
+planner.marker_until,until
+planner.marker_stays,and stays
+planner.remove_marker,Remove this marker
+planner.click_marker,Click where the marker goes
+planner.body,Looks like
+planner.looks_like,looks like
+planner.look_dot,a coloured dot
+planner.is_boss,a boss
+planner.is_enemy,an enemy
+planner.is_friend,on your side
+planner.bring_in,Bring somebody in
+planner.somebody_else,Somebody else…
+planner.somebody_new,Somebody new
+planner.spawns_at,spawns at
+planner.dead_by,dead by
+planner.leaves_at,leaves at
+planner.stays_on,stays
+planner.health_at_fmt,health at %s
+planner.health_forget,Forget this point of their health
+planner.remove_character,Take them out of the plan with everything they cast
+planner.put_effect,Put an effect on them…
+planner.effect_on_fmt,An effect on %s at %s
+planner.remove_effect,Take the effect off
+planner.brings_fmt,Brings in: %s
+planner.one_more_spot,One more spot…
+planner.somebody_in_particular,Somebody in particular
+planner.debuff_lasts,on them for
+planner.speed_slow,crawling
+planner.speed_walk,running
+planner.speed_run,with a speed boost
+planner.speed_dash,dashing
+planner.speed_leap,leaping
+planner.speed_at_once,moved at once
+planner.speed_fmt,%s yd/s
+planner.body_from_fmt,Looks like from %s on
+planner.body_tall_fmt,%d yd tall
+planner.keys_drag,"Move the map, or the player you drag. Click a player twice to take their whole group."
+planner.keys_box,Draw a box around players
+planner.keys_shift,Click to add somebody or leave them out
+planner.keys_zoom_time,"Over the timeline: show less or more of the fight, with Shift go along it"
+planner.keys_middle,Middle button
+planner.keys_pan,Move the map (also W/A/S/D)
+planner.keys_right,Turn the map; a click opens a menu
+planner.keys_cast,Add a boss cast
+planner.keys_undo,Undo or redo
+planner.keys_copy,"Copy a cast, an assignment or a move, and paste it at the white line or on the one you picked"
+planner.keys_all,Pick everybody
+planner.keys_delete,Remove what is picked
+planner.keys_escape,"Stop, or pick nothing"
+planner.sets_off_fmt,sets off %s
+planner.back_from_fmt,back from %s
+planner.next_at_fmt,next %s
+planner.stands_fmt,%s stands here from the start
+planner.new_frame_fmt,New move at %s
+planner.key_frame_at_fmt,Move at %s
+planner.too_far_fmt,Too far: there at %s
+planner.first_leaves_fmt,the first leaves at %s
+planner.leaves_fmt,leaves at %s
+planner.moves_with_fmt,%s (%d)
+planner.click_again_fmt,Click again for %s alone
+planner.click_all_fmt,Click again for all of %s
+planner.click_twice_fmt,Click twice for all of %s
+planner.all_of_fmt,All of %s
+planner.click_who,Click whoever gets the job
+planner.click_copy,Click where the copy of the boss casts it from
+planner.click_target,Click where on the floor it lands
+planner.stop_tip,Stop (Esc)
+planner.bring_here_fmt,Bring %s here
+planner.add_cast_here,Add a boss cast…
+planner.pick_fmt,Pick %s
+planner.pick_alone_fmt,Pick %s alone
+planner.show_part_fmt,Show only %s's part
+planner.show_everybody,Show everybody again
+planner.back_now,Back to their group from here on
+planner.dies_here,Dies here
+planner.does_not_die,Doesn't die
+planner.click_them,Click them on the map…
+planner.pick_job,Pick the job
+planner.at_fixed_time,At a fixed time
+planner.tie_to_cast,Tied to a cast
+planner.before,before
+planner.after,after
+planner.rename_tip,Rename
+planner.rename_plan,Rename this plan
+planner.rename_plan_tip,Rename the plan
+planner.a_player,a player
+planner.roster,Fill in your raid…
+planner.roster_title,Your raid
+planner.roster_hint,"Everybody gets a place that fits what they play. Then swap whoever you want elsewhere, or type a name."
+planner.roster_paste,Paste a list
+planner.roster_save,Use these names
+planner.roster_paste_tip,"Copy a list from anywhere first, with a name on each line. The class behind it helps: Anna Mage. Nothing changes in the plan until you use the names."
+planner.raid_last_pull,From my last pull
+planner.raid_last_pull_tip,"Everybody who was in the latest raid pull of your combat log, with what they played"
+planner.raid_other_plan,Another plan
+planner.raid_other_plan_tip,The same people as in a plan you have
+planner.raid_no_log,There is no raid pull in the combat logs on this PC. Paste a list instead.
+planner.raid_no_names,There are no names in what you copied.
+planner.raid_same,They are all in the plan already.
+planner.raid_found_fmt,Players found: %d. Have a look at who is where.
+planner.raid_found_few_fmt,"Players found: %d. Places that keep whoever is there now: %d."
+planner.raid_left_fmt,"No place in the plan for: %s. Swap them in where you like."
+planner.raid_no_place,no place yet
+planner.raid_swap_tip,Somebody else here
+planner.raid_other_role_fmt,"%s plays another role than the plan has here."
+planner.swap_with,Swap with
+planner.nameless_title,Put your raid in
+planner.nameless_hint,"This plan has nobody's name in it yet. Fill in your raid once, and everybody can see their own part."
+planner.nameless_button,Fill in my raid
+planner.nameless_later,Not now
+planner.other_raid,These aren't the people of your plan.
+planner.use_pulls_raid,Use this pull's raid
+planner.use_pulls_raid_tip,Puts the names of whoever was in this pull into the plan. You can look them over first.
+planner.group_who,Click to put somebody in or take them out
+planner.to_side_fmt,Send to %s
+planner.rename_group,Another name…
+planner.north_tip,North. Click to turn the map back.
+planner.marker_tip_fmt,"%s: click, then click where it goes on the floor"
+planner.marker_again_tip_fmt,"%s is on the floor. Click to put it somewhere else."
+planner.click_new_marker,Click on the floor where the marker goes. It is there from the pull.
+planner.begin,How to begin
+planner.begin_1,Click a cast in the list on the right. The fight jumps to it.
+planner.begin_2,"Say who does it, or leave it to whoever the boss picks."
+planner.begin_3,"Click Place, then click on the floor. Or just drag people where they should be."
+planner.begin_4,Go on with the next one. Press Space to watch it so far.
+planner.begin_5,"Share it as a web page, a video or in the game."
+planner.names_tip,"How players are shown here, such as for a stream or a screenshot"
+planner.names_real,By name
+planner.names_stand_ins,By role and class
+planner.names_none,Only signs on the map
+planner.share_title,Share this plan
+planner.share_hint,Send the web page to your raid. It opens in any browser and on a phone, and everybody can pick their own part.
+planner.share_without,Without names
+planner.share_with,With names
+planner.share_without_hint,"Everybody is called by role and class, such as Tank 1 or Mage. Nicknames can't be recognized, so have a look at what else is written in the plan."
+planner.share_with_hint,Whoever gets the file can read the name of every player in it.
+planner.share_texts,Also in the copy
+planner.share_save,Plan file…
+planner.share_save_tip,A copy of the plan for somebody who has AwowLab and wants to change it
+planner.page_save,Web page…
+planner.page_tip,"One file anybody can open in a browser. Nothing is uploaded: you send it yourself, for example in Discord. With the whole fight in it, AwowLab opens it as a plan too."
+planner.take_caption,Planning together
+planner.take_about,"Send the plan file to somebody and let them plan a part of the fight. When you get it back, pick the steps you want."
+planner.take_open,Take steps from their copy…
+planner.take_title,Take steps from a copy
+planner.take_hint_fmt,"These steps are different in ""%s"". Tick the ones you want: who does what, where they stand and what is written about it come along."
+planner.take_new,New
+planner.take_instead,Replaces yours
+planner.take_button_fmt,Take steps (%d)
+planner.take_one,Take 1 step
+planner.take_zero,Take steps
+planner.take_all,All of them
+planner.take_none,None of them
+planner.take_nothing,Nothing is planned differently in that copy.
+planner.take_other_boss_fmt,"That plan is for another boss, %s."
+planner.took_fmt,"Steps taken over from the copy: %d. Undo takes them back."
+planner.took_one,"One step came over from the copy. Undo takes it back."
+planner.reminders_title,During the pull
+planner.reminders_hint,"A note for Northern Sky Raid Tools, which tells everybody their own part at the right moment. Times count from the pull. A stage that comes earlier or later than planned shifts what follows."
+planner.reminders_copy,Copy reminder note
+planner.reminders_copied_fmt,"Copied. Reminders in it: %d. Paste it as a note in Northern Sky Raid Tools."
+planner.reminders_none,"There is nothing to remind anybody of yet. Say who does what first, or write a sentence on a step."
+planner.reminders_nameless_fmt,"Left out because the plan doesn't have their names: %d. Names, Fill in your raid."
+planner.page_all,The whole fight
+planner.page_stage_tip,What the web page is about. The plan file always has everything.
+planner.page_title,Save as a web page
+planner.page_open,Look at it
+planner.page_everybody,Everybody
+planner.page_pick,Who are you?
+planner.page_play,Play
+planner.page_pause,Pause
+planner.page_leaves,Set off at %s
+planner.page_none,Nothing in this plan is for you.
+planner.page_made_with,Made with AwowLab
+planner.share_saved_fmt,Saved as %s
+planner.game_title,For the game
+planner.game_hint,"The AwowLab addon shows everyone their own spots in the game. Copy the plan, paste it in the addon, and send it to your raid from there."
+planner.game_copy,Copy for the game
+planner.game_copied,"Copied. In the game, type /awl paste and press Ctrl+V."
+planner.game_too_long,"There is too much in this plan for the game. Fewer moves make it shorter."
+planner.game_copy_one,Copy this mistake for the game
+planner.game_copy_all_fmt,Copy all %d for the game
+planner.game_miss_hint,"The AwowLab addon plays it for them: where they were and where to be. Your plan comes along."
+planner.addon_get,Get the addon
+planner.addon_get_tip,"Opens its page on GitHub, with the download and how to put it into the game."
+planner.game_no_spot,"The plan has no spot for this, so the game has nothing to show."
+planner.show_button,Present
+planner.show_tip,"Only the map, one cast after the other, with a pen to draw on the floor. For a raid, a stream or a video."
+planner.show_before,Before the pull
+planner.show_count_fmt,%d of %d
+planner.show_back_tip,The cast before (left arrow)
+planner.show_next_tip,The next cast (right arrow)
+planner.show_play_tip,Play or pause (Space)
+planner.show_pen_tip,Draw on the floor (P)
+planner.show_arrow_tip,Draw arrows on the floor (R)
+planner.show_colour_tip,Draw in this colour
+planner.show_clear,Clear
+planner.show_clear_tip,"Take the drawing away (C). Ctrl+Z takes back the last line."
+planner.show_done,Done
+planner.show_done_tip,Back to the plan (Esc)
+planner.replay_button,Open as replay
+planner.replay_tip,"Watch it like any pull, with every panel of the replay. Back brings you to the plan."
+planner.film_button,Save as video
+planner.film_hint,"The plan as it plays, with the real spell effects. Nobody needs AwowLab to watch it."
+planner.film_part,Which part
+planner.film_all,All of it
+planner.film_clips,Short clips
+planner.film_clips_fmt,"The whole plan in %d clips, up to %s each"
+planner.film_clips_saved_fmt,Saved %d clips
+planner.film_saving_clip_fmt,Clip %d of %d. %d%% of all done
+planner.film_stage,This stage
+planner.film_half_minute,30 s from here
+planner.film_stretch_fmt,"%s to %s"
+planner.film_view,"It is filmed the way you look at the map now. Move, turn or zoom it first, or press T to look from the side."
+planner.film_view_one_fmt,"It follows %s, the way you look at the map now."
+planner.film_names_role,Role and class
+planner.film_names_real,Real names
+planner.film_names_none,None
+planner.film_whoever,whoever gets it
+planner.film_explain,Say what each ability does the first time it comes
+planner.film_size,Size
+planner.film_full,Full HD
+planner.film_small,Up to 10 MB
+planner.film_about_fmt,"1920 x 1080, 60 pictures a second, about %d MB"
+planner.film_fits,"1280 x 720, 30 pictures a second, small enough for Discord"
+planner.film_too_long,This is too long for 10 MB. Short clips fit.
+planner.film_save,Save video…
+planner.film_getting_ready,Getting ready…
+planner.film_saving_fmt,Saving the video: %d%%
+planner.film_left_fmt,About %s left
+planner.film_finishing,Finishing the file…
+planner.film_no_encoder,"Windows has no video encoder here. On an N edition of Windows, install the Media Feature Pack."
+planner.film_cant_write,The video couldn't be written there. Is there room on the drive?
+planner.film_failed,The graphics card couldn't make the pictures.
+planner.no_frame_fmt,They have no move at %s. Drag them or pick a formation to add one.
+planner.no_frame_one_fmt,No move at %s. Drag them to add one.
+planner.stands_here,stands here from the start. Drag it to another spot.
+planner.stack,Stack
+planner.spread,Spread out
+planner.line,Line
+planner.ring,Ring
+planner.yards,yd
+planner.from_start,from the start
+planner.all_there_by,all there by
+planner.there_by,there by
+planner.set_off_at,set off at
+planner.sets_off_at,sets off at
+planner.over,over
+planner.then_stay,then stay
+planner.then_follow,then follow again
+planner.then_loose,then loose around the boss
+planner.back_after,back after
+planner.some_late_fmt,%d of %d are too far away: there at %s
+planner.away_alone_fmt,%s is away on their own then
+planner.away_with_fmt,%s is with %s then
+planner.away_fmt,%d of %d are away then
+planner.also_has_fmt,%s is with %s then
+planner.name_group,Name this group…
+planner.name_group_tip,Pick several players first
+planner.name_these_fmt,Name these %d players…
+planner.remove_frame,Remove this move (Del)
+planner.from,from
+planner.a_copy,a copy
+planner.new_copy,New copy of the boss…
+planner.new_copy_tip,Then click where it stands. It is there only for this cast.
+planner.at,at
+planner.the_floor,the floor
+planner.somebody,somebody
+planner.everybody_small,everybody
+planner.begins_at,begins at
+planner.casts_for,casts for
+planner.stays_for,then shows for
+planner.remove_cast,Remove this cast and its jobs (Del)
+planner.dies_at,dies at
+planner.stays_dead,stays dead
+planner.up_after,up again after
+planner.repeat,Repeat
+planner.repeat_from,Repeat
+planner.repeat_to,to
+planner.repeat_with_fmt,"with %s and %s,"
+planner.one_cast,1 cast
+planner.casts_fmt,%d casts
+planner.one_frame,1 move
+planner.frames_fmt,%d moves
+planner.repeat_every,every
+planner.repeat_time,more time
+planner.repeat_times,more times
+planner.repeat_home_fmt,%s: first back to where they began
+planner.fill_in,Copy to other casts
+planner.fill_caption,The other times it is cast
+planner.fill_all,All like this one
+planner.fill_later,Only the later ones like this one
+planner.copied_to_one,Copied to 1 cast
+planner.copied_to_fmt,Copied to %d casts
+planner.fill_two,"The first two take turns: A, B, A, B"
+planner.fill_spots,Copy the spots too
+planner.fill_spots_tip,"The spots are copied as well. Without it, every cast keeps its own spots."
+planner.fill_three,"The first three take turns: A, B, C, A"
+planner.show_others,Use other example players
+planner.show_others_tip,Other examples for the jobs the boss gives out
+planner.show_another,Show with another player
+planner.always_same,Always the same
+planner.busy_then,Needed somewhere else then
+planner.whoever_gets_it,Whoever gets it
+planner.healers_ranged,Healers and ranged
+planner.not_tanks,Anybody but tanks
+planner.nobody_yet_choice,Nobody yet
+planner.job_name_hint,"Name, such as gold crystal"
+planner.kind,Type
+planner.linked_fmt,Linked by %s
+planner.kind_debuff,Debuff
+planner.kind_bait,Bait
+planner.kind_soak,Soak
+planner.kind_linked,Linked
+planner.kind_kick,Kick
+planner.kind_kick_tip,"Who stops the cast, and who is next in line. It never lands then"
+planner.kick_fmt,Kick %s
+planner.kind_boss,Boss here
+planner.an_add,Spawned add
+planner.kind_everyone,Everyone here
+planner.kind_knock,Knock
+planner.kind_knock_tip,"Everyone is thrown away from a spot. Where they land follows from where they stood"
+planner.knock_fmt,Knocked by %s
+planner.throws,throws everyone
+planner.away_from,away from
+planner.no_area,no area
+planner.line_from_caster,in a line from the caster
+planner.line_across,in a line across
+planner.line_chain,in a line from each to the next
+planner.circle_between,in a circle between them
+planner.wide,wide
+planner.long,long
+planner.in_circle,in a circle
+planner.around,around it
+planner.hits_inside,hits whoever is in it
+planner.hits_outside,hits whoever is not in it
+planner.except,except
+planner.hits_fmt,hits %d
+planner.hit_clear,Move them clear
+planner.hit_clear_tip,"Each to the nearest spot it doesn't hit, in time. Whoever is there for a job stays."
+planner.hit_pick,Pick them
+planner.hit_pick_tip,To drag them somewhere yourself
+planner.crowd_any,any number together
+planner.crowd_alone,everyone on their own
+planner.crowd_big,in groups of at least
+planner.crowd_either,"on their own, or at least"
+planner.crowd_between,in groups of
+planner.crowd_other,in groups of some sizes
+planner.crowd_to,to
+planner.crowd_within,within
+planner.crowd_wrong_one,1 group is wrong
+planner.crowd_wrong_fmt,%d groups are wrong
+planner.rays,in lines all around
+planner.cone,in a cone from the caster
+planner.rays_first,the first at
+planner.turned,turned
+planner.spins,turns by
+planner.rest_none,can soak again right away
+planner.rest_for,can't soak again for
+planner.too_soon_fmt,%s had %s too short before
+planner.part_too_soon,Somebody soaks again too soon
+planner.stays_put,stays there
+planner.drifts,moves to a spot...
+planner.click_drift,Click where it has moved to by the time it is over
+planner.room_middle,the middle of the room
+planner.in_the_air,in the air for
+planner.kind_debuff_tip,"Where somebody takes the debuff, by the time it goes off"
+planner.kind_bait_tip,Where somebody stands before the cast begins
+planner.kind_soak_tip,Where somebody stands when it lands
+planner.kind_linked_tip,"People with lines between them, who move until no two lines cross"
+planner.kind_boss_tip,Where the boss stands when the cast begins
+planner.kind_add_tip,Where an add is held
+planner.kind_everyone_tip,One spot for the whole raid
+planner.bait_fmt,Bait %s
+planner.soak_fmt,Soak %s
+planner.boss_for_fmt,%s here for %s
+planner.the_boss,The boss
+planner.everyone_for_fmt,Everyone here for %s
+planner.add_place,Add a spot
+planner.no_spot,no spot yet
+planner.no_spot_tip,"The plan doesn't say where yet. Go to this moment, pick them and drag them there."
+planner.rough,"Rough, from the log"
+planner.keep,Keep
+planner.remove_job,Remove this job
+planner.add_cast,Add cast
+planner.add_cast_at_fmt,Add a cast at %s
+planner.no_spells,AwowLab doesn't know what this boss casts.
+planner.mythic_only,Mythic
+planner.instant,Instant
+planner.cast_time_fmt,%s s cast
+planner.cast_on_fmt,On %s
+planner.text_only,text only
+planner.new_stage,New stage from here on
+planner.new_stage_fmt,New stage from %s on
+planner.new_stage_tip,Groups can have other people in each stage.
+planner.stage_fmt,Stage %d
+planner.stage_tip,"Click to rename it or pick its room. Drag it when it begins sooner or later: everything after it moves along. With Shift only this sign moves."
+planner.no_longer_fmt,Casts that don't happen any more: %d
+planner.go_there_fmt,Go to %s
+planner.room_fmt,Room %d
+planner.stand_ins,Who steps in
+planner.stand_ins_say,"The first who is free, when one of them is dead or gets a debuff. Click them in order."
+planner.stand_ins_fmt,Steps in: %s
+planner.assignment_tip,"Picks everyone in it. Drag them to move them all, use the handle to turn them, or copy and paste."
+planner.spots_fmt,"%d spots, %d players"
+planner.give_free,Fill with free players
+planner.steps_done_fmt,%d of %d planned
+planner.next_open,Next to plan
+planner.next_open_tip,The next step that isn't planned yet
+planner.next_step,Next
+planner.movement_only,Movement only
+planner.movement_tip_fmt,"Somebody moves at %s, without a cast to do it for"
+planner.at_line_tip_fmt,"At %s, where the white line is"
+planner.at_pull,On the pull
+planner.somebody_moves,Somebody moves
+planner.there_by_fmt,there by %s
+planner.sets_off_fmt,sets off at %s
+planner.nothing_yet,Nothing planned yet
+planner.nothing_say,"Who has to do something for it, and where?"
+planner.ignore,Ignore
+planner.ignore_tip,Nobody has to do anything for it
+planner.ignore_all,Ignore every time
+planner.no_spot,No spot needed
+planner.no_spot_tip,Whoever gets it stays where they are
+planner.no_spot_all,"No spot, every time"
+planner.ignored,Ignored
+planner.ignored_say,Nobody does anything for this one.
+planner.do_not_ignore,Plan it after all
+planner.what_it_needs,Fill in who it needs
+planner.what_it_needs_tip,"What the game says about the spell: how many, and who. You say where."
+planner.as_last_time,Same as last time
+planner.as_last_time_tip,"The same people in the same spots as the last time it was cast. Drag them from there."
+planner.add_somebody,Add a job
+planner.looks_right,Looks right
+planner.all_right_fmt,All %d of them
+planner.all_right_tip,Keeps every cast of this spell as the log has it
+planner.keep_all,Keep all
+planner.keep_all_tip,Takes the spots as they are. You can still change every one of them.
+planner.from_log_steps_fmt,Steps from the log: %d
+planner.from_log_steps_hint,Look through them or keep them as they are
+planner.word_rough,From the log
+planner.word_late,Too far
+planner.word_hits_fmt,Hits %d
+planner.more,More…
+planner.less,Less
+planner.looks_right_tip,Keeps the spots from the log and goes on to the next step
+planner.step_open,Not planned yet
+planner.step_late,Somebody is too far away to be there in time
+planner.step_hits,It hits somebody who shouldn't be there. Open it to move them clear.
+planner.step_done,Planned
+planner.targeted_on,Targeted on
+planner.random_fmt,%d random
+planner.random_of_fmt,%d random: %s
+planner.one_more,One more
+planner.one_fewer,One fewer
+planner.one_of_each,"1 ranged, 1 healer, 1 melee"
+planner.same_people,Always the same people
+planner.place,Place
+planner.place_together,All in one spot
+planner.place_other_fmt,Place the other %d
+planner.move_spot,Move it
+planner.lands_on_floor,Lands on the floor
+planner.click_to_place,"No spot yet. Click, then click the map."
+planner.drag_spot,Drag it to another spot
+planner.spot_tip,Click to pick this spot on the map
+planner.click_place_fmt,Click where this goes: %s
+planner.whole_spell,all of it
+planner.piece_fmt,part %d of it
+planner.its_cast,The cast
+planner.copy,Copy
+planner.paste_here,Paste here
+planner.degrees_fmt,%d°
+planner.give_picked_fmt,The %d players you picked
+planner.same_as,Same assignments as
+planner.same_as_tip_fmt,Who does what and where they stand. Casts in both: %d
+planner.remove_stage,Remove this stage
+planner.remove_stage_tip,Its casts and moves stay.
+planner.new_name,New name
+planner.name_hint,Name
+planner.set_name,Set
+planner.name_taken,Something else has that name already
+planner.or_group,or let them be this group:
+planner.or_group_stage_fmt,or from %s on let them be this group:
+plan.unreadable,The file could not be read.
+plan.page_without,"This web page has no whole plan in it. Pages of a single phase are only for looking at. Ask for the plan file."
+plan.gone,The file is no longer there.
+plan.not_updated,Plan not updated
+plan.other_version_fmt,%s (other version)
+plan.cant_save,The plan couldn't be saved.
+plan.still_last,You still see the last version that worked. %s
 snapshot.menu,Save a snapshot…
 snapshot.hint,Drag on the timeline to change the range
 snapshot.save,Save snapshot…
@@ -2041,7 +2731,7 @@ enemygrid.unnamed,Unnamed
 preview.title,Encounter Preview
 preview.mythic_only,Mythic only
 preview.heroic_up,Heroic+
-preview.damage_note,"Damage is LFR/Normal/Heroic/Mythic, estimated before armor and defensives. Shared hits show the total."
+preview.damage_order,Amounts: LFR/Normal/Heroic/Mythic
 preview.mark_deadly,Deadly
 preview.mark_important,Important
 preview.mark_interrupt,Can be interrupted

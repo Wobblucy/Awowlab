@@ -36,9 +36,10 @@ void setWorkingDirectoryToExe() {
 #endif
 }
 
-// path itself if it names an existing .awsnap file, otherwise empty
+// path itself if it names an existing .awsnap or .awplan file, otherwise empty
 std::string existingSnapshotOrEmpty(std::string path) {
-    if (awow::files::isSnapshotPath(path) && std::filesystem::exists(path)) {
+    if ((awow::files::isSnapshotPath(path) || awow::files::isPlanPath(path)) &&
+        std::filesystem::exists(awow::files::pathFromUtf8(path))) {
         return path;
     }
     return "";

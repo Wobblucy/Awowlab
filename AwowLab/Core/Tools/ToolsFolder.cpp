@@ -26,6 +26,19 @@ std::string toolsFolder() {
     return folder;
 }
 
+std::string downloadsFolder() {
+    std::string folder;
+#ifdef _WIN32
+    wchar_t* downloads = nullptr;
+    if (SUCCEEDED(SHGetKnownFolderPath(FOLDERID_Downloads, 0, nullptr, &downloads))) {
+        const std::u8string utf8 = std::filesystem::path(downloads).u8string();
+        folder.assign(utf8.begin(), utf8.end());
+    }
+    CoTaskMemFree(downloads);
+#endif
+    return folder;
+}
+
 std::string settingsBackupFolder() {
     std::string folder;
 #ifdef _WIN32

@@ -117,6 +117,9 @@ public:
     // Ensures textures aren't destroyed while still in use by GPU
     void processTextureCleanup();
 
+// Fonts sharp enough for a film whose text is this much bigger than the usual; 1 when there is none
+    void drawFontsFor(float scale) { filmDensity_ = scale; }
+
 #if AWOWLAB_UI_CAPTURE
     // Cuts ImGui off from the real mouse and keyboard and steps time by a
     // fixed amount per frame, so the UI capture mode drives every input
@@ -176,6 +179,7 @@ private:
     double fontScaleChangedAt_ = 0.0;
     // Saves a changed text size and rebakes the fonts; before the frame
     void followTextSize();
+    float filmDensity_ = 1.0f;
     // Ctrl+= / Ctrl+- / Ctrl+0; inside the frame
     void textSizeKeys();
 };

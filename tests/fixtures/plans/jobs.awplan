@@ -1,0 +1,81 @@
+{
+  "format": 1,
+  "name": "Keth'rezar, Stage Two: the same with its jobs apart from its raid",
+  "encounter": 3541,
+  "encounterName": "Keth'rezar, Oblivion's Grasp",
+  "difficulty": 16,
+  "seconds": 45,
+  "middle": [-5897, 1214],
+  "between": {},
+
+  "players": [
+    {"id": "tank1", "name": "Tank 1", "spec": 250}, {"id": "tank2", "name": "Tank 2", "spec": 268},
+    {"id": "heal1", "name": "Healer 1", "spec": 65}, {"id": "heal2", "name": "Healer 2", "spec": 264},
+    {"id": "heal3", "name": "Healer 3", "spec": 256}, {"id": "heal4", "name": "Healer 4", "spec": 1468},
+    {"id": "warrior", "name": "Warrior", "spec": 72}, {"id": "rogue", "name": "Rogue", "spec": 259},
+    {"id": "havoc", "name": "Demon Hunter", "spec": 577}, {"id": "ret", "name": "Paladin", "spec": 70},
+    {"id": "frostdk", "name": "Death Knight", "spec": 251}, {"id": "feral", "name": "Druid", "spec": 103},
+    {"id": "mage", "name": "Mage", "spec": 62}, {"id": "hunter", "name": "Hunter", "spec": 254},
+    {"id": "shadow", "name": "Priest", "spec": 258}, {"id": "ele", "name": "Shaman", "spec": 262},
+    {"id": "demo", "name": "Warlock", "spec": 266}, {"id": "moonkin", "name": "Moonkin", "spec": 102},
+    {"id": "dev", "name": "Evoker", "spec": 1467}, {"id": "bm", "name": "Hunter 2", "spec": 253}
+  ],
+  "groups": {
+    "first pair": ["beam1.who", "beam2.who"],
+    "second pair": ["beam3.who", "beam4.who"]
+  },
+
+  "enemies": [
+    {"id": "boss", "name": "Keth'rezar", "npc": 266276, "boss": true, "at": [-24, -13], "health": [[0, 28], [45, 4]]},
+    {"id": "copy1", "name": "Phantasmal Echo", "npc": 266276, "at": [21, -39], "from": {"cast": "beam1", "plus": -1}, "until": {"cast": "beam1", "plus": 8}},
+    {"id": "copy2", "name": "Phantasmal Echo", "npc": 266276, "at": [-26, 42], "from": {"cast": "beam2", "plus": -1}, "until": {"cast": "beam2", "plus": 8}},
+    {"id": "copy3", "name": "Phantasmal Echo", "npc": 266276, "at": [21, -39], "from": {"cast": "beam3", "plus": -1}, "until": {"cast": "beam3", "plus": 8}},
+    {"id": "copy4", "name": "Phantasmal Echo", "npc": 266276, "at": [-26, 42], "from": {"cast": "beam4", "plus": -1}, "until": {"cast": "beam4", "plus": 8}}
+  ],
+
+  "casts": [
+    {"id": "fist1", "by": "boss", "spell": 1309589, "name": "Abyssal Assault", "at": 4, "seconds": 2, "target": "fist1.tank", "shows": 1.5, "radius": 10},
+    {"id": "fist2", "by": "boss", "spell": 1309589, "at": {"cast": "fist1", "plus": 7}, "seconds": 2, "target": "fist2.tank", "shows": 1.5, "radius": 10},
+    {"id": "fist3", "by": "boss", "spell": 1309589, "at": {"cast": "fist2", "plus": 7}, "seconds": 2, "target": "fist3.tank", "shows": 1.5, "radius": 10},
+    {"id": "fist4", "by": "boss", "spell": 1309589, "at": {"cast": "fist3", "plus": 7}, "seconds": 2, "target": "fist4.tank", "shows": 1.5, "radius": 10},
+    {"id": "fist5", "by": "boss", "spell": 1309589, "at": {"cast": "fist4", "plus": 7}, "seconds": 2, "target": "fist5.tank", "shows": 1.5, "radius": 10},
+
+    {"id": "beam1", "by": "copy1", "spell": 1308484, "name": "Phantasmal Oblivion", "at": 6, "seconds": 7, "target": "beam1.who", "drawn": "caster", "shows": 1},
+    {"id": "beam2", "by": "copy2", "spell": 1308484, "name": "Phantasmal Oblivion", "at": {"cast": "beam1"}, "seconds": 7, "target": "beam2.who", "drawn": "caster", "shows": 1},
+    {"id": "beam3", "by": "copy3", "spell": 1308484, "name": "Phantasmal Oblivion", "at": {"cast": "beam1", "plus": 23}, "seconds": 7, "target": "beam3.who", "drawn": "caster", "shows": 1},
+    {"id": "beam4", "by": "copy4", "spell": 1308484, "name": "Phantasmal Oblivion", "at": {"cast": "beam3"}, "seconds": 7, "target": "beam4.who", "drawn": "caster", "shows": 1}
+  ],
+
+  "jobs": [
+    {"id": "fist1.tank", "name": "tank", "cast": "fist1"},
+    {"id": "fist2.tank", "name": "tank", "cast": "fist2"},
+    {"id": "fist3.tank", "name": "tank", "cast": "fist3"},
+    {"id": "fist4.tank", "name": "tank", "cast": "fist4"},
+    {"id": "fist5.tank", "name": "tank", "cast": "fist5"},
+    {"id": "beam1.who", "cast": "beam1", "whoever": ["healers", "melee", "ranged"], "debuff": 1308484},
+    {"id": "beam2.who", "cast": "beam2", "whoever": ["healers", "melee", "ranged"], "debuff": 1308484},
+    {"id": "beam3.who", "cast": "beam3", "whoever": ["healers", "melee", "ranged"], "debuff": 1308484},
+    {"id": "beam4.who", "cast": "beam4", "whoever": ["healers", "melee", "ranged"], "debuff": 1308484}
+  ],
+  "assigned": {
+    "fist1.tank": "tank1", "fist2.tank": "tank1", "fist3.tank": "tank2", "fist4.tank": "tank2", "fist5.tank": "tank1",
+    "beam1.who": "shadow", "beam2.who": "ret", "beam3.who": "rogue", "beam4.who": "warrior"
+  },
+
+  "marks": [
+    {"on": "first pair", "spell": 1308484, "by": "copy1", "at": {"cast": "beam1", "plus": 7}, "seconds": 1},
+    {"on": "second pair", "spell": 1308484, "by": "copy3", "at": {"cast": "beam3", "plus": 7}, "seconds": 1}
+  ],
+
+  "moves": [
+    {"who": "everyone", "at": 0, "to": [-13, -2], "shape": "spread", "size": 6},
+    {"who": "melee", "at": 0, "to": [-17, -8], "shape": "stack", "size": 4},
+    {"who": "ranged", "at": 0, "to": [-6, 6], "shape": "spread", "size": 9},
+    {"who": "healers", "at": 0, "to": [-10, 2], "shape": "ring", "size": 5},
+    {"who": "tank1", "at": 0, "to": [-20, 2]},
+    {"who": "tank2", "at": 0, "to": [-10, -14]},
+
+    {"who": "first pair", "at": {"cast": "beam1", "plus": 2}, "until": {"cast": "beam1", "plus": 8.5}, "to": [4, -9], "shape": "line", "size": 12, "turn": 150},
+    {"who": "second pair", "at": {"cast": "beam3", "plus": 2}, "until": {"cast": "beam3", "plus": 8.5}, "to": [4, -9], "shape": "line", "size": 12, "turn": 150}
+  ]
+}

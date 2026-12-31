@@ -85,6 +85,11 @@ inline constexpr int32_t kMinTrailIntervalMs = 100;
 // The effect needs the encounter's art on this computer; without it, the shape.
 enum class NoteDrawAs : uint8_t { Shape = 0, Effect, Both };
 
+// Which half of an ability a plan's note plays; such a note has no shape for the boss's half. Any: what fits its anchor.
+// Boss: winding up and letting go. Landing: on the target, from when the cast ends. Alone: a cast at nobody, all of it
+// at the boss.
+enum class EffectHalf : uint8_t { Any = 0, Boss, Landing, Alone };
+
 struct AutoAnnotationTrigger {
     uint64_t id = 0;
     TriggerCategory category = TriggerCategory::Spell;
@@ -192,6 +197,8 @@ struct AutoAnnotationTrigger {
     // the role the log suggested it for (0 = none), as BossAbilityRoles names it
     std::string look;
     NoteDrawAs drawAs = NoteDrawAs::Shape;
+    EffectHalf effectHalf = EffectHalf::Any;
+    std::string effectName;          // with a half: the ability to play when none has the spell itself
     uint8_t suggestedRole = 0;
 
     std::string getDisplayName(const std::string& spellName) const {

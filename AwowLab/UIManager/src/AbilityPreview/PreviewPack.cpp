@@ -2,6 +2,7 @@
 #include "Geometry/PackFile.h"
 #include <algorithm>
 #include <cmath>
+#include <cstring>
 #include <utility>
 
 namespace ability_preview {
@@ -326,6 +327,18 @@ size_t mipBytes(TextureFormat format, uint32_t width, uint32_t height, uint32_t 
     if (format == TextureFormat::Rgba8) return w * h * 4;
     const size_t block = format == TextureFormat::Bc1 || format == TextureFormat::Bc1Alpha ? 8 : 16;
     return ((w + 3) / 4) * ((h + 3) / 4) * block;
+}
+
+void PreviewPack::takeWords(const PreviewPack& newer) {
+    if (newer.encounterId_ != encounterId_) return;
+    for (Ability& mine : abilities_) {
+        const auto a = std::ranges::find(newer.abilities_, mine.spell, &Ability::spell);
+        if (a == newer.abilities_.end()) continue;
+        mine.name = a->name;
+        mine.description = a->description;
+        mine.estimated = a->estimated;
+        mine.facts = a->facts;
+    }
 }
 
 bool PreviewPack::load(const std::string& path) {

@@ -40,6 +40,13 @@ ReportLink parseReportLink(const std::string& text) {
         return link;
     }
     for (char c : code) {
+        // Words, or another alphabet: no code with a slip in it, and nothing one could show of it
+        if (c <= ' ' || c > '~') {
+            link.problem = ReportLink::Problem::NoReport;
+            return link;
+        }
+    }
+    for (char c : code) {
         if (!std::isalnum(static_cast<unsigned char>(c))) {
             link.problem = ReportLink::Problem::BadChar;
             link.badChar = c;

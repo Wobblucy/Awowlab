@@ -170,6 +170,7 @@ void BossPreviewScreen::chooseBoss(int index) {
     closeBoss();
     boss_ = index;
     if (!pack_.load(bosses_[index].path.string())) return;
+    if (PreviewPack words; words.loadWords(recipeFolder() / (std::to_string(pack_.encounterId()) + ".awrc"))) pack_.takeWords(words);
     pack_.enlarge([](uint32_t display) { return serverScales().of(display); });
 
     const MapWorldBounds floor = floors_.setCurrentEncounter(pack_.encounterId());
@@ -406,7 +407,7 @@ void BossPreviewScreen::renderPreview(ImVec2 min, ImVec2 max) {
     awlui::Gap(4.0f * s);
     if (!a.description.empty()) awlui::TextWrapped(TextRole::Body, "%s", a.description.c_str());
     if (!a.adds.empty()) awlui::TextWrapped(TextRole::Secondary, L("preview.adds"), a.adds.c_str());
-    if (a.estimated) awlui::TextWrapped(TextRole::Muted, "%s", L("preview.damage_note"));
+    if (a.estimated) awlui::TextWrapped(TextRole::Muted, "%s", L("preview.damage_order"));
     if (advanced) {
         awlui::Gap(6.0f * s);
         spell_facts::drawLines(spell_facts::lines(spell_facts::store(), a.spell));

@@ -1,7 +1,9 @@
 #include "AbilityPreview/NotePlays.h"
 #include <algorithm>
 #include <cmath>
+#include <functional>
 #include <optional>
+#include <ranges>
 #include <unordered_map>
 
 namespace ability_preview {
@@ -52,8 +54,97 @@ bool showsAt(const TimelineItem& i, const AutoAnnotationTrigger& note, bool cast
     }
 }
 
+// The ability a cast belongs to. The game often casts another spell of the same name than the one its guide has.
+const Ability* abilityOf(const PreviewPack& pack, uint32_t spell, const std::string& name) {
+    const auto& all = pack.abilities();
+    const auto has = [&](const TimelineItem& i) { return i.spell == spell; };
+    for (const auto& fits : {std::function<bool(const Ability&)>([&](const Ability& a) { return a.spell == spell; }),
+                             std::function<bool(const Ability&)>([&](const Ability& a) { return a.moves == spell; }),
+                             std::function<bool(const Ability&)>([&](const Ability& a) { return std::ranges::any_of(a.items, has); }),
+                             std::function<bool(const Ability&)>([&](const Ability& a) { return !name.empty() && a.name == name; })}) {
+        const auto it = std::ranges::find_if(all, [&](const Ability& a) { return !a.items.empty() && fits(a); });
+        if (it != all.end()) return &*it;
+    }
+    return nullptr;
+}
+
+// One half of an ability, for a note that asks for it
+std::optional<Part> halfFor(const PreviewPack& pack, const AutoAnnotationTrigger& note, bool caster) {
+    const Ability* ability = abilityOf(pack, note.spell_id, note.effectName);
+    if (!ability) return std::nullopt;
+    Part part{*ability};
+    std::vector<TimelineItem>& items = part.ability.items;
+    const auto isCast = [&](const TimelineItem& i) { return i.spell == note.spell_id || i.spell == ability->spell; };
+    const auto atCaster = [](const TimelineItem& i) { return i.on == TimelineItem::On::Caster; };
+
+    // When the cast ends in it. What its other spells do begins at 0 there, as if each came on its own.
+    int32_t castEnd = ability->castMs;
+    if (castEnd == 0) {
+        int32_t lets = INT32_MAX;
+        for (const TimelineItem& i : items) {
+            if (atCaster(i) && isCast(i) && i.start > 0) lets = std::min(lets, i.start);
+        }
+        if (lets != INT32_MAX) castEnd = lets;
+    }
+    const bool nothingAtCaster = std::ranges::none_of(items, atCaster);
+
+    std::erase_if(items, [&](const TimelineItem& i) {
+        if (!pack.model(i.model)) return true;
+        if (note.effectHalf == EffectHalf::Boss) return !atCaster(i) || isBeam(i.model);
+        if (note.effectHalf == EffectHalf::Landing) return atCaster(i) ? !(isBeam(i.model) && caster) : i.on == TimelineItem::On::Missile && !caster;
+        return i.on == TimelineItem::On::Missile || (!atCaster(i) && !nothingAtCaster && !isCast(i));
+    });
+    if (items.empty()) return std::nullopt;
+
+    if (note.effectHalf == EffectHalf::Landing) {
+        // A debuff is there as long as somebody has it; what else the ability does to them comes as it goes off
+        const auto isNote = [&](const TimelineItem& i) { return i.spell == note.spell_id; };
+        if (note.timing == TriggerTiming::DuringDebuff && std::ranges::any_of(items, isNote)) {
+            std::erase_if(items, [&](const TimelineItem& i) { return i.spell == ability->spell && !isNote(i); });
+            part.event = std::ranges::min(items | std::views::filter(isNote), {}, &TimelineItem::start).start;
+            part.holds = true;
+            for (const TimelineItem& i : items) {
+                if (isNote(i)) part.holdEnd = std::max(part.holdEnd, i.end);
+            }
+            for (TimelineItem& i : items) {
+                if (isNote(i)) continue;
+                i.end += part.holdEnd - i.start;
+                i.start = part.holdEnd;
+                part.ability.lengthMs = std::max(part.ability.lengthMs, i.end);
+            }
+            return part;
+        }
+        part.event = std::ranges::min(items, {}, &TimelineItem::start).start;
+        // What was on the target before the cast was done came with the cast: what stays from then on is what lands
+        if (part.event < castEnd) {
+            const auto stays = [&](const TimelineItem& i) { return i.start >= castEnd && i.start <= castEnd + kTogether && loops(i); };
+            if (const auto i = std::ranges::find_if(items, stays); i != items.end()) part.event = i->start;
+        }
+        part.holdEnd = part.event;
+        for (const TimelineItem& i : items) {
+            if (i.start < part.event || i.start > part.event + kTogether || !loops(i)) continue;
+            part.holds = true;
+            part.holdEnd = std::max(part.holdEnd, i.end);
+        }
+        return part;
+    }
+    for (TimelineItem& i : items) {
+        if (!isCast(i) && i.start < castEnd) {
+            i.start += castEnd;
+            i.end += castEnd;
+            part.ability.lengthMs = std::max(part.ability.lengthMs, i.end);
+        }
+        if (atCaster(i)) continue;
+        i.on = TimelineItem::On::Caster;
+        i.attachment = -1;
+    }
+    part.event = note.timing == TriggerTiming::OnCastStart ? 0 : castEnd;
+    return part;
+}
+
 std::optional<Part> partFor(const PreviewPack& pack, const AutoAnnotationTrigger& note, bool caster, bool target) {
     if (note.spell_id == 0 || note.isNegation) return std::nullopt;
+    if (note.effectHalf != EffectHalf::Any) return halfFor(pack, note, caster);
     const auto& all = pack.abilities();
     Part part;
     const auto own = std::ranges::find_if(all, [&](const Ability& a) { return a.spell == note.spell_id && !a.items.empty(); });
@@ -158,11 +249,12 @@ Place placeOf(const AutoAnnotationTrigger& note, const CachedAnnotationEvent& e,
         if (e.hasSourcePosition) {
             p.caster = {e.sourceX, e.sourceY, 0.0f};
             p.casterYaw = std::atan2(p.target[1] - p.caster[1], p.target[0] - p.caster[0]);
+            if (note.effectHalf == EffectHalf::Landing) p.targetYaw = p.casterYaw;
         }
     }
     if (e.hasFacing && isFacing(note)) {
         const float yaw = static_cast<float>(e.anchorFacing) / kFacingUnits + note.motion.facingOffset_deg * kRadians;
-        if (onCaster(note)) p.casterYaw = yaw;
+        (onCaster(note) ? p.casterYaw : p.targetYaw) = yaw;
         // The unit at the other end isn't known: where the shape ends stands in for it
         const float reach = reachOf(note);
         (onCaster(note) ? p.target : p.caster) = {x + std::cos(yaw) * reach, y + std::sin(yaw) * reach, 0.0f};
@@ -171,6 +263,10 @@ Place placeOf(const AutoAnnotationTrigger& note, const CachedAnnotationEvent& e,
 }
 
 }  // namespace
+
+bool NotePlay::operator==(const NotePlay& other) const {
+    return startMs == other.startMs && endMs == other.endMs && stage == other.stage && ability->items == other.ability->items;
+}
 
 bool canPlay(const PreviewPack& pack, const AutoAnnotationTrigger& note) {
     const bool caster = onCaster(note) || joinsUnits(note);
@@ -223,6 +319,7 @@ std::vector<NotePlay> notePlays(const PreviewPack& pack, const std::vector<AutoA
             play.stage.hasCaster = caster;
             play.stage.hasTarget = target;
             play.stage.facesFarEnd = isFacing(note) && first.hasFacing && !(caster && target);
+            play.stage.turnsWithCaster = note.effectHalf == EffectHalf::Alone && note.anchor == TriggerAnchor::CasterFacing;
             for (const CachedAnnotationEvent* e : samples) {
                 play.stage.places.push_back(placeOf(note, *e, e->worldX, e->worldY, e->eventTimestamp_ms - play.startMs));
             }

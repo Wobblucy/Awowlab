@@ -61,8 +61,8 @@ def related_spells(game, spell_id, helpers=()):
         game.names, game.parts = {}, {}
         for r in game.rows("Spell"):
             game.names.setdefault(r["Name_lang"], []).append(int(r["ID"]))
-            # A text that is only another spell's text: the game's own word that this is part of it
-            if whole := re.fullmatch(r"\s*\$@spelldesc(\d+)\s*", r["Description_lang"]):
+            # A text that is only another spell's text: the game's own word that this is part of it (now and then misspelt "spelldes")
+            if whole := re.fullmatch(r"\s*\$@spelldesc?(\d+)\s*", r["Description_lang"]):
                 game.parts.setdefault(int(whole[1]), []).append(int(r["ID"]))
     root = game.by_id("Spell", {spell_id}).get(spell_id)
     if root is None:

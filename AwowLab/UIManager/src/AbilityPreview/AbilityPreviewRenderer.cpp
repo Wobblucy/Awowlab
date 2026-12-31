@@ -863,8 +863,8 @@ void AbilityPreviewRenderer::draw(VkCommandBuffer cmd, const Slot& slot, VkExten
         const Model* bound = nullptr;
         for (uint32_t i = scene.firstDraw; i < scene.firstDraw + scene.draws; ++i) {
             const auto& [instance, batch] = draws_[i];
-            // Faded out: what a see-through draw would add is nothing
-            if (batch->blend != 0 && EffectScene::colour(*instance, *batch)[3] < 0.003f) continue;
+            // Faded out: what a see-through draw would add is nothing, and one that isn't see-through can't fade, so it goes at the end
+            if ((batch->blend != 0 || instance->fade <= 0.0f) && EffectScene::colour(*instance, *batch)[3] < 0.003f) continue;
             const auto model = models_.find(instance->model->id);
             if (model == models_.end() || model->second.indices.buffer == VK_NULL_HANDLE) continue;
             const size_t index = static_cast<size_t>(batch - instance->model->batches.data());

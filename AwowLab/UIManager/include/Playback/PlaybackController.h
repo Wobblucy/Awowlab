@@ -12,6 +12,8 @@ public:
     // Load time range from database (supports negative timestamps for pre-encounter events).
     // Starts the new range at 0:00, paused.
     void loadTimeRange(int32_t minTime, int32_t maxTime);
+    // Another version of the same pull: the time stays, as far as there still is one, and it plays on
+    void changeTimeRange(int32_t minTime, int32_t maxTime);
 
     // deltaTime is in seconds, clamped to kMaxFrameDeltaSeconds
     void update(double deltaTime);

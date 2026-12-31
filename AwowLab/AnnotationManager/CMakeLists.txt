@@ -9,7 +9,6 @@ add_library(AnnotationManager STATIC
     ${CMAKE_CURRENT_SOURCE_DIR}/src/AnnotationRenderer.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/AnnotationMotionCalculator.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/AnnotationVulkanSetup.cpp
-    ${CMAKE_CURRENT_SOURCE_DIR}/src/AnnotationWorldMarkerRenderer.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/AutoAnnotationTriggerManager.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/TriggerSentence.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/Geometry/AnnotationCircleGeometry.cpp

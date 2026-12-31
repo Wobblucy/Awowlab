@@ -2,6 +2,7 @@
 #include "AbilityPreview/PreviewPack.h"
 #include <array>
 #include <cstdint>
+#include <optional>
 #include <vector>
 
 // What an ability looks like at a moment in time: which models are out, how
@@ -59,7 +60,9 @@ Reach reachOf(const Model& model);
 struct Place {
     double ms = 0;
     Vec3 caster{}, target{};
-    float casterYaw = 0;
+    float casterYaw = 0, targetYaw = 0;
+
+    bool operator==(const Place&) const = default;
 };
 
 // Who the replay knows the whereabouts of. What belongs to anyone else isn't shown.
@@ -67,8 +70,11 @@ struct MapStage {
     std::vector<Place> places;        // by time, never empty
     bool hasCaster = false, hasTarget = false;
     bool facesFarEnd = false;         // one unit is known; the other's place is where it faces, for beams
+    bool turnsWithCaster = false;     // one drawn from the caster, whichever way it looks by now
     const Model* body = nullptr;      // the caster's, where the replay draws it: what belongs in its hand goes there
     float bodyScale = 1;
+
+    bool operator==(const MapStage&) const = default;
 };
 
 struct ParticleVertex {
@@ -102,7 +108,7 @@ public:
     };
     struct Instance {
         const Model* model = nullptr;
-        const TimelineItem* source = nullptr;   // as the pack has it; null for the caster's body
+        std::optional<TimelineItem> source;     // as the ability has it, which may be gone by now; none for the caster's body
         TimelineItem item;            // turned and sized for where it is
         float aside = 0;              // yards to the left of where the item has it
         float lift = 0;
@@ -132,6 +138,8 @@ public:
     // A creature on its own, for moveBody to put where the replay has it
     bool openBody(const PreviewPack& pack, const Caster& who);
     void moveBody(const Vec3& at, float yaw, float scale);
+    // The caster of what openOnMap opened now looks this way
+    void turnCaster(float yaw);
     // Without this, the caster stands still
     void poseBody(const BodyPose& pose);
     void standStill();

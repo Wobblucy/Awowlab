@@ -3,6 +3,7 @@
 
 #include <cmath>
 #include <initializer_list>
+#include <utility>
 
 namespace awlui { namespace icons {
 
@@ -209,6 +210,23 @@ void Trash(ImDrawList* draw, ImVec2 topLeft, float size, ImU32 colour) {
 
 namespace {
 
+void turnArrow(ImDrawList* draw, ImVec2 topLeft, float size, ImU32 colour, bool forward) {
+    const Grid g = grid(topLeft, size);
+    const float w = stroke(g);
+    const auto at = [&](float x, float y) { return forward ? g(20.0f - x, y) : g(x, y); };
+    const ImVec2 head[3] = {at(7, 3.5f), at(3.5f, 7), at(7, 10.5f)};
+    draw->AddPolyline(head, 3, colour, 0, w);
+    const ImVec2 line[7] = {at(3.5f, 7), at(12, 7), at(14.8f, 8.2f), at(16.3f, 11), at(14.8f, 13.8f), at(12, 15), at(7, 15)};
+    draw->AddPolyline(line, 7, colour, 0, w);
+}
+
+}  // namespace
+
+void Undo(ImDrawList* draw, ImVec2 topLeft, float size, ImU32 colour) { turnArrow(draw, topLeft, size, colour, false); }
+void Redo(ImDrawList* draw, ImVec2 topLeft, float size, ImU32 colour) { turnArrow(draw, topLeft, size, colour, true); }
+
+namespace {
+
 // The ten corners of a five-pointed star around `centre`, the inner ones at
 // `inner` of the outer radius, the first point straight up
 void starPoints(ImVec2 centre, float radius, float inner, ImVec2* out) {
@@ -308,39 +326,53 @@ constexpr ImU32 kHealerGreen = IM_COL32(80, 200, 140, 255);
 constexpr ImU32 kDamageRed = IM_COL32(220, 80, 70, 255);
 constexpr ImU32 kMultiSpecGrey = IM_COL32(170, 160, 200, 255);
 
-}  // namespace
-
-void RoleTank(ImDrawList* draw, ImVec2 topLeft, float size, ImU32) {
+void tankSign(ImDrawList* draw, ImVec2 topLeft, float size, ImU32 colour) {
     const Grid g = grid(topLeft, size);
     // A heater shield: flat top, sides curving to a point
     const ImVec2 shield[] = {g(3.5f, 3), g(16.5f, 3), g(16.5f, 9), g(14.5f, 13.5f), g(10, 17.5f),
                              g(5.5f, 13.5f), g(3.5f, 9)};
-    draw->AddConvexPolyFilled(shield, 7, kTankBlue);
+    draw->AddConvexPolyFilled(shield, 7, colour);
 }
 
-void RoleHealer(ImDrawList* draw, ImVec2 topLeft, float size, ImU32) {
+void healerSign(ImDrawList* draw, ImVec2 topLeft, float size, ImU32 colour) {
     const Grid g = grid(topLeft, size);
-    draw->AddRectFilled(g(7.5f, 2.5f), g(12.5f, 17.5f), kHealerGreen, g(0.8f));
-    draw->AddRectFilled(g(2.5f, 7.5f), g(17.5f, 12.5f), kHealerGreen, g(0.8f));
+    draw->AddRectFilled(g(7.5f, 2.5f), g(12.5f, 17.5f), colour, g(0.8f));
+    draw->AddRectFilled(g(2.5f, 7.5f), g(17.5f, 12.5f), colour, g(0.8f));
 }
 
-void RoleMelee(ImDrawList* draw, ImVec2 topLeft, float size, ImU32) {
+void meleeSign(ImDrawList* draw, ImVec2 topLeft, float size, ImU32 colour) {
     const Grid g = grid(topLeft, size);
     // A sword point up and to the right: blade, crossguard, grip
     const float w = std::fmax(1.4f, g(2.4f));
-    draw->AddLine(g(7, 13), g(17, 3), kDamageRed, w);
-    draw->AddLine(g(4.5f, 10.5f), g(9.5f, 15.5f), kDamageRed, w);
-    draw->AddLine(g(6.5f, 13.5f), g(3, 17), kDamageRed, w);
+    draw->AddLine(g(7, 13), g(17, 3), colour, w);
+    draw->AddLine(g(4.5f, 10.5f), g(9.5f, 15.5f), colour, w);
+    draw->AddLine(g(6.5f, 13.5f), g(3, 17), colour, w);
 }
 
-void RoleRanged(ImDrawList* draw, ImVec2 topLeft, float size, ImU32) {
+void rangedSign(ImDrawList* draw, ImVec2 topLeft, float size, ImU32 colour) {
     const Grid g = grid(topLeft, size);
     // An arrow in flight, up and to the right
     const float w = std::fmax(1.4f, g(2.0f));
-    draw->AddLine(g(3.5f, 16.5f), g(14, 6), kDamageRed, w);
-    draw->AddTriangleFilled(g(17, 3), g(11, 5), g(15, 9), kDamageRed);
-    draw->AddLine(g(3.5f, 16.5f), g(3, 12.5f), kDamageRed, w);
-    draw->AddLine(g(3.5f, 16.5f), g(7.5f, 17), kDamageRed, w);
+    draw->AddLine(g(3.5f, 16.5f), g(14, 6), colour, w);
+    draw->AddTriangleFilled(g(17, 3), g(11, 5), g(15, 9), colour);
+    draw->AddLine(g(3.5f, 16.5f), g(3, 12.5f), colour, w);
+    draw->AddLine(g(3.5f, 16.5f), g(7.5f, 17), colour, w);
+}
+
+}  // namespace
+
+void RoleTank(ImDrawList* draw, ImVec2 topLeft, float size, ImU32) { tankSign(draw, topLeft, size, kTankBlue); }
+void RoleHealer(ImDrawList* draw, ImVec2 topLeft, float size, ImU32) { healerSign(draw, topLeft, size, kHealerGreen); }
+void RoleMelee(ImDrawList* draw, ImVec2 topLeft, float size, ImU32) { meleeSign(draw, topLeft, size, kDamageRed); }
+void RoleRanged(ImDrawList* draw, ImVec2 topLeft, float size, ImU32) { rangedSign(draw, topLeft, size, kDamageRed); }
+
+void RoleSign(ImDrawList* draw, RoleKind role, ImVec2 topLeft, float size, ImU32 colour) {
+    switch (role) {
+        case RoleKind::Tank: return tankSign(draw, topLeft, size, colour);
+        case RoleKind::Healer: return healerSign(draw, topLeft, size, colour);
+        case RoleKind::Melee: return meleeSign(draw, topLeft, size, colour);
+        case RoleKind::Ranged: return rangedSign(draw, topLeft, size, colour);
+    }
 }
 
 void RoleMultiSpec(ImDrawList* draw, ImVec2 topLeft, float size, ImU32) {
@@ -435,8 +467,16 @@ const MoonPath& moonPath() {
 
 }  // namespace
 
+static std::function<ImTextureID(theme::MarkerKind)> markerPictures;
+
+void SetMarkerPictures(std::function<ImTextureID(theme::MarkerKind)> pictures) { markerPictures = std::move(pictures); }
+
 void MarkerGlyph(ImDrawList* draw, ImVec2 centre, float size, theme::MarkerKind kind) {
     const float r = size * 0.5f;
+    if (const ImTextureID picture = markerPictures ? markerPictures(kind) : ImTextureID{}) {
+        draw->AddImage(picture, ImVec2(centre.x - r, centre.y - r), ImVec2(centre.x + r, centre.y + r), ImVec2(0, 0), ImVec2(1, 1), ImGui::GetColorU32(IM_COL32_WHITE));
+        return;
+    }
     const float edge = glyphEdge(size);
     const ImU32 fill = ImGui::GetColorU32(theme::MarkerColour(kind));
     const ImU32 outline = ImGui::GetColorU32(theme::GlyphOutline);

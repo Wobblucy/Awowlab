@@ -354,6 +354,7 @@ struct TaskFrame {
     ImVec2 min;          // the content area, between the bar and the footer
     ImVec2 max;
     float margin = 0.0f;
+    ImVec2 trailEnd;         // where the trail stops, in the middle of the bar
     int crumbClicked = -1;   // the first crumbs can be clicked to go back
 };
 // Begins a full-window screen; draw the content into [min, max], then call

@@ -96,7 +96,19 @@ std::optional<ImGuiKey> keyNamed(const std::string& name) {
     return it == namedKeys().end() ? std::nullopt : std::optional(it->second);
 }
 
+// What the session copies and pastes
+std::string& ownClipboard() {
+    static std::string text;
+    return text;
+}
+
 }  // namespace
+
+namespace {
+std::pair<double, double> floorMiddle;
+}
+
+void setFloor(double middleX, double middleY) { floorMiddle = {middleX, middleY}; }
 
 bool wanted() { return !asked().script.empty(); }
 
@@ -233,7 +245,13 @@ private:
     double chance(double from, double to) { return std::uniform_real_distribution<double>(from, to)(random_); }
 
     // The nth thing with this label that can be seen
+    // The nth from 0; from -2 on they are counted from the last one
     const imgui_item_log::Item* find(const std::string& label, const std::string& window, int nth) const {
+        if (nth < 0) {
+            int count = 0;
+            while (find(label, window, count)) ++count;
+            return count + nth + 1 < 0 ? nullptr : find(label, window, count + nth + 1);
+        }
         for (const auto& item : imgui_item_log::items()) {
             if (!item.visible || (!window.empty() && item.window.find(window) == std::string::npos)) continue;
             const bool prefix = !label.empty() && label.back() == '*' &&
@@ -281,6 +299,11 @@ private:
 
     void dump(const std::string& name) {
         std::ofstream out(asked_.video + "." + name + ".items.txt");
+        // Two with one ID answer to the same click
+        std::map<std::pair<std::string, ImGuiID>, int> times;
+        for (const auto& item : imgui_item_log::items()) {
+            if (item.id != 0 && item.visible && ++times[{item.window, item.id}] == 2) say("same ID twice in " + name + ": " + item.window + " " + item.label);
+        }
         for (const auto& item : imgui_item_log::items()) {
             if (item.visible) out << item.window << '\t' << item.label << '\t' << static_cast<int>(item.min.x) << ','
                 << static_cast<int>(item.min.y) << ' ' << static_cast<int>(item.max.x - item.min.x) << 'x'
@@ -337,13 +360,41 @@ private:
         if (c.name == "scale") return awlui::RequestUiScale(static_cast<float>(c.number(0, 1.0))), true;
         if (c.name == "record") return recording_ = c.words.empty() || c.words[0] != "off", true;
         if (c.name == "pointer") return cursorShown_ = c.words.empty() || c.words[0] != "off", true;
+        // clipboard FILE : what is there to paste. copied FILE : writes down what was copied.
+        if (c.name == "clipboard" && !c.words.empty()) {
+            std::ifstream file(c.words[0], std::ios::binary);
+            ownClipboard().assign(std::istreambuf_iterator<char>(file), {});
+            return true;
+        }
+        if (c.name == "copied" && !c.words.empty()) {
+            std::ofstream(c.words[0], std::ios::binary) << ownClipboard();
+            return true;
+        }
+        // drop FILE : on the window, as from a folder
+        if (c.name == "drop") {
+            auto* window = static_cast<GLFWwindow*>(ui_.getGlfwWindow());
+            const GLFWdropfun take = glfwSetDropCallback(window, nullptr);
+            glfwSetDropCallback(window, take);
+            const char* path = c.words.empty() ? "" : c.words[0].c_str();
+            if (take) take(window, 1, &path);
+            return true;
+        }
         // move "Label" [in=window] [n=1] [x=0.5] [y=0.5] [ms=] : to a spot of something on screen
         // to X Y [ms=] : to a spot of the window, 0 to 1
-        if (c.name == "move" || c.name == "to") {
+        // floor EAST NORTH [ms=] : to a spot of an open plan's floor, in yards
+        if (c.name == "move" || c.name == "to" || c.name == "floor") {
             if (first_) {
                 ImVec2 spot;
                 if (c.name == "to") {
                     spot = ImVec2(static_cast<float>(c.number(0, 0.5)) * io.DisplaySize.x, static_cast<float>(c.number(1, 0.5)) * io.DisplaySize.y);
+                } else if (c.name == "floor") {
+                    MapVisualizer* map = renderer_.getMapVisualizer();
+                    Camera3D* camera = map ? map->cameraForCapture() : nullptr;
+                    if (!camera) return stop(c, "there is no floor");
+                    const auto at = camera->worldToScreen(static_cast<float>(floorMiddle.first + c.number(1, 0)), static_cast<float>(floorMiddle.second - c.number(0, 0)), 0.0f,
+                                                          io.DisplaySize.x, io.DisplaySize.y);
+                    if (!at.visible) return stop(c, "that isn't in the picture");
+                    spot = ImVec2(at.x, at.y);
                 } else {
                     const auto* item = find(c.words[0], c.option("in"), static_cast<int>(c.optionNumber("n", 1)) - 1);
                     if (!item) return stop(c, "nothing labelled '" + c.words[0] + "'");
@@ -356,6 +407,32 @@ private:
                 aim(spot, c.optionNumber("ms", 0));
             }
             return glide();
+        }
+        // if "Label" [in=] ... fi : what is between them only when that is on screen
+        if (c.name == "fi") return true;
+        if (c.name == "if") {
+            if (!find(c.words[0], c.option("in"), 0)) {
+                while (at_ + 1 < commands_.size() && commands_[at_].name != "fi") ++at_;
+            }
+            return true;
+        }
+        // show "Label" [in=] [n=1] : scrolls the list the mouse is over until it can be seen
+        if (c.name == "show") {
+            const auto wanted = [&](const imgui_item_log::Item& item) {
+                const std::string in = c.option("in");
+                return (in.empty() || item.window.find(in) != std::string::npos) && (item.label == c.words[0] || shown(item.label) == c.words[0]);
+            };
+            std::vector<const imgui_item_log::Item*> all;
+            for (const auto& item : imgui_item_log::items()) {
+                if (wanted(item)) all.push_back(&item);
+            }
+            const auto nth = static_cast<size_t>(c.optionNumber("n", 1)) - 1;
+            if (nth >= all.size()) return waited(2000) && stop(c, "nothing labelled '" + c.words[0] + "'");
+            if (all[nth]->visible) return waited(60);
+            if (waited(20000)) return stop(c, "it can't be scrolled to");
+            const float middle = (all[nth]->min.y + all[nth]->max.y) * 0.5f;
+            if (++stage_ % 4 == 1) io.AddMouseWheelEvent(0.0f, middle > mouse_.y ? -1.0f : 1.0f);
+            return false;
         }
         // click [right] [n=2 for a double click]
         if (c.name == "click") {
@@ -382,6 +459,11 @@ private:
             }
             if (!glide()) return false;
             button(which, false);
+            return tookFrame_ = true;
+        }
+        // grab, put : the left button goes down, and up again, with moves between them
+        if (c.name == "grab" || c.name == "put") {
+            button(0, c.name == "grab");
             return tookFrame_ = true;
         }
         // wheel STEPS MS
@@ -577,8 +659,9 @@ std::shared_ptr<Session> begin(UIManager& ui) {
     io.IniFilename = nullptr;
     imgui_item_log::setRecording(true);
     ImGuiPlatformIO& platform = ImGui::GetPlatformIO();
-    platform.Platform_GetClipboardTextFn = [](ImGuiContext*) -> const char* { return ""; };
-    platform.Platform_SetClipboardTextFn = [](ImGuiContext*, const char*) {};
+    // Its own clipboard, never the user's
+    platform.Platform_GetClipboardTextFn = [](ImGuiContext*) -> const char* { return ownClipboard().c_str(); };
+    platform.Platform_SetClipboardTextFn = [](ImGuiContext*, const char* text) { ownClipboard() = text ? text : ""; };
     ImGuiManager* imgui = ui.getRendererForCapture()->getImGuiManager();
     imgui->useScriptedInput(static_cast<GLFWwindow*>(ui.getGlfwWindow()), static_cast<float>(kFrame));
     imgui->filmWith([session] { session->input(); }, [session] { session->overlay(); });

@@ -2,3 +2,5 @@
 # files they touch use CRLF, and normalising line endings here would stop them
 # applying upstream.
 tools/external/**/*.patch -text
+# What the addon reads is compared byte for byte
+tests/fixtures/addon/*.txt -text

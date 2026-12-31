@@ -171,6 +171,11 @@ public:
 #endif
 
 private:
+    // For a plan that is being saved as a video: some of its pictures, between two of the window's
+    void drawFilm();
+    std::unique_ptr<class FilmTarget> film_;
+    VkRenderPass filmPass_ = VK_NULL_HANDLE;     // like overlayPass_, but ends ready to copy from
+
     uint64_t lastGpuMemory_ = 0;
     bool sceneResourcesReady_ = false;
 

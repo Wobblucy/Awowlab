@@ -1,0 +1,23 @@
+{
+ "middle": [
+  -5268,
+  1750
+ ],
+ "rooms": [
+  {
+   "name": "Azhemoth's platform",
+   "map": 2705
+  }
+ ],
+ "phases": {},
+ "sunk": {"147122": [0.35, 20.2], "149562": [0.35, 20.2]},
+ "made": [
+  {"spell": 1308555, "name": "Crystalline Sling", "cast": 8000, "items": [{"of": 1308551, "not": [1073888946, 1073891386]}]},
+  {"spell": 1308578, "name": "Crystalline Sling", "cast": 8000, "items": [{"of": 1308551, "not": [1073888946, 1073891386], "on_was": "target"}]},
+  {"spell": 1310959, "name": "Rupturing Spikes", "cast": 2000, "items": [{"of": 1310958, "on_was": "caster"}]},
+  {"spell": 1328896, "name": "Azerite Crystal", "stays": true, "map": [1.5, 1, 0.75, 0.2], "items": [{"of": 1308551, "model": 1073888946, "on": "missile", "start": 0, "end": 500, "offset": [0, 0, 0]}, {"of": 1308551, "model": 1073888946, "start": 500, "end": 20500, "offset": [0, 0, 0], "leaves": 500}, {"of": 1310225, "model": 1983532, "start": 500, "end": 1500}]},
+  {"spell": 1328905, "name": "Azerite Crystal", "stays": true, "map": [1.5, 0.3, 0.65, 1], "items": [{"of": 1308551, "model": 1073891386, "on": "missile", "start": 0, "end": 500, "offset": [0, 0, 0]}, {"of": 1308551, "model": 1073891386, "start": 500, "end": 20500, "offset": [0, 0, 0], "leaves": 500}, {"of": 1310225, "model": 1983532, "start": 500, "end": 1500}]},
+  {"spell": 316837, "name": "Fractured Earth", "stays": true, "map": [14, 0.75, 0.4, 0.15], "items": [{"of": 1310268, "model": 5194451, "attachment": -1, "end": 20000, "scale": 15.68}]},
+  {"spell": 1310964, "name": "Rupturing Spikes", "stays": true, "map": [8, 0.75, 0.4, 0.15], "items": [{"of": 1310268, "model": 5194451, "attachment": -1, "end": 20000, "scale": 8.96}, {"of": 1310958, "model": 4632572}, {"of": 1310958, "model": 2966236}, {"of": 1310958, "model": 3980280}]}
+ ]
+}

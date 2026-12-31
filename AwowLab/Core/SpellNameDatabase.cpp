@@ -80,6 +80,7 @@ std::string SpellNameDatabase::localeDataPath(Locale locale) const {
 
 void SpellNameDatabase::clearCache() {
     spellNames_.clear();
+    unknownIds_.clear();
     fallbackCache_.clear();
 }
 
@@ -130,7 +131,7 @@ size_t SpellNameDatabase::loadSpellIds(const std::unordered_set<uint32_t>& spell
 
     std::unordered_set<uint32_t> neededIds;
     for (uint32_t id : spellIds) {
-        if (spellNames_.find(id) == spellNames_.end()) {
+        if (!spellNames_.contains(id) && !unknownIds_.contains(id)) {
             neededIds.insert(id);
         }
     }
@@ -148,6 +149,9 @@ size_t SpellNameDatabase::loadSpellIds(const std::unordered_set<uint32_t>& spell
         if (!neededIds.empty()) {
             newCount += loadFromFile(englishPath, neededIds);
         }
+    }
+    for (const uint32_t id : neededIds) {
+        if (!spellNames_.contains(id)) unknownIds_.insert(id);
     }
 
     return newCount;

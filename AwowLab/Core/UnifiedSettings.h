@@ -122,6 +122,9 @@ public:
         bool noteIcons = true;
         bool advancedSpellDetails = false;
 
+        // How the Fight Planner shows players: 0 by name, 1 by role and class, 2 without a word on the map
+        int plannerNames = 0;
+
         // Custom model rotations, as key=value lines
         std::string customModelRotationsJson;
 

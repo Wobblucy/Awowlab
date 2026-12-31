@@ -1,3 +1,6 @@
+#include "Core/MapVisualizer.h"
+#include "Planner/PlanView.h"
+#include "Vulkan/Rendering/FilmTarget.h"
 #include "Vulkan/Rendering/VulkanRenderer.h"
 #include "UI/Panels/Navigation/UIEncounterSelector.h"
 #include "UI/Panels/Navigation/UILandingPage.h"
@@ -384,10 +387,23 @@ void VulkanRenderer::submitAndPresent(VkCommandBuffer cmd, uint32_t imageIndex) 
 
 void VulkanRenderer::drawFrame() {
     ensureSceneResources();
+    const MapVisualizer* map = getMapVisualizer();
+    const bool filming = map && map->filmSize();
+    if (!filming) film_.reset();
+    imguiManager->drawFontsFor(filming ? planner::PlanView::filmScale(static_cast<float>(map->filmSize()->height)) : 1.0f);
     auto frame = beginFrame();
-    if (!frame.success) return;
+    if (!frame.success) {
+        // A film goes on while the window is minimised
+        if (filming && !deviceLost) {
+            imguiManager->newFrame();
+            drawFilm();
+            ImGui::EndFrame();
+        }
+        return;
+    }
 
     imguiManager->newFrame();
+    if (filming) drawFilm();
 
     // recordCommandBuffer handles full render pass (begin, 3D + ImGui render, end)
     if (!recordCommandBuffer(frame.commandBuffer, frame.imageIndex)) {
