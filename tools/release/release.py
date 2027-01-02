@@ -24,6 +24,7 @@ settings, so the script stops instead.
 
 Other options:
     --skip-build        use the build that is already there
+    --skip-tests        do not build and run the debug tests first
     --build-dir DIR     with --skip-build, a build folder other than out/build/x64-release
     --out DIR           release folder (default: release)
     --dry-run           print every file it would write and command it would
@@ -159,18 +160,83 @@ def check_signing_key(args):
 
 
 # ---------------------------------------------------------------------------
-# Settings key
+# What the release is made from
 
 
-def built_settings_key(build_dir):
-    """The settings key an existing build was configured with, or None if unknown."""
+def check_committed(args):
+    """Stop when what ships differs from the last commit, which is what the public source comes from."""
+    status = subprocess.run(['git', 'status', '--porcelain', '--', 'AwowLab', 'CMakeLists.txt', 'CMakePresets.json',
+                             'cmake', 'vcpkg.json', 'tools/release'], cwd=REPO_ROOT, capture_output=True, text=True,
+                            encoding='utf-8')
+    if status.returncode != 0:
+        fail(f"git status failed: {status.stderr.strip()}")
+    # prepare writes this one itself, for a new assets tag
+    changed = [line for line in status.stdout.splitlines() if not line.endswith('tools/release/assets-hashes.json')]
+    if not changed:
+        print("  everything that ships is committed")
+        return
+    message = "these are not committed, so the release and its public source would differ:\n  " + "\n  ".join(changed)
+    if args.dry_run or args.stage_only:
+        print(f"  {message}\n  A real release would stop here.")
+        return
+    fail(message)
+
+
+def run_tests(args):
+    tests = REPO_ROOT / 'out' / 'build' / 'x64-debug'
+    if args.skip_tests:
+        print("  skipped (--skip-tests)")
+        return
+    if not (tests / 'CTestTestfile.cmake').is_file() and not args.dry_run:
+        fail(f"{tests} has no tests. Build the x64-debug preset, or pass --skip-tests.")
+    run(['cmake', '--build', tests, '--config', 'Debug'], args.dry_run)
+    run(['ctest', '--test-dir', tests, '-C', 'Debug', '-j', str(max(1, (os.cpu_count() or 4) // 2)),
+         '--output-on-failure'], args.dry_run)
+
+
+def check_data():
+    """The game data has to be there, and made from one build of the game."""
+    problems = package.data_problems()
+    if problems:
+        fail("AwowLab/data is not right:\n  " + "\n  ".join(problems))
+    print(f"  complete, and all of it from game build {package.data_builds()['spell_data']}")
+
+
+def build_settings(build_dir):
+    """What an existing build was configured with, by name."""
     cache = Path(build_dir) / 'CMakeCache.txt'
     if not cache.is_file():
-        return None
-    for line in cache.read_text(encoding='utf-8', errors='replace').splitlines():
-        if line.startswith('AWOWLAB_SETTINGS_KEY:'):
-            return line.split('=', 1)[1] if '=' in line else ''
-    return None
+        return {}
+    lines = re.findall(r'^(AWOWLAB_\w+):\w+=(.*)$', cache.read_text(encoding='utf-8', errors='replace'), re.MULTILINE)
+    return {name: value.strip() for name, value in lines}
+
+
+def check_build_settings(args, config):
+    """Stop when the build points elsewhere. CMake remembers -D values from earlier runs."""
+    built = build_settings(args.build_dir)
+    expected = {'AWOWLAB_SETTINGS_KEY': config.settings_key, 'AWOWLAB_UPDATE_REPO': config.update_repo,
+                'AWOWLAB_ASSETS_REPO': config.assets_repo, 'AWOWLAB_SIGNING_PUBLIC_KEY': config.signing_public_key,
+                'AWOWLAB_WCL_CLIENT_ID': config.wcl_client_id}
+    # Names only: some of the values are keys
+    wrong = [name for name, value in expected.items() if built.get(name, '').lower() != value.lower()]
+    on = ('ON', 'TRUE', 'YES', '1')
+    if built.get('AWOWLAB_FILM_BUILD', 'OFF').upper() in on:
+        wrong.append('AWOWLAB_FILM_BUILD (it is a build for making videos)')
+    if built.get('AWOWLAB_ENABLE_UPDATER', '').upper() not in on:
+        wrong.append('AWOWLAB_ENABLE_UPDATER (it has no updater)')
+    if not wrong:
+        print(f"  {args.build_dir} was configured from {config.path}")
+        return
+    message = (f"{args.build_dir} was not configured from {config.path}. These differ:\n  " + "\n  ".join(wrong)
+               + f"\nDelete {Path(args.build_dir) / 'CMakeCache.txt'} and run this again without --skip-build.")
+    if args.dry_run:
+        print(f"  {message}\n  A real run would stop here.")
+        return
+    fail(message)
+
+
+# ---------------------------------------------------------------------------
+# Settings key
 
 
 def check_settings_key(args, config):
@@ -181,15 +247,6 @@ def check_settings_key(args, config):
             print(f"  {problem}\n  A real run would stop here.")
             return
         fail(problem)
-    if args.skip_build:
-        built = built_settings_key(args.build_dir)
-        if built != config.settings_key:
-            message = (f"{args.build_dir} was not configured with settings_key from "
-                       f"{config.path}. Build again without --skip-build.")
-            if args.dry_run:
-                print(f"  {message}\n  A real run would stop here.")
-                return
-            fail(message)
     print(f"  settings_key is set in {config.path}")
 
 
@@ -243,7 +300,7 @@ def upload_names(manifest, version):
     return sorted(names | set(GENERATED_FILES))
 
 
-def verify_release(release_dir, version, config, assets_tag, expect_signed):
+def verify_release(release_dir, version, config, assets_tag, expect_signed, assets=None):
     """Check the staged folder is exactly what the manifest describes. Returns problems."""
     root = Path(release_dir)
     problems = []
@@ -292,7 +349,7 @@ def verify_release(release_dir, version, config, assets_tag, expect_signed):
             problems.append(f"{name} does not contain {missing}")
 
     # Static entries must be the ones assets-hashes.json records for the tag.
-    assets = assets_tool.load_current()
+    assets = assets or assets_tool.load_current()
     static_hashes = {n: a['sha256'] for n, a in assets.get('archives', {}).items()}
     for group in assets.get('chunked_archives', {}).values():
         static_hashes.update({c['filename']: c['sha256'] for c in group.get('chunks', [])})
@@ -309,6 +366,7 @@ def verify_release(release_dir, version, config, assets_tag, expect_signed):
 
     # What data.zip leaves out has to be on the assets release, as it is now.
     problems.extend(package.game_data_problems(assets))
+    problems.extend(package.map_problems(assets))
     with zipfile.ZipFile(root / 'data.zip') as zf:
         doubled = set(zf.namelist()) & set(package.game_data_files())
     problems.extend(f"data.zip still holds {name}, which ships on {assets_tag}" for name in sorted(doubled))
@@ -356,17 +414,17 @@ def verify_release(release_dir, version, config, assets_tag, expect_signed):
 # Static assets
 
 
-def prepare_assets(args, dry_run):
-    """Re-hash a complete assets folder into assets-hashes.json for a new tag."""
+def prepare_assets(args):
+    """Hash a complete assets folder for a new tag."""
     heading(f"Static assets: {args.assets_tag} from {args.assets_dir}")
     current = assets_tool.load_current()
     if args.assets_tag == current.get('assets_tag'):
         fail(f"{args.assets_tag} is already the recorded assets tag. Cut a new tag rather than "
              "replacing files on the old one: manifests published earlier still point at it.")
-    data = assets_tool.regenerate(Path(args.assets_dir), args.assets_tag, current)
-    if dry_run:
-        print(f"  would write {assets_tool.ASSETS_HASHES_PATH}")
-        return
+    return assets_tool.regenerate(Path(args.assets_dir), args.assets_tag, current)
+
+
+def write_assets(data):
     with open(assets_tool.ASSETS_HASHES_PATH, 'w', encoding='utf-8') as f:
         json.dump(data, f, indent=2)
         f.write('\n')
@@ -408,6 +466,15 @@ def prepare(args, config):
     heading("Settings key")
     check_settings_key(args, config)
 
+    heading("Committed")
+    check_committed(args)
+
+    heading("Game data")
+    check_data()
+
+    heading("Tests")
+    run_tests(args)
+
     if not args.stage_only:
         heading("Signing key")
         if dry_run:
@@ -426,12 +493,12 @@ def prepare(args, config):
     else:
         run(['cmake', '--preset', PRESET], dry_run)
         run(['cmake', '--build', build_dir, '--config', 'Release', '--clean-first'], dry_run)
+    check_build_settings(args, config)
 
     heading(f"Stage {release_dir}")
     package.stage_release(release_dir, build_dir, Path(args.cache_dir), dry_run=dry_run)
 
-    if args.assets_dir:
-        prepare_assets(args, dry_run)
+    assets = prepare_assets(args) if args.assets_dir else None
 
     heading("Manifest")
     if dry_run:
@@ -439,6 +506,8 @@ def prepare(args, config):
             if name == 'manifest.json.sig' and args.stage_only:
                 continue
             print(f"  would write {release_dir / name}")
+        if assets:
+            print(f"  would write {assets_tool.ASSETS_HASHES_PATH}")
         print(f"  static assets from {args.assets_tag} ({config.assets_repo})")
         if not args.offline and not args.assets_dir:
             print(f"  would run: gh release view {args.assets_tag} --repo {config.assets_repo} "
@@ -447,7 +516,7 @@ def prepare(args, config):
         return
 
     manifest = manifest_tool.generate_manifest(str(release_dir), args.version, args.assets_tag,
-                                               config.update_repo, config.assets_repo)
+                                               config.update_repo, config.assets_repo, assets)
     manifest_path = release_dir / 'manifest.json'
     with open(manifest_path, 'w', encoding='utf-8') as f:
         json.dump(manifest, f, indent=2)
@@ -471,13 +540,38 @@ def prepare(args, config):
 
     heading("Check the staged folder")
     manifest, problems = verify_release(release_dir, args.version, config, args.assets_tag,
-                                        expect_signed=not args.stage_only)
+                                        expect_signed=not args.stage_only, assets=assets)
     if problems:
         fail("the release folder is not right:\n  " + "\n  ".join(problems))
     print("  Every manifest entry is staged and matches; archives hold their required files;")
     print("  SHA256SUMS.txt is current" + ("" if args.stage_only else "; the signature matches signing_public_key"))
 
+    # Last, so a run that stopped before this can simply be started again
+    if assets:
+        write_assets(assets)
+
     summary(args, config, manifest, release_dir)
+
+
+def check_public_source(version, repo):
+    """The tag goes on the newest public source, so that has to be this version's."""
+    answer = subprocess.run(['gh', 'api', f"repos/{repo}/contents/AwowLab/Core/Version.h",
+                             '-H', 'Accept: application/vnd.github.raw'], capture_output=True, text=True, encoding='utf-8')
+    if answer.returncode != 0:
+        fail(f"could not read Version.h in {repo}: {answer.stderr.strip()}")
+    if f'"{version}"' not in answer.stdout:
+        fail(f"the source in {repo} is not {version} yet, so the tag would land on the version before. "
+             "Push the source first; see docs/UPDATE-FLOW.md, step 8.")
+    print(f"  {repo} holds the source of {version}")
+
+
+def published_state(repo, tag, release_dir):
+    """"none", "same" when this very release is up already, or "other"."""
+    if subprocess.run(['gh', 'release', 'view', tag, '--repo', repo], capture_output=True).returncode != 0:
+        return 'none'
+    there = subprocess.run(['gh', 'release', 'download', tag, '--repo', repo, '--pattern', 'manifest.json',
+                            '--output', '-'], capture_output=True)
+    return 'same' if there.stdout == (release_dir / 'manifest.json').read_bytes() else 'other'
 
 
 def summary(args, config, manifest, release_dir):
@@ -528,16 +622,23 @@ def publish(args, config):
 
     tag = f"v{args.version}"
     targets = [config.update_repo] + ([args.bridge_repo] if args.bridge_repo else [])
+    done = set()    # by a run that stopped after the first repository
     for repo in targets:
-        if not dry_run:
-            exists = subprocess.run(['gh', 'release', 'view', tag, '--repo', repo],
-                                    capture_output=True, text=True)
-            if exists.returncode == 0:
-                fail(f"{repo} already has a release {tag}")
-        else:
-            print(f"  would run: gh release view {tag} --repo {repo} (stop if it exists)")
+        if dry_run:
+            print(f"  would run: gh release view {tag} --repo {repo} (stop if it holds another release)")
+            continue
+        state = published_state(repo, tag, release_dir)
+        if state == 'other':
+            fail(f"{repo} already has a release {tag}")
+        if state == 'same':
+            print(f"  {repo} has this release already")
+            done.add(repo)
+    if dry_run:
+        print(f"  would check that {config.update_repo} holds the source of {args.version}")
+    else:
+        check_public_source(args.version, config.update_repo)
 
-    if args.assets_dir:
+    if args.assets_dir and config.update_repo not in done:
         heading(f"Assets release {args.assets_tag}")
         files = assets_upload(args)
         run(['gh', 'release', 'create', args.assets_tag, '--repo', config.assets_repo,
@@ -547,10 +648,11 @@ def publish(args, config):
 
     heading(f"App release {tag}")
     uploads = [release_dir / name for name in upload_names(manifest, args.version)]
-    run(['gh', 'release', 'create', tag, '--repo', config.update_repo,
-         '--title', f"AwowLab {tag}", '--notes-file', args.notes_file, *uploads], dry_run)
+    if config.update_repo not in done:
+        run(['gh', 'release', 'create', tag, '--repo', config.update_repo,
+             '--title', f"AwowLab {tag}", '--notes-file', args.notes_file, *uploads], dry_run)
 
-    if args.bridge_repo:
+    if args.bridge_repo and args.bridge_repo not in done:
         # Installs from before a move still ask the old repository for its
         # latest release. The same signed files go there too; the manifest's
         # download links already point at update_repo, so whoever updates
@@ -578,6 +680,7 @@ def main():
                         help='With --publish, also release to this old repository, so installs '
                              'that still update from it move to update_repo')
     parser.add_argument('--skip-build', action='store_true', help='Use the existing build')
+    parser.add_argument('--skip-tests', action='store_true', help='Do not build and run the tests first')
     parser.add_argument('--build-dir', default=package.DEFAULT_BUILD_DIR,
                         help='Build folder (default: out/build/x64-release); needs --skip-build')
     parser.add_argument('--out', default=package.DEFAULT_RELEASE_DIR,

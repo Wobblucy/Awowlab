@@ -219,7 +219,6 @@ private:
     // The cooldown time a cast buys back by spending a resource, for actors
     // whose talents tie a cooldown to that resource.
     void addResourceCooldownReductions(
-        const rapidjson::Value& event,
         const SpellCastEvent& cast,
         int32_t timestamp,
         ExtractedData& output

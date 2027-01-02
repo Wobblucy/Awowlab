@@ -205,8 +205,7 @@ TEST_CASE("cached fights: hostile damage and positions name the same units",
           "[wcl][cache][instance]") {
     const ExtractedData* cached = cachedDungeonRun();
     if (!cached) {
-        WARN("cached fight not present; skipping");
-        return;
+        SKIP("cached fight not present");
     }
     const ExtractedData& data = *cached;
 
@@ -237,8 +236,7 @@ TEST_CASE("cached whole fights hold the enemy side without a hostility argument"
     // events map rules read, found in a reply to that query.
     const ExtractedData* cached = cachedDungeonRun();
     if (!cached) {
-        WARN("cached fight not present; skipping");
-        return;
+        SKIP("cached fight not present");
     }
     const ExtractedData& data = *cached;
 
@@ -267,8 +265,7 @@ TEST_CASE("cached fights: imported bosses are known as bosses", "[wcl][cache][bo
     // WarcraftLogs sends a boss as type NPC with subType Boss
     const ExtractedData* cached = cachedDungeonRun();
     if (!cached) {
-        WARN("cached fight not present; skipping");
-        return;
+        SKIP("cached fight not present");
     }
     CHECK_FALSE(cached->bossNpcIds.empty());
 }

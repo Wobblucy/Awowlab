@@ -73,6 +73,7 @@ private:
     std::string filterFor_;    // and the filter
     char filter_[64] = {};
     std::vector<std::pair<bool, uint32_t>> rows_;
+    std::unordered_set<std::string> sharedNames_;  // names more than one spell has; those rows show the id
     int casts_ = 0;            // of rows_, how many are casts (they come first)
     int cursor_ = 0;
     int menuRow_ = -1;         // the row whose role menu is open

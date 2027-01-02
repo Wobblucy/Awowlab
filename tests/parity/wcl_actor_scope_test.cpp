@@ -16,8 +16,7 @@
 // queries to keep one twentieth of what it downloads.
 TEST_CASE("a fight can be fetched for one actor", "[wcl][live]") {
     if (!std::getenv("AWL_LIVE_WCL")) {
-        WARN("AWL_LIVE_WCL not set; skipping the live query");
-        return;
+        SKIP("AWL_LIVE_WCL not set");
     }
 
     // A real ranked Havoc pull, taken from the cached rankings
@@ -34,7 +33,7 @@ TEST_CASE("a fight can be fetched for one actor", "[wcl][live]") {
 
     const auto& settings = SettingsCache::instance().get();
     const std::string token = WclSettings::readFrom(settings).accessToken;
-    if (token.empty()) { WARN("no stored WCL token; skipping"); return; }
+    if (token.empty()) { SKIP("no stored WCL token"); }
     session.setUserAccessToken(token);
 
     REQUIRE(session.initialize(reportCode));

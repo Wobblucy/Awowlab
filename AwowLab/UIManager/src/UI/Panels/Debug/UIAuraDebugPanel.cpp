@@ -152,9 +152,9 @@ void UIAuraDebugPanel::render(
                     // Stacks
                     ImGui::TableSetColumnIndex(3);
                     if (aura->max_stacks > 1) {
-                        ImGui::Text("%u/%u", aura->current_stacks, aura->max_stacks);
+                        ImGui::Text("%u/%u", aura->final_stacks, aura->max_stacks);
                     } else {
-                        ImGui::Text("%u", aura->current_stacks);
+                        ImGui::Text("%u", aura->final_stacks);
                     }
 
                     // Duration

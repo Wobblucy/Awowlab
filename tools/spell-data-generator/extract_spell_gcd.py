@@ -28,7 +28,7 @@ from pathlib import Path
 from collections import defaultdict
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
-from db2_layouts import (read_layout_hash, LayoutMismatch, DB2_DIR_ENV,
+from db2_layouts import (checked_export, read_layout_hash, LayoutMismatch, DB2_DIR_ENV,
                          default_db2_dir, resolve_db2_dir)
 
 # Class skill line IDs from skillline_export.txt
@@ -47,23 +47,6 @@ CLASS_SKILL_LINES = {
     1848: "DemonHunter",
     2810: "Evoker",
 }
-
-
-def find_file(db2_dir: Path, base_name: str) -> Path:
-    """
-    Find a DB2 export file, checking both naming conventions:
-      - {base_name}.txt (from --keep-name export)
-      - {base_name}_export.txt (legacy format)
-    Returns the path if found, None otherwise.
-    """
-    candidates = [
-        db2_dir / f"{base_name}.txt",
-        db2_dir / f"{base_name}_export.txt",
-    ]
-    for path in candidates:
-        if path.exists():
-            return path
-    return None
 
 
 def parse_spellname(filepath: Path) -> dict[int, str]:
@@ -291,7 +274,7 @@ def main():
     print("Checking required files...")
 
     for base_name in required_files:
-        filepath = find_file(db2_path, base_name)
+        filepath = checked_export(db2_path, base_name)
         if filepath is None:
             print(f"  ERROR: Missing required file: {base_name}.txt or {base_name}_export.txt")
             if interactive_mode:

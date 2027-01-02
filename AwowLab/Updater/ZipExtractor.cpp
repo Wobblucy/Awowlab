@@ -85,6 +85,38 @@ bool ZipExtractor::extract(const std::string& zipPath,
     return success;
 }
 
+bool ZipExtractor::replaceFolder(const std::string& zipPath,
+                                 const std::string& folder,
+                                 ZipProgressCallback progress) {
+    const std::string unpacked = folder + ".new";
+    const std::string before = folder + ".old";
+    std::error_code ec;
+    fs::remove_all(unpacked, ec);
+    fs::remove_all(before, ec);
+    if (!extract(zipPath, unpacked, progress)) {
+        fs::remove_all(unpacked, ec);
+        return false;
+    }
+    if (fs::exists(folder, ec)) {
+        fs::rename(folder, before, ec);
+        if (ec) {
+            // Something in it is open. File by file still works for the rest.
+            fs::remove_all(unpacked, ec);
+            return extract(zipPath, folder, progress);
+        }
+    }
+    fs::rename(unpacked, folder, ec);
+    if (ec) {
+        lastError_ = "Failed to put " + folder + " in place: " + ec.message();
+        std::error_code ignored;
+        fs::rename(before, folder, ignored);
+        fs::remove_all(unpacked, ignored);
+        return false;
+    }
+    fs::remove_all(before, ec);
+    return true;
+}
+
 const std::string& ZipExtractor::getLastError() {
     return lastError_;
 }

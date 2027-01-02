@@ -128,7 +128,7 @@ struct CompactCombatEvent {
     uint8_t event_type;         // CombatEventType enum
     uint8_t flags;              // Crit, periodic, etc.
     uint8_t spell_school;       // SpellSchool bitmask
-    uint8_t padding;
+    uint8_t more_flags;         // The flags' upper byte: friendly fire. 0 in files from before 2.1.1
 };
 #pragma pack(pop)
 static_assert(sizeof(CompactCombatEvent) == 28, "CompactCombatEvent must be 28 bytes");
@@ -171,7 +171,7 @@ struct CompactResourceEvent {
     uint32_t current_health;    // 32-bit for snapshots (full 64-bit in main data)
     uint32_t max_health;
     uint32_t current_power;
-    uint16_t max_power;         // 16-bit power is usually enough
+    uint16_t max_power;         // Mana is larger: both are scaled down together
     int8_t power_type;          // PowerType enum
     uint8_t padding;
 };

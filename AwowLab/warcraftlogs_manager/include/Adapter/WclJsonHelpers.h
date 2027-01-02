@@ -5,22 +5,39 @@
 #include <cstdint>
 #include <optional>
 #include <charconv>
+#include <initializer_list>
 #include <system_error>
 
 namespace warcraftlogs {
 namespace json {
 
+// True for an object with that field. An answer can have null where an object
+// was expected, which RapidJSON must not be asked about.
+inline bool has(const rapidjson::Value& obj, const char* key) {
+    return obj.IsObject() && obj.HasMember(key);
+}
+
+// The value at the end of a row of fields, or nullptr when the way there is broken.
+inline const rapidjson::Value* at(const rapidjson::Value& from, std::initializer_list<const char*> fields) {
+    const rapidjson::Value* value = &from;
+    for (const char* field : fields) {
+        if (!has(*value, field)) return nullptr;
+        value = &(*value)[field];
+    }
+    return value;
+}
+
 // Lenient readers for WarcraftLogs JSON fields: a missing or mistyped field
 // gives the default.
 inline int32_t getInt(const rapidjson::Value& obj, const char* key, int32_t defaultVal = 0) {
-    if (obj.HasMember(key) && obj[key].IsInt()) {
+    if (has(obj, key) && obj[key].IsInt()) {
         return obj[key].GetInt();
     }
     return defaultVal;
 }
 
 inline uint32_t getSpellId(const rapidjson::Value& obj, const char* key = "abilityGameID") {
-    if (obj.HasMember(key)) {
+    if (has(obj, key)) {
         const auto& val = obj[key];
         if (val.IsInt()) return static_cast<uint32_t>(val.GetInt());
         if (val.IsUint()) return val.GetUint();
@@ -30,7 +47,7 @@ inline uint32_t getSpellId(const rapidjson::Value& obj, const char* key = "abili
 }
 
 inline int64_t getInt64(const rapidjson::Value& obj, const char* key, int64_t defaultVal = 0) {
-    if (obj.HasMember(key)) {
+    if (has(obj, key)) {
         const auto& val = obj[key];
         if (val.IsInt64()) return val.GetInt64();
         if (val.IsInt()) return val.GetInt();
@@ -47,7 +64,7 @@ inline int64_t getSanitizedInt64(const rapidjson::Value& obj, const char* key, i
 }
 
 inline uint64_t getUint64(const rapidjson::Value& obj, const char* key, uint64_t defaultVal = 0) {
-    if (obj.HasMember(key)) {
+    if (has(obj, key)) {
         const auto& val = obj[key];
         if (val.IsUint64()) return val.GetUint64();
         if (val.IsUint()) return val.GetUint();
@@ -58,14 +75,14 @@ inline uint64_t getUint64(const rapidjson::Value& obj, const char* key, uint64_t
 }
 
 inline std::string getString(const rapidjson::Value& obj, const char* key, const std::string& defaultVal = "") {
-    if (obj.HasMember(key) && obj[key].IsString()) {
+    if (has(obj, key) && obj[key].IsString()) {
         return std::string(obj[key].GetString(), obj[key].GetStringLength());
     }
     return defaultVal;
 }
 
 inline bool getBool(const rapidjson::Value& obj, const char* key, bool defaultVal = false) {
-    if (obj.HasMember(key) && obj[key].IsBool()) {
+    if (has(obj, key) && obj[key].IsBool()) {
         return obj[key].GetBool();
     }
     return defaultVal;
@@ -74,7 +91,7 @@ inline bool getBool(const rapidjson::Value& obj, const char* key, bool defaultVa
 // A millisecond timestamp, which the API sends as an integer or a double.
 // nullopt when the field is missing, null or not a number.
 inline std::optional<int64_t> getTimestamp(const rapidjson::Value& obj, const char* key) {
-    if (!obj.HasMember(key)) {
+    if (!has(obj, key)) {
         return std::nullopt;
     }
     const auto& val = obj[key];

@@ -22,6 +22,7 @@
 
 #include "Core/DebugConfig.h"
 #include <chrono>
+#include <optional>
 #include <string>
 #include <vector>
 #include <cstdint>
@@ -161,6 +162,11 @@ private:
 #define AWOW_PERF_SCOPE(name) \
     perf::ScopedTimer _perfTimer_##__LINE__(name)
 
+// The rest of the block, when `on`
+#define AWOW_PERF_SCOPE_IF(on, name) \
+    std::optional<perf::ScopedTimer> _perfTimerIf; \
+    if (on) _perfTimerIf.emplace(name)
+
 #define AWOW_PERF_MEMORY_SNAPSHOT(label) \
     perf::PerfMonitor::instance().takeMemorySnapshot(label)
 
@@ -179,6 +185,7 @@ private:
 #else
 
 #define AWOW_PERF_SCOPE(name) ((void)0)
+#define AWOW_PERF_SCOPE_IF(on, name) ((void)0)
 #define AWOW_PERF_MEMORY_SNAPSHOT(label) ((void)0)
 #define AWOW_PERF_DB_METRICS(dbName, count, size, notes) ((void)0)
 #define AWOW_PERF_BEGIN_SESSION(name) ((void)0)

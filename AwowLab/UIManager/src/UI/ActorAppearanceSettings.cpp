@@ -6,40 +6,6 @@
 #include <cstdio>
 #include <unordered_set>
 
-// Static utility: Shape name lookup
-const char* ActorAppearanceSettings::getShapeName(ActorShape shape) {
-    switch (shape) {
-        case ActorShape::Sphere: return "Sphere";
-        case ActorShape::Cube: return "Cube";
-        case ActorShape::Shield: return "Shield";
-        case ActorShape::MedicCross: return "MedicCross";
-        case ActorShape::Sword: return "Sword";
-        case ActorShape::Bow: return "Bow";
-        case ActorShape::Cone: return "Cone";
-        case ActorShape::Cylinder: return "Cylinder";
-        case ActorShape::Diamond: return "Diamond";
-        case ActorShape::Pyramid: return "Pyramid";
-        case ActorShape::Star: return "Star";
-        case ActorShape::ClassIcon: return "ClassIcon";
-        default: return "Sphere";
-    }
-}
-
-ActorShape ActorAppearanceSettings::getShapeFromName(const std::string& name) {
-    if (name == "Cube") return ActorShape::Cube;
-    if (name == "Shield") return ActorShape::Shield;
-    if (name == "MedicCross") return ActorShape::MedicCross;
-    if (name == "Sword") return ActorShape::Sword;
-    if (name == "Bow") return ActorShape::Bow;
-    if (name == "Cone") return ActorShape::Cone;
-    if (name == "Cylinder") return ActorShape::Cylinder;
-    if (name == "Diamond") return ActorShape::Diamond;
-    if (name == "Pyramid") return ActorShape::Pyramid;
-    if (name == "Star") return ActorShape::Star;
-    if (name == "ClassIcon") return ActorShape::ClassIcon;
-    return ActorShape::Sphere;
-}
-
 const char* ActorAppearanceSettings::getRoleName(ActorRole role) {
     switch (role) {
         case ActorRole::Tank: return "Tank";
@@ -138,39 +104,9 @@ std::string ActorAppearanceSettings::getClassFromSpecId(uint16_t specId) {
     }
 }
 
-// Resolve the default shape based on actor type and role
-ActorShape ActorAppearanceSettings::resolveDefaultShape(ActorType actorType, ActorRole role) const {
-    // Non-player actors use type-based defaults
-    switch (actorType) {
-        case ActorType::Creature:
-            return roleDefaults_.creatureShape;
-        case ActorType::Vehicle:
-            return roleDefaults_.vehicleShape;
-        case ActorType::Pet:
-            return roleDefaults_.petShape;
-        case ActorType::Player:
-            // Their spec's icon, or their role as a shape; a player whose
-            // role isn't known yet is a sphere
-            if (roleDefaults_.playerLook == PlayerLook::SpecIcons) return ActorShape::ClassIcon;
-            switch (role) {
-                case ActorRole::Tank: return roleDefaults_.tankShape;
-                case ActorRole::Healer: return roleDefaults_.healerShape;
-                case ActorRole::MeleeDPS: return roleDefaults_.meleeDPSShape;
-                case ActorRole::RangedDPS: return roleDefaults_.rangedDPSShape;
-                default: return roleDefaults_.unknownPlayerShape;
-            }
-        default:
-            return ActorShape::Sphere;
-    }
-}
-
 void ActorAppearanceSettings::applyOverride(ResolvedAppearance& result, const AppearanceOverride& override) const {
-    // Custom shape takes precedence over built-in shape
     if (override.customShapeName.has_value() && !override.customShapeName.value().empty()) {
         result.customShapeName = override.customShapeName.value();
-    } else if (override.shape.has_value()) {
-        result.shape = override.shape.value();
-        result.customShapeName.clear();  // Clear custom shape if using built-in
     }
     if (override.r.has_value()) {
         result.r = override.r.value();
@@ -216,10 +152,6 @@ ResolvedAppearance ActorAppearanceSettings::resolveInherited(const std::string& 
     return resolve(guid, actorName, actorType, reaction, specId, defaultR, defaultG, defaultB, true, skipName);
 }
 
-ActorShape ActorAppearanceSettings::playerDefaultShape(uint16_t specId) const {
-    return resolveDefaultShape(ActorType::Player, specId > 0 ? getRoleFromSpecId(specId) : ActorRole::Unknown);
-}
-
 ResolvedAppearance ActorAppearanceSettings::resolve(const std::string& guid, const std::string& actorName,
                                                     ActorType actorType, UnitReaction reaction, uint16_t specId,
                                                     float defaultR, float defaultG, float defaultB, bool skipGuid,
@@ -227,7 +159,7 @@ ResolvedAppearance ActorAppearanceSettings::resolve(const std::string& guid, con
     ActorRole role = (specId > 0) ? getRoleFromSpecId(specId) : ActorRole::Unknown;
 
     ResolvedAppearance result;
-    result.shape = resolveDefaultShape(actorType, role);
+    result.shape = actorType == ActorType::Player ? ActorShape::ClassIcon : ActorShape::Sphere;
     result.r = defaultR;
     result.g = defaultG;
     result.b = defaultB;
@@ -378,10 +310,9 @@ void ActorAppearanceSettings::applyOverrideValidated(ResolvedAppearance& result,
     const bool hasCustom = override.customShapeName.has_value() && !override.customShapeName->empty();
     if (hasCustom && customShapeValidator_ && !customShapeValidator_(*override.customShapeName)) {
         // Stale model reference: apply the rest of the override (color, scale,
-        // rotation) but leave the already-resolved shape/model untouched.
+        // rotation) but leave the already-resolved model untouched.
         AppearanceOverride cleaned = override;
         cleaned.customShapeName.reset();
-        cleaned.shape.reset();
         applyOverride(result, cleaned);
         return;
     }
@@ -532,9 +463,6 @@ static void writeOverrideSectionToStream(std::ostringstream& ss, const std::stri
     if (!override.unitName.empty()) {
         ss << "name=" << override.unitName << "\n";
     }
-    if (override.shape.has_value()) {
-        ss << "shape=" << ActorAppearanceSettings::getShapeName(*override.shape) << "\n";
-    }
     if (override.customShapeName.has_value() && !override.customShapeName->empty()) {
         ss << "customShape=" << *override.customShapeName << "\n";
     }
@@ -556,17 +484,8 @@ std::string ActorAppearanceSettings::serializeToString() const {
     std::ostringstream ss;
 
     ss << "[RoleDefaults]\n";
-    ss << "playerLook=" << (roleDefaults_.playerLook == PlayerLook::SpecIcons ? "SpecIcons" : "RoleShapes") << "\n";
     ss << "enemyLook=" << (roleDefaults_.enemyLook == EnemyLook::InGame ? "InGame"
                            : roleDefaults_.enemyLook == EnemyLook::InGameStill ? "InGameStill" : "Plain") << "\n";
-    ss << "tankShape=" << getShapeName(roleDefaults_.tankShape) << "\n";
-    ss << "healerShape=" << getShapeName(roleDefaults_.healerShape) << "\n";
-    ss << "meleeDPSShape=" << getShapeName(roleDefaults_.meleeDPSShape) << "\n";
-    ss << "rangedDPSShape=" << getShapeName(roleDefaults_.rangedDPSShape) << "\n";
-    ss << "unknownPlayerShape=" << getShapeName(roleDefaults_.unknownPlayerShape) << "\n";
-    ss << "creatureShape=" << getShapeName(roleDefaults_.creatureShape) << "\n";
-    ss << "vehicleShape=" << getShapeName(roleDefaults_.vehicleShape) << "\n";
-    ss << "petShape=" << getShapeName(roleDefaults_.petShape) << "\n";
     ss << "defaultScale=" << roleDefaults_.defaultScale << "\n\n";
 
     for (const auto& [roleKey, override] : roleOverrides_) {
@@ -610,10 +529,6 @@ bool ActorAppearanceSettings::deserializeFromString(const std::string& data) {
     std::string line;
     std::string currentSection;
     AppearanceOverride currentOverride;
-    // Saved before players had a look of their own: decided after reading
-    bool sawRoleDefaults = false;
-    bool sawPlayerLook = false;
-    bool autoAssignOff = false;
 
     auto flushOverride = [&]() {
         if (currentSection.empty()) return;
@@ -663,31 +578,9 @@ bool ActorAppearanceSettings::deserializeFromString(const std::string& data) {
         std::string value = line.substr(eqPos + 1);
 
         if (currentSection == "RoleDefaults") {
-            sawRoleDefaults = true;
-            if (key == "playerLook") {
-                sawPlayerLook = true;
-                roleDefaults_.playerLook = value == "SpecIcons" ? PlayerLook::SpecIcons : PlayerLook::RoleShapes;
-            } else if (key == "enemyLook") {
+            if (key == "enemyLook") {
                 roleDefaults_.enemyLook = value == "Plain" ? EnemyLook::Plain
                                           : value == "InGameStill" ? EnemyLook::InGameStill : EnemyLook::InGame;
-            } else if (key == "autoAssignRoleShapes") {
-                autoAssignOff = value == "0";
-            } else if (key == "tankShape") {
-                roleDefaults_.tankShape = getShapeFromName(value);
-            } else if (key == "healerShape") {
-                roleDefaults_.healerShape = getShapeFromName(value);
-            } else if (key == "meleeDPSShape") {
-                roleDefaults_.meleeDPSShape = getShapeFromName(value);
-            } else if (key == "rangedDPSShape") {
-                roleDefaults_.rangedDPSShape = getShapeFromName(value);
-            } else if (key == "unknownPlayerShape") {
-                roleDefaults_.unknownPlayerShape = getShapeFromName(value);
-            } else if (key == "creatureShape") {
-                roleDefaults_.creatureShape = getShapeFromName(value);
-            } else if (key == "vehicleShape") {
-                roleDefaults_.vehicleShape = getShapeFromName(value);
-            } else if (key == "petShape") {
-                roleDefaults_.petShape = getShapeFromName(value);
             } else if (key == "defaultScale") {
                 float scale;
                 if (sscanf(value.c_str(), "%f", &scale) == 1) {
@@ -700,8 +593,6 @@ bool ActorAppearanceSettings::deserializeFromString(const std::string& data) {
             // Override section
             if (key == "name") {
                 currentOverride.unitName = value;
-            } else if (key == "shape") {
-                currentOverride.shape = getShapeFromName(value);
             } else if (key == "customShape") {
                 currentOverride.customShapeName = value;
             } else if (key == "color") {
@@ -729,23 +620,6 @@ bool ActorAppearanceSettings::deserializeFromString(const std::string& data) {
 
     // Flush last override
     flushOverride();
-
-    // Settings from before players had a look of their own. Every role on
-    // its spec icon was the default then too, and role shapes turned off
-    // means the same: spec icons. Anything else was chosen and stays.
-    if (sawRoleDefaults && !sawPlayerLook) {
-        RoleDefaults& r = roleDefaults_;
-        const bool allSpecIcons = r.tankShape == ActorShape::ClassIcon && r.healerShape == ActorShape::ClassIcon &&
-                                  r.meleeDPSShape == ActorShape::ClassIcon && r.rangedDPSShape == ActorShape::ClassIcon;
-        if (allSpecIcons) {
-            const RoleDefaults fresh;
-            r.tankShape = fresh.tankShape;
-            r.healerShape = fresh.healerShape;
-            r.meleeDPSShape = fresh.meleeDPSShape;
-            r.rangedDPSShape = fresh.rangedDPSShape;
-        }
-        r.playerLook = allSpecIcons || autoAssignOff ? PlayerLook::SpecIcons : PlayerLook::RoleShapes;
-    }
 
     return true;
 }
@@ -796,7 +670,7 @@ namespace {
 
 // A class change with more than a colour in it
 bool classChangeIsOlder(const AppearanceOverride& change) {
-    return change.shape.has_value() || change.customShapeName.has_value() || change.scale.has_value() ||
+    return change.customShapeName.has_value() || change.scale.has_value() ||
            change.rotationX.has_value() || change.rotationY.has_value() || change.rotationZ.has_value();
 }
 
@@ -813,7 +687,6 @@ void ActorAppearanceSettings::clearOlderChanges() {
     specOverrides_.clear();
     for (auto it = classOverrides_.begin(); it != classOverrides_.end();) {
         AppearanceOverride& change = it->second;
-        change.shape.reset();
         change.customShapeName.reset();
         change.scale.reset();
         change.rotationX.reset();
@@ -826,15 +699,7 @@ void ActorAppearanceSettings::clearOlderChanges() {
 int roleDefaultsDifferences(const RoleDefaults& roles) {
     const RoleDefaults fresh;
     int count = 0;
-    count += roles.playerLook != fresh.playerLook ? 1 : 0;
     count += roles.enemyLook != fresh.enemyLook ? 1 : 0;
-    count += roles.tankShape != fresh.tankShape ? 1 : 0;
-    count += roles.healerShape != fresh.healerShape ? 1 : 0;
-    count += roles.meleeDPSShape != fresh.meleeDPSShape ? 1 : 0;
-    count += roles.rangedDPSShape != fresh.rangedDPSShape ? 1 : 0;
     count += std::fabs(roles.defaultScale - fresh.defaultScale) > 0.001f ? 1 : 0;
-    count += roles.creatureShape != fresh.creatureShape ? 1 : 0;
-    count += roles.petShape != fresh.petShape ? 1 : 0;
-    count += roles.vehicleShape != fresh.vehicleShape ? 1 : 0;
     return count;
 }

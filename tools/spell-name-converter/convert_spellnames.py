@@ -33,7 +33,7 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
-from db2_layouts import find_export, resolve_db2_dir
+from db2_layouts import DEFAULT_VERSION, find_export, record_build, resolve_db2_dir, verify_layout
 
 def parse_spellname_file(input_path: Path) -> dict[int, str]:
     """Parse spellname.txt and return dict of spell_id -> name."""
@@ -116,6 +116,7 @@ Examples:
         print(f'Error: Input file not found: {input_path}')
         sys.exit(1)
 
+    verify_layout(input_path, 'spellname', DEFAULT_VERSION)
     print(f'Reading: {input_path}')
     spells = parse_spellname_file(input_path)
     print(f'Parsed {len(spells):,} spell names')
@@ -125,6 +126,7 @@ Examples:
 
     print(f'Writing: {output_path}')
     write_compressed_csv(spells, output_path)
+    record_build(output_path, input_path.parent)
 
     # Report sizes
     input_size = input_path.stat().st_size

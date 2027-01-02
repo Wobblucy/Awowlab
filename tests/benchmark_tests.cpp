@@ -1536,7 +1536,7 @@ TEST_CASE("npcIdFromGuid resolves imported actor ids", "[mobweight][npcid]") {
 
     SECTION("players never carry an npc id") {
         const std::unordered_map<int32_t, uint32_t> sideMap{{16, 241517}};
-        CHECK(MobWeightSettings::npcIdFromGuid("Player-11-0E8ACC6C", sideMap) == 0);
+        CHECK(MobWeightSettings::npcIdFromGuid("Player-11-0A110010", sideMap) == 0);
     }
 }
 
@@ -1605,8 +1605,7 @@ TEST_CASE("readRoster finds the raid without parsing the pull",
     // to read twenty lines. This scans the head of the range instead.
     const std::filesystem::path log = "testevents.txt";
     if (!std::filesystem::exists(log)) {
-        WARN("testevents.txt missing; skipping roster scan");
-        return;
+        SKIP("testevents.txt missing");
     }
 
     const auto bytes = std::filesystem::file_size(log);

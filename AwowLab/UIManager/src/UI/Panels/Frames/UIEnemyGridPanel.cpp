@@ -51,17 +51,19 @@ void UIEnemyGridPanel::render(
     // The room in the panel's body and where it starts
     const ImVec2 availableSize = awlui::Available();
     const ImVec2 contentStart = awlui::Cursor();
+    const float scale = awlui::Scale();
 
     // Small padding around the grid edges
-    const float edgePadding = 4.0f;
+    const float edgePadding = 4.0f * scale;
+    const float gap = config_.cellPadding * scale;
 
     const int numEnemies = static_cast<int>(enemies.size());
 
     // Fixed 5 rows per column layout (like WoW raid groups)
     const int rowsPerColumn = 5;
-    const float minCellWidth = 70.0f;
-    const float maxCellWidth = 120.0f;
-    const float minCellHeight = 35.0f;
+    const float minCellWidth = 70.0f * scale;
+    const float maxCellWidth = 120.0f * scale;
+    const float minCellHeight = 35.0f * scale;
 
     // Calculate number of columns needed (ceiling division by 5)
     const int cols = (numEnemies + rowsPerColumn - 1) / rowsPerColumn;
@@ -71,11 +73,11 @@ void UIEnemyGridPanel::render(
 
     // Calculate cell dimensions to fill available space
     // Width: edgePadding + cols*cellWidth + (cols-1)*cellPadding + edgePadding = availableSize.x
-    float cellWidth = (availableSize.x - 2 * edgePadding - (cols - 1) * config_.cellPadding) / cols;
+    float cellWidth = (availableSize.x - 2 * edgePadding - (cols - 1) * gap) / cols;
     cellWidth = std::clamp(cellWidth, minCellWidth, maxCellWidth);
 
     // Height: cells grow to fill vertical space for the 5-row layout
-    float cellHeight = (availableSize.y - 2 * edgePadding - (rows - 1) * config_.cellPadding) / rows;
+    float cellHeight = (availableSize.y - 2 * edgePadding - (rows - 1) * gap) / rows;
     cellHeight = std::max(cellHeight, minCellHeight);
 
     // Top to bottom in 5-row columns, then left to right
@@ -83,8 +85,8 @@ void UIEnemyGridPanel::render(
         int col = i / rowsPerColumn;  // Which column (group of 5)
         int row = i % rowsPerColumn;  // Position within the column (0-4)
 
-        float xPos = contentStart.x + edgePadding + col * (cellWidth + config_.cellPadding);
-        float yPos = contentStart.y + edgePadding + row * (cellHeight + config_.cellPadding);
+        float xPos = contentStart.x + edgePadding + col * (cellWidth + gap);
+        float yPos = contentStart.y + edgePadding + row * (cellHeight + gap);
 
         awlui::MoveTo(ImVec2(xPos, yPos));
 
@@ -133,8 +135,16 @@ const std::vector<EnemyGridEntry>& UIEnemyGridPanel::collectEnemies(
     bool needsRebuild = (guidToName.size() != lastGuidToNameSize_);
     lastGuidToNameSize_ = guidToName.size();
 
+    // An add has no health until the log first mentions it, which is long
+    // after the order was made
+    for (const auto& guid : withoutHealth_) {
+        const auto it = actorResources.find(guid);
+        needsRebuild = needsRebuild || (it != actorResources.end() && it->second.hasResource && it->second.maxHealth > 0);
+    }
+
     if (needsRebuild) {
         cachedEnemyOrder_.clear();
+        withoutHealth_.clear();
 
         struct EnemyHealthPair {
             std::string guid;
@@ -164,6 +174,11 @@ const std::vector<EnemyGridEntry>& UIEnemyGridPanel::collectEnemies(
             if (resIt != actorResources.end() && resIt->second.hasResource) {
                 maxHealth = resIt->second.maxHealth;
             }
+            // Known from an earlier moment of the pull
+            uint64_t& known = knownHealth_[std::string(guid)];
+            known = std::max(known, maxHealth);
+            maxHealth = known;
+            if (maxHealth == 0) withoutHealth_.emplace_back(guid);
 
             sortTemp.push_back({std::string(guid), maxHealth});
         }

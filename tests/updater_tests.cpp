@@ -556,3 +556,37 @@ TEST_CASE("A file held open by another program fails the replace without throwin
     std::error_code ec;
     std::filesystem::remove_all(dir, ec);
 }
+
+TEST_CASE("A folder is only replaced by a whole new one", "[updater][zip]") {
+    namespace fs = std::filesystem;
+    const fs::path dir = fs::temp_directory_path() / "awowlab_updater_replace";
+    fs::remove_all(dir);
+    fs::create_directories(dir / "shaders");
+    writeText(dir / "shaders" / "old.spv", "old");
+    const std::string folder = (dir / "shaders").string();
+    const auto zipWith = [&](const char* file, const char* entry) {
+        const std::string path = (dir / file).string();
+        REQUIRE(mz_zip_add_mem_to_archive_file_in_place(path.c_str(), entry, "new", 3, nullptr, 0, 6));
+        return path;
+    };
+
+    // Stops partway: the old one stays as it was
+    zipWith("bad.zip", "first.spv");
+    CHECK_FALSE(ZipExtractor::replaceFolder(zipWith("bad.zip", "../../evil.spv"), folder));
+    CHECK(readFile((dir / "shaders" / "old.spv").string()) == "old");
+    CHECK_FALSE(fs::exists(dir / "shaders" / "first.spv"));
+
+    const std::string good = zipWith("good.zip", "new.spv");
+    {
+        // Something in the folder is open: the new files still arrive
+        HeldFile held(dir / "shaders" / "old.spv", FILE_SHARE_READ);
+        CHECK(ZipExtractor::replaceFolder(good, folder));
+        CHECK(readFile((dir / "shaders" / "new.spv").string()) == "new");
+    }
+    CHECK(ZipExtractor::replaceFolder(good, folder));
+    CHECK(readFile((dir / "shaders" / "new.spv").string()) == "new");
+    CHECK_FALSE(fs::exists(dir / "shaders" / "old.spv"));
+    CHECK_FALSE(fs::exists(folder + ".new"));
+    CHECK_FALSE(fs::exists(folder + ".old"));
+    fs::remove_all(dir);
+}

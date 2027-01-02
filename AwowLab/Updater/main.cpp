@@ -16,6 +16,7 @@
 #include <string>
 #include <thread>
 #include <chrono>
+#include <exception>
 #include <filesystem>
 #include <mutex>
 #include <optional>
@@ -176,8 +177,13 @@ auto runBesideWindow(ProgressWindow& window, const Work& work) {
 
     std::optional<decltype(work(report))> result;
     std::atomic<bool> done = false;
+    std::exception_ptr failure;
     std::thread worker([&] {
-        result.emplace(work(report));
+        try {
+            result.emplace(work(report));
+        } catch (...) {
+            failure = std::current_exception();
+        }
         done = true;
     });
     while (!done) {
@@ -196,6 +202,7 @@ auto runBesideWindow(ProgressWindow& window, const Work& work) {
         }
     }
     worker.join();
+    if (failure) std::rethrow_exception(failure);
     return std::move(*result);
 }
 
@@ -223,8 +230,7 @@ std::string whatIsLeft(const UpdateResult& result, bool freshInstall) {
 // install beside it, it first asks where to install.
 //
 //   --allow-downgrade  permit installing a release older than the current one
-int WINAPI WinMain(HINSTANCE /*hInstance*/, HINSTANCE /*hPrevInstance*/,
-                   LPSTR lpCmdLine, int /*nCmdShow*/) {
+static int run(LPSTR lpCmdLine) {
 
     // Load any DLL brought in from here on (the folder picker pulls in a
     // lot of shell code) from System32 only, never from the folder the
@@ -341,4 +347,16 @@ int WINAPI WinMain(HINSTANCE /*hInstance*/, HINSTANCE /*hPrevInstance*/,
     updater.launchMainApp();
 
     return 0;
+}
+
+int WINAPI WinMain(HINSTANCE /*hInstance*/, HINSTANCE /*hPrevInstance*/,
+                   LPSTR lpCmdLine, int /*nCmdShow*/) {
+    try {
+        return run(lpCmdLine);
+    } catch (const std::exception& e) {
+        const std::string text = std::string("The updater ran into a problem and stopped:\n\n") + e.what() +
+                                 "\n\nWhat was downloaded is kept. Please run it again.";
+        MessageBoxA(nullptr, text.c_str(), "AwowLab Updater", MB_ICONERROR);
+        return 1;
+    }
 }

@@ -30,24 +30,7 @@ from pathlib import Path
 from collections import defaultdict
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
-from db2_layouts import DB2_DIR_ENV, default_db2_dir, resolve_db2_dir
-
-
-def find_file(db2_dir: Path, base_name: str) -> Path:
-    """
-    Find a DB2 export file, checking both naming conventions:
-      - {base_name}.txt (from --keep-name export)
-      - {base_name}_export.txt (legacy format)
-    Returns the path if found, None otherwise.
-    """
-    candidates = [
-        db2_dir / f"{base_name}.txt",
-        db2_dir / f"{base_name}_export.txt",
-    ]
-    for path in candidates:
-        if path.exists():
-            return path
-    return None
+from db2_layouts import DB2_DIR_ENV, checked_export, default_db2_dir, resolve_db2_dir
 
 
 def prompt_path(prompt_text: str, default: Path = None, must_exist: bool = True, is_file: bool = False) -> Path:
@@ -242,7 +225,7 @@ def main():
 
     file_paths = {}
     for base_name in required_files:
-        filepath = find_file(db2_dir, base_name)
+        filepath = checked_export(db2_dir, base_name)
         if filepath is None:
             print(f"  ERROR: Required file not found: {base_name}.txt or {base_name}_export.txt")
             print()
@@ -255,7 +238,7 @@ def main():
         print(f"  Found: {filepath.name}")
 
     for base_name in optional_files:
-        filepath = find_file(db2_dir, base_name)
+        filepath = checked_export(db2_dir, base_name)
         if filepath:
             file_paths[base_name] = filepath
             print(f"  Found: {filepath.name}")

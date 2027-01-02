@@ -24,16 +24,20 @@ int64_t sumEffectiveAmount(const std::vector<ActorCombatStats>& stats) {
     return total;
 }
 
+// The rows are cut after the enemies are taken out. Cut before, a pull with
+// many adds leaves players off the meter.
+constexpr size_t kEverybody = SIZE_MAX;
+
 } // namespace
 
 
-bool UIMeterPanel::statsCacheStale(bool cacheEmpty, MeterViewType view, uint32_t currentTime_ms) const {
+bool UIMeterPanel::statsCacheStale(MeterViewType view, uint32_t currentTime_ms) const {
     uint32_t now_ms = static_cast<uint32_t>(awlui::Now() * 1000.0);
     bool timeScrubbed = (currentTime_ms > lastPlaybackTime_ms_ + SCRUB_JUMP_MS) ||
                         (lastPlaybackTime_ms_ > currentTime_ms + SCRUB_JUMP_MS);
     bool filterChanged = (filterStartTime_ms_ != cachedFilterStartTime_ms_)
                       || (filterEndTime_ms_ != cachedFilterEndTime_ms_);
-    return cacheEmpty
+    return figuresDropped_
         || cachedViewType_ != view
         || timeScrubbed
         || config_.time_mode != cachedTimeMode_
@@ -60,6 +64,7 @@ void UIMeterPanel::finishStatsRefresh(MeterViewType view, const ui::TimeWindow& 
     cachedDuration_ms_ = window.duration_ms;
     cachedWindowStart_ms_ = window.startTime;
     cachedWindowEnd_ms_ = window.endTime;
+    figuresDropped_ = false;
     cachedViewType_ = view;
     cachedTimeMode_ = config_.time_mode;
 
@@ -94,7 +99,7 @@ bool UIMeterPanel::refreshCombatStats(MeterViewType view, const CombatDatabase* 
                                       uint32_t currentTime_ms) {
     if (!combatDb || combatDb->empty() || !isCombatView(view)) return false;
     if (view == MeterViewType::DamageTakenBy && selectedTargetGuid_.empty()) return false;
-    if (!statsCacheStale(cachedCombatStats_.empty(), view, currentTime_ms)) return false;
+    if (!statsCacheStale(view, currentTime_ms)) return false;
 
     ui::TimeWindow window = beginStatsRefresh(currentTime_ms,
         combatDb->getMinTimestamp(), combatDb->getMaxTimestamp());
@@ -108,7 +113,7 @@ bool UIMeterPanel::refreshCombatStats(MeterViewType view, const CombatDatabase* 
             const CombatMetricType metric = view == MeterViewType::HealingDone ? CombatMetricType::HealingDone
                                                                                : CombatMetricType::DamageDealt;
             cachedCombatStats_ = combatDb->getRankedByActorWithPets(
-                metric, window.startTime, window.endTime, 100, false, blacklistPtr);
+                metric, window.startTime, window.endTime, kEverybody, false, blacklistPtr);
             cachedCombatStats_ = ui::filterFriendlyActors(std::move(cachedCombatStats_), colorGen, 40);
             break;
         }
@@ -117,7 +122,7 @@ bool UIMeterPanel::refreshCombatStats(MeterViewType view, const CombatDatabase* 
             // The by-spell view needs each player's source abilities
             const bool bySpell = view == MeterViewType::DamageTakenByAbility;
             cachedCombatStats_ = combatDb->getRankedByDamageTakenWithPets(
-                window.startTime, window.endTime, 100, bySpell);
+                window.startTime, window.endTime, kEverybody, bySpell);
             // Friendly players only. A pet's damage taken is its own, not
             // the player's, so it is not merged into the owner.
             cachedCombatStats_ = ui::filterFriendlyActors(std::move(cachedCombatStats_), colorGen, 40);
@@ -139,26 +144,26 @@ bool UIMeterPanel::refreshCombatStats(MeterViewType view, const CombatDatabase* 
         }
         case MeterViewType::DamageTakenBy:
             cachedCombatStats_ = combatDb->getDamageDoneToTargetGroup(
-                selectedTargetGuid_, selectedTargetNpcId_, window.startTime, window.endTime, 100);
+                selectedTargetGuid_, selectedTargetNpcId_, window.startTime, window.endTime, kEverybody);
             break;
         case MeterViewType::Overhealing: {
             // effective_amount holds the overheal for this query
-            cachedCombatStats_ = combatDb->getRankedByOverhealing(window.startTime, window.endTime, 100);
+            cachedCombatStats_ = combatDb->getRankedByOverhealing(window.startTime, window.endTime, kEverybody);
             cachedCombatStats_ = ui::filterFriendlyActors(std::move(cachedCombatStats_), colorGen, 40);
             // What each healer cast in all, for the share that was wasted
             cachedRawHealing_.clear();
             for (const auto& healer : combatDb->getRankedByActorWithPets(
-                     CombatMetricType::HealingDone, window.startTime, window.endTime, 100, false)) {
+                     CombatMetricType::HealingDone, window.startTime, window.endTime, kEverybody, false)) {
                 cachedRawHealing_[healer.actor_guid] = healer.total_amount;
             }
             break;
         }
         case MeterViewType::HealingTaken:
-            cachedCombatStats_ = combatDb->getRankedByHealingTaken(window.startTime, window.endTime, 100);
+            cachedCombatStats_ = combatDb->getRankedByHealingTaken(window.startTime, window.endTime, kEverybody);
             cachedCombatStats_ = ui::filterFriendlyActors(std::move(cachedCombatStats_), colorGen, 40);
             break;
         case MeterViewType::FriendlyFire:
-            cachedCombatStats_ = combatDb->getRankedByFriendlyFire(window.startTime, window.endTime, 100);
+            cachedCombatStats_ = combatDb->getRankedByFriendlyFire(window.startTime, window.endTime, kEverybody);
             break;
         case MeterViewType::EnemyDamage:
             cachedCombatStats_ = combatDb->getRankedByEnemyDamage(window.startTime, window.endTime, 40);
@@ -178,7 +183,7 @@ bool UIMeterPanel::refreshEnemyTypes(const CombatDatabase* combatDb,
                                      const std::shared_ptr<ActorColorGenerator>& colorGen,
                                      uint32_t currentTime_ms) {
     if (!combatDb || combatDb->empty()) return false;
-    if (!statsCacheStale(cachedEnemyTypes_.empty(), MeterViewType::DamageTakenBy, currentTime_ms)) return false;
+    if (!statsCacheStale(MeterViewType::DamageTakenBy, currentTime_ms)) return false;
     ui::TimeWindow window = beginStatsRefresh(currentTime_ms,
         combatDb->getMinTimestamp(), combatDb->getMaxTimestamp());
 
@@ -186,7 +191,7 @@ bool UIMeterPanel::refreshEnemyTypes(const CombatDatabase* combatDb,
     // the spawn that took the most standing for the type
     cachedEnemyTypes_.clear();
     std::unordered_map<uint32_t, size_t> byNpc;
-    for (const auto& taken : combatDb->getRankedByDamageTakenWithPets(window.startTime, window.endTime, 500)) {
+    for (const auto& taken : combatDb->getRankedByDamageTakenWithPets(window.startTime, window.endTime, kEverybody)) {
         if (taken.actor_guid.starts_with("Player-") || ui::isActorFriendly(taken.actor_guid, colorGen)) continue;
         const uint32_t npcId = MobWeightSettings::npcIdFromGuid(taken.actor_guid);
         size_t index = cachedEnemyTypes_.size();
@@ -210,7 +215,7 @@ bool UIMeterPanel::refreshEnemyTypes(const CombatDatabase* combatDb,
 
 bool UIMeterPanel::refreshDispelStats(MeterViewType view, const DispelDatabase* dispelDb, uint32_t currentTime_ms) {
     if (!dispelDb || dispelDb->empty()) return false;
-    if (!statsCacheStale(cachedDispelStats_.empty(), view, currentTime_ms)) return false;
+    if (!statsCacheStale(view, currentTime_ms)) return false;
     ui::TimeWindow window = beginStatsRefresh(currentTime_ms,
         dispelDb->getMinTimestamp(), dispelDb->getMaxTimestamp());
     const auto filter = view == MeterViewType::Interrupts ? DispelDatabase::FilterType::InterruptsOnly
@@ -226,7 +231,7 @@ bool UIMeterPanel::refreshDispelStats(MeterViewType view, const DispelDatabase* 
 
 bool UIMeterPanel::refreshCCBreakStats(const AuraDatabase* auraDb, uint32_t currentTime_ms) {
     if (!auraDb || !auraDb->hasCCBreaks()) return false;
-    if (!statsCacheStale(cachedCCBreakStats_.empty(), MeterViewType::CCBreaks, currentTime_ms)) return false;
+    if (!statsCacheStale(MeterViewType::CCBreaks, currentTime_ms)) return false;
     ui::TimeWindow window = beginStatsRefresh(currentTime_ms,
         auraDb->getMinTimestamp(), auraDb->getMaxTimestamp());
     cachedCCBreakStats_ = auraDb->getRankedByCCBreaks(window.startTime, window.endTime, 40);
@@ -240,7 +245,7 @@ bool UIMeterPanel::refreshCCBreakStats(const AuraDatabase* auraDb, uint32_t curr
 
 bool UIMeterPanel::refreshDeathStats(const DeathDatabase* deathDb, uint32_t currentTime_ms) {
     if (!deathDb) return false;
-    if (!statsCacheStale(cachedDeathActorGuids_.empty(), MeterViewType::Deaths, currentTime_ms)) return false;
+    if (!statsCacheStale(MeterViewType::Deaths, currentTime_ms)) return false;
     ui::TimeWindow window = beginStatsRefresh(currentTime_ms,
         deathDb->getMinTimestamp(), deathDb->getMaxTimestamp());
     cachedDeathActorGuids_.clear();
@@ -258,12 +263,12 @@ bool UIMeterPanel::refreshAvoidanceStats(const AvoidanceDatabase* avoidanceDb,
                                          const std::shared_ptr<ActorColorGenerator>& colorGen,
                                          uint32_t currentTime_ms) {
     if (!avoidanceDb || avoidanceDb->empty()) return false;
-    if (!statsCacheStale(cachedAvoidanceStats_.empty(), MeterViewType::Avoidance, currentTime_ms)) return false;
+    if (!statsCacheStale(MeterViewType::Avoidance, currentTime_ms)) return false;
     ui::TimeWindow window = beginStatsRefresh(currentTime_ms,
         avoidanceDb->getMinTimestamp(), avoidanceDb->getMaxTimestamp());
     // Players only: enemies and friendly NPCs dodge too
     cachedAvoidanceStats_ = ui::keepFriendlyPlayers(
-        avoidanceDb->getRankedByTarget(window.startTime, window.endTime, 500, true), colorGen, 40);
+        avoidanceDb->getRankedByTarget(window.startTime, window.endTime, kEverybody, true), colorGen, 40);
     cachedAvoidanceTotal_ = 0;
     cachedAvoidanceAmount_ = 0;
     for (const auto& s : cachedAvoidanceStats_) {
@@ -276,7 +281,7 @@ bool UIMeterPanel::refreshAvoidanceStats(const AvoidanceDatabase* avoidanceDb,
 
 bool UIMeterPanel::refreshAbsorbStats(const AbsorbDatabase* absorbDb, uint32_t currentTime_ms) {
     if (!absorbDb || absorbDb->empty()) return false;
-    if (!statsCacheStale(cachedAbsorbStats_.empty(), MeterViewType::Absorbs, currentTime_ms)) return false;
+    if (!statsCacheStale(MeterViewType::Absorbs, currentTime_ms)) return false;
     ui::TimeWindow window = beginStatsRefresh(currentTime_ms,
         absorbDb->getMinTimestamp(), absorbDb->getMaxTimestamp());
     cachedAbsorbStats_ = absorbDb->getRankedByAbsorber(window.startTime, window.endTime, 40, true);

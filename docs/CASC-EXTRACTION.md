@@ -94,8 +94,8 @@ python tools/worldmap-builder/list_required_files.py "2433,2500,2513,..."
 ```
 
 That prints full virtual paths (`Interface\WorldMap\MurderRow\MurderRow_A1.blp`).
-`season_12.1_tiles.csv` alongside it also carries the fileDataID, row and column
-of every tile, which is useful when a name lookup fails but an ID lookup works.
+With `--listfile <out.csv>` it also writes the fileDataID of every tile, which is
+useful when a name lookup fails but an ID lookup works.
 
 ## 4. Export
 

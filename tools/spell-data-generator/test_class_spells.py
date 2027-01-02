@@ -77,7 +77,7 @@ def main():
     folder = sys.argv[1] if len(sys.argv) > 1 else os.environ.get("AWOWLAB_DB2_DIR")
     if not folder or not Path(folder).exists():
         print("SKIPPED: no DB2 export folder given")
-        return 0
+        return 77      # CTest's "skipped" (tests/CMakeLists.txt)
 
     table = build(Path(folder))
     classes = {}

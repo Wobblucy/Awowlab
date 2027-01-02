@@ -64,7 +64,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
-from db2_layouts import DEFAULT_VERSION, LayoutMismatch, find_export, read_layout_hash, resolve_db2_dir
+from db2_layouts import DEFAULT_VERSION, LayoutMismatch, find_export, read_layout_hash, record_build, resolve_db2_dir
 from extract_spell_gcd import CLASS_SKILL_LINES, SKILLLINEABILITY_COLUMNS
 
 REPO = Path(__file__).resolve().parent.parent.parent
@@ -426,6 +426,7 @@ def main():
     out = Path(args.out) if args.out else REPO / "AwowLab" / "data" / f"class_spells_{args.version}.bin"
     table = build(db2_dir)
     count = write_binary(table, out)
+    record_build(out, db2_dir)
     by_source = defaultdict(int)
     flagged = defaultdict(int)
     for _, source, flags in table.values():

@@ -58,11 +58,11 @@ std::string hintText(const SuggesterInput& input, uint32_t spellId) {
 // fights, written to role_survey.txt for reading. Reads the cache only: a
 // fight that isn't cached is skipped, never fetched.
 TEST_CASE("role suggestions across the specs in the cache", "[wcl][roles-survey]") {
-    if (!std::getenv("AWL_ROLE_SURVEY")) { WARN("AWL_ROLE_SURVEY not set; skipping"); return; }
+    if (!std::getenv("AWL_ROLE_SURVEY")) { SKIP("AWL_ROLE_SURVEY not set"); }
     // Another cache folder, to look at one fight
     const char* otherCache = std::getenv("AWL_ROLE_SURVEY_CACHE");
     const fs::path cacheDir = otherCache ? fs::path(otherCache) : fs::path(WCL_CACHE_DIR);
-    if (!fs::exists(cacheDir)) { WARN("no wcl_cache at " << cacheDir.string()); return; }
+    if (!fs::exists(cacheDir)) { SKIP("no wcl_cache at " << cacheDir.string()); }
 
     SettingsCache::instance().initialize();
     auto& spellDb = SpellNameDatabase::instance();
@@ -72,7 +72,7 @@ TEST_CASE("role suggestions across the specs in the cache", "[wcl][roles-survey]
     const fs::path dataOut = fs::path(awow::getExecutableDirectory()) / "data";
     fs::create_directories(dataOut);
     for (const char* name :
-         {"class_spells_12.1.bin", "spell_data_12.1.bin", "class_spells_12.2.bin", "spell_data_12.2.bin"}) {
+         {"class_spells_12.2.bin", "spell_data_12.2.bin"}) {
         fs::copy_file(fs::path(HERO_TALENTS_DIR) / name, dataOut / name, fs::copy_options::overwrite_existing);
     }
 

@@ -28,17 +28,7 @@ using awlui::TextRole;
 
 constexpr float kLabelWidth = 104.0f;
 constexpr float kPadding = 12.0f;
-constexpr float kShapeCell = 26.0f;
-constexpr float kLabelLine = 36.0f;
 constexpr const char* kTimesFormat = "%.1f\xC3\x97";
-
-// The glyph of a shape at a place, for the header
-template <int Kind>
-void lookIcon(ImDrawList* draw, ImVec2 topLeft, float size, ImU32 colour) {
-    awlui::ActorShapeGlyphFn(draw, ImVec2(topLeft.x + size * 0.5f, topLeft.y + size * 0.5f), size, Kind, colour);
-}
-constexpr awlui::IconFn kLookIcons[12] = {lookIcon<0>, lookIcon<1>, lookIcon<2>, lookIcon<3>, lookIcon<4>,  lookIcon<5>,
-                                          lookIcon<6>, lookIcon<7>, lookIcon<8>, lookIcon<9>, lookIcon<10>, lookIcon<11>};
 
 std::string timesText(float value) {
     char text[32];
@@ -64,7 +54,6 @@ std::string whatChanged(const AppearanceOverride& change) {
         text += L(key);
     };
     if (change.customShapeName && !change.customShapeName->empty()) add("look.what_model");
-    if (change.shape) add("look.what_shape");
     if (change.r) add("look.what_colour");
     if (change.scale) add("look.what_size");
     if (change.rotationX || change.rotationY || change.rotationZ) add("look.what_turn");
@@ -101,8 +90,6 @@ std::vector<settings_ui::ChangedUnit> changedUnits(const ActorAppearanceSettings
         } else {
             unit.colour = T::TextSecondary;
         }
-        unit.shape = static_cast<int>(change.shape.value_or(unit.isPlayer ? appearance.playerDefaultShape(specId)
-                                                                         : appearance.getRoleDefaults().creatureShape));
         unit.what = whatChanged(change);
         units.push_back(std::move(unit));
     }
@@ -119,7 +106,6 @@ std::vector<settings_ui::ChangedUnit> changedUnits(const ActorAppearanceSettings
             const ActorColor c = colours->getColorForName(name);
             unit.colour = ImVec4(c.r, c.g, c.b, 1.0f);
         }
-        unit.shape = static_cast<int>(change.shape.value_or(appearance.getRoleDefaults().creatureShape));
         unit.what = whatChanged(change);
         units.push_back(std::move(unit));
     }
@@ -192,7 +178,7 @@ void UnitLookSheet::render(const Inputs& in) {
 
     replay::ReplayLayout::SheetSpec sheet;
     sheet.key = "look";
-    sheet.title = L("look.title");
+    sheet.title = L("settings.hub.appearance");
     sheet.preferredWidth = 640.0f;
     sheet.minWidth = 560.0f;
     sheet.open = &open_;
@@ -218,14 +204,13 @@ void UnitLookSheet::render(const Inputs& in) {
     const float top = awlui::Cursor().y + pad * 0.5f;   // moves as the area scrolls
     awlui::MoveTo(ImVec2(x0, top));
 
-    // --- The head: the shape in its colour, the name, what it is
+    // --- The head: a dot in its colour, the name, what it is
     const ImVec4 colour(current.r, current.g, current.b, 1.0f);
     {
         const float headH = 34.0f * s;
         const float midY = top + headH * 0.5f;
         const float icon = 24.0f * s;
-        const int shape = current.isCustomShape() ? 0 : std::clamp(static_cast<int>(current.shape), 0, 11);
-        awlui::DrawIcon(kLookIcons[shape], ImVec2(x0, midY - icon * 0.5f), icon, colour);
+        awlui::DrawIcon(settings_ui::unitDot, ImVec2(x0, midY - icon * 0.5f), icon, colour);
         const char* useDefaults = L("common.use_the_defaults");
         const float linkW = awlui::ButtonWidth(useDefaults, awlui::ButtonSize::Md, false, false, awlui::ButtonVariant::Link);
         const float nameX = x0 + icon + 10.0f * s;
@@ -312,62 +297,22 @@ void UnitLookSheet::render(const Inputs& in) {
         awlui::PopId();
     }
 
-    // --- Shape: its name on the label line, the cells under it, then where it came from
-    const bool modelShown = current.isCustomShape();
     const bool builtInModel = inherited.isCustomShape() && in.models && in.models->isBuiltIn(inherited.customShapeName);
-    {
-        awlui::PushId("##shape");
-        awlui::FormRowSpec spec = rowSpec(L("common.shape"), edit.shape.has_value() && !modelShown);
-        spec.height = kLabelLine * s;
-        spec.enabled = !modelShown;
-        std::string hint;
-        if (modelShown) {
-            hint = !in.free && builtInModel ? L("look.shape_game_model") : L("look.shape_unused");
-        } else if (isPlayer) {
-            const ActorRole role = specId ? ActorAppearanceSettings::getRoleFromSpecId(specId) : ActorRole::Unknown;
-            hint = LF("look.role_default_fmt", L(roleNameKey(role)),
-                      settings_ui::shapeNames()[std::clamp(static_cast<int>(inherited.shape), 0, 11)]);
-        } else {
-            hint = LF("look.role_default_fmt", L(type == ActorType::Pet ? "common.pets" : "look.enemies"),
-                      settings_ui::shapeNames()[std::clamp(static_cast<int>(inherited.shape), 0, 11)]);
-        }
-        // Two blank lines hold the cells; the hint reads under them
-        const std::string note = std::string(" \n \n") + hint;
-        spec.hint = note.c_str();
-        const awlui::FormRowFrame row = awlui::FormRow(spec, width);
-        if (row.reverted) edit.shape.reset();
-        const int shown = std::clamp(static_cast<int>(edit.shape.value_or(current.shape)), 0, 11);
-        awlui::BeginRowValue(row, awlui::LineHeight(TextRole::Body));
-        awlui::TextIn(TextRole::Body, modelShown ? T::TextDisabled : T::TextPrimary, settings_ui::shapeNames()[shown]);
-        awlui::EndRowValue();
-        awlui::MoveTo(ImVec2(row.value.x, row.value.y + T::ControlHeight * s * 0.5f + T::SpaceXS * s));
-        awlui::GlyphRowSpec glyphs;
-        glyphs.cell = kShapeCell;
-        glyphs.showNames = false;
-        glyphs.disabled = modelShown;
-        glyphs.wrapWidth = row.max.x - row.value.x;
-        int pick = shown;
-        if (awlui::GlyphRow("##cells", awlui::ActorShapeGlyphFn, 12, settings_ui::shapeNames(), &pick, glyphs)) {
-            edit.shape = static_cast<ActorShape>(pick);
-        }
-        awlui::MoveTo(ImVec2(row.min.x, row.max.y));
-        awlui::PopId();
-    }
 
-    // --- Model (Free, not players): a custom model, the game's, or none
+    // --- Model (Free, not players): the game's, or a custom one
     if (in.free && !isPlayer) {
         awlui::PushId("##model");
         std::vector<awlui::ComboItem> items;
         std::vector<std::string> labels;
         labels.reserve(modelNames_.size());
-        items.push_back({L("look.model_none")});
-        int gameIndex = -1;
+        // First what it is without a change: the game's model, or none
         if (builtInModel) {
             awlui::ComboItem game;
             game.label = L("look.model_game");
             game.detail = L("look.built_in");
-            gameIndex = static_cast<int>(items.size());
             items.push_back(game);
+        } else {
+            items.push_back({L("look.model_none")});
         }
         awlui::ComboItem caption;
         caption.label = L("look.sec_models");
@@ -384,8 +329,6 @@ void UnitLookSheet::render(const Inputs& in) {
         if (edit.customShapeName && !edit.customShapeName->empty()) {
             const auto it = std::find(modelNames_.begin(), modelNames_.end(), *edit.customShapeName);
             if (it != modelNames_.end()) chosen = firstModel + static_cast<int>(it - modelNames_.begin());
-        } else if (builtInModel && !edit.shape) {
-            chosen = gameIndex;
         }
         const bool yours = edit.customShapeName.has_value();
         awlui::FormRowSpec spec = rowSpec(L("look.model"), yours);
@@ -397,11 +340,6 @@ void UnitLookSheet::render(const Inputs& in) {
         if (awlui::Combo("##model_list", &chosen, items.data(), static_cast<int>(items.size()), combo)) {
             if (chosen == 0) {
                 edit.customShapeName.reset();
-                // A shape of its own keeps the game's model off
-                if (builtInModel) edit.shape = edit.shape.value_or(inherited.shape);
-            } else if (chosen == gameIndex) {
-                edit.customShapeName.reset();
-                edit.shape.reset();
             } else if (chosen >= firstModel) {
                 edit.customShapeName = modelNames_[static_cast<size_t>(chosen - firstModel)];
             }
@@ -409,7 +347,7 @@ void UnitLookSheet::render(const Inputs& in) {
         awlui::EndRowValue();
 
         // The chosen model's turn and height, shared by every unit using it
-        const std::string model = edit.customShapeName.value_or(chosen == gameIndex ? inherited.customShapeName : "");
+        const std::string model = edit.customShapeName.value_or(builtInModel ? inherited.customShapeName : "");
         if (!model.empty() && in.models) {
             ModelRotation turn = in.models->getModelRotation(model);
             const ModelRotation freshTurn;
@@ -534,7 +472,7 @@ void UnitLookSheet::render(const Inputs& in) {
     awlui::EndArea();
 
     // Back into the settings, by name or by GUID
-    const bool same = edit.shape == before.shape && edit.customShapeName == before.customShapeName &&
+    const bool same = edit.customShapeName == before.customShapeName &&
                       edit.r == before.r && edit.g == before.g && edit.b == before.b && edit.scale == before.scale &&
                       edit.rotationX == before.rotationX && edit.rotationY == before.rotationY &&
                       edit.rotationZ == before.rotationZ;

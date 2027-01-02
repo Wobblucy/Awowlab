@@ -383,7 +383,11 @@ void MapNotesPanel::render() {
     if (awlui::WindowFocused() && awlui::KeysFree() && awlui::KeyPressed(ImGuiKey_Escape, false)) {
         if (newRule_) newRule_.reset();
         else if (selectedRule_ != 0) selectedRule_ = 0;
-        else if (selectedNote_ != 0) selectedNote_ = 0;
+        else if (selectedNote_ != 0) {
+            // On the map too, or the tab would pick it up again from there
+            selectedNote_ = 0;
+            if (owners_.notes) owners_.notes->clearSelection();
+        }
     }
     if (awlui::WindowFocused() && awlui::KeysFree() && awlui::ChordPressed(ImGuiMod_Ctrl | ImGuiKey_N)) {
         openNewRule(0, {});
@@ -482,8 +486,9 @@ void MapNotesPanel::renderMoreMenu() {
             for (AutoAnnotationTrigger rule : rules->getTriggers()) {
                 if (rule.enabled == !anyOn) continue;
                 rule.enabled = !anyOn;
-                rules->updateTrigger(rule);
+                rules->updateTriggerUnsaved(rule);
             }
+            rules->saveToFile();
         }
     }
     {

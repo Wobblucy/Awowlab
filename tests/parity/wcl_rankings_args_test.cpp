@@ -26,14 +26,13 @@ namespace fs = std::filesystem;
 // inferring from the reply.
 TEST_CASE("characterRankings arguments", "[wcl][live][schema]") {
     if (!std::getenv("AWL_LIVE_WCL")) {
-        WARN("AWL_LIVE_WCL not set; skipping");
-        return;
+        SKIP("AWL_LIVE_WCL not set");
     }
 
     SettingsCache::instance().initialize();
     const std::string token =
         WclSettings::readFrom(SettingsCache::instance().get()).accessToken;
-    if (token.empty()) { WARN("no stored WCL token; skipping"); return; }
+    if (token.empty()) { SKIP("no stored WCL token"); }
 
     warcraftlogs::WarcraftLogsSession session;
     session.setCacheEnabled(false, "./wcl_cache");
@@ -65,7 +64,7 @@ TEST_CASE("characterRankings arguments", "[wcl][live][schema]") {
 
     const std::string out = "./wcl_cache/_schema_probe/rankings_combatantinfo.json";
     const std::string err = session.dumpRawQuery(query, out);
-    if (!err.empty()) { WARN("refused: " << err); return; }
+    if (!err.empty()) { SKIP("refused: " << err); }
 
     std::ifstream in(out, std::ios::binary);
     const std::string body((std::istreambuf_iterator<char>(in)),
@@ -83,12 +82,12 @@ TEST_CASE("characterRankings arguments", "[wcl][live][schema]") {
 // Descriptions included: they are the documentation, and the published docs do
 // not cover every argument.
 TEST_CASE("dump the warcraftlogs schema", "[wcl][live][schemadump]") {
-    if (!std::getenv("AWL_LIVE_WCL")) { WARN("AWL_LIVE_WCL not set; skipping"); return; }
+    if (!std::getenv("AWL_LIVE_WCL")) { SKIP("AWL_LIVE_WCL not set"); }
 
     SettingsCache::instance().initialize();
     const std::string token =
         WclSettings::readFrom(SettingsCache::instance().get()).accessToken;
-    if (token.empty()) { WARN("no stored WCL token; skipping"); return; }
+    if (token.empty()) { SKIP("no stored WCL token"); }
 
     warcraftlogs::WarcraftLogsSession session;
     session.setCacheEnabled(false, "./wcl_cache");

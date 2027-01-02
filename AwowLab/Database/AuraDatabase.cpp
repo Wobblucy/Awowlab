@@ -33,7 +33,7 @@ void AuraDatabase::loadFromEvents(
         return;
     }
 
-    std::sort(events.begin(), events.end(),
+    std::stable_sort(events.begin(), events.end(),
         [](const AuraEvent& a, const AuraEvent& b) {
             return a.timestamp_ms < b.timestamp_ms;
         });
@@ -69,6 +69,24 @@ static AuraInstance* getOpenInstance(
     return &targetIt->second[it->second];
 }
 
+// The aura an event tells of, up since `appliedMs`. Logs that leave the stack
+// count out mean one.
+static AuraInstance started(const AuraEvent& event, int32_t appliedMs) {
+    AuraInstance instance;
+    instance.target_guid = event.target_guid;
+    instance.source_guid = event.source_guid;
+    instance.spell_id = event.spell_id;
+    instance.spell_name = event.spell_name;
+    instance.aura_type = event.aura_type;
+    instance.applied_at_ms = appliedMs;
+    instance.removed_at_ms = INT32_MAX;   // still up
+    const uint8_t stacks = event.stacks > 0 ? event.stacks : 1;
+    instance.final_stacks = stacks;
+    instance.max_stacks = stacks;
+    instance.doseHistory.push_back({appliedMs, stacks});
+    return instance;
+}
+
 void AuraDatabase::buildAuraInstances(
     std::vector<AuraEvent>& events,
     const std::unordered_map<std::string, int32_t>& firstSeenTimestamps
@@ -85,6 +103,11 @@ void AuraDatabase::buildAuraInstances(
         }
 
         AuraKey key{event.target_guid, event.spell_id};
+        const auto open = [&] {
+            auto& onTarget = targetAuras_[event.target_guid];
+            openInstanceIndices[key] = onTarget.size();
+            onTarget.push_back(started(event, event.timestamp_ms));
+        };
 
         switch (event.event_type) {
             case AuraEventType::Applied: {
@@ -94,38 +117,18 @@ void AuraDatabase::buildAuraInstances(
                     // taken as another stack.
                     if (event.timestamp_ms == existing->applied_at_ms ||
                         (event.timestamp_ms - existing->applied_at_ms) <= 100) {
-                        existing->current_stacks++;
-                        if (existing->current_stacks > existing->max_stacks) {
-                            existing->max_stacks = existing->current_stacks;
+                        existing->final_stacks++;
+                        if (existing->final_stacks > existing->max_stacks) {
+                            existing->max_stacks = existing->final_stacks;
                         }
-                        existing->doseHistory.push_back({event.timestamp_ms, existing->current_stacks});
+                        existing->doseHistory.push_back({event.timestamp_ms, existing->final_stacks});
                         break;
                     }
                     existing->removed_at_ms = event.timestamp_ms;
                     openInstanceIndices.erase(key);
                 }
 
-                AuraInstance instance;
-                instance.target_guid = event.target_guid;
-                instance.source_guid = event.source_guid;
-                instance.spell_id = event.spell_id;
-                instance.spell_name = event.spell_name;
-                instance.aura_type = event.aura_type;
-                instance.applied_at_ms = event.timestamp_ms;
-                instance.removed_at_ms = INT32_MAX;  // Still active
-                // Use event stacks when the log provides them, default to 1 otherwise
-                uint8_t initialStacks = event.stacks > 0 ? event.stacks : 1;
-                instance.current_stacks = initialStacks;
-                instance.max_stacks = initialStacks;
-
-                instance.doseHistory.push_back({event.timestamp_ms, initialStacks});
-
-                auto& targetList = targetAuras_[event.target_guid];
-                size_t newIndex = targetList.size();
-                targetList.push_back(std::move(instance));
-
-                // Track as open instance by index
-                openInstanceIndices[key] = newIndex;
+                open();
                 break;
             }
 
@@ -146,26 +149,11 @@ void AuraDatabase::buildAuraInstances(
                         appliedTime = it->second;
                     }
 
-                    AuraInstance instance;
-                    instance.target_guid = event.target_guid;
-                    instance.source_guid = event.source_guid;  // Keep source for display
-                    instance.spell_id = event.spell_id;
-                    instance.spell_name = event.spell_name;
-                    instance.aura_type = event.aura_type;
-                    instance.applied_at_ms = appliedTime;      // Backdated to first-seen
+                    AuraInstance instance = started(event, appliedTime);
                     instance.removed_at_ms = event.timestamp_ms;
-                    // Use stack count from REMOVED event (default to 1 if not provided)
-                    uint8_t stacks = event.stacks > 0 ? event.stacks : 1;
-                    instance.current_stacks = stacks;
-                    instance.max_stacks = stacks;
-                    instance.start_inferred = true;            // Mark as synthetic
-
-                    // Initialize dose history at inferred start with actual stack count
-                    instance.doseHistory.push_back({appliedTime, stacks});
-
-                    auto& targetList = targetAuras_[event.target_guid];
-                    targetList.push_back(std::move(instance));
+                    instance.start_inferred = true;
                     // Already closed, so not added to openInstanceIndices
+                    targetAuras_[event.target_guid].push_back(std::move(instance));
                 }
                 break;
             }
@@ -175,25 +163,7 @@ void AuraDatabase::buildAuraInstances(
                 // matters when nothing is open yet.
                 if (!getOpenInstance(targetAuras_, openInstanceIndices, key)) {
                     // Aura was applied before encounter start, create instance
-                    AuraInstance instance;
-                    instance.target_guid = event.target_guid;
-                    instance.source_guid = event.source_guid;
-                    instance.spell_id = event.spell_id;
-                    instance.spell_name = event.spell_name;
-                    instance.aura_type = event.aura_type;
-                    instance.applied_at_ms = event.timestamp_ms;  // Use refresh time as start
-                    instance.removed_at_ms = INT32_MAX;
-                    // Use event stacks if provided, default to 1
-                    uint8_t initialStacks = event.stacks > 0 ? event.stacks : 1;
-                    instance.current_stacks = initialStacks;
-                    instance.max_stacks = initialStacks;
-
-                    instance.doseHistory.push_back({event.timestamp_ms, initialStacks});
-
-                    auto& targetList = targetAuras_[event.target_guid];
-                    size_t newIndex = targetList.size();
-                    targetList.push_back(std::move(instance));
-                    openInstanceIndices[key] = newIndex;
+                    open();
                 }
                 break;
             }
@@ -201,7 +171,7 @@ void AuraDatabase::buildAuraInstances(
             case AuraEventType::AppliedDose: {
                 // Stack added - update stack counts
                 if (AuraInstance* existing = getOpenInstance(targetAuras_, openInstanceIndices, key)) {
-                    existing->current_stacks = event.stacks;
+                    existing->final_stacks = event.stacks;
                     if (event.stacks > existing->max_stacks) {
                         existing->max_stacks = event.stacks;
                     }
@@ -209,23 +179,7 @@ void AuraDatabase::buildAuraInstances(
                     existing->doseHistory.push_back({event.timestamp_ms, event.stacks});
                 } else {
                     // Aura was applied before encounter start, create instance
-                    AuraInstance instance;
-                    instance.target_guid = event.target_guid;
-                    instance.source_guid = event.source_guid;
-                    instance.spell_id = event.spell_id;
-                    instance.spell_name = event.spell_name;
-                    instance.aura_type = event.aura_type;
-                    instance.applied_at_ms = event.timestamp_ms;
-                    instance.removed_at_ms = INT32_MAX;
-                    instance.current_stacks = event.stacks;
-                    instance.max_stacks = event.stacks;
-
-                    instance.doseHistory.push_back({event.timestamp_ms, event.stacks});
-
-                    auto& targetList = targetAuras_[event.target_guid];
-                    size_t newIndex = targetList.size();
-                    targetList.push_back(std::move(instance));
-                    openInstanceIndices[key] = newIndex;
+                    open();
                 }
                 break;
             }
@@ -233,7 +187,7 @@ void AuraDatabase::buildAuraInstances(
             case AuraEventType::RemovedDose: {
                 // Losing a stack does not end the aura
                 if (AuraInstance* existing = getOpenInstance(targetAuras_, openInstanceIndices, key)) {
-                    existing->current_stacks = event.stacks;
+                    existing->final_stacks = event.stacks;
                     // Record dose change in history
                     existing->doseHistory.push_back({event.timestamp_ms, event.stacks});
                 }
@@ -245,7 +199,7 @@ void AuraDatabase::buildAuraInstances(
 
     // Sort each target's aura list by applied_at_ms for efficient querying
     for (auto& [guid, auras] : targetAuras_) {
-        std::sort(auras.begin(), auras.end(),
+        std::stable_sort(auras.begin(), auras.end(),
             [](const AuraInstance& a, const AuraInstance& b) {
                 return a.applied_at_ms < b.applied_at_ms;
             });
@@ -266,7 +220,7 @@ void AuraDatabase::buildSourceIndex() {
 
     // Sort each source's list by applied_at_ms
     for (auto& [sourceGuid, ptrs] : sourceIndex_) {
-        std::sort(ptrs.begin(), ptrs.end(),
+        std::stable_sort(ptrs.begin(), ptrs.end(),
             [](const AuraInstance* a, const AuraInstance* b) {
                 return a->applied_at_ms < b->applied_at_ms;
             });
@@ -412,7 +366,7 @@ void AuraDatabase::extractCCBreaks(const std::vector<AuraEvent>& events) {
         }
     }
 
-    std::sort(ccBreaks_.begin(), ccBreaks_.end(),
+    std::stable_sort(ccBreaks_.begin(), ccBreaks_.end(),
         [](const CCBreakEvent& a, const CCBreakEvent& b) {
             return a.timestamp_ms < b.timestamp_ms;
         });
@@ -471,7 +425,7 @@ std::vector<ActorCCBreakStats> AuraDatabase::getRankedByCCBreaks(
         result.push_back(std::move(stats));
     }
 
-    std::sort(result.begin(), result.end(),
+    std::stable_sort(result.begin(), result.end(),
         [](const ActorCCBreakStats& a, const ActorCCBreakStats& b) {
             return a.break_count > b.break_count;
         });

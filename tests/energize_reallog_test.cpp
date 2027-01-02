@@ -10,10 +10,10 @@
 // dropped on the floor.
 TEST_CASE("real log energize events record gain and overflow", "[energize][reallog]") {
     const std::string path = REAL_LOG_PATH;
-    if (path.empty()) { WARN("AWOWLAB_REAL_LOG not set; skipping"); return; }
+    if (path.empty()) { SKIP("AWOWLAB_REAL_LOG not set"); }
 
     std::ifstream in(path, std::ios::binary);
-    if (!in.is_open()) { WARN("real log not readable; skipping"); return; }
+    if (!in.is_open()) { SKIP("real log not readable"); }
 
     std::string buffer(40u * 1024u * 1024u, '\0');
     in.read(buffer.data(), static_cast<std::streamsize>(buffer.size()));

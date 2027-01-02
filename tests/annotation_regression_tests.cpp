@@ -10,6 +10,7 @@
 #include "../AwowLab/AnnotationManager/src/AnnotationSerializer.h"
 #include "../AwowLab/Core/CurrentEncounter.h"
 #include "AnnotationManager.h"
+#include "AnnotationMotionCalculator.h"
 #include "AssetResolver.h"
 #include "Core/Utils/OldCodePage.h"
 #include "Database/AuraDatabase.h"
@@ -20,6 +21,7 @@
 #include <algorithm>
 #include <filesystem>
 #include <fstream>
+#include <limits>
 #include <string>
 #include <unordered_set>
 
@@ -1127,4 +1129,60 @@ TEST_CASE("A snapshot's notes show, and never replace the player's own", "[annot
     rules.markDirty();
     rules.saveToFile();
     CHECK(spellsLoaded("Shared Boss", {}) == std::vector<uint32_t>{500, 501});
+}
+
+TEST_CASE("A shared trigger can't ask for more than a fight holds", "[annotation][trigger][cast]") {
+    const std::string_view bossGuid = guidInterner().lookup(guidInterner().intern("Creature-0-0-0-0-99"));
+    std::vector<ActorEvent> positions;
+    for (int32_t t = 0; t <= 20000; t += 250) {
+        ActorEvent e;
+        e.source_guid = bossGuid;
+        e.source_actor = actorNameInterner().lookup(actorNameInterner().intern("Boss"));
+        e.actor_type = ActorType::Creature;
+        e.timestamp_ms = t;
+        positions.push_back(e);
+    }
+    EventDatabase eventDb;
+    eventDb.loadEvents(positions);
+    SpellCastEvent cast{};
+    cast.actor_guid = bossGuid;
+    cast.spell_id = 4321;
+    cast.start_timestamp_ms = 5000;
+    cast.end_timestamp_ms = 7000;
+    SpellCastDatabase casts;
+    casts.loadSpellCasts({cast});
+
+    AutoAnnotationTriggerManager manager;
+    REQUIRE(manager.deserializeTriggersFromJson(R"({"version":1,"triggers":[
+        {"spell_id":4321,"timing":"DuringCast","castExtendMs":2147483600,"leadTimeMs":2147483600,"durationMs":2147483600}
+    ]})"));
+    manager.buildCache(&casts, nullptr, nullptr, &eventDb);
+    CHECK_FALSE(manager.getCachedEvents().empty());
+    CHECK(manager.getCachedEvents().size() <= 20000 / kMinTrailIntervalMs + 1);
+}
+
+TEST_CASE("Rain is never more than can be drawn", "[annotation][motion]") {
+    Annotation rain;
+    rain.motion.type = AnnotationMotionType::Raindrops;
+    rain.creationTimestamp_ms = 0;
+    rain.motion.dropLifetime_ms = 2'000'000'000;
+    for (const float rate : {1e30f, std::numeric_limits<float>::infinity(), std::numeric_limits<float>::quiet_NaN(), -3.0f}) {
+        rain.motion.dropsPerSecond = rate;
+        std::vector<RaindropInstance> drops;
+        REQUIRE_NOTHROW(drops = AnnotationMotionCalculator::calculateRaindrops(rain, 600'000));
+        CHECK(drops.size() <= 40);
+        CHECK(drops.empty() == !(rate > 0.0f));
+    }
+}
+
+TEST_CASE("A file of nothing but brackets is refused", "[annotation][trigger][json]") {
+    const std::string deep(300'000, '[');
+    AutoAnnotationTriggerManager manager;
+    CHECK_FALSE(manager.deserializeTriggersFromJson(deep));
+    CHECK_FALSE(manager.loadFromJson(deep));
+    std::string objects;
+    for (int i = 0; i < 100'000; ++i) objects += "{\"a\":";
+    CHECK_FALSE(manager.loadFromJson(objects));
+    // Whole, and deep all the same
+    CHECK_FALSE(manager.loadFromJson(deep + std::string(300'000, ']')));
 }

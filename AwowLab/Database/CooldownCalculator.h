@@ -30,6 +30,11 @@ namespace awow {
             int32_t base_cooldown_ms
         ) const;
 
+        // `ms` at a haste in permille (300 = 30%)
+        static constexpr int32_t hasted(int32_t ms, int32_t haste_permille) {
+            return static_cast<int32_t>(static_cast<int64_t>(ms) * 1000 / (1000 + haste_permille));
+        }
+
         // Calculate final cooldown with talent modifiers AND haste
         // Order: base → talents → haste
         // Returns final cooldown in milliseconds
@@ -37,7 +42,7 @@ namespace awow {
             const std::string& player_guid,
             uint32_t spell_id,
             int32_t base_cooldown_ms,
-            float player_haste_percent,  // e.g., 0.30 for 30% haste
+            int32_t haste_permille,
             bool cd_haste_affected
         ) const;
 

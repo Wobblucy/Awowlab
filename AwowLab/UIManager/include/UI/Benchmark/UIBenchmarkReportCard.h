@@ -172,7 +172,7 @@ private:
     // can go faster (20x) than the replay allows.
     bool moviePlaying_ = false;
     float movieSpeed_ = 4.0f;
-    int32_t movieTimeMs_ = 0;
+    double movieTimeMs_ = 0.0;
     int movieTrailIndex_ = 2;   // Into kTrailOptions
 };
 

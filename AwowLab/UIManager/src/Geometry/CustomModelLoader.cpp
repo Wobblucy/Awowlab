@@ -19,6 +19,18 @@
 #include <unordered_map>
 #include <map>
 
+namespace {
+
+// A texture is looked for beside its model only. A shared model could name a
+// network path, and Windows signs in to the computer behind one just to look.
+bool staysInFolder(const std::string& name) {
+    if (name.empty() || name.front() == '/' || name.front() == '\\' || name.find(':') != std::string::npos) return false;
+    const std::filesystem::path path(name);
+    return std::ranges::none_of(path, [](const std::filesystem::path& part) { return part == ".."; });
+}
+
+}  // namespace
+
 std::vector<LoadedModel> CustomModelLoader::scanAndLoadModels(const std::string& directory) {
     std::vector<LoadedModel> models;
     errors_.clear();
@@ -97,6 +109,21 @@ std::optional<LoadedModel> CustomModelLoader::loadModel(const std::string& filep
     if (shapes.empty()) {
         errors_.push_back({model.name, "No shapes found in OBJ file"});
         return std::nullopt;
+    }
+
+    // A corner that isn't in the file would be read from past its end
+    const auto within = [](int index, size_t numbers, size_t each) {
+        return index < 0 || static_cast<size_t>(index) < numbers / each;
+    };
+    for (const auto& shape : shapes) {
+        for (const tinyobj::index_t& corner : shape.mesh.indices) {
+            if (within(corner.vertex_index, attrib.vertices.size(), 3) && within(corner.normal_index, attrib.normals.size(), 3) &&
+                within(corner.texcoord_index, attrib.texcoords.size(), 2)) {
+                continue;
+            }
+            errors_.push_back({model.name, "A face uses a point that isn't in the file"});
+            return std::nullopt;
+        }
     }
 
     bool hasNormals = !attrib.normals.empty();
@@ -204,13 +231,10 @@ std::optional<LoadedModel> CustomModelLoader::loadModel(const std::string& filep
 
         if (matId >= 0 && static_cast<size_t>(matId) < materials.size()) {
             const auto& mat = materials[matId];
-            if (!mat.diffuse_texname.empty()) {
-                fs::path texPath = fs::path(mtlBasedir) / mat.diffuse_texname;
-                if (fs::exists(texPath)) {
-                    segment.texturePath = texPath.string();
-                } else if (fs::exists(mat.diffuse_texname)) {
-                    segment.texturePath = mat.diffuse_texname;
-                }
+            if (staysInFolder(mat.diffuse_texname)) {
+                const fs::path texPath = fs::path(mtlBasedir) / mat.diffuse_texname;
+                std::error_code ec;
+                if (fs::exists(texPath, ec)) segment.texturePath = texPath.string();
             }
         }
 

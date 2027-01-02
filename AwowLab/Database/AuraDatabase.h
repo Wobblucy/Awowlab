@@ -75,7 +75,7 @@ struct AuraInstance {
     int32_t applied_at_ms;        // Start timestamp (negative = before encounter)
     int32_t removed_at_ms;        // End timestamp (INT32_MAX if still active)
     uint8_t max_stacks;           // Peak stack count during this instance
-    uint8_t current_stacks;       // Current (or final) stack count
+    uint8_t final_stacks;         // Stacks when it ended; getStackCountAt has any other moment
     bool start_inferred = false;  // true if applied_at_ms was backdated from first-seen timestamp
 
     // Timeline of stack changes for time-accurate stack queries
@@ -99,7 +99,7 @@ struct AuraInstance {
     // Uses binary search for efficiency
     uint8_t getStackCountAt(int32_t timestamp_ms) const {
         if (doseHistory.empty()) {
-            return current_stacks > 0 ? current_stacks : 1;
+            return final_stacks > 0 ? final_stacks : 1;
         }
         // Binary search for the last dose change <= timestamp_ms
         auto it = std::upper_bound(doseHistory.begin(), doseHistory.end(), timestamp_ms,

@@ -86,6 +86,12 @@
       "journalsectionxdifficulty": "9a12141a"
     },
     "12.2": {
+      "cooldownset": "aa6c140c",
+      "cooldownsetspell": "0ac7b8f5",
+      "creature": "6e14c900",
+      "creaturedisplayinfo": "7275f5f6",
+      "creaturemodeldata": "0f5449f8",
+      "specializationspells": "fa4367b5",
       "journalsectionxdifficulty": "9a12141a",
       "uimap": "db51d55f",
       "uimapxmapart": "eae7da2a",

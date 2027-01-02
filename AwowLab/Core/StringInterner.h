@@ -2,11 +2,13 @@
 #include <string>
 #include <string_view>
 #include <deque>
+#include <shared_mutex>
 #include <unordered_map>
 #include <cstdint>
 
 // Stores each distinct string once and hands out a small integer id for it.
-// Ids and the views returned by lookup() stay valid until clear().
+// Ids and the views returned by lookup() stay valid until clear(). Any thread
+// may use it: logs are read on workers while the last one is being drawn.
 class StringInterner {
 public:
     using Id = uint32_t;
@@ -17,10 +19,8 @@ public:
 
     StringInterner(const StringInterner&) = delete;
     StringInterner& operator=(const StringInterner&) = delete;
-    StringInterner(StringInterner&&) = default;
-    StringInterner& operator=(StringInterner&&) = default;
 
-    // Returns the existing id, or adds the string. Not thread-safe.
+    // Returns the existing id, or adds the string
     Id intern(std::string_view str);
 
     // Like intern() but never adds: INVALID if the string is unknown. For
@@ -31,7 +31,7 @@ public:
     std::string_view lookup(Id id) const;
 
     bool isValid(Id id) const;
-    size_t size() const { return strings_.size(); }
+    size_t size() const;
 
     // Approximate, in bytes
     size_t memoryUsage() const;
@@ -39,6 +39,8 @@ public:
     void clear();
 
 private:
+    mutable std::shared_mutex mutex_;
+
     // strings_[0] is the empty placeholder behind INVALID. A deque, because
     // index_ keys are views into these strings and push_back on a deque
     // never moves existing elements.

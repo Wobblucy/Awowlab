@@ -366,7 +366,7 @@ void UIDeathRecapPanel::renderDefensivesSummary(
         ImVec4 colour = T::TextMuted;
         switch (d.state) {
             case death_defensives::Line::State::Used:
-                state = LF("defensives.used_at_fmt", awlui::format::formatClock(d.usedAtMs).c_str());
+                state = LF("defensives.used_at_fmt", awlui::format::formatClock(d.usedAtMs - pullStartMs_).c_str());
                 colour = T::Success;
                 break;
             case death_defensives::Line::State::Ready:

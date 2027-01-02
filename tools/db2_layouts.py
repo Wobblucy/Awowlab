@@ -37,6 +37,7 @@ CLI:
         List tables whose shape changed between two recorded versions.
 """
 
+import hashlib
 import json
 import os
 import re
@@ -45,6 +46,8 @@ import sys
 from pathlib import Path
 
 LAYOUTS_PATH = Path(__file__).parent / "db2_layouts.json"
+BUILDS_PATH = Path(__file__).parent / "data_builds.json"
+BUILD_FILE = "build.txt"  # beside the exports, written by export_db2.py
 REPO_ROOT = Path(__file__).resolve().parent.parent
 
 # Environment variable naming the DB2 text export folder, for tools run without
@@ -137,6 +140,49 @@ def read_db2_layout_hash(db2_path):
     return "%08x" % layout_hash
 
 
+def checked_export(db2_dir, base_name, version=DEFAULT_VERSION):
+    """find_export(), with the table's shape verified. None if there is no export."""
+    path = find_export(db2_dir, base_name)
+    if path is not None:
+        verify_layout(path, base_name, version)
+    return path
+
+
+def read_build(db2_dir):
+    """The full game build export_db2.py took the exports from, or None."""
+    path = Path(db2_dir) / BUILD_FILE
+    return path.read_text(encoding="utf-8").strip() if path.is_file() else None
+
+
+def data_hash(path):
+    """SHA256 of a data file, the same whatever its line ends."""
+    data = Path(path).read_bytes()
+    if Path(path).suffix == ".json":
+        data = data.replace(b"\r\n", b"\n")
+    return hashlib.sha256(data).hexdigest()
+
+
+def record_build(output, db2_dir, edited_by_hand=False):
+    """
+    Note in tools/data_builds.json which game build a shipped file was made from.
+    A test realm and the launch have the same version number, so a file somebody
+    forgot to make again looks like a fresh one. release.py compares these, and the
+    file's hash, which tells it when the new file never reached AwowLab/data.
+    """
+    builds = json.loads(BUILDS_PATH.read_text(encoding="utf-8")) if BUILDS_PATH.exists() else {}
+    build = read_build(db2_dir)
+    if build is None:
+        print(f"WARNING: no {BUILD_FILE} in {db2_dir}, so the game build of {Path(output).name} is "
+              f"not known. Export with tools/db2-export/export_db2.py.")
+    entry = {"build": build or "unknown"}
+    if not edited_by_hand and Path(output).is_file():
+        entry["sha256"] = data_hash(output)
+    builds[Path(output).name] = entry
+    with open(BUILDS_PATH, "w", encoding="utf-8", newline="\n") as f:
+        json.dump(dict(sorted(builds.items())), f, indent=2)
+        f.write("\n")
+
+
 def expected_hash(base_name, version):
     """The recorded hash for a table at a version, or None if unrecorded."""
     return _load_layouts()["versions"].get(version, {}).get(base_name)
@@ -144,12 +190,19 @@ def expected_hash(base_name, version):
 
 def verify_layout(path, base_name, version):
     """
-    Raise LayoutMismatch if the export's shape differs from the recorded hash.
-    Unrecorded tables and headerless files pass; only a definite mismatch fails.
+    Raise LayoutMismatch if the export's shape differs from the recorded hash, or
+    if none is recorded: nobody has looked at that shape yet. A file without the
+    header line passes.
     """
     expected = expected_hash(base_name, version)
     if expected is None:
-        return
+        raise LayoutMismatch(
+            f"\n{base_name}: no layout is recorded for {version} in db2_layouts.json.\n"
+            f"  file: {path}\n\n"
+            f"  Check that the columns the tools read are still in place, then record the\n"
+            f"  table's hash. python tools/db2_layouts.py --scan <exports> --version {version}\n"
+            f"  prints them.\n"
+        )
     actual = read_layout_hash(path)
     if actual is None or actual == expected:
         return
@@ -193,7 +246,11 @@ def open_export(db2_dir, base_name, version, required=True):
 
 def _scan(export_dir, version):
     export_dir = Path(export_dir)
-    known = _load_layouts()["versions"].get(version) or _load_layouts()["versions"]["12.0"]
+    # Every table any version has recorded and every one the exporter takes, so
+    # one added last season isn't lost from the new record
+    known = {name for tables in _load_layouts()["versions"].values() for name in tables}
+    listed = LAYOUTS_PATH.parent / "db2-export" / "tables.csv"
+    known.update(Path(name).stem.lower() for name in re.findall(r"[\w/]+\.db2", listed.read_text(encoding="utf-8")))
     found = {}
     for base_name in sorted(known):
         path = find_export(export_dir, base_name)

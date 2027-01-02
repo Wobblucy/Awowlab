@@ -370,6 +370,43 @@ std::vector<ActorCombatStats> CombatDatabase::getDamageDoneToTargetGroup(
     return results;
 }
 
+void CombatDatabase::loadAgainstTarget(
+    CombatDatabase& into,
+    ActorMap& records,
+    const std::string& actor_guid,
+    const std::string& target_guid,
+    uint32_t target_npc_id
+) const {
+    records.clear();
+    const StringInterner::Id actor = guidInterner().find(actor_guid);
+    const StringInterner::Id target = guidInterner().find(target_guid);
+    std::unordered_map<StringInterner::Id, bool> aimed;
+    const auto take = [&](StringInterner::Id source) {
+        const auto it = actorMap_->find(source);
+        if (it == actorMap_->end()) return;
+        for (const auto& record : it->second.damage_dealt_table) {
+            auto [known, added] = aimed.try_emplace(record.target_guid_id, false);
+            if (added) {
+                known->second = target_npc_id == 0
+                    ? record.target_guid_id == target
+                    : MobWeightSettings::npcIdFromGuid(guidInterner().lookup(record.target_guid_id)) == target_npc_id;
+            }
+            if (known->second) records[source].damage_dealt_table.push_back(record);
+        }
+    };
+    if (actorMap_ && actor != StringInterner::INVALID && (target_npc_id != 0 || target != StringInterner::INVALID)) {
+        take(actor);
+        if (const auto pets = ownerToPetsMap_.find(actor); pets != ownerToPetsMap_.end()) {
+            for (const StringInterner::Id pet : pets->second) take(pet);
+        }
+    }
+    into.loadFromActorMap(&records, &petToOwnerMap_);
+    into.targetWeights_.clear();
+    // The whole pull's bounds, so its rates and steps line up
+    into.min_timestamp_ = min_timestamp_;
+    into.max_timestamp_ = max_timestamp_;
+}
+
 std::vector<ActorCombatStats> CombatDatabase::getRankedByFriendlyFire(
     int32_t start_time_ms,
     int32_t end_time_ms,

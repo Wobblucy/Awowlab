@@ -1,4 +1,5 @@
 #include "../OutputWriter.h"
+#include "CombatLines.h"
 #include "Core/StringInterner.h"
 #include <iostream>
 #include <algorithm>
@@ -55,18 +56,7 @@ ActorMap OutputWriter::buildActorMap(const ExtractedData& data) {
 
     // Populate damage_dealt_table and healing_done_table from combatEvents
     for (const auto& combatEvent : data.combatEvents) {
-        CombatRecord record{};
-        record.timestamp_ms = combatEvent.timestamp_ms;
-        record.spell_id = combatEvent.spell_id;
-        record.amount = combatEvent.amount;
-        record.effective_amount = combatEvent.effective_amount;
-        record.absorbed = combatEvent.absorbed;
-        record.blocked = combatEvent.blocked;
-        record.resisted = combatEvent.resisted;
-        record.target_guid_id = combatEvent.target_guid_id;
-        record.flags = combatEvent.flags;
-        record.spell_school = combatEvent.spell_school;
-        record.event_type = combatEvent.event_type;
+        CombatRecord record = awow::extract::recordOf(combatEvent);
 
         // Determine owner_guid using priority system:
         // 1. Use existing owner_guid from advanced combat log if valid
@@ -76,15 +66,12 @@ ActorMap OutputWriter::buildActorMap(const ExtractedData& data) {
             owner_sv != "0000000000000000" &&
             owner_sv.starts_with("Player-")) {
             // Valid owner from combat log advanced data
-            record.owner_guid_id = combatEvent.owner_guid_id;
+            // The record has it already
         } else {
             // Try to find owner from summon events
             auto ownerIt = petToOwnerFromSummons.find(combatEvent.source_guid_id);
             if (ownerIt != petToOwnerFromSummons.end()) {
                 record.owner_guid_id = ownerIt->second;
-            } else {
-                // No owner found, keep whatever was in the combat event
-                record.owner_guid_id = combatEvent.owner_guid_id;
             }
         }
 
@@ -98,19 +85,19 @@ ActorMap OutputWriter::buildActorMap(const ExtractedData& data) {
 
     // Sort all tables by timestamp for efficient binary search queries
     for (auto& [guid, table] : actorMap) {
-        std::sort(table.resource_status_table.begin(), table.resource_status_table.end(),
+        std::stable_sort(table.resource_status_table.begin(), table.resource_status_table.end(),
             [](const ResourceStatusRecord& a, const ResourceStatusRecord& b) {
                 return a.timestamp_ms < b.timestamp_ms;
             });
-        std::sort(table.spell_cast_table.begin(), table.spell_cast_table.end(),
+        std::stable_sort(table.spell_cast_table.begin(), table.spell_cast_table.end(),
             [](const SpellCastRecord& a, const SpellCastRecord& b) {
                 return a.timestamp_ms < b.timestamp_ms;
             });
-        std::sort(table.damage_dealt_table.begin(), table.damage_dealt_table.end(),
+        std::stable_sort(table.damage_dealt_table.begin(), table.damage_dealt_table.end(),
             [](const CombatRecord& a, const CombatRecord& b) {
                 return a.timestamp_ms < b.timestamp_ms;
             });
-        std::sort(table.healing_done_table.begin(), table.healing_done_table.end(),
+        std::stable_sort(table.healing_done_table.begin(), table.healing_done_table.end(),
             [](const CombatRecord& a, const CombatRecord& b) {
                 return a.timestamp_ms < b.timestamp_ms;
             });

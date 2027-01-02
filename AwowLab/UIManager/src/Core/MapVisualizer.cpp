@@ -295,7 +295,7 @@ void MapVisualizer::cleanup3D(VkDevice device) {
         customRegistry->cleanup(device);
     }
     if (customModelTextureManager_) {
-        customModelTextureManager_->flushDeletionQueue(true);
+        customModelTextureManager_->flushDeletionQueue();
         customModelTextureManager_.reset();
     }
 

@@ -37,7 +37,7 @@ TEST_CASE("Pet breakdown merges same-type summons into one row",
     // spawn suffix) and one distinct summon (Magus, NPC id 163366). The
     // breakdown must show TWO rows - ghouls merged, Magus separate - not three.
     ActorMap actorMap;
-    StringInterner::Id owner  = guidInterner().intern("Player-4-0EA185DE");
+    StringInterner::Id owner  = guidInterner().intern("Player-4-0A110016");
     StringInterner::Id boss   = guidInterner().intern("Creature-0-1-1-1-700001-0000000001");
     StringInterner::Id ghoulA = guidInterner().intern("Creature-0-4225-2526-72705-258578-0000493E56");
     StringInterner::Id ghoulB = guidInterner().intern("Creature-0-4225-2526-72705-258578-0000C93E56");
@@ -73,7 +73,7 @@ TEST_CASE("Pet breakdown merges same-type summons into one row",
 
     const ActorCombatStats* dk = nullptr;
     for (const auto& s : ranked) {
-        if (s.actor_guid == "Player-4-0EA185DE") dk = &s;
+        if (s.actor_guid == "Player-4-0A110016") dk = &s;
     }
     REQUIRE(dk != nullptr);
     // Two ghouls collapse to one row; Magus stays its own -> two rows total.
@@ -92,7 +92,7 @@ TEST_CASE("Pet spell groups: one group per pet type, owner spells stay flat",
     // expect two pet groups (Ghoul + Magus), the Ghoul group summing both
     // spawns' Claw, and the owner's flat spell_breakdown holding only 900.
     ActorMap actorMap;
-    StringInterner::Id owner  = guidInterner().intern("Player-4-0EA185DE");
+    StringInterner::Id owner  = guidInterner().intern("Player-4-0A110016");
     StringInterner::Id boss   = guidInterner().intern("Creature-0-1-1-1-700001-0000000001");
     StringInterner::Id ghoulA = guidInterner().intern("Creature-0-4225-2526-72705-258578-0000493E56");
     StringInterner::Id ghoulB = guidInterner().intern("Creature-0-4225-2526-72705-258578-0000C93E56");
@@ -123,7 +123,7 @@ TEST_CASE("Pet spell groups: one group per pet type, owner spells stay flat",
 
     const ActorCombatStats* dk = nullptr;
     for (const auto& s : ranked) {
-        if (s.actor_guid == "Player-4-0EA185DE") dk = &s;
+        if (s.actor_guid == "Player-4-0A110016") dk = &s;
     }
     REQUIRE(dk != nullptr);
 
@@ -197,11 +197,11 @@ TEST_CASE("Vexamus damage-done matches Warcraft Logs, pets included",
     // Published WCL damage-done for this pull, per player.
     struct Expected { const char* guid; int64_t wcl; };
     const Expected expected[] = {
-        {"Player-73-0AFCAEE0",   10210000},  // Download
-        {"Player-77-0F0C8E2D",    7660000},  // Wafulol
-        {"Player-4-0EA185DE",     7200000},  // Ardinn - the DK, ~117 pets
-        {"Player-11-0E8ACC6C",    4290000},  // Wobblucy
-        {"Player-3676-0AC63E0C",  2250000},  // Axiomove
+        {"Player-73-0A110018",   10210000},  // Cinderly
+        {"Player-77-0A110019",    7660000},  // Merrowin
+        {"Player-4-0A110016",     7200000},  // Aldrenn - the DK, ~117 pets
+        {"Player-11-0A110010",    4290000},  // Brackwell
+        {"Player-3676-0A110013",  2250000},  // Quillane
     };
 
     for (const auto& e : expected) {
@@ -217,22 +217,22 @@ TEST_CASE("Vexamus damage-done matches Warcraft Logs, pets included",
 
     // The DK's pet-inclusive total is the crux of this regression - guard it
     // explicitly so a lost-pet regression can't hide behind another player.
-    REQUIRE(effByGuid.count("Player-4-0EA185DE") == 1);
-    int64_t dkEffective = effByGuid["Player-4-0EA185DE"];
+    REQUIRE(effByGuid.count("Player-4-0A110016") == 1);
+    int64_t dkEffective = effByGuid["Player-4-0A110016"];
     CHECK(dkEffective > 7128000);   // 7.20m - 1%
     CHECK(dkEffective < 7272000);   // 7.20m + 1%
 
-    // Ranking order must match WCL: Download > Wafulol > Ardinn > Wobblucy > Axiomove.
+    // Ranking order must match WCL: Cinderly > Merrowin > Aldrenn > Brackwell > Quillane.
     std::vector<std::string> playerOrder;
     for (const auto& s : ranked) {
         if (s.actor_guid.rfind("Player-", 0) == 0) playerOrder.push_back(s.actor_guid);
     }
     REQUIRE(playerOrder.size() >= 5);
-    CHECK(playerOrder[0] == "Player-73-0AFCAEE0");
-    CHECK(playerOrder[1] == "Player-77-0F0C8E2D");
-    CHECK(playerOrder[2] == "Player-4-0EA185DE");
-    CHECK(playerOrder[3] == "Player-11-0E8ACC6C");
-    CHECK(playerOrder[4] == "Player-3676-0AC63E0C");
+    CHECK(playerOrder[0] == "Player-73-0A110018");
+    CHECK(playerOrder[1] == "Player-77-0A110019");
+    CHECK(playerOrder[2] == "Player-4-0A110016");
+    CHECK(playerOrder[3] == "Player-11-0A110010");
+    CHECK(playerOrder[4] == "Player-3676-0A110013");
 }
 
 // Test helpers
@@ -691,6 +691,50 @@ TEST_CASE("CombatDatabase - getRankedByActorWithPets", "[database][combat][pets]
     REQUIRE(results[0].actor_guid == "Player-1");
     REQUIRE(results[0].total_amount == 8000);  // 5000 + 3000 from pet
     REQUIRE(results[0].hit_count == 2);
+}
+
+TEST_CASE("One player's damage to one kind of enemy, pets and all", "[database][combat][pets]") {
+    ActorMap actorMap = test_helpers::createTestPetData();   // 5,000 and the pet's 3,000 into something else
+    const auto add1 = guidInterner().intern("Creature-0-1111-2222-3333-200009-0000000001");
+    const auto add2 = guidInterner().intern("Creature-0-1111-2222-3333-200009-0000000002");
+    const auto hit = [&](const char* who, int32_t at, uint32_t spell, int64_t amount, StringInterner::Id target) {
+        CombatRecord r{};
+        r.timestamp_ms = at;
+        r.spell_id = spell;
+        r.amount = r.effective_amount = amount;
+        r.target_guid_id = target;
+        r.event_type = CombatEventType::DamageDealt;
+        actorMap[guidInterner().intern(who)].damage_dealt_table.push_back(r);
+    };
+    hit("Player-1", 2000, 100, 700, add1);
+    hit("Player-1", 2500, 101, 200, add2);
+    hit("Pet-1", 3000, 110, 50, add2);
+    hit("Player-9", 3000, 100, 9999, add1);
+
+    CombatDatabase whole;
+    whole.loadFromActorMap(&actorMap);
+    const auto rows = whole.getDamageDoneToTargetGroup("", 200009, 0, 10000);
+    const auto row = std::find_if(rows.begin(), rows.end(), [](const auto& r) { return r.actor_guid == "Player-1"; });
+    REQUIRE(row != rows.end());
+
+    ActorMap records;
+    CombatDatabase one;
+    whole.loadAgainstTarget(one, records, "Player-1", "", 200009);
+    const auto all = one.getRankedByActorWithPets(CombatMetricType::DamageDealt, 0, 10000, 10, true);
+    REQUIRE(all.size() == 1);
+    CHECK(all[0].effective_amount == row->effective_amount);
+    CHECK(all[0].effective_amount == 950);
+    REQUIRE(all[0].spell_breakdown.size() == 2);
+    CHECK(all[0].spell_breakdown[0].effective_amount == 700);
+    REQUIRE(all[0].pet_spell_groups.size() == 1);
+    CHECK(all[0].pet_spell_groups[0].total_amount == 50);
+    CHECK(one.getMaxTimestamp() == whole.getMaxTimestamp());
+
+    // One spawn alone, and somebody nobody hit
+    whole.loadAgainstTarget(one, records, "Player-1", "Creature-0-1111-2222-3333-200009-0000000002", 0);
+    CHECK(one.getRankedByActorWithPets(CombatMetricType::DamageDealt, 0, 10000, 10).at(0).effective_amount == 250);
+    whole.loadAgainstTarget(one, records, "Player-1", "Creature-nobody", 0);
+    CHECK(one.getRankedByActorWithPets(CombatMetricType::DamageDealt, 0, 10000, 10).empty());
 }
 
 TEST_CASE("Enemy damage ranks hostile sources, not players who hit them",
@@ -1859,6 +1903,22 @@ TEST_CASE("SpellCastDatabase - getLastCastForSpell", "[database][spellcast]") {
         REQUIRE(lastMoonfire->haste_permille == 310);
     }
 
+    SECTION("A cancelled cast is not one") {
+        SpellCastEvent stopped = events.front();
+        stopped.actor_guid = "Player-1";
+        stopped.spell_id = 8921;
+        stopped.start_timestamp_ms = 3500;
+        stopped.end_timestamp_ms = 4000;
+        stopped.cancelled = true;
+        stopped.cooldown_ms = 60000;
+        stopped.cooldown_ready_ms = 64000;
+        events.push_back(stopped);
+        SpellCastDatabase withStopped;
+        withStopped.loadSpellCasts(events);
+        REQUIRE(withStopped.getLastCastForSpell("Player-1", 8921, 5000)->end_timestamp_ms == 3000);
+        REQUIRE_FALSE(withStopped.isSpellOnCooldown("Player-1", 8921, 5000));
+    }
+
     SECTION("No matching cast - spell never used") {
         auto result = db.getLastCastForSpell("Player-1", 99999, 5000);
         REQUIRE(result == nullptr);
@@ -2130,7 +2190,7 @@ TEST_CASE("Mob weighting discounts damage done to weighted npcs", "[combat][weig
 TEST_CASE("Npc id extraction handles the guid shapes we see", "[weights]") {
     CHECK(MobWeightSettings::npcIdFromGuid("Creature-0-3018-2810-26542-242587-000232672E") == 242587u);
     CHECK(MobWeightSettings::npcIdFromGuid("Vehicle-0-3884-2769-8562-231075-000009A381") == 231075u);
-    CHECK(MobWeightSettings::npcIdFromGuid("Player-11-0E210C0B") == 0u);
+    CHECK(MobWeightSettings::npcIdFromGuid("Player-11-0A110004") == 0u);
     CHECK(MobWeightSettings::npcIdFromGuid("0000000000000000") == 0u);
     CHECK(MobWeightSettings::npcIdFromGuid("") == 0u);
 }
@@ -2286,7 +2346,7 @@ TEST_CASE("OutputWriter - EMOTE lines extract cleaned text", "[database][emote]"
     std::string content =
         R"(12/4/2025 21:32:32.360-7  EMOTE,Creature-0-3018-2810-26542-241517-00003256C6,"Dimensius",Creature-0-3018-2810-26542-241517-00003256C6,"Dimensius",|TInterface\ICONS\INV_112_RaidDimensius_Devour.BLP:20|t Dimensius prepares to |cFFFF0000|Hspell:1229038|h[Devour]|h|r his enemies.)"
         "\n"
-        R"(12/4/2025 21:40:55.687-7  EMOTE,Player-11-0E8ACC6C,"Wobblucy",Player-11-0E8ACC6C,"Wobblucy",|TInterface\ICONS\Ability_DragonRiding_DragonRiding01.BLP:20|t Take flight!)"
+        R"(12/4/2025 21:40:55.687-7  EMOTE,Player-11-0A110010,"Brackwell",Player-11-0A110010,"Brackwell",|TInterface\ICONS\Ability_DragonRiding_DragonRiding01.BLP:20|t Take flight!)"
         "\n";
 
     tokenized_segment tokenizer;
@@ -2903,6 +2963,40 @@ TEST_CASE("a snapshot has only the units there when it starts", "[snapshot]") {
     CHECK(percent(changes[1]) == 40);
 }
 
+TEST_CASE("a snapshot keeps friendly fire and a healer's mana", "[snapshot]") {
+    ExtractedData data;
+    CombatEvent hit{};
+    hit.source_guid_id = guidInterner().intern("Player-1");
+    hit.target_guid_id = guidInterner().intern("Player-2");
+    hit.timestamp_ms = 500;
+    hit.amount = hit.effective_amount = 1000;
+    hit.flags = CombatEventFlags::FriendlyFire | CombatEventFlags::Critical;
+    data.combatEvents.push_back(hit);
+    ResourceEvent mana{};
+    mana.actor_guid = "Player-1";
+    mana.timestamp_ms = 500;
+    mana.current_health = mana.max_health = 100;
+    mana.current_power = 125'000;
+    mana.max_power = 250'000;
+    data.resourceEvents.push_back(mana);
+    mana.timestamp_ms = 600;
+    mana.current_power = 70;
+    mana.max_power = 100;
+    data.resourceEvents.push_back(mana);
+
+    const auto path = exportTalents(data, "awowlab_flags.awsnap");
+    auto imported = snapshot::SnapshotImporter().importSnapshot(path.string());
+    std::filesystem::remove(path);
+    REQUIRE(imported.success);
+    REQUIRE(imported.data->combatEvents.size() == 1);
+    CHECK(imported.data->combatEvents[0].flags == hit.flags);
+    REQUIRE(imported.data->resourceEvents.size() == 2);
+    const auto& first = imported.data->resourceEvents[0];
+    CHECK(std::lround(100.0 * first.current_power / first.max_power) == 50);
+    CHECK(imported.data->resourceEvents[1].current_power == 70);
+    CHECK(imported.data->resourceEvents[1].max_power == 100);
+}
+
 // A snapshot is a file someone sent you. Its header offsets and counts must
 // be checked before they index or size anything.
 TEST_CASE("snapshot info rejects a string table offset past the payload", "[snapshot][untrusted]") {
@@ -2995,11 +3089,11 @@ TEST_CASE("snapshots written before 1.2 still read their talents", "[snapshot][t
 // and a spawn that never cast takes the owner of the other spawns.
 TEST_CASE("Hunter pet spawns fold into their owner", "[database][combat][pets]") {
     std::string content =
-        R"(10/19/2026 20:11:01.764-6  SPELL_DAMAGE,Player-57-0D4D35DE,"Ajtt-Illidan-US",0x512,0x80000000,Creature-0-4221-1877-71110-134616-000156CDA2,"Barbed Krolusk",0xa48,0x80000000,1286970,"Rune of Unleashed Fire",0x4,Creature-0-4221-1877-71110-134616-000156CDA2,0000000000000000,12174844,12267287,0,0,1470,0,0,0,1,0,0,0,3265.94,3124.58,1038,6.0641,90,5655,5490,-1,4,0,0,0,nil,nil,nil,AOE)"
+        R"(10/19/2026 20:11:01.764-6  SPELL_DAMAGE,Player-57-0A110017,"Osric-Illidan-US",0x512,0x80000000,Creature-0-4221-1877-71110-134616-000156CDA2,"Barbed Krolusk",0xa48,0x80000000,1286970,"Rune of Unleashed Fire",0x4,Creature-0-4221-1877-71110-134616-000156CDA2,0000000000000000,12174844,12267287,0,0,1470,0,0,0,1,0,0,0,3265.94,3124.58,1038,6.0641,90,5655,5490,-1,4,0,0,0,nil,nil,nil,AOE)"
         "\n"
         R"(10/19/2026 20:11:10.446-6  SPELL_DAMAGE,Pet-0-4221-1877-71110-165189-010410D263,"BarryBenson",0x1112,0x80000000,Creature-0-4221-1877-71110-134991-0000D6CDA2,"Sandfury Stonefist",0xa48,0x80000000,83381,"Kill Command",0x1,Creature-0-4221-1877-71110-134991-0000D6CDA2,0000000000000000,22238409,27601396,0,0,1470,0,0,0,1,0,0,0,3301.11,3127.81,1038,2.1088,91,101050,51859,-1,1,0,0,0,1,nil,nil,ST)"
         "\n"
-        R"(10/19/2026 20:11:11.495-6  SPELL_CAST_SUCCESS,Pet-0-4221-1877-71110-165189-010410D263,"BarryBenson",0x1112,0x80000000,0000000000000000,nil,0x80000000,0x80000000,201754,"Stomp",0x1,Pet-0-4221-1877-71110-165189-010410D263,Player-57-0D4D35DE,662517,662517,2518,2518,3248,0,0,46181,2,100,100,0,3303.33,3128.76,1038,5.3559,328)"
+        R"(10/19/2026 20:11:11.495-6  SPELL_CAST_SUCCESS,Pet-0-4221-1877-71110-165189-010410D263,"BarryBenson",0x1112,0x80000000,0000000000000000,nil,0x80000000,0x80000000,201754,"Stomp",0x1,Pet-0-4221-1877-71110-165189-010410D263,Player-57-0A110017,662517,662517,2518,2518,3248,0,0,46181,2,100,100,0,3303.33,3128.76,1038,5.3559,328)"
         "\n"
         R"(10/19/2026 20:11:41.389-6  SPELL_DAMAGE,Pet-0-4221-1877-71110-165189-020410D263,"BarryBenson",0x1112,0x80000000,Creature-0-4221-1877-71110-134991-0000D6CDA2,"Sandfury Stonefist",0xa48,0x80000020,83381,"Kill Command",0x1,Creature-0-4221-1877-71110-134991-0000D6CDA2,0000000000000000,1199330,27601396,0,0,1470,0,0,0,1,0,0,0,3301.76,3126.61,1038,6.2637,91,28112,38248,-1,1,0,0,0,nil,nil,nil,ST)"
         "\n";
@@ -3015,14 +3109,14 @@ TEST_CASE("Hunter pet spawns fold into their owner", "[database][combat][pets]")
 
     CombatDatabase db;
     db.loadFromActorMap(&actorMap, &summonPetToOwner);
-    CHECK(db.getOwnerGuid("Pet-0-4221-1877-71110-165189-010410D263") == "Player-57-0D4D35DE");
-    CHECK(db.getOwnerGuid("Pet-0-4221-1877-71110-165189-020410D263") == "Player-57-0D4D35DE");
+    CHECK(db.getOwnerGuid("Pet-0-4221-1877-71110-165189-010410D263") == "Player-57-0A110017");
+    CHECK(db.getOwnerGuid("Pet-0-4221-1877-71110-165189-020410D263") == "Player-57-0A110017");
 
     auto ranked = db.getRankedByActorWithPets(CombatMetricType::DamageDealt, INT32_MIN, INT32_MAX, 40,
                                               /*includeBreakdowns=*/true);
     // One row, the hunter's, holding the player's hit and both spawns' hits
     REQUIRE(ranked.size() == 1);
-    CHECK(ranked[0].actor_guid == "Player-57-0D4D35DE");
+    CHECK(ranked[0].actor_guid == "Player-57-0A110017");
     CHECK(ranked[0].hit_count == 3);
     // Both spawns are one pet in the breakdown
     REQUIRE(ranked[0].pet_breakdown.size() == 1);
@@ -3036,7 +3130,7 @@ TEST_CASE("Pet spawn key drops the call counter", "[database][combat][pets]") {
     CHECK(CombatDatabase::petSpawnKey("Pet-0-4221-1877-71110-165189-01046BB06F") !=
           CombatDatabase::petSpawnKey("Pet-0-4221-1877-71110-165189-010410D263"));
     CHECK(CombatDatabase::petSpawnKey("Creature-0-4221-1877-71110-165189-010410D263").empty());
-    CHECK(CombatDatabase::petSpawnKey("Player-57-0D4D35DE").empty());
+    CHECK(CombatDatabase::petSpawnKey("Player-57-0A110017").empty());
     // A report numbers its pets, and 122 has nothing to do with 132
     CHECK(CombatDatabase::petSpawnKey("Pet-0-0-0-0-122").empty());
     CHECK(CombatDatabase::petGroupKey(guidInterner().intern("Pet-0-0-0-0-122")) !=
@@ -3047,9 +3141,9 @@ namespace {
 
 // Rav'i (level 92) and a Twinfang Harrower (91) being hit
 const char* const kRaviHit =
-    R"(10/19/2026 20:29:41.856-6  SPELL_DAMAGE,Player-11-0E64A95E,"Wobblucie-Tichondrius-US",0x511,0x80000040,Creature-0-4210-2993-70752-259445-000056D06C,"Rav'i",0x10a48,0x80000000,204021,"Fiery Brand",0x4,Creature-0-4210-2993-70752-259445-000056D06C,0000000000000000,100265389,100310626,0,0,1470,0,0,0,3,55,100,0,1531.54,2084.02,2588,0.4888,92,45237,21400,-1,4,0,0,0,1,nil,nil,ST)";
+    R"(10/19/2026 20:29:41.856-6  SPELL_DAMAGE,Player-11-0A110009,"Brackwill-Stormrage-US",0x511,0x80000040,Creature-0-4210-2993-70752-259445-000056D06C,"Rav'i",0x10a48,0x80000000,204021,"Fiery Brand",0x4,Creature-0-4210-2993-70752-259445-000056D06C,0000000000000000,100265389,100310626,0,0,1470,0,0,0,3,55,100,0,1531.54,2084.02,2588,0.4888,92,45237,21400,-1,4,0,0,0,1,nil,nil,ST)";
 const char* const kHarrowerHit =
-    R"(10/19/2026 20:29:45.743-6  SPELL_DAMAGE,Player-11-0E57C8AF,"Ouu-Tichondrius-US",0x512,0x80000000,Creature-0-4210-2993-70752-261554-000156D06C,"Twinfang Harrower",0xa48,0x80000020,1272696,"Zenith Stomp",0x8,Creature-0-4210-2993-70752-261554-000156D06C,0000000000000000,158684,24534574,0,0,1470,0,0,0,1,0,0,0,1771.19,2148.29,2588,3.3655,91,117495,52114,-1,8,0,0,0,1,nil,nil,AOE)";
+    R"(10/19/2026 20:29:45.743-6  SPELL_DAMAGE,Player-11-0A110008,"Iva-Stormrage-US",0x512,0x80000000,Creature-0-4210-2993-70752-261554-000156D06C,"Twinfang Harrower",0xa48,0x80000020,1272696,"Zenith Stomp",0x8,Creature-0-4210-2993-70752-261554-000156D06C,0000000000000000,158684,24534574,0,0,1470,0,0,0,1,0,0,0,1771.19,2148.29,2588,3.3655,91,117495,52114,-1,8,0,0,0,1,nil,nil,AOE)";
 // Rav'i casting: the line describes Rav'i, but nobody is hitting it
 const char* const kRaviCast =
     R"(10/19/2026 20:29:41.869-6  SPELL_CAST_SUCCESS,Creature-0-4210-2993-70752-259445-000056D06C,"Rav'i",0x10a48,0x80000000,0000000000000000,nil,0x80000000,0x80000000,1307894,"Ravenous Stomp",0x8,Creature-0-4210-2993-70752-259445-000056D06C,0000000000000000,99930849,100310626,0,0,1470,0,0,0,3,48,100,0,1531.39,2084.38,2588,1.3502,92)";

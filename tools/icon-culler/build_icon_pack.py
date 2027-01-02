@@ -29,7 +29,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 import sys
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
-from db2_layouts import find_export
+from db2_layouts import checked_export
 
 
 # =============================================================================
@@ -69,6 +69,8 @@ PNGQUANT_EXE = ROOT_DIR / 'tools' / 'worldmap-builder' / 'pngquant.exe'
 
 COMPRESSION_QUALITY = 50
 
+ASSETS_HASHES = ROOT_DIR / 'tools' / 'release' / 'assets-hashes.json'
+
 
 # =============================================================================
 # UTILITY FUNCTIONS
@@ -106,7 +108,7 @@ def extract_boss_spells():
         return set()
 
     # Get encounter IDs for target instances
-    encounter_file = find_export(DB2_DIR, 'journalencounter')
+    encounter_file = checked_export(DB2_DIR, 'journalencounter')
     encounter_ids = set()
 
     if encounter_file is not None:
@@ -143,7 +145,7 @@ def extract_boss_spells():
                             encounter_ids.add(encounter_id)
 
     # Extract spell IDs from sections
-    section_file = find_export(DB2_DIR, 'journalencountersection')
+    section_file = checked_export(DB2_DIR, 'journalencountersection')
     spell_ids = set()
 
     dollar_pattern = re.compile(r'\$(\d+)[sAdtoi\d]')
@@ -496,30 +498,15 @@ def write_chunk_metadata(chunks: list[dict], output_dir: Path):
         json.dump(metadata, f, indent=2)
     print(f"\nChunk metadata written to: {output_file}")
 
-    # Also update tools/release/assets-hashes.json for generate-manifest.py
-    assets_hashes_file = SCRIPT_DIR.parent / 'assets-hashes.json'
-    if assets_hashes_file.exists():
-        with open(assets_hashes_file, 'r', encoding='utf-8') as f:
-            assets_data = json.load(f)
-    else:
-        assets_data = {
-            'assets_tag': 'assets-v2',
-            'archives': {}
-        }
-
-    # Add/update chunked_archives section
-    assets_data['chunked_archives'] = {
-        'SpellIcons': {
-            'extract_to': 'PNG/Spell Icons',
-            'group': 'SpellIcons',
-            'chunks': chunks
-        }
-    }
-    assets_data['generated_at'] = datetime.now(timezone.utc).isoformat()
-
-    with open(assets_hashes_file, 'w', encoding='utf-8') as f:
+    # The list a release is made from. Its other archives stay as they are, and
+    # its tag and date are set when the assets release is cut.
+    with open(ASSETS_HASHES, 'r', encoding='utf-8') as f:
+        assets_data = json.load(f)
+    assets_data['chunked_archives']['SpellIcons']['chunks'] = chunks
+    with open(ASSETS_HASHES, 'w', encoding='utf-8', newline='\n') as f:
         json.dump(assets_data, f, indent=2)
-    print(f"Updated assets-hashes.json with chunk metadata")
+        f.write('\n')
+    print(f"Updated {ASSETS_HASHES} with the icon parts")
 
     return metadata
 
@@ -530,7 +517,7 @@ def write_chunk_metadata(chunks: list[dict], output_dir: Path):
 
 def main():
     parser = argparse.ArgumentParser(
-        description='Build icon pack: cull → compress → chunk → package'
+        description='Build icon pack: cull, compress, chunk, package'
     )
     parser.add_argument('--source', type=Path, default=DEFAULT_SOURCE_ICONS,
                         help=f'Source icons directory (default: {DEFAULT_SOURCE_ICONS})')

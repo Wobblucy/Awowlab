@@ -262,7 +262,6 @@ bool BenchmarkSession::compareLivePull(const std::filesystem::path& logPath,
                                        size_t endByteOffset,
                                        uint32_t encounterId,
                                        const std::string& selfName) {
-    liveResultReady_ = false;
     liveSkipReason_.clear();
 
     // The reference was chosen when live mode started, so it is already
@@ -323,8 +322,19 @@ bool BenchmarkSession::compareLivePull(const std::filesystem::path& logPath,
     compareAgainst(pull.data, selfGuid, resolvedName);
     if (!result_.valid) liveSkipReason_ = result_.blockingReason;
 
-    liveResultReady_ = result_.valid;
     return result_.valid;
+}
+
+void BenchmarkSession::takeComparison(const BenchmarkSession& madeBy) {
+    result_ = madeBy.result_;
+    user_ = madeBy.user_;
+    userGuid_ = madeBy.userGuid_;
+    userName_ = madeBy.userName_;
+    userDeathMs_ = madeBy.userDeathMs_;
+    spellNames_ = madeBy.spellNames_;
+    npcNames_ = madeBy.npcNames_;
+    ++resultGeneration_;
+    refreshStage();
 }
 
 void BenchmarkSession::recordLivePull(int number, int32_t durationMs, bool kill) {

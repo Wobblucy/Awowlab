@@ -124,55 +124,6 @@ std::vector<uint32_t> baselineDefensives(const awow::ClassSpellTable* table, uin
     return spells;
 }
 
-// The breakdown a meter row drills into, for each meter view
-CombatMetricType breakdownMetricFor(MeterViewType viewType) {
-    switch (viewType) {
-        case MeterViewType::HealingDone:
-        case MeterViewType::Overhealing:
-            return CombatMetricType::HealingDone;
-        case MeterViewType::HealingTaken:
-            // "who healed X" - synthesizes a per-spell breakdown
-            // from every source that healed this actor.
-            return CombatMetricType::HealingReceived;
-        case MeterViewType::DamageTaken:
-        case MeterViewType::DamageTakenByAbility:
-            return CombatMetricType::DamageTaken;
-        case MeterViewType::DamageTakenBy:
-            // Rows here are players ranked by the damage they did
-            // to the selected enemy, so their drill-down is damage
-            // dealt - their abilities against that target - not the
-            // damage they took.
-            return CombatMetricType::DamageDealt;
-        case MeterViewType::FriendlyFire:
-            // Restrict the actor's damage breakdown to hits on
-            // player targets so the drill-down only lists
-            // FF-relevant spells.
-            return CombatMetricType::FriendlyFire;
-        case MeterViewType::EnemyHealing:
-            return CombatMetricType::HealingDone;
-        default:
-            return CombatMetricType::DamageDealt;
-    }
-}
-
-// Views whose rows have a spell breakdown behind them
-bool viewHasBreakdown(MeterViewType view) {
-    switch (view) {
-        case MeterViewType::DamageDealt:
-        case MeterViewType::HealingDone:
-        case MeterViewType::DamageTaken:
-        case MeterViewType::DamageTakenBy:
-        case MeterViewType::Overhealing:
-        case MeterViewType::HealingTaken:
-        case MeterViewType::FriendlyFire:
-        case MeterViewType::EnemyDamage:
-        case MeterViewType::EnemyHealing:
-            return true;
-        default:
-            return false;
-    }
-}
-
 // How close to the top of the window the mouse has to be to bring back an
 // auto-hidden menu bar, in pixels at 1x scale
 constexpr float kMenuBarRevealEdge = 6.0f;
@@ -968,7 +919,7 @@ void UIWindowManager::openBreakdownFor(const std::string& guid) {
     if (!breakdownPanel_ || !meterPanel1_) return;
     *meterPanel1_->getVisiblePtr() = true;
     const MeterViewType view = meterPanel1_->getConfig().view_type;
-    const bool meterHasOne = viewHasBreakdown(view);
+    const bool meterHasOne = opensBreakdown(view);
     if (actorSelector_) actorSelector_->setSelectedActor(guid);
     breakdownPanel_->open(guid, meterHasOne ? breakdownMetricFor(view) : CombatMetricType::DamageDealt);
     breakdownOwner_ = meterHasOne ? meterPanel1_.get() : nullptr;
@@ -1015,7 +966,7 @@ void UIWindowManager::runUnitAction(ui::UnitAction action, const std::string& gu
             if (actorSelector_) actorSelector_->setSelectedActor(guid);
             playAlongRequested_ = true;
             break;
-        case ui::UnitAction::ShapeColour:
+        case ui::UnitAction::Appearance:
             openUnitLook(guid);
             break;
         case ui::UnitAction::CopyLine:
@@ -1324,6 +1275,7 @@ void UIWindowManager::resetForNewReplay() {
     if (breakdownPanel_ && breakdownPanel_->isOpen()) breakdownPanel_->close();
     if (deathRecapPanel_ && deathRecapPanel_->isOpen()) deathRecapPanel_->close();
     if (mapNotesPanel_) mapNotesPanel_->resetForNewPull();
+    clearWarnings();
 
     exportRequest_.active = false;
     playbackBand_->endPickRange();
@@ -1629,7 +1581,7 @@ void UIWindowManager::renderCombatPanels(FrameDataProvider* dataProvider,
         // breakdown for the same player, and a view without one closes it
         if (breakdownOwner_ == panel && breakdownPanel_ && breakdownPanel_->isOpen()) {
             const MeterViewType view = panel->getConfig().view_type;
-            if (!panel->isVisible() || !viewHasBreakdown(view)) {
+            if (!panel->isVisible() || !opensBreakdown(view)) {
                 breakdownPanel_->close();
                 breakdownOwner_ = nullptr;
             } else if (static_cast<int>(view) != breakdownView_) {
@@ -1643,7 +1595,7 @@ void UIWindowManager::renderCombatPanels(FrameDataProvider* dataProvider,
                 case MeterRowRequest::Kind::Follow: runUnitAction(ui::UnitAction::Follow, row->guid); break;
                 case MeterRowRequest::Kind::PlayAlong: runUnitAction(ui::UnitAction::PlayAlong, row->guid); break;
                 case MeterRowRequest::Kind::WatchDeath: runUnitAction(ui::UnitAction::WatchDeath, row->guid); break;
-                case MeterRowRequest::Kind::ShapeColour: runUnitAction(ui::UnitAction::ShapeColour, row->guid); break;
+                case MeterRowRequest::Kind::Appearance: runUnitAction(ui::UnitAction::Appearance, row->guid); break;
             }
         }
         if (panel->consumeMobWeightsRequest() && mobWeightPanel_) mobWeightPanel_->setVisible(true);
@@ -1857,8 +1809,15 @@ void UIWindowManager::renderModalPanels(FrameDataProvider* dataProvider,
             time.pullEndMs = owner->pullEndMs();
             time.upToNow = owner->showsUpToNow();
             time.label = owner->timeLabel();
-            time.viewName = L(UIMeterPanel::viewNameKey(owner->getConfig().view_type));
+            // Opened from elsewhere while the meter shows something without a
+            // breakdown (deaths, dispels), it is about damage done
+            time.viewName = L(UIMeterPanel::viewNameKey(breakdownOwner_ ? owner->getConfig().view_type
+                                                                        : MeterViewType::DamageDealt));
             time.leaveOutSpells = owner->leavesOutSpells();
+            if (owner->getConfig().view_type == MeterViewType::DamageTakenBy) {
+                time.targetGuid = owner->getSelectedTarget();
+                time.targetNpcId = owner->getSelectedTargetNpcId();
+            }
             place.anchorKey = owner->layoutKey();
             place.rowVisible = owner->shownRowVisible();
             place.rowMidY = owner->shownRowMidY();

@@ -65,8 +65,11 @@ class PlanSession {
 public:
     // `fresh`: the file was made for a new plan, and goes again when nothing is done with it
     PlanSession(UIManager& ui, std::filesystem::path file, bool fresh, fight_plan::NameBook& names);
-    // Saves the plan and takes it off the screen
+    // Takes the plan off the screen, saved
     ~PlanSession();
+
+    // Saves what isn't yet. When that can't be done: what to tell whoever made it, and where a copy is.
+    std::string leave();
 
     PlanSession(const PlanSession&) = delete;
     PlanSession& operator=(const PlanSession&) = delete;
@@ -110,6 +113,7 @@ private:
     fight_plan::NameBook& names_;
     std::filesystem::path file_;
     bool fresh_;
+    bool left_ = false;
     std::optional<fight_plan::PlanFollower> follower_;
     std::unique_ptr<fight_plan::PlanDesk> desk_;
     uint64_t saved_ = 0;                 // the desk's revision that is in the file

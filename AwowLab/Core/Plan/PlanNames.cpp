@@ -529,6 +529,7 @@ void rename(FightPlan& plan, const Ids& now) {
         one(move.to.unit);
     }
     for (Death& death : plan.deaths) one(death.who);
+    for (auto& [role, between] : plan.between) one(between.with);
 }
 
 void renameCasts(FightPlan& plan, const Ids& now) {
@@ -843,8 +844,10 @@ Hidden hideNames(const FightPlan& plan, const NameFinder& others, bool keepIds) 
     size_t cast = 0;
     eachText(out, [&](const std::string& of, std::string& text) {
         const bool games = of.starts_with("cast:") ? cast++ < plan.casts.size() : false;
-        const std::string clean = look.clean(text);
+        std::string clean = look.clean(text);
         if (clean == text) return;
+        // The stand-ins can be longer than the names. The record has all of it.
+        if (of.starts_with("note:") || of.starts_with("move:")) clean = cutNote(std::move(clean));
         if (games ? isGamesName(plan.casts[cast - 1]) : (of == "encounter" || of.starts_with("enemy:")) && isBoss(text)) return;
         hidden.record.texts.push_back({of, clean, text});
         text = clean;
@@ -933,7 +936,24 @@ std::expected<std::string, std::string> NameBook::textOf(FightPlan plan) {
     // Nothing to keep, unless an earlier version of it had something
     if (hidden.record.empty() && !records_.contains(plan.names)) hidden.plan.names.clear();
     else if (!keep(plan.names, std::move(hidden.record))) return std::unexpected(L("plan.cant_save"));
-    return writePlan(hidden.plan);
+    std::string text = writePlan(hidden.plan);
+    // "Saved" has to mean that it opens again
+    if (const auto again = readPlan(text); !again) return std::unexpected(again.error());
+    return text;
+}
+
+void NameBook::part(FightPlan& plan, const std::filesystem::path& file) const {
+    if (!isKey(plan.names)) return;
+    std::error_code error;
+    for (std::filesystem::directory_iterator it(file.parent_path(), error), end; !error && it != end; it.increment(error)) {
+        std::error_code ignored;
+        if (!awow::files::isPlanPath(awow::files::utf8FromPath(it->path())) || std::filesystem::equivalent(it->path(), file, ignored)) continue;
+        // The key is long and random: it is in no other plan's text
+        if (const auto text = readPlanFile(it->path()); text && text->contains('"' + plan.names + '"')) {
+            plan.names = newKey();
+            return;
+        }
+    }
 }
 
 std::expected<std::string, std::string> NameBook::copyOf(const std::string& text) {

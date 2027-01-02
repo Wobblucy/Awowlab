@@ -94,7 +94,7 @@ struct LandingPageResult {
 class UILandingPage {
 public:
     UILandingPage();
-    ~UILandingPage() = default;
+    ~UILandingPage();
 
     // Render the landing page. Returns true if a selection was made.
     bool render();

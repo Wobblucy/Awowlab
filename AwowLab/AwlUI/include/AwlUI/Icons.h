@@ -86,12 +86,5 @@ void SetMarkerPictures(std::function<ImTextureID(theme::MarkerKind)> pictures);
 enum class ShapeKind : unsigned char { Circle, Rectangle, Cone, Line, Star, Donut, Count };
 void ShapeGlyph(ImDrawList* draw, ImVec2 centre, float size, ShapeKind kind, ImU32 colour);
 
-// The twelve shapes an actor can be drawn as, in ActorShape's order:
-// sphere, cube, shield, cross, sword, bow, cone, cylinder, diamond, pyramid,
-// star, and the class icon (a disc with a mark). Outlined in `colour` with a
-// light fill, like ShapeGlyph.
-inline constexpr int ActorShapeCount = 12;
-void ActorShapeGlyph(ImDrawList* draw, ImVec2 centre, float size, int kind, ImU32 colour);
-
 }  // namespace icons
 }  // namespace awlui

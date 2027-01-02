@@ -37,9 +37,8 @@ The full procedure for a new game patch, with commands, is
 | 3. Spell names | `spell-name-converter/` | `AwowLab/data/spellnames/spell_names.csv.gz` |
 | 4. Spell icons | `spell-icon-generator/`, `icon-export/`, `icon-culler/` | `AwowLab/data/spell_icon_table.bin`, and the icon images straight from the game install |
 | 5. World maps | `worldmap-builder/` | `AwowLab/PNG/Worldmaps/` images and `map_world_bounds.csv` |
-| 6. Encounters | `generate-encounter-id/` | Encounter id and name table |
-| 7. Arena maps | `arena-maps/`, `encounter-map-compressor/` | `AwowLab/PNG/EncounterMaps/` |
-| 8. Enemy models | `model-extractor/` | `AwowLab/data/season_models_<version>.awmp` |
+| 6. Arena maps | `arena-maps/`, `encounter-map-compressor/` | `AwowLab/PNG/EncounterMaps/` |
+| 7. Enemy models | `model-extractor/` | `AwowLab/data/season_models_<version>.awmp` |
 
 Several stages run outside tools borrowed from other projects (wow.export,
 db2reader). Our changes to them are kept as patches in `external/`, with notes

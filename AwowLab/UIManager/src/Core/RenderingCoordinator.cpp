@@ -411,9 +411,9 @@ void drawNameplateAuras(ImDrawList* drawList, const Nameplate3D& nameplate, cons
         }
 
         // Stack count in the bottom-right corner
-        if (aura->current_stacks > 1) {
+        if (const int stacks = aura->getStackCountAt(static_cast<int32_t>(currentTime)); stacks > 1) {
             char stackText[8];
-            snprintf(stackText, sizeof(stackText), "%d", aura->current_stacks);
+            snprintf(stackText, sizeof(stackText), "%d", stacks);
             ImVec2 stackPos(iconMax.x - 8.0f, iconMax.y - 12.0f);
             drawList->AddText(ImVec2(stackPos.x + 1, stackPos.y + 1), IM_COL32(0, 0, 0, 255), stackText);
             drawList->AddText(stackPos, IM_COL32(255, 255, 255, 255), stackText);

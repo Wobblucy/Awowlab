@@ -119,3 +119,38 @@ TEST_CASE("A pull's players load from the cache, and older entries load without 
         CHECK(report->fights[0].friendlyPlayers.empty());
     }
 }
+
+TEST_CASE("A fight counts as saved only when all of it is", "[wcl][cache]") {
+    DamagedCache cache(R"({"fights": [], "actors": []})");
+    warcraftlogs::ResponseCache responseCache(cache.dir);
+    const std::vector<std::string> pages{"[1]", "[2]", "[3]"};
+    REQUIRE(responseCache.saveFightEvents(cache.code, 7, pages));
+    CHECK(responseCache.loadFightEventsPages(cache.code, 7) == pages);
+    // Fewer pages: what is left of the longer fight isn't read along
+    REQUIRE(responseCache.saveFightEvents(cache.code, 7, {"[4]"}));
+    CHECK(responseCache.loadFightEventsPages(cache.code, 7) == std::vector<std::string>{"[4]"});
+    // Cut off before the first page
+    REQUIRE(responseCache.saveFightEventsPage(cache.code, 8, 3, "[3]"));
+    REQUIRE(responseCache.saveFightEventsPage(cache.code, 8, 2, "[2]"));
+    CHECK_FALSE(responseCache.hasCachedFightEvents(cache.code, 8));
+    for (const auto& file : fs::recursive_directory_iterator(cache.dir)) CHECK(file.path().extension() != ".part");
+}
+
+TEST_CASE("Answers with null or the wrong kind of value are read past", "[wcl][adapter]") {
+    using namespace warcraftlogs;
+    rapidjson::Document answer;
+    answer.Parse(R"({"data": {"reportData": {"report": null}}, "other": null})");
+    const rapidjson::Value* report = json::at(answer, {"data", "reportData", "report"});
+    REQUIRE(report);
+    CHECK(report->IsNull());
+    CHECK_FALSE(json::at(answer, {"data", "reportData", "report", "events"}));
+    CHECK_FALSE(json::at(answer, {"other", "anything"}));
+    CHECK(json::getInt(*report, "id", 5) == 5);
+
+    WclToAwowAdapter adapter;
+    WclReportMetadata metadata;
+    REQUIRE_NOTHROW(metadata = adapter.parseReportMetadata(std::string(
+        R"({"fights": [null, 3, {"id": "x", "friendlyPlayers": 4}], "actors": [null, {"id": null, "name": 7}]})")));
+    REQUIRE_NOTHROW(metadata = adapter.parseReportMetadata(std::string("null")));
+    REQUIRE_NOTHROW(adapter.convertEvents(std::string(R"([null, 4, {"type": null}, {"type": "cast", "timestamp": "x"}])"), metadata, 0));
+}

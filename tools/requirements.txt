@@ -11,5 +11,10 @@ Pillow>=9.0
 # Signing the update manifest (generate-manifest.py, generate-signing-key.py)
 cryptography>=41.0
 
+# Reading the installed game's tables and converting its models, for Encounter
+# Preview and the addon (tools/ability-preview/)
+lupa>=2.0
+numpy>=1.24
+
 # Translations (tools/translate/, which also has its own requirements.txt)
 deepl>=1.16.0

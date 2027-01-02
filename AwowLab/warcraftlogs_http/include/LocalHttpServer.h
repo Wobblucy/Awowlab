@@ -39,6 +39,10 @@ public:
     LocalHttpServer();
     ~LocalHttpServer();
 
+    // With this set, a callback that carries another state is turned away and
+    // the wait goes on: any open web page can send one.
+    void expectState(std::string state) { m_expectedState = std::move(state); }
+
     LocalHttpServer(const LocalHttpServer&) = delete;
     LocalHttpServer& operator=(const LocalHttpServer&) = delete;
 
@@ -84,6 +88,7 @@ private:
     std::atomic<bool> m_complete{false};
     std::atomic<bool> m_shouldStop{false};
     std::unique_ptr<std::thread> m_serverThread;
+    std::string m_expectedState;
     OAuthCallback m_result;
     OAuthCallbackHandler m_callback;
 };

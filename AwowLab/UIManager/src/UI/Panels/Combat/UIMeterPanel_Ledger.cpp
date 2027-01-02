@@ -23,6 +23,53 @@
 #include <algorithm>
 #include <cstdio>
 
+bool opensBreakdown(MeterViewType view) {
+    switch (view) {
+        case MeterViewType::DamageDealt:
+        case MeterViewType::HealingDone:
+        case MeterViewType::DamageTaken:
+        case MeterViewType::DamageTakenBy:
+        case MeterViewType::Overhealing:
+        case MeterViewType::HealingTaken:
+        case MeterViewType::FriendlyFire:
+        case MeterViewType::EnemyDamage:
+        case MeterViewType::EnemyHealing:
+            return true;
+        default:
+            return false;
+    }
+}
+
+CombatMetricType breakdownMetricFor(MeterViewType viewType) {
+    switch (viewType) {
+        case MeterViewType::HealingDone:
+        case MeterViewType::Overhealing:
+            return CombatMetricType::HealingDone;
+        case MeterViewType::HealingTaken:
+            // "who healed X" - synthesizes a per-spell breakdown
+            // from every source that healed this actor.
+            return CombatMetricType::HealingReceived;
+        case MeterViewType::DamageTaken:
+        case MeterViewType::DamageTakenByAbility:
+            return CombatMetricType::DamageTaken;
+        case MeterViewType::DamageTakenBy:
+            // Rows here are players ranked by the damage they did
+            // to the selected enemy, so their drill-down is damage
+            // dealt - their abilities against that target - not the
+            // damage they took.
+            return CombatMetricType::DamageDealt;
+        case MeterViewType::FriendlyFire:
+            // Restrict the actor's damage breakdown to hits on
+            // player targets so the drill-down only lists
+            // FF-relevant spells.
+            return CombatMetricType::FriendlyFire;
+        case MeterViewType::EnemyHealing:
+            return CombatMetricType::HealingDone;
+        default:
+            return CombatMetricType::DamageDealt;
+    }
+}
+
 namespace {
 
 // Each view's figure columns, in the order the view menu lists them
@@ -102,24 +149,6 @@ int columnCount(const ViewColumns& info) {
     return count;
 }
 
-// Views whose rows are players or enemies with a spell breakdown behind them
-bool opensBreakdown(MeterViewType view) {
-    switch (view) {
-        case MeterViewType::DamageDealt:
-        case MeterViewType::HealingDone:
-        case MeterViewType::DamageTaken:
-        case MeterViewType::DamageTakenBy:
-        case MeterViewType::Overhealing:
-        case MeterViewType::HealingTaken:
-        case MeterViewType::FriendlyFire:
-        case MeterViewType::EnemyDamage:
-        case MeterViewType::EnemyHealing:
-            return true;
-        default:
-            return false;
-    }
-}
-
 // Views that grow from the first second of a pull, so an empty one in Up to
 // now has simply not started yet
 bool addsUpFromThePull(MeterViewType view) {
@@ -136,9 +165,10 @@ bool addsUpFromThePull(MeterViewType view) {
     }
 }
 
-// Views where a mob weight changes the figures
+// Views where a mob weight changes the figures. Damage to one target shows
+// what was really dealt: its weight would only shrink every row alike.
 bool weightedView(MeterViewType view) {
-    return view == MeterViewType::DamageDealt || view == MeterViewType::DamageTakenBy;
+    return view == MeterViewType::DamageDealt;
 }
 
 // The spell query behind a row's "Most:" line
@@ -556,7 +586,7 @@ void UIMeterPanel::activateRow(size_t index) {
 }
 
 std::string UIMeterPanel::lineText(const MeterLine& line) const {
-    // "Wafulol 2.3M (78.9K, 17.9%)"
+    // "Merrowin 2.3M (78.9K, 17.9%)"
     std::string text = line.name + " " + line.figures[0];
     std::string rest;
     for (int i = 1; i < 3; ++i) {
@@ -625,8 +655,8 @@ void UIMeterPanel::drawRowMenu() {
                 case ui::UnitAction::PlayAlong:
                     rowRequest_ = MeterRowRequest{MeterRowRequest::Kind::PlayAlong, line.guid};
                     break;
-                case ui::UnitAction::ShapeColour:
-                    rowRequest_ = MeterRowRequest{MeterRowRequest::Kind::ShapeColour, line.guid};
+                case ui::UnitAction::Appearance:
+                    rowRequest_ = MeterRowRequest{MeterRowRequest::Kind::Appearance, line.guid};
                     break;
                 case ui::UnitAction::CopyLine: awlui::SetClipboard(lineText(line).c_str()); break;
                 case ui::UnitAction::None: break;

@@ -204,7 +204,7 @@ public:
     // Settings hub accessor
     UISettingsHub* getSettingsHub() { return settingsHub_.get(); }
 
-    // The Shape and colour sheet for a unit (from its menu, or Settings)
+    // The Appearance sheet for a unit (from its menu, or Settings)
     void openUnitLook(const std::string& guid);
 
     // Spells, on a spec (0: the selected player's, else the pull's first)
@@ -246,7 +246,7 @@ public:
     void openAvoidanceForCapture();
     // Spells' spec menu (1) or its first row's role menu (2)
     void openSpellsMenuForCapture(int which);
-    // The Shape and colour sheet on the first player, or the first enemy
+    // The Appearance sheet on the first player, or the first enemy
     void openUnitLookForCapture(bool enemy);
 #endif
 

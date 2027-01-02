@@ -137,6 +137,7 @@ private:
     // Shows a snapshot, or a plan (.awplan) in the planner. False when a snapshot couldn't be opened; what is wrong with
     // a plan is on the planner's page.
     bool runSnapshotImport(const std::string& filepath);
+    bool showSnapshot(const std::string& filepath, std::string& next);
     // The Fight Planner: its page and the plans opened from it, until the user goes home. Starts with `file`, when there
     // is one.
     // `watch`: the file is shown as a replay first

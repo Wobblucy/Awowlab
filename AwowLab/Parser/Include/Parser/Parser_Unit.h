@@ -12,8 +12,8 @@ namespace parser {
 
 // UNIT_DIED Parser
 // Token count: 12
-// Structure: base(11) + recapID(1)
-// Triggered when a unit dies
+// Structure: base(11) + unconsciousOnDeath(1)
+// Triggered when a unit dies, and with a 1 at the end when it only pretends
 
 struct UnitDiedTag {};
 
@@ -28,15 +28,13 @@ struct EventParser<UnitDiedTag> {
 
         util::parseBaseEvent(tokens, data);
 
-        data.recap_id = util::parseInt32(tokens[11]);
-
-        data.unconscious_on_death = false;
+        data.unconscious_on_death = tokens[11].starts_with('1');
         data.has_position = false;
 
         PARSER_FINALIZE("UNIT_DIED", tokens);
         PARSER_DEBUG("UNIT_DIED",
             "unit=" << data.dest_name << " (" << data.dest_guid << ")"
-            << " recapID=" << data.recap_id);
+            << " unconscious=" << data.unconscious_on_death);
 
         return data;
     }
@@ -44,7 +42,7 @@ struct EventParser<UnitDiedTag> {
 
 // UNIT_DESTROYED Parser
 // Token count: 12
-// Structure: base(11) + recapID(1)
+// Structure: base(11) + unconsciousOnDeath(1)
 // Triggered when a unit is destroyed (totems, objects, etc.)
 
 struct UnitDestroyedTag {};
@@ -60,7 +58,7 @@ struct EventParser<UnitDestroyedTag> : public EventParser<UnitDiedTag> {
 
 // UNIT_DISSIPATES Parser
 // Token count: 12
-// Structure: base(11) + recapID(1)
+// Structure: base(11) + unconsciousOnDeath(1)
 // Triggered when a unit dissipates (fades away)
 
 struct UnitDissipatesTag {};

@@ -83,6 +83,9 @@ public:
 
     // A plan as it was read from its file gets its names. It has a key afterwards.
     void dress(FightPlan& plan) const;
+    // A copy of a plan's file made in Explorer has the same key, and with it the same record: what is changed in one
+    // would be changed in the other. A plan that has its names already gets a key of its own then.
+    void part(FightPlan& plan, const std::filesystem::path& file) const;
     // What goes into the plan's file. Who is who is written down first.
     std::expected<std::string, std::string> textOf(FightPlan plan);
     // The same for a file that somebody else wrote and AwowLab makes a copy of

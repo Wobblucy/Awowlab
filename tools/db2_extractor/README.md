@@ -13,7 +13,7 @@ Scripts here, besides the hero talent builder described in `docs/UPDATE-FLOW.md`
 | `build_haste_buffs.py` | Writes `haste_buffs_{version}.json`, the percentage haste buffs the haste tracker applies |
 
 For the whole update pipeline (converting `.db2`, map rebuilds, icons), see
-[docs/UPDATE-FLOW.md](../../docs/UPDATE-FLOW.md). This file covers these two scripts.
+[docs/UPDATE-FLOW.md](../../docs/UPDATE-FLOW.md). This file covers the first two scripts.
 
 ## Prerequisites
 
@@ -28,16 +28,16 @@ For the whole update pipeline (converting `.db2`, map rebuilds, icons), see
 
 ```bash
 # spell-data-generator first, then:
-python build_cooldown_tables.py <db2_txt_dir> [output_dir] [spell_gen_output_dir] [--version 12.1]
+python build_cooldown_tables.py <db2_txt_dir> [output_dir] [spell_gen_output_dir] [--version 12.2]
 ```
 
-`--version` defaults to `DEFAULT_VERSION` at the top of the script. It names the
+`--version` defaults to `DEFAULT_VERSION` in `tools/db2_layouts.py`. It names the
 output files **and** selects which column layout the exports are checked against.
 With no arguments the script prompts for the paths.
 
 Reads: `spellcooldowns`, `spellcategory`, `spellcategories`, `spellclassoptions`,
 `spelleffect`, `spelllabel`, `spellpower`, `spell`, `spellname`, `traitdefinition`,
-`traitnodeentry`.
+`traitnodeentry`, `spellmisc`.
 
 Writes to `output/`:
 

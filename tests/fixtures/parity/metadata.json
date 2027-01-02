@@ -4,13 +4,13 @@
     "actor_mapping": {
         "meatyhands": {
             "wcl_id": 104,
-            "name": "Meatyhands-Tichondrius-US",
-            "local_guid": "Player-11-0E1C48C3"
+            "name": "Hammerfold-Stormrage-US",
+            "local_guid": "Player-11-0A110003"
         },
         "demonsruz": {
             "wcl_id": 85,
-            "name": "Demonsruz-Tichondrius-US",
-            "local_guid": "Player-11-0E210C0B"
+            "name": "Vexhollow-Stormrage-US",
+            "local_guid": "Player-11-0A110004"
         },
         "living_mass": {
             "wcl_id": 117,

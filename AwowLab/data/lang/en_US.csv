@@ -232,6 +232,7 @@ update.out_fmt,AwowLab %s is out. You have %s.
 update.now,Update now
 update.newest_fmt,"You have the newest version, %s."
 update.check_files,Check my files
+update.missing,"The updater (updater/AwowLabUpdater.exe) is missing. Download the newest version from GitHub to put it back."
 update.no_answer,"No answer from GitHub. Check your connection, then try again."
 
 # Spell names from the player's own game
@@ -311,18 +312,6 @@ power.power,Power
 # Actor Appearance Panel
 # =============================================================================
 appearance.reset_default,Reset to Default
-
-# =============================================================================
-# Shape Names
-# =============================================================================
-shape.sphere,Sphere
-shape.cube,Cube
-shape.shield,Shield
-shape.sword,Sword
-shape.bow,Bow
-shape.cylinder,Cylinder
-shape.diamond,Diamond
-shape.pyramid,Pyramid
 appearance.tab_custom_models,Custom Models
 appearance.override_level_default,Default
 appearance.trace_system,System
@@ -527,16 +516,6 @@ context_menu.open_wowhead,Open on Wowhead
 # Meter tooltip and breakdown strings
 
 # Settings import/export status messages
-settings_export.exported_fmt,Exported %zu categories to %s
-settings_export.export_failed,Export failed
-settings_export.imported_fmt,Imported %zu categories
-settings_export.import_failed,Import failed
-settings_export.file_not_found,File not found
-settings_export.no_valid_settings,No valid settings in file
-settings_export.found_fmt,Found %zu categories
-settings_export.not_in_file,(not in file)
-settings_export.invalid_filename,Use a plain file name with no folders or special characters
-settings_export.file_exists_fmt,%s already exists - choose another name
 
 # Playback shortcut hints
 
@@ -1700,7 +1679,6 @@ planner.keys_copy,"Copy a cast, an assignment or a move, and paste it at the whi
 planner.keys_all,Pick everybody
 planner.keys_delete,Remove what is picked
 planner.keys_escape,"Stop, or pick nothing"
-planner.sets_off_fmt,sets off %s
 planner.back_from_fmt,back from %s
 planner.next_at_fmt,next %s
 planner.stands_fmt,%s stands here from the start
@@ -2073,8 +2051,8 @@ planner.nothing_say,"Who has to do something for it, and where?"
 planner.ignore,Ignore
 planner.ignore_tip,Nobody has to do anything for it
 planner.ignore_all,Ignore every time
-planner.no_spot,No spot needed
-planner.no_spot_tip,Whoever gets it stays where they are
+planner.needs_no_spot,No spot needed
+planner.needs_no_spot_tip,Whoever gets it stays where they are
 planner.no_spot_all,"No spot, every time"
 planner.ignored,Ignored
 planner.ignored_say,Nobody does anything for this one.
@@ -2140,6 +2118,9 @@ plan.gone,The file is no longer there.
 plan.not_updated,Plan not updated
 plan.other_version_fmt,%s (other version)
 plan.cant_save,The plan couldn't be saved.
+plan.rescued_fmt,%s (rescued)
+plan.rescued_note_fmt,"The last changes couldn't be saved to the plan's own file. They are in this copy: %s"
+plan.lost_note,The last changes to the plan couldn't be saved anywhere. Is the disk full?
 plan.still_last,You still see the last version that worked. %s
 snapshot.menu,Save a snapshot…
 snapshot.hint,Drag on the timeline to change the range
@@ -2277,12 +2258,8 @@ settings.use_defaults_none_tip,Nothing on this tab differs from its default.
 settings.reset_q_fmt,Put this tab's settings back to their defaults? Your %d changes are lost.
 settings.yours,Yours
 settings.sec_text,Text
-settings.free_more,"Free layout also shows shapes for enemies and pets, class colours and custom models."
+settings.free_more,"Free layout also shows class colours and custom models."
 settings.switch_free,Switch to Free
-look.players_as,Players show as
-look.role_shapes,Role shapes
-look.spec_icons,Spec icons
-look.players_as_hint,"Shape shows the role, colour shows the class."
 look.enemies_as,Enemies show as
 look.enemies_plain,Plain models
 look.enemies_still,"In-game, still"
@@ -2292,9 +2269,6 @@ look.unit_size,Unit size
 look.unit_size_help,"Every player and enemy. Enemies are as big as in the game, or sized by their health when that isn't known."
 camera.pan_speed,Pan speed
 camera.follow_speed_hint,How fast the camera catches up while Follow is on.
-look.sec_others,Enemies and pets
-look.enemies,Enemies and NPCs
-look.vehicles,Vehicles
 look.sec_class_colours,Class colours
 look.sec_models,Custom models
 look.models_count_fmt,%d models · put .obj files here
@@ -2317,7 +2291,6 @@ nameplates.letters,letters
 facing.hint,A cone in front of the selected unit shows which way it faces.
 backup.sec_save,Save
 backup.home_lead,"Your replay settings in one file, to keep or to send to someone."
-backup.cat_shapes,Shapes and colours
 backup.cat_layout,Panel layout
 backup.change_one,1 change
 backup.changes_fmt,%d changes
@@ -2343,14 +2316,11 @@ backup.err_not_settings,This isn't an AwowLab settings file.
 backup.err_newer_fmt,Saved by a newer AwowLab (%s). Update to load it.
 backup.err_part_fmt,"%s couldn't be read; the rest loaded."
 backup.err_save_fmt,Couldn't save there: %s
-ctx.shape_colour,Shape and colour…
 ctx.reset_camera,Reset the camera
-look.title,Shape and colour
 look.model,Model
 look.applies,Applies to
 look.every_fmt,Every %s
 look.only_this,Only this one
-look.role_default_fmt,Default for %s: %s
 look.role_unknown,No role yet
 look.enemy_count_fmt,Enemy · %d in this pull
 look.class_colour_fmt,%s class colour
@@ -2362,8 +2332,6 @@ look.size_game_fmt,In the game: %.1f yards wide and %.1f tall
 look.model_none,None
 look.model_game,Game model
 look.built_in,Built in
-look.shape_unused,"A model is chosen, so the shape isn't used."
-look.shape_game_model,Shown as its game model.
 look.turn_pitch,Turn up/down
 look.turn_yaw,Turn left/right
 look.tilt,Tilt
@@ -2372,13 +2340,10 @@ look.every_fight_fmt,Changes apply to %s in every fight.
 look.not_in_scene,Not in the scene now
 look.own_look_free,"This one has its own look, set in Free layout."
 look.use_kind,Use the kind's look
-look.what_shape,shape
 look.what_model,model
 look.what_colour,colour
 look.what_size,size
 look.what_turn,turn
-shape.cross,Cross
-shape.spec_icon,Spec icon
 # Map notes: markers and shapes placed on the map, and rules that draw a boss ability's effects
 mapnotes.tab.placed,Placed
 mapnotes.tab.automatic,Automatic

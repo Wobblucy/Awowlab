@@ -272,6 +272,8 @@ add_executable(AwowLab WIN32
     AwowLab.cpp
     AwowLab.h
     Core/Application.cpp
+    Core/Application_WarcraftLogs.cpp
+    Core/Application_Planner.cpp
     Core/Application.h
     Core/FileDialog.h
     Core/LogSession.cpp
@@ -424,10 +426,10 @@ add_executable(AwowLab WIN32
     Core/SessionFilm.h
     Core/PngWriter.cpp
     Core/PngWriter.h
-    # Flow classes - split from Application.cpp
     # Overlay module
     Core/Overlay/ActiveLogWatcher.cpp
     Core/Overlay/ActiveLogWatcher.h
+    Core/Overlay/LiveLogEvents.cpp
     Core/Overlay/LiveLogSession.cpp
     Core/Overlay/LiveLogSession.h
     Core/Overlay/LiveLogManager.cpp
@@ -578,6 +580,7 @@ add_executable(AwowLabOverlay WIN32
     Core/Overlay/LiveCombatStats.h
     Core/Overlay/LiveLogManager.cpp
     Core/Overlay/LiveLogManager.h
+    Core/Overlay/LiveLogEvents.cpp
     Core/Overlay/LiveLogSession.cpp
     Core/Overlay/LiveLogSession.h
     Core/Overlay/OverlayApplication.cpp

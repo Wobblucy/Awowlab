@@ -140,7 +140,7 @@ UnitAction drawUnitMenu(const UnitMenuSubject& subject) {
             awlui::EndSubMenu();
         }
     }
-    if (look && awlui::MenuItem(L("ctx.shape_colour"))) picked = UnitAction::ShapeColour;
+    if (look && awlui::MenuItem(L("settings.hub.appearance"))) picked = UnitAction::Appearance;
     return picked;
 }
 

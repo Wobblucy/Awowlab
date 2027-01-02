@@ -11,7 +11,7 @@ class ActorAppearanceSettings;
 class ActorColorGenerator;
 class CustomShapeRegistry;
 
-// "Shape and colour": how one unit looks, in the sheet spot beside the
+// "Appearance": how one unit looks, in the sheet spot beside the
 // right column. Opened from the unit's right-click menu, or Edit in
 // Settings' list of units changed one by one. It stays on the unit it was
 // opened for; the replay keeps playing and every change shows at once.

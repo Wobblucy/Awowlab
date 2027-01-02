@@ -152,7 +152,7 @@ def main():
                 fetch_and_unpack(args.repo, tag, name, archives[name],
                                  os.path.join(args.app_dir, *folder.split("/")), work_dir)
         else:
-            print("  default triggers and demo replays skipped (pass --app-dir to install them)")
+            print("  demo replays skipped (pass --app-dir to install them)")
 
     print("done")
     return 0

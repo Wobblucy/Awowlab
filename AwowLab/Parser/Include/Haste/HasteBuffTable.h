@@ -1,6 +1,7 @@
 #pragma once
 #include <cstddef>
 #include <cstdint>
+#include <iterator>
 #include <optional>
 #include <unordered_map>
 
@@ -69,13 +70,25 @@ constexpr bool isRaidHaste(uint32_t spell_id) {
     }
 }
 
-// Convert haste rating to percentage
-// WoW formula: 660 haste rating = 1% haste at level 70+
-// Returns haste as permille (300 = 30%)
+// Haste from rating at level 90, in permille (300 = 30%).
+//
+// 44 rating is 1% (the game's gametables/combatratings.txt). Past 30% rating
+// gives less and less, along the curve GlobalCurve names for haste (21024).
+// Both change with a new level cap; docs/UPDATE-FLOW.md, step 3b, says how to
+// read them again.
 constexpr int32_t hasteRatingToPermille(int32_t haste_rating) {
-    // 660 rating = 1% = 10 permille
-    // So: permille = rating * 10 / 660 = rating / 66
-    return (haste_rating * 10) / 660;
+    constexpr int32_t kRatingPerPercent = 44;
+    struct Point { int32_t rated, given; };
+    constexpr Point kCurve[] = {{0, 0}, {300, 300}, {400, 390}, {500, 470}, {600, 540},
+                                {800, 660}, {1000, 760}, {2000, 1260}};
+    const int32_t rated = haste_rating * 10 / kRatingPerPercent;
+    if (rated <= 0) return 0;
+    for (size_t i = 1; i < std::size(kCurve); ++i) {
+        if (rated > kCurve[i].rated) continue;
+        const Point from = kCurve[i - 1], to = kCurve[i];
+        return from.given + (rated - from.rated) * (to.given - from.given) / (to.rated - from.rated);
+    }
+    return kCurve[std::size(kCurve) - 1].given;
 }
 
 // Multiplicative haste formula

@@ -7,12 +7,20 @@
 #include "Core/Overlay/LiveLogSession.h"
 #include "Core/Overlay/LiveCombatStats.h"
 #include "Core/Overlay/ActiveLogWatcher.h"
+#include "Core/StringInterner.h"
+#include "Database/OutputWriter.h"
+#include "Txttokenizer/Txttokenizer.h"
 
 #include <algorithm>
+#include <atomic>
+#include <chrono>
 #include <cstring>
 #include <filesystem>
 #include <fstream>
-#include <mutex>
+#include <future>
+#include <iterator>
+#include <map>
+#include <memory>
 #include <set>
 #include <string>
 #include <thread>
@@ -200,6 +208,11 @@ TEST_CASE("Live capture records first casts, emotes and specs", "[livelog][captu
         // Boss emote
         file << "5/1/2025 20:00:07.000-6  EMOTE,Creature-0-1-1-1-99999-0001,\"Capture Boss\","
                 "0000000000000000,nil,You cannot hide from the dark!\n";
+        // A feigned death, then a real one
+        for (const char* end : {"10.000-6  UNIT_DIED,0000000000000000,nil,0x80000000,0x80000000,Player-1-DEADBEEF,\"Someone\",0x514,0x0,1\n",
+                                "12.000-6  UNIT_DIED,0000000000000000,nil,0x80000000,0x80000000,Player-1-DEADBEEF,\"Someone\",0x514,0x0,0\n"}) {
+            file << "5/1/2025 20:00:" << end;
+        }
         file << "5/1/2025 20:00:20.000-6  ENCOUNTER_END,3011,\"Capture Boss\",16,20,1,20000\n";
     }
 
@@ -207,24 +220,27 @@ TEST_CASE("Live capture records first casts, emotes and specs", "[livelog][captu
     REQUIRE(session.attach(path, /*scanExisting=*/false));
     session.poll();
 
-    auto snap = session.getSnapshot();
+    auto snap = *session.snapshot();
+
+    REQUIRE(session.data().deathEvents.size() == 1);
+    CHECK(session.data().deathEvents[0].timestamp_ms == 12000);
 
     // Spec id captured for the player
-    auto specIt = snap.guidToSpecId.find("Player-1-DEADBEEF");
-    REQUIRE(specIt != snap.guidToSpecId.end());
+    auto specIt = session.names().guidToSpecId.find("Player-1-DEADBEEF");
+    REQUIRE(specIt != session.names().guidToSpecId.end());
     CHECK(specIt->second == 268);
 
     // First cast recorded once, flagged hostile, at the earlier time
-    auto castIt = snap.firstCasts.find(88888);
-    REQUIRE(castIt != snap.firstCasts.end());
+    auto castIt = session.data().firstCasts.find(88888);
+    REQUIRE(castIt != session.data().firstCasts.end());
     CHECK(castIt->second.hostile_source);
     CHECK(castIt->second.spell_name == "Doom Bolt");
     CHECK(castIt->second.time_ms == 5000);  // relative to ENCOUNTER_START
 
     // Emote captured with cleaned text
-    REQUIRE(snap.emotes.size() == 1);
-    CHECK(snap.emotes[0].text == "You cannot hide from the dark!");
-    CHECK(snap.emotes[0].timestamp_ms == 7000);
+    REQUIRE(session.data().emotes.size() == 1);
+    CHECK(session.data().emotes[0].text == "You cannot hide from the dark!");
+    CHECK(session.data().emotes[0].timestamp_ms == 7000);
 
     std::error_code ec;
     fs::remove(path, ec);
@@ -351,7 +367,7 @@ TEST_CASE("Inter-boss trash collates into one segment across idle gaps", "[livel
     feed.append(damageAt(2, 0));    // another long idle gap
     feed.poll();
 
-    auto snap = feed.session.getSnapshot();
+    auto snap = *feed.session.snapshot();
     // No pull has closed yet: no boss boundary, no dungeon/session reset.
     CHECK(snap.pullHistory.empty());
     CHECK(snap.currentPull.segmentType == PullSegmentType::TrashPull);
@@ -370,7 +386,7 @@ TEST_CASE("Pre-boss trash tail is attributed to trash, not the boss", "[livelog]
     feed.append(encounterStartAt(1, 45, 3001, "Boss One"));
     feed.poll();
 
-    auto snap = feed.session.getSnapshot();
+    auto snap = *feed.session.snapshot();
     // The trash segment closed retroactively at the boss's start (1:45),
     // owning the whole pre-boss block including the 1:30-1:44 tail.
     REQUIRE(snap.pullHistory.size() == 1);
@@ -387,13 +403,10 @@ TEST_CASE("Pre-boss trash tail is attributed to trash, not the boss", "[livelog]
 TEST_CASE("Live view slides over trash, session fallback, then boss window", "[livelog][trash]") {
     LiveFeed feed("awowlab_live_slide.txt");
     LiveCombatStats stats;
-    stats.attachSession(&feed.session);
 
     auto liveRange = [&]() {
-        // Mirror the overlay: refresh the databases from the session,
-        // then read the CurrentPull window.
-        stats.refresh();
-        return stats.getTimeRange(StatsViewMode::CurrentPull);
+        stats.refresh(feed.session);
+        return stats.live()->window();
     };
 
     // --- Between bosses: trash window [trashStart, now] ---
@@ -443,7 +456,7 @@ TEST_CASE("Boss owns exactly its ENCOUNTER window", "[livelog][trash]") {
     feed.append(encounterEndAt(3, 15, 3001, "Boss One", 1));
     feed.poll();
 
-    auto snap = feed.session.getSnapshot();
+    auto snap = *feed.session.snapshot();
     // History holds the closed trash (0:00-1:45) and the closed boss
     // (1:45-3:15); currentPull_ still references the just-ended boss.
     REQUIRE(snap.pullHistory.size() == 2);
@@ -470,7 +483,7 @@ TEST_CASE("A completed M+ key gets an Overall segment live", "[livelog][mplus]")
     feed.append(challengeEndAt(3, 0, 15));
     feed.poll();
 
-    auto snap = feed.session.getSnapshot();
+    auto snap = *feed.session.snapshot();
 
     // The run must produce an "Overall" segment spanning the whole key,
     // the aggregate entry that was missing from the live path.
@@ -491,8 +504,7 @@ namespace {
 std::vector<std::tuple<int32_t, uint32_t, uint64_t, uint32_t>>
 damageRecords(LiveLogSession& session) {
     std::vector<std::tuple<int32_t, uint32_t, uint64_t, uint32_t>> out;
-    auto lock = session.lockActorMap();
-    for (const auto& [id, table] : session.getActorMap()) {
+    for (const auto& [id, table] : session.data().actorMap) {
         for (const auto& r : table.damage_dealt_table) {
             out.emplace_back(r.timestamp_ms, r.spell_id, r.amount, r.target_guid_id);
         }
@@ -586,7 +598,7 @@ TEST_CASE("Live pull byte offsets are real file positions", "[livelog][poll]") {
     CHECK(feed.session.getEncounters()[0].startByteOffset == startOffset);
     CHECK(feed.session.getEncounters()[0].endByteOffset == endOffset);
 
-    const auto snap = feed.session.getSnapshot();
+    const auto snap = *feed.session.snapshot();
     REQUIRE(snap.pullHistory.size() == 2);
     CHECK(snap.pullHistory[0].startByteOffset == 0);
     CHECK(snap.pullHistory[0].endByteOffset == startOffset);
@@ -598,95 +610,155 @@ TEST_CASE("Live pull byte offsets are real file positions", "[livelog][poll]") {
 // filling while a past segment is displayed; returning to live shows the
 // up-to-date data and no pull is ever dropped.
 
-TEST_CASE("Live parse keeps running while a historical segment is viewed", "[livelog][history]") {
-    LiveFeed feed("awowlab_history_live_parse.txt");
+namespace {
 
-    // A first boss pull, killed, so it lands in history with byte offsets
-    // we can re-parse.
+// Waits for a picked segment to be read
+std::shared_ptr<const CombatView> waitShown(const LiveCombatStats& stats) {
+    for (int i = 0; i < 1000; ++i) {
+        if (auto view = stats.shown()) return view;
+        std::this_thread::sleep_for(std::chrono::milliseconds(5));
+    }
+    FAIL("the segment was never read");
+    return nullptr;
+}
+
+int64_t damageIn(const CombatView& view) {
+    int64_t sum = 0;
+    for (const auto& actor : view.combat.getRankedByActorWithPets(
+             CombatMetricType::DamageDealt, INT32_MIN, INT32_MAX, 100, false)) {
+        sum += actor.total_amount;
+    }
+    return sum;
+}
+
+} // namespace
+
+TEST_CASE("The live parse keeps running while a past segment is shown", "[livelog][history]") {
+    LiveFeed feed("awowlab_history_live_parse.txt");
     feed.append(encounterStartAt(1, 0, 5001, "Boss One"));
     feed.append(damageAt(1, 10));
     feed.append(encounterEndAt(1, 30, 5001, "Boss One", 1));
     feed.poll();
 
-    auto snap = feed.session.getSnapshot();
-    REQUIRE(snap.pullHistory.size() == 1);
-    const size_t offsetAfterBoss = feed.session.getLastParsedOffset();
+    LiveCombatStats stats;
+    stats.refresh(feed.session);
+    REQUIRE(stats.live()->log->pullHistory.size() == 1);
+    stats.selectPastPull(0, {});
+    const auto past = waitShown(stats);
+    REQUIRE(past->past);
+    CHECK(past->past->label == "Boss One");
+    CHECK(past->window() == std::pair<int32_t, int32_t>{0, 30'000});
+    CHECK(past->combat.getMaxTimestamp() == 10'000);  // counted from the pull
+    const int64_t one = damageIn(*past);
+    CHECK(one > 0);
 
-    // Open the historical boss segment for display.
-    REQUIRE(feed.session.parseSegment(snap.pullHistory[0]));
-    CHECK(feed.session.getViewState() == SessionViewState::Historical);
-
-    // While that history view is up, a NEW pull happens (trash). Feed it
-    // and poll: the live parse must advance even though we're viewing
-    // history.
+    // A new pull starts meanwhile. The view held is not touched by it.
     feed.append(damageAt(2, 0));
     feed.append(damageAt(2, 5));
-    CHECK(feed.poll());  // poll() no longer early-returns while historical
+    CHECK(feed.poll());
+    stats.refresh(feed.session);
+    CHECK(stats.shown() == past);
+    CHECK(damageIn(*past) == one);
+    const auto live = stats.live();
+    CHECK(live->log->pullHistory.size() == 1);
+    CHECK(live->log->currentPull.segmentType == PullSegmentType::TrashPull);
 
-    // Live offset advanced past where the boss ended: history did not
-    // pause the live reader.
-    CHECK(feed.session.getLastParsedOffset() > offsetAfterBoss);
-
-    // Selecting history left the live current-pull tracking alone: the new
-    // trash opened a live pull (session still in combat), and pullHistory
-    // was not disturbed by the historical re-parse.
-    auto histSnap = feed.session.getSnapshot();
-    CHECK(histSnap.pullHistory.size() == 1);           // unchanged by the view
-    CHECK(histSnap.currentPull.segmentType == PullSegmentType::TrashPull);
-    // The log's first line was the boss ENCOUNTER_START at 1:00, so
-    // log-relative zero sits there; the 2:00 trash damage lands at 1:00
-    // relative. What matters is the live tracking advanced to a fresh
-    // trash pull while history was on screen.
-    CHECK(histSnap.currentPull.startTime_ms == ms(1, 0));
-
-    // Return to live: no skip-to-EOF, the new trash is present and shown.
-    feed.session.returnToLiveMode();
-    CHECK(feed.session.getViewState() == SessionViewState::Live);
-
-    // The live bundle carries the trash damage that arrived during the
-    // history view - nothing dropped.
-    LiveCombatStats stats;
-    stats.attachSession(&feed.session);
-    stats.refresh();
-    auto damage = stats.getDamageRanked(StatsViewMode::SessionTotal, 20);
-    CHECK_FALSE(damage.empty());
+    stats.selectLive();
+    CHECK(stats.shown() == live);
+    CHECK(damageIn(*live) == 2 * one);
 }
 
-TEST_CASE("Returning to live does not skip data written during the view", "[livelog][history]") {
-    LiveFeed feed("awowlab_history_no_skip.txt");
-
-    feed.append(encounterStartAt(1, 0, 5002, "Boss Two"));
-    feed.append(damageAt(1, 10));
-    feed.append(encounterEndAt(1, 30, 5002, "Boss Two", 1));
+TEST_CASE("The segment picked last is the one shown", "[livelog][history]") {
+    LiveFeed feed("awowlab_history_last_pick.txt");
+    feed.append(encounterStartAt(0, 30, 6001, "Boss A"));
+    for (int s = 31; s < 59; ++s) feed.append(damageAt(0, s));
+    feed.append(encounterEndAt(1, 0, 6001, "Boss A", 1));
+    feed.append(encounterStartAt(1, 30, 6002, "Boss B"));
+    feed.append(damageAt(1, 40));
+    feed.append(encounterEndAt(2, 0, 6002, "Boss B", 1));
     feed.poll();
 
-    auto snap = feed.session.getSnapshot();
-    REQUIRE(snap.pullHistory.size() == 1);
+    LiveCombatStats stats;
+    stats.refresh(feed.session);
+    for (int i = 0; i < 20; ++i) {
+        stats.selectPastPull(0, {});
+        stats.selectPastPull(1, {});
+        const auto view = waitShown(stats);
+        CHECK(view->past->label == "Boss B");
+        CHECK(view->combat.getMaxTimestamp() == 10'000);
+    }
 
-    // Enter history.
-    REQUIRE(feed.session.parseSegment(snap.pullHistory[0]));
-    const size_t offsetBeforeGrowth = feed.session.getLastParsedOffset();
+    // Going back to live drops a reading under way
+    stats.selectPastPull(0, {});
+    stats.selectLive();
+    std::this_thread::sleep_for(std::chrono::milliseconds(50));
+    CHECK(stats.shown() == stats.live());
 
-    // Write more of the log while history is displayed but do NOT poll yet
-    // (mirrors data landing on disk mid-view). The old returnToLiveMode
-    // jumped lastParsedOffset_ to EOF here, which is exactly what dropped
-    // the pull.
-    feed.append(damageAt(2, 0));
-
-    feed.session.returnToLiveMode();
-
-    // returnToLiveMode must leave the offset untouched (it was already
-    // current from the live poll), so the freshly written bytes are still
-    // ahead of it and the next poll picks them up.
-    CHECK(feed.session.getLastParsedOffset() == offsetBeforeGrowth);
-    CHECK(feed.poll());  // the 2:00 damage is parsed, not skipped
-    CHECK(feed.session.getLastParsedOffset() == fs::file_size(feed.path));
+    // And so does closing the overlay
+    stats.selectPastPull(0, {});
 }
 
-TEST_CASE("A replayed segment does not feed the live phase inputs", "[livelog][history]") {
-    // The replay runs on its own thread next to poll(). It keeps its names
-    // to itself until it is published, and never adds to the first casts
-    // or emotes the live phase rules read.
+TEST_CASE("A new log file empties the live view", "[livelog][history]") {
+    LiveFeed feed("awowlab_history_first_log.txt");
+    LiveFeed next("awowlab_history_second_log.txt");
+    LiveCombatStats stats;
+    feed.session.setOnDataUpdate([&] { stats.refresh(feed.session); });
+    feed.append(encounterStartAt(1, 0, 5001, "Boss One"));
+    feed.append(damageAt(1, 10));
+    feed.append(encounterEndAt(1, 30, 5001, "Boss One", 1));
+    feed.poll();
+    const auto before = stats.live();
+    REQUIRE(before->log->pullHistory.size() == 1);
+    REQUIRE_FALSE(before->combat.empty());
+
+    REQUIRE(feed.session.attach(next.path, /*scanExisting=*/false));
+    const auto after = stats.live();
+    CHECK(after->log->logNumber != before->log->logNumber);
+    CHECK(after->log->pullHistory.empty());
+    CHECK(after->combat.empty());
+    CHECK(after->names.guidToName.empty());
+    CHECK_FALSE(before->combat.empty());  // still whole for whoever is drawing it
+}
+
+TEST_CASE("The overlay can draw while the log is read", "[livelog][threads]") {
+    // One thread polls, one draws and picks segments. The damage-taken figures
+    // follow pointers into the hits, so they are the ones to ask for.
+    LiveFeed feed("awowlab_threads.txt");
+    LiveCombatStats stats;
+    feed.session.setOnDataUpdate([&] { stats.refresh(feed.session); });
+    feed.append(encounterStartAt(0, 0, 6001, "Boss A"));
+    feed.append(damageAt(0, 5));
+    feed.append(encounterEndAt(0, 10, 6001, "Boss A", 1));
+    feed.poll();
+
+    std::atomic<bool> done{false};
+    std::thread reader([&] {
+        for (int i = 0; i < 200; ++i) {
+            std::string lines;
+            for (int n = 0; n < 20; ++n) lines += damageAt(1 + i / 60, i % 60) + "\n";
+            feed.append(lines);
+            feed.poll();
+        }
+        done = true;
+    });
+    int64_t last = 0;
+    bool shrank = false;
+    for (int i = 0; !done; ++i) {
+        if (i % 7 == 0) stats.selectPastPull(0, {});
+        if (i % 7 == 3) stats.selectLive();
+        const auto view = stats.live();
+        int64_t taken = 0;
+        for (const auto& actor : view->combat.getRankedByDamageTaken(INT32_MIN, INT32_MAX, 100)) taken += actor.total_amount;
+        shrank = shrank || (view->combat.getMaxTimestamp() > 60'000 && taken < last);
+        if (view->combat.getMaxTimestamp() > 60'000) last = taken;
+        (void)stats.shown();
+    }
+    reader.join();
+    CHECK_FALSE(shrank);
+    CHECK(damageRecords(feed.session).size() == 4000);
+}
+
+TEST_CASE("A past segment brings its own phase inputs and names", "[livelog][history]") {
     const std::string bossCast =
         "5/1/2025 20:01:05.000-6  SPELL_CAST_SUCCESS,Creature-0-1-1-1-99999-0001,"
         "\"Replay Boss\",0xa48,0x0,0000000000000000,nil,0x80000000,0x0,"
@@ -703,59 +775,125 @@ TEST_CASE("A replayed segment does not feed the live phase inputs", "[livelog][h
     feed.append(damageAt(1, 10));
     feed.append(encounterEndAt(1, 30, 5003, "Replay Boss", 1));
     feed.append(damageAt(2, 0));  // trash opens a new pull and clears them
-    feed.poll();
 
-    auto snap = feed.session.getSnapshot();
-    REQUIRE(snap.pullHistory.size() == 1);
-    REQUIRE(snap.firstCasts.empty());
-    REQUIRE(snap.emotes.empty());
-
-    REQUIRE(feed.session.parseSegment(snap.pullHistory[0]));
-    auto after = feed.session.getSnapshot();
-    CHECK(after.firstCasts.empty());
-    CHECK(after.emotes.empty());
-
-    // A session that only scanned the file learns names from the replay.
+    // One that was there all along, and one that only scanned the file
     LiveLogSession scanned;
     REQUIRE(scanned.attach(feed.path, /*scanExisting=*/true));
-    REQUIRE_FALSE(scanned.getPullHistory().empty());
-    CHECK(scanned.getSnapshot().guidToName.empty());
-    REQUIRE(scanned.parseSegment(scanned.getPullHistory()[0]));
-    auto names = scanned.getSnapshot().guidToName;
-    auto it = names.find("Creature-0-1-1-1-99999-0001");
-    REQUIRE(it != names.end());
-    CHECK(it->second == "Replay Boss");
+    CHECK(scanned.names().guidToName.empty());
+    feed.poll();
+    for (const LiveLogSession* session : std::initializer_list<const LiveLogSession*>{&feed.session, &scanned}) {
+        LiveCombatStats stats;
+        stats.refresh(*session);
+        CHECK(stats.live()->firstCasts.empty());
+        CHECK(stats.live()->emotes.empty());
+
+        stats.selectPastPull(0, {});
+        const auto view = waitShown(stats);
+        REQUIRE(view->firstCasts.contains(88888));
+        CHECK(view->firstCasts.at(88888).time_ms == 5000);
+        REQUIRE(view->emotes.size() == 1);
+        CHECK(view->emotes[0].timestamp_ms == 7000);
+        CHECK(view->names.guidToName.at("Creature-0-1-1-1-99999-0001") == "Replay Boss");
+        CHECK(view->nameViews.at("Creature-0-1-1-1-99999-0001") == "Replay Boss");
+    }
 }
 
-TEST_CASE("Historical view leaves live current-pull and history untouched", "[livelog][history]") {
-    LiveFeed feed("awowlab_history_isolation.txt");
-
-    // Two closed boss pulls in history, plus an in-progress trash pull.
-    feed.append(encounterStartAt(0, 30, 6001, "Boss A"));
-    feed.append(damageAt(0, 40));
-    feed.append(encounterEndAt(1, 0, 6001, "Boss A", 1));
-    feed.append(encounterStartAt(1, 30, 6002, "Boss B"));
-    feed.append(damageAt(1, 40));
-    feed.append(encounterEndAt(2, 0, 6002, "Boss B", 1));
-    feed.append(damageAt(2, 30));  // opens a live trash pull
+TEST_CASE("A key read in one go keeps its last events", "[livelog][mplus]") {
+    // The ends of its segments are the lines' own places in the file, not
+    // wherever the batch before happened to stop
+    LiveFeed feed("awowlab_mplus_one_poll.txt");
+    feed.append(challengeStartAt(0, 0, "Test Dungeon", 15));
+    feed.append(damageAt(0, 10));
+    feed.append(encounterStartAt(1, 0, 4001, "Dungeon Boss"));
+    feed.append(damageAt(1, 30));
+    feed.append(encounterEndAt(2, 0, 4001, "Dungeon Boss", 1));
+    feed.append(damageAt(2, 30));
+    feed.append(challengeEndAt(3, 0, 15));
     feed.poll();
 
-    auto before = feed.session.getSnapshot();
-    const size_t historyCountBefore = before.pullHistory.size();
-    const auto currentPullBefore = before.currentPull;
-    const size_t offsetBefore = feed.session.getLastParsedOffset();
+    LiveCombatStats stats;
+    stats.refresh(feed.session);
+    const auto& pulls = stats.live()->log->pullHistory;
+    const std::vector<std::pair<std::string, size_t>> expected = {
+        {"Trash #1", 1}, {"Boss 1: Dungeon Boss", 1}, {"Trash #2", 1}, {"Overall - Test Dungeon", 3}};
+    REQUIRE(pulls.size() == expected.size());
+    for (size_t i = 0; i < pulls.size(); ++i) {
+        INFO(pulls[i].label);
+        CHECK(pulls[i].label == expected[i].first);
+        CombatDataBundle data;
+        LogNames names;
+        readLogSegment(stats.live()->log->logPath, stats.live()->log->logStart_ms, pulls[i], {}, data, names);
+        size_t hits = 0;
+        for (const auto& [id, table] : data.actorMap) hits += table.damage_dealt_table.size();
+        CHECK(hits == expected[i].second);
+    }
+}
 
-    // Select the first boss for display.
-    REQUIRE(feed.session.parseSegment(before.pullHistory[0]));
+TEST_CASE("The overlay's numbers are the replay's", "[livelog][same-numbers]") {
+    std::ifstream in(std::string(TEST_FIXTURES) + "/combat/vexamus.txt", std::ios::binary);
+    REQUIRE(in.good());
+    const std::string content((std::istreambuf_iterator<char>(in)), {});
 
-    auto after = feed.session.getSnapshot();
-    // History count, live current-pull identity and the parse offset are
-    // all exactly as they were - the historical re-parse touched none of
-    // the live tracking state.
-    CHECK(after.pullHistory.size() == historyCountBefore);
-    CHECK(after.currentPull.segmentType == currentPullBefore.segmentType);
-    CHECK(after.currentPull.startTime_ms == currentPullBefore.startTime_ms);
-    CHECK(feed.session.getLastParsedOffset() == offsetBefore);
+    // A few lines the fixture has none of: an Augmentation Evoker's share, a
+    // kill by a spell with its death line, a shot into a shield
+    std::string more;
+    SECTION("as logged") {}
+    SECTION("with rarer lines") {
+        const std::string at = "7/4/2026 11:12:00.000-6  ";
+        const std::string units = "Player-1-AAAA,\"One\",0x512,0x0,Creature-0-1-1-1-777-0001,\"Target\",0xa48,0x0,";
+        const std::string advanced = "Creature-0-1-1-1-777-0001,0000000000000000,900,1000,0,0,0,0,0,0,1,0,0,0,1.0,2.0,2097,1.0,90,";
+        const auto damage = [&](const char* kind, const char* numbers, const char* rest) {
+            return at + kind + "," + units + "55,\"Bolt\",0x4," + advanced + numbers + "," + rest + "\n";
+        };
+        more += damage("SPELL_DAMAGE", "900,400,120,4,0,0,0", "1,nil,nil,ST");
+        more += damage("SPELL_DAMAGE_SUPPORT", "90,40,-1,4,0,0,0", "1,nil,nil,Player-1-BBBB");
+        more += at + "RANGE_MISSED," + units + "75,\"Auto Shot\",0x1,ABSORB,nil,250,300,nil,ST\n";
+        more += at + "SPELL_INSTAKILL," + units + "56,\"Gone\",0x1,0\n";
+        more += at + "UNIT_DIED,0000000000000000,nil,0x80000000,0x80000000,Creature-0-1-1-1-777-0001,\"Target\",0xa48,0x0,0\n";
+        more += at + "UNIT_DISSIPATES,0000000000000000,nil,0x80000000,0x80000000,Creature-0-1-1-1-778-0001,\"Smoke\",0xa48,0x0,0\n";
+    }
+    const std::string text = content + more;
+
+    // The replay
+    tokenized_segment tokenizer;
+    const auto lines = tokenizer.tokenize(text.data(), text.size());
+    const auto extracted = OutputWriter::extractAllEvents(lines);
+    const ActorMap actors = OutputWriter::buildActorMap(extracted);
+    const auto owners = OutputWriter::buildSummonPetToOwnerMap(extracted);
+    CombatDatabase replay;
+    replay.loadFromActorMap(&actors, &owners);
+
+    // The overlay
+    const fs::path path = fs::temp_directory_path() / "awowlab_same_numbers.txt";
+    std::ofstream(path, std::ios::binary | std::ios::trunc) << text;
+    PullSegment all;
+    all.endByteOffset = text.size();
+    CombatDataBundle data;
+    LogNames names;
+    readLogSegment(path, 0, all, {}, data, names);
+    std::error_code ec;
+    fs::remove(path, ec);
+    CHECK(data.deathEvents.size() == extracted.deathEvents.size());
+    CHECK(data.missedEvents.size() == extracted.missedEvents.size());
+    CHECK(data.absorbEvents.size() == extracted.absorbEvents.size());
+    CHECK(data.dispelEvents.size() == extracted.dispelInterruptEvents.size());
+    CHECK(data.resurrectEvents.size() == extracted.resurrectEvents.size());
+    const auto overlay = CombatView::make(std::make_shared<const LiveLogSession::Snapshot>(), all, std::move(data), names);
+
+    const auto figures = [](const std::vector<ActorCombatStats>& actorsRanked) {
+        std::map<std::string, int64_t> out;
+        for (const auto& actor : actorsRanked) {
+            if (actor.total_amount != 0) out[std::string(actor.actor_guid)] = actor.total_amount;
+        }
+        return out;
+    };
+    for (const auto metric : {CombatMetricType::DamageDealt, CombatMetricType::HealingDone}) {
+        const auto expected = figures(replay.getRankedByActorWithPets(metric, INT32_MIN, INT32_MAX, 1000, false));
+        CHECK(expected.size() > 4);
+        CHECK(figures(overlay->combat.getRankedByActorWithPets(metric, INT32_MIN, INT32_MAX, 1000, false)) == expected);
+    }
+    CHECK(figures(overlay->combat.getRankedByDamageTaken(INT32_MIN, INT32_MAX, 1000)) ==
+          figures(replay.getRankedByDamageTaken(INT32_MIN, INT32_MAX, 1000)));
 }
 
 TEST_CASE("Pull duration survives the midnight rollover", "[livelog][scan]") {
@@ -852,7 +990,7 @@ TEST_CASE("Opening a log in the middle of a fight shows the whole fight", "[live
         bool operator==(const Shown&) const = default;
     };
     auto shown = [](LiveLogSession& session) {
-        const auto snapshot = session.getSnapshot();
+        const auto snapshot = *session.snapshot();
         Shown out;
         for (const auto& pull : snapshot.pullHistory) out.pulls.push_back(pull.label);
         out.current = snapshot.currentPull.label;
@@ -861,7 +999,7 @@ TEST_CASE("Opening a log in the middle of a fight shows the whole fight", "[live
         for (const auto& hit : damageRecords(session)) {
             if (std::get<0>(hit) >= out.start) out.damage.push_back(hit);
         }
-        out.specs = snapshot.guidToSpecId;
+        out.specs = session.names().guidToSpecId;
         return out;
     };
 
@@ -1033,7 +1171,7 @@ TEST_CASE("Tracked defensive auras are captured; untracked ones ignored", "[live
     feed.append(auraRemovedAt(0, 9, 61336, "Survival Instincts", player));  // tracked
     feed.poll();
 
-    const auto& auras = feed.session.getAuraEvents();
+    const auto& auras = feed.session.data().auraEvents;
     // Only the two tracked-spell events (apply + remove) are stored.
     int tracked = 0, untracked = 0;
     for (const auto& a : auras) {
@@ -1056,7 +1194,7 @@ TEST_CASE("AuraDatabase reports a tracked defensive active at death", "[livelog]
 
     // Build the AuraDatabase the way LiveCombatStats does and query it.
     AuraDatabase auraDb;
-    auto copy = feed.session.getAuraEvents();
+    auto copy = feed.session.data().auraEvents;
     auraDb.loadFromEvents(std::move(copy));
 
     auto instances = auraDb.getAllAurasOnTarget(player);
@@ -1136,4 +1274,21 @@ TEST_CASE("Deleting or renaming away an old log does not make it active", "[live
     CHECK(std::find(seen.begin(), seen.end(), old) == seen.end());
     CHECK(std::find(seen.begin(), seen.end(), older) == seen.end());
     fs::remove_all(dir, ec);
+}
+
+TEST_CASE("Names can be stored from two threads at once", "[interner][threads]") {
+    StringInterner interner;
+    const auto name = [](int i) { return "Creature-0-1-1-1-" + std::to_string(i); };
+    const auto work = [&](int from) {
+        for (int i = from; i < from + 3000; ++i) {
+            const auto id = interner.intern(name(i));
+            if (interner.lookup(id) != name(i)) throw std::runtime_error("another name");
+        }
+    };
+    auto one = std::async(std::launch::async, work, 0);
+    auto two = std::async(std::launch::async, work, 1000);
+    CHECK_NOTHROW(one.get());
+    CHECK_NOTHROW(two.get());
+    for (int i = 0; i < 4000; ++i) CHECK(interner.lookup(interner.find(name(i))) == name(i));
+    CHECK(interner.size() == [&] { StringInterner other; for (int i = 0; i < 4000; ++i) other.intern(name(i)); return other.size(); }());
 }

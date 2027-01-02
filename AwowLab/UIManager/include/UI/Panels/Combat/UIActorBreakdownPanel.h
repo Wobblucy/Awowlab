@@ -31,6 +31,8 @@ struct BreakdownTime {
     std::string viewName;          // the meter's view, for the title
     std::vector<int32_t> phaseStartsMs;   // log time, second phase on
     bool leaveOutSpells = false;   // the meter leaves out the spells the user left out
+    std::string targetGuid;        // only damage to this enemy; empty for everyone
+    uint32_t targetNpcId = 0;      // and to every spawn of its kind
 };
 
 // Where the breakdown sits, and the meter row it points at
@@ -121,7 +123,7 @@ private:
 
     void refresh(const BreakdownSources& sources, const BreakdownTime& time);
     void buildLines(const BreakdownSources& sources);
-    void buildSeries(const BreakdownSources& sources, const BreakdownTime& time);
+    void buildSeries(const CombatDatabase& combatDb, const BreakdownTime& time);
     void buildSpellSeries();
     std::string spellName(uint32_t spellId, const BreakdownSources& sources) const;
 
@@ -154,6 +156,9 @@ private:
     bool dirty_ = true;
     uint32_t durationMs_ = 1;
     std::string timeKey_;          // the meter's time when built; a change clears the range
+    std::string targetKey_;        // the one enemy the figures were built for
+    ActorMap targetRecords_;       // behind targetFigures_
+    CombatDatabase targetFigures_;
 
     // The figures, formatted when they are built
     std::vector<SpellLine> spells_;

@@ -88,19 +88,11 @@ namespace awow {
         const std::string& player_guid,
         uint32_t spell_id,
         int32_t base_cooldown_ms,
-        float player_haste_percent,
+        int32_t haste_permille,
         bool cd_haste_affected
     ) const {
-        int32_t talent_modified_cd = calculateCooldown(player_guid, spell_id, base_cooldown_ms);
-
-        // Haste shortens the cooldown only for spells flagged as haste-affected
-        if (cd_haste_affected && player_haste_percent > 0.0f) {
-            float haste_factor = 1.0f + player_haste_percent;
-            int32_t hasted_cd = static_cast<int32_t>(talent_modified_cd / haste_factor);
-            return hasted_cd;
-        }
-
-        return talent_modified_cd;
+        const int32_t with_talents = calculateCooldown(player_guid, spell_id, base_cooldown_ms);
+        return cd_haste_affected ? hasted(with_talents, haste_permille) : with_talents;
     }
 
     std::vector<const CooldownModifier*> CooldownCalculator::getActiveModifiers(

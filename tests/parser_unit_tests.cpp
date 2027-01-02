@@ -670,11 +670,11 @@ TEST_CASE("SPELL_CAST_START basic parsing", "[parser][cast]") {
 
 TEST_CASE("SPELL_CAST_FAILED with fail reason", "[parser][cast]") {
     // From tests/testevents.txt: the spell school sits at 13, the reason at 14
-    // 12/4/2025 21:37:15.548-7  SPELL_CAST_FAILED,Player-11-0E8ACC6C,"Wobblucy-Tichondrius-US",
+    // 12/4/2025 21:37:15.548-7  SPELL_CAST_FAILED,Player-11-0A110010,"Brackwell-Stormrage-US",
     //   0x511,0x80000000,0000000000000000,nil,0x80000000,0x80000000,1079,"Rip",0x1,"Not yet recovered"
     const std::vector<std::string_view> tokens = {
         "12/4/2025", "21:37:15.548-7", "SPELL_CAST_FAILED",
-        "Player-11-0E8ACC6C", "Wobblucy-Tichondrius-US", "0x511", "0x80000000",
+        "Player-11-0A110010", "Brackwell-Stormrage-US", "0x511", "0x80000000",
         "0000000000000000", "nil", "0x80000000", "0x80000000",
         "1079", "Rip", "0x1", "Not yet recovered"
     };
@@ -998,15 +998,18 @@ TEST_CASE("UNIT_DIED basic parsing", "[parser][unit]") {
         "1/15/2026", "14:23:45.123", "UNIT_DIED",
         "nil", "nil", "0x0", "0x0",
         "Player-1-00000001", "Unlucky", "0x511", "0x0",
-        "12345"
+        "0"
     };
 
     auto data = parser::EventParser<parser::UnitDiedTag>::parse_and_return(tokens);
 
     REQUIRE(data.dest_name == "Unlucky");
     REQUIRE(data.dest_guid == "Player-1-00000001");
-    REQUIRE(data.recap_id == 12345);
     REQUIRE(data.unconscious_on_death == false);
+
+    auto feigned = tokens;
+    feigned.back() = "1";
+    REQUIRE(parser::EventParser<parser::UnitDiedTag>::parse_and_return(feigned).unconscious_on_death);
 }
 
 TEST_CASE("PARTY_KILL parsing", "[parser][unit]") {
@@ -1106,7 +1109,7 @@ TEST_CASE("ENVIRONMENTAL_DAMAGE with advanced logging", "[parser][unit]") {
     // type, as on SWING_DAMAGE, so the type is not at 11 here.
     const std::string line =
         "12/4/2025 21:32:50.917-7  ENVIRONMENTAL_DAMAGE,0000000000000000,nil,0x80000000,0x80000000,"
-        "Player-11-0E96012E,\"C-Tichondrius-US\",0x514,0x80000000,Player-11-0E96012E,0000000000000000,"
+        "Player-11-0A110012,\"C-Tichondrius-US\",0x514,0x80000000,Player-11-0A110012,0000000000000000,"
         "15804142,18572241,34385,132084,125542,1746,300,0,11,0,125,0,2045.82,3611.50,2467,4.7341,728,"
         "Falling,1109968,1109968,0,1,0,0,0,nil,nil,nil\n";
     tokenized_segment tokenizer;
@@ -1119,7 +1122,7 @@ TEST_CASE("ENVIRONMENTAL_DAMAGE with advanced logging", "[parser][unit]") {
     CHECK(data.amount == 1109968);
     CHECK(data.mitigated_amount == 1109968);
     CHECK(data.overkill == 0);
-    CHECK(data.dest_guid == "Player-11-0E96012E");
+    CHECK(data.dest_guid == "Player-11-0A110012");
     CHECK(data.advanced_info.current_hp == 15804142);
     CHECK(data.advanced_info.max_hp == 18572241);
     REQUIRE(data.advanced_info.position.valid);
@@ -1311,13 +1314,13 @@ TEST_CASE("COMBATANT_INFO spec id is the field before the talents", "[parser][co
     // Real lines from tests/testevents.txt, talent arrays cut short.
     struct RealLine { std::string text; uint16_t spec; };
     const std::vector<RealLine> lines = {
-        { "12/4/2025 21:32:21.665-7  COMBATANT_INFO,Player-11-0E745E05,1,7763,12001,822363,"
+        { "12/4/2025 21:32:21.665-7  COMBATANT_INFO,Player-11-0A11000C,1,7763,12001,822363,"
           "139892,0,0,0,4706,4706,4706,0,1618,37960,37960,37960,3348,13931,6147,6147,6147,"
           "30271,63,[(62085,80141,1)]\n", 63 },
-        { "12/4/2025 21:33:42.236-7  COMBATANT_INFO,Player-11-0E1C48C3,0,105801,14649,925641,"
+        { "12/4/2025 21:33:42.236-7  COMBATANT_INFO,Player-11-0A110003,0,105801,14649,925641,"
           "9811,0,0,0,15676,15676,15676,3086,0,16652,16652,16652,0,24496,2874,2874,2874,"
           "105701,251,[(76033,96161,2)]\n", 251 },
-        { "12/4/2025 21:33:42.236-7  COMBATANT_INFO,Player-11-0BD1D46D,0,18353,6178,876882,"
+        { "12/4/2025 21:33:42.236-7  COMBATANT_INFO,Player-11-0A110001,0,18353,6178,876882,"
           "157083,0,0,0,10858,10858,10858,1612,1709,20758,20758,20758,0,16525,11679,11679,11679,"
           "186171,65,[(81496,102465,1)]\n", 65 },
     };

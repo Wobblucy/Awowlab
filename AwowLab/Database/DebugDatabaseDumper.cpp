@@ -111,8 +111,8 @@ void ensureSpellGCDDatabaseLoaded() {
 
 } // anonymous namespace
 
-// Calculate expected GCD with haste and the GCD floor: 0.5s for a base GCD
-// of 1.0s or less, 0.75s for anything longer
+// Expected GCD with haste, for a spell whose global cooldown haste shortens:
+// never below 0.75s
 static uint32_t calculateExpectedGCD(uint32_t baseGcdMs, float hastePercent) {
     if (baseGcdMs == 0) return 0;  // Off-GCD ability
 
@@ -120,7 +120,7 @@ static uint32_t calculateExpectedGCD(uint32_t baseGcdMs, float hastePercent) {
     float hasteMultiplier = 1.0f + (hastePercent / 100.0f);
     float actualGcdMs = static_cast<float>(baseGcdMs) / hasteMultiplier;
 
-    const uint32_t floorMs = baseGcdMs <= 1000 ? 500 : 750;
+    const uint32_t floorMs = std::min(baseGcdMs, 750u);
     return std::max(static_cast<uint32_t>(actualGcdMs), floorMs);
 }
 
@@ -416,14 +416,14 @@ bool DebugDatabaseDumper::dumpDeathDatabase(const std::string& filepath, const D
 }
 
 // AuraInstance struct order:
-// target_guid, source_guid, spell_id, spell_name, aura_type, applied_at_ms, removed_at_ms, max_stacks, current_stacks, dose_history
+// target_guid, source_guid, spell_id, spell_name, aura_type, applied_at_ms, removed_at_ms, max_stacks, final_stacks, dose_history
 bool DebugDatabaseDumper::dumpAuraDatabase(const std::string& filepath, const AuraDatabase* db) {
     if (!db) return false;
 
     std::ofstream file(filepath);
     if (!file.is_open()) return false;
 
-    file << "target_guid,source_guid,spell_id,spell_name,aura_type,applied_at_ms,removed_at_ms,max_stacks,current_stacks,dose_history\n";
+    file << "target_guid,source_guid,spell_id,spell_name,aura_type,applied_at_ms,removed_at_ms,max_stacks,final_stacks,dose_history\n";
 
     db->forEachAuraInstance([&file](const AuraInstance& instance) {
         file << escapeCSV(instance.target_guid) << ","
@@ -434,7 +434,7 @@ bool DebugDatabaseDumper::dumpAuraDatabase(const std::string& filepath, const Au
              << instance.applied_at_ms << ","
              << (instance.hasEnd() ? static_cast<int64_t>(instance.removed_at_ms) : -1) << ","
              << static_cast<int>(instance.max_stacks) << ","
-             << static_cast<int>(instance.current_stacks) << ",";
+             << static_cast<int>(instance.final_stacks) << ",";
 
         // Format doseHistory as "t1:s1;t2:s2;..."
         for (size_t i = 0; i < instance.doseHistory.size(); ++i) {

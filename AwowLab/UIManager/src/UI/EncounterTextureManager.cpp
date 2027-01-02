@@ -32,8 +32,7 @@ bool EncounterTextureManager::initialize(VkDevice device, VkPhysicalDevice physi
         MAX_CACHED_TEXTURES,
         [this](const uint32_t& /*encounterId*/, TextureHandle& texture) {
             if (textureManager_) {
-                // Skip ImGui calls during cleanup (ImGui may already be shut down)
-                textureManager_->destroyTexture(texture, isCleaningUp_);
+                textureManager_->destroyTexture(texture);
             }
         });
 
@@ -45,9 +44,6 @@ bool EncounterTextureManager::initialize(VkDevice device, VkPhysicalDevice physi
 void EncounterTextureManager::cleanup() {
     currentTexture_ = nullptr;
 
-    // Set flag to skip ImGui calls during cleanup (ImGui may already be shut down)
-    isCleaningUp_ = true;
-
     // Cleanup all cached textures (LRU cache calls destroyTexture via eviction callback)
     if (textureCache_) {
         textureCache_->clear();
@@ -56,7 +52,7 @@ void EncounterTextureManager::cleanup() {
 
     // Flush any pending texture deletions before resetting the manager
     if (textureManager_) {
-        textureManager_->flushDeletionQueue(true);
+        textureManager_->flushDeletionQueue();
     }
 
     textureManager_.reset();

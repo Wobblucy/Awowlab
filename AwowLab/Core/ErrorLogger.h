@@ -110,12 +110,8 @@ public:
 
     // Check if there are new errors since last check (for popup trigger)
     bool hasNewErrors() const {
+        std::lock_guard<std::mutex> lock(mutex_);
         return hasNewErrors_;
-    }
-
-    // Legacy - check if there are any warnings (errors count as warnings)
-    bool hasNewWarnings() const {
-        return hasNewErrors_;  // Only trigger for errors now
     }
 
     // Get all warnings and clear the new flag
@@ -136,6 +132,7 @@ public:
 
     // Get warning count
     size_t warningCount() const {
+        std::lock_guard<std::mutex> lock(mutex_);
         return warnings_.size();
     }
 
@@ -182,7 +179,7 @@ private:
         return oss.str();
     }
 
-    std::mutex mutex_;
+    mutable std::mutex mutex_;
     std::ofstream logFile_;
     std::filesystem::path logFilePath_;
     std::vector<Warning> warnings_;

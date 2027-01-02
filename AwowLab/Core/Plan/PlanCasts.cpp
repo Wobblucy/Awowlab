@@ -843,9 +843,11 @@ Picked paste(FightPlan& plan, const PlanSheet& sheet, const Clip& clip, double t
         again(enemy.from);
         if (enemy.until) again(*enemy.until);
         for (auto& [at, percent] : enemy.health) again(at);
+        for (EnemyBody& body : enemy.bodies) again(body.from);
         // Tied to a cast that is gone
         const auto known = [&](const Moment& moment) { return moment.cast.empty() || moment.cast == cast.id || castCalled(plan, moment.cast); };
         std::erase_if(enemy.health, [&](const auto& point) { return !known(point.first); });
+        std::erase_if(enemy.bodies, [&](const EnemyBody& body) { return !known(body.from); });
         if (enemy.until && !known(*enemy.until)) enemy.until.reset();
         if (!known(enemy.from)) enemy.from = {cast.id, 0};
         plan.enemies.push_back(std::move(enemy));
@@ -864,7 +866,7 @@ Picked paste(FightPlan& plan, const PlanSheet& sheet, const Clip& clip, double t
     cast.targets.clear();
     const std::string id = cast.id;
     plan.casts.push_back(std::move(cast));
-    Names whoever;
+    std::map<std::string, std::string> jobs;
     for (Job job : clip.jobs) {
         const std::string was = job.id;
         const bool aims = atPeople(job.does);
@@ -875,7 +877,7 @@ Picked paste(FightPlan& plan, const PlanSheet& sheet, const Clip& clip, double t
             if (const auto add = adds.find(name); add != adds.end()) name = add->second;
         }
         std::erase_if(who, [&](const std::string& name) { return !isTaken(plan, name); });
-        const std::string now = addJob(plan, id, std::move(job), std::move(who));
+        jobs[was] = addJob(plan, id, std::move(job), std::move(who));
         // Only what the cast was aimed at
         if (aims && std::ranges::none_of(targets, [&](const Place& target) { return target.unit == was; })) plan.casts.back().targets.pop_back();
     }
@@ -883,6 +885,11 @@ Picked paste(FightPlan& plan, const PlanSheet& sheet, const Clip& clip, double t
         const bool job = std::ranges::contains(clip.jobs, target.unit, &Job::id);
         if (!job && (target.unit.empty() || playerCalled(plan, target.unit) || enemyCalled(plan, target.unit))) plan.casts.back().targets.push_back(target);
     }
+    Names& spares = plan.casts.back().spares;
+    for (std::string& name : spares) {
+        if (const auto job = jobs.find(name); job != jobs.end()) name = job->second;
+    }
+    std::erase_if(spares, [&](const std::string& name) { return !isTaken(plan, name); });
     if (const double end = t + lastsFor(plan.casts.back()); end > plan.seconds) plan.seconds = std::ceil(end + 2);
     if (!clip.moves.empty()) pasteOnto(plan, clip, id);
     return Picked::cast(id);
@@ -1021,6 +1028,7 @@ void repeat(FightPlan& plan, const PlanSheet& sheet, const Stretch& stretch) {
             copy.from = moment(enemy.from);
             if (enemy.until) copy.until = moment(*enemy.until);
             for (auto& [at, percent] : copy.health) at = moment(at);
+            for (EnemyBody& body : copy.bodies) body.from = moment(body.from);
             plan.enemies.push_back(std::move(copy));
         }
         for (const auto& [before, now] : jobs) {
@@ -1057,6 +1065,7 @@ void repeat(FightPlan& plan, const PlanSheet& sheet, const Stretch& stretch) {
             copy.at = moment(cast.at);
             copy.by = again(copies, cast.by);
             for (Place& target : copy.targets) target.unit = again(copies, again(jobs, target.unit));
+            copy.spares = who(cast.spares, lookup.secondsOf(cast.at));
             end = (std::max)(end, lookup.secondsOf(cast.at) + later + lastsFor(cast));
         }
         for (const Mark& mark : was.marks) {

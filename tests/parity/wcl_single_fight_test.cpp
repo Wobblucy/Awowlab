@@ -22,17 +22,17 @@ namespace fs = std::filesystem;
 // AWL_PLAYER rather than the rankings, since this is a log someone handed over
 // rather than one picked off the ladder.
 TEST_CASE("package one fight for one player", "[wcl][live][onefight]") {
-    if (!std::getenv("AWL_LIVE_WCL")) { WARN("AWL_LIVE_WCL not set; skipping"); return; }
+    if (!std::getenv("AWL_LIVE_WCL")) { SKIP("AWL_LIVE_WCL not set"); }
     const char* code = std::getenv("AWL_REPORT");
     const char* fightEnv = std::getenv("AWL_FIGHT");
     const char* who = std::getenv("AWL_PLAYER");
-    if (!code || !fightEnv || !who) { WARN("set AWL_REPORT, AWL_FIGHT, AWL_PLAYER"); return; }
+    if (!code || !fightEnv || !who) { SKIP("set AWL_REPORT, AWL_FIGHT, AWL_PLAYER"); }
     const int32_t wantFight = std::atoi(fightEnv);
 
     SettingsCache::instance().initialize();
     const std::string token =
         WclSettings::readFrom(SettingsCache::instance().get()).accessToken;
-    if (token.empty()) { WARN("no stored WCL token; skipping"); return; }
+    if (token.empty()) { SKIP("no stored WCL token"); }
 
     auto& spellDb = SpellNameDatabase::instance();
     spellDb.setDataDirectory(SPELL_NAMES_DIR);

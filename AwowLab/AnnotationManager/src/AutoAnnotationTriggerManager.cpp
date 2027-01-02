@@ -194,9 +194,12 @@ void readFloat(const JsonValue& obj, const char* key, float& out) {
     if (value && value->IsNumber()) out = value->GetFloat();
 }
 
-void readInt(const JsonValue& obj, const char* key, int32_t& out) {
+// Milliseconds, all of them. Within a day, so that adding one to a moment of the
+// fight can't run over, whatever a shared trigger says.
+void readMs(const JsonValue& obj, const char* key, int32_t& out) {
+    constexpr int32_t kDay = 24 * 60 * 60 * 1000;
     const JsonValue* value = findMember(obj, key);
-    if (value && value->IsInt()) out = value->GetInt();
+    if (value && value->IsInt()) out = std::clamp(value->GetInt(), -kDay, kDay);
 }
 
 void readUint8(const JsonValue& obj, const char* key, uint8_t& out) {
@@ -262,7 +265,7 @@ void readTriggerFields(const JsonValue& obj, AutoAnnotationTrigger& trigger) {
     if (const JsonValue* interval = findMember(obj, "trailIntervalMs"); interval && interval->IsInt()) {
         trigger.trailIntervalMs = std::max(interval->GetInt(), kMinTrailIntervalMs);
     }
-    readInt(obj, "castExtendMs", trigger.castExtendMs);
+    readMs(obj, "castExtendMs", trigger.castExtendMs);
 
     readEnum(obj, "deathBehavior", kDeathBehaviorNames, trigger.deathBehavior);
     readEnum(obj, "sourceFilter", kSourceFilterNames, trigger.sourceFilter);
@@ -309,8 +312,8 @@ void readTriggerFields(const JsonValue& obj, AutoAnnotationTrigger& trigger) {
             ? AnnotationDuration::Encounter
             : AnnotationDuration::Timed;
     }
-    readInt(obj, "durationMs", trigger.durationMs);
-    readInt(obj, "leadTimeMs", trigger.leadTimeMs);
+    readMs(obj, "durationMs", trigger.durationMs);
+    readMs(obj, "leadTimeMs", trigger.leadTimeMs);
     readBool(obj, "ignoreEarlyPullCasts", trigger.ignoreEarlyPullCasts);
 
     readFloat(obj, "offsetX", trigger.offsetX);
@@ -324,7 +327,7 @@ void readTriggerFields(const JsonValue& obj, AutoAnnotationTrigger& trigger) {
     readFloat(obj, "rotationSpeed_degPerSec", motion.rotationSpeed_degPerSec);
     readFloat(obj, "motionEndOffsetX", motion.endOffsetX);
     readFloat(obj, "motionEndOffsetY", motion.endOffsetY);
-    readInt(obj, "motionTravelTime_ms", motion.travelTime_ms);
+    readMs(obj, "motionTravelTime_ms", motion.travelTime_ms);
     if (const char* endBehavior = readString(obj, "projectileEndBehavior")) {
         motion.endBehavior = stringToProjectileEndBehavior(endBehavior);
     }
@@ -336,7 +339,7 @@ void readTriggerFields(const JsonValue& obj, AutoAnnotationTrigger& trigger) {
     readBool(obj, "returnToOrigin", motion.returnToOrigin);
     readFloat(obj, "dropsPerSecond", motion.dropsPerSecond);
     readFloat(obj, "dropRadius", motion.dropRadius);
-    readInt(obj, "dropLifetime_ms", motion.dropLifetime_ms);
+    readMs(obj, "dropLifetime_ms", motion.dropLifetime_ms);
     readUint8(obj, "copies", trigger.copies);
     trigger.copies = std::clamp(trigger.copies, uint8_t{1}, AutoAnnotationTrigger::kMaxCopies);
     readFloat(obj, "copiesApart_deg", trigger.copiesApart_deg);

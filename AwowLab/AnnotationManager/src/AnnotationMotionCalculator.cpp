@@ -123,12 +123,12 @@ std::vector<RaindropInstance> AnnotationMotionCalculator::calculateRaindrops(
     }
 
     float elapsed_s = static_cast<float>(elapsed_ms) / 1000.0f;
-    float dropsPerSec = annotation.motion.dropsPerSecond;
-    float dropLifetime_s = static_cast<float>(annotation.motion.dropLifetime_ms) / 1000.0f;
-
-    if (dropsPerSec <= 0.0f || dropLifetime_s <= 0.0f) {
+    // Shared notes can hold any number. Written so that not-a-number stops here too.
+    if (!(annotation.motion.dropsPerSecond > 0.0f) || annotation.motion.dropLifetime_ms <= 0) {
         return drops;
     }
+    const float dropsPerSec = std::min(annotation.motion.dropsPerSecond, kMostDropsPerSecond);
+    const float dropLifetime_s = static_cast<float>(std::min(annotation.motion.dropLifetime_ms, kLongestDrop_ms)) / 1000.0f;
 
     int32_t totalDrops = static_cast<int32_t>(elapsed_s * dropsPerSec);
 

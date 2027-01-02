@@ -29,7 +29,7 @@ WclReportMetadata WclToAwowAdapter::parseReportMetadata(const rapidjson::Documen
         metadata.startTime = *startTime;
     }
 
-    if (doc.HasMember("fights") && doc["fights"].IsArray()) {
+    if (has(doc, "fights") && doc["fights"].IsArray()) {
         const auto& fights = doc["fights"];
         metadata.fights.reserve(fights.Size());
 
@@ -44,7 +44,7 @@ WclReportMetadata WclToAwowAdapter::parseReportMetadata(const rapidjson::Documen
             fight.difficulty = getInt(f, "difficulty");
             fight.size = getInt(f, "size", 20);
             fight.keystoneLevel = getInt(f, "keystoneLevel");
-            if (f.HasMember("friendlyPlayers") && f["friendlyPlayers"].IsArray()) {
+            if (has(f, "friendlyPlayers") && f["friendlyPlayers"].IsArray()) {
                 for (const auto& id : f["friendlyPlayers"].GetArray()) {
                     if (id.IsInt()) fight.friendlyPlayers.push_back(id.GetInt());
                 }
@@ -54,7 +54,7 @@ WclReportMetadata WclToAwowAdapter::parseReportMetadata(const rapidjson::Documen
         }
     }
 
-    if (doc.HasMember("actors") && doc["actors"].IsArray()) {
+    if (has(doc, "actors") && doc["actors"].IsArray()) {
         const auto& actors = doc["actors"];
         metadata.actors.reserve(actors.Size());
 
@@ -69,7 +69,7 @@ WclReportMetadata WclToAwowAdapter::parseReportMetadata(const rapidjson::Documen
 
             // gameID is the real WoW creature id. WCL sends it as a JSON number
             // (sometimes a double), so read it loosely.
-            if (a.HasMember("gameID") && a["gameID"].IsNumber()) {
+            if (has(a, "gameID") && a["gameID"].IsNumber()) {
                 const double gid = a["gameID"].GetDouble();
                 if (gid > 0.0)
                     actor.gameId = static_cast<uint32_t>(gid);
@@ -100,7 +100,7 @@ WclReportMetadata WclToAwowAdapter::parseReportMetadata(const rapidjson::Documen
     }
 
     // An actor_map, when present, adds actors the list did not name.
-    if (doc.HasMember("actor_map") && doc["actor_map"].IsObject()) {
+    if (has(doc, "actor_map") && doc["actor_map"].IsObject()) {
         const auto& actorMap = doc["actor_map"];
         for (auto it = actorMap.MemberBegin(); it != actorMap.MemberEnd(); ++it) {
             auto parsedId = json::parseIdKey(it->name);
@@ -172,7 +172,7 @@ ExtractedData WclToAwowAdapter::convertEvents(
     // (pet owners missing from the metadata), which the second pass relies on.
     for (rapidjson::SizeType i = 0; i < doc.Size(); ++i) {
         const auto& event = doc[i];
-        if (event.HasMember("type") && event["type"].IsString()) {
+        if (has(event, "type") && event["type"].IsString()) {
             std::string eventType = event["type"].GetString();
             if (eventType == "combatantinfo") {
                 processCombatantInfoEvent(event, metadata, output);
@@ -184,13 +184,13 @@ ExtractedData WclToAwowAdapter::convertEvents(
 
     for (rapidjson::SizeType i = 0; i < doc.Size(); ++i) {
         const auto& event = doc[i];
-        if (event.HasMember("type") && event["type"].IsString()) {
+        if (has(event, "type") && event["type"].IsString()) {
             std::string eventType = event["type"].GetString();
             if (eventType != "combatantinfo" && eventType != "summon") {
                 processEvent(doc[i], metadata, fightStartTime, output);
             }
         }
-        if (event.HasMember("timestamp")) {
+        if (has(event, "timestamp")) {
             m_lastEventMs = std::max(m_lastEventMs,
                 convertTimestamp(getUint64(event, "timestamp"), fightStartTime));
         }
@@ -396,7 +396,7 @@ void WclToAwowAdapter::processEvent(
     uint64_t fightStartTime,
     ExtractedData& output
 ) {
-    if (!event.HasMember("type") || !event["type"].IsString()) {
+    if (!has(event, "type") || !event["type"].IsString()) {
         return;
     }
 

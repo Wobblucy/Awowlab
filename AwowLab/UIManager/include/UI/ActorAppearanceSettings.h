@@ -16,48 +16,30 @@
 #include "../../Parser/Include/structures.h"  // For UnitReaction
 #include "Core/UnifiedSettings.h"
 
-// Role classification for automatic shape assignment
-enum class ActorRole : uint8_t {
-    Unknown = 0,     // Default - uses sphere
-    Tank,            // Shield shape
-    Healer,          // Medic cross shape
-    MeleeDPS,        // Sword shape
-    RangedDPS        // Bow shape
-};
+enum class ActorRole : uint8_t { Unknown = 0, Tank, Healer, MeleeDPS, RangedDPS };
 
-// Shape types available for actors
+// What a unit without a model is drawn as. Nobody picks one.
 enum class ActorShape : uint8_t {
-    Sphere = 0,      // Default for Players
-    Cube,            // Default for Non-players
-    Shield,          // Tank role
-    MedicCross,      // Healer role
-    Sword,           // Melee DPS role
-    Bow,             // Ranged DPS role
-    Cone,            // Pointy cone
-    Cylinder,        // Barrel/pill shape
-    Diamond,         // Octahedron (double pyramid)
-    Pyramid,         // Single pyramid
-    Star,            // 3D star
-    ClassIcon,       // Textured disc with spec icon
-    COUNT            // For iteration/array sizing
+    Sphere = 0,      // enemies, NPCs and pets without a model
+    Cone,            // Play Along's character, pointing where it looks
+    ClassIcon,       // players: a coin with their spec's icon
+    COUNT
 };
 
-// Individual appearance override (color, shape, size)
+// Individual appearance override (model, color, size)
 struct AppearanceOverride {
-    std::optional<ActorShape> shape;
-    std::optional<std::string> customShapeName;  // Takes precedence over shape if set
+    std::optional<std::string> customShapeName;  // A model of the user's
     std::optional<float> r, g, b;     // Color override (0-1 range)
     std::optional<float> scale;        // Size multiplier (default 1.0)
     std::optional<float> rotationX, rotationY, rotationZ;  // Rotation in degrees (for custom models)
     std::string unitName;              // who a change by GUID is for, as Settings lists it; not a change itself
 
     bool hasAnyOverride() const {
-        return shape.has_value() || customShapeName.has_value() || r.has_value() || scale.has_value() ||
+        return customShapeName.has_value() || r.has_value() || scale.has_value() ||
                rotationX.has_value() || rotationY.has_value() || rotationZ.has_value();
     }
 
     void clear() {
-        shape.reset();
         customShapeName.reset();
         r.reset();
         g.reset();
@@ -73,7 +55,7 @@ struct AppearanceOverride {
 // Resolved appearance for rendering (no optionals - all values concrete)
 struct ResolvedAppearance {
     ActorShape shape = ActorShape::Sphere;
-    std::string customShapeName;  // Non-empty if using custom shape
+    std::string customShapeName;  // Non-empty if it has a model
     float r = 1.0f, g = 1.0f, b = 1.0f;
     float scale = 1.0f;
     // For creatures of a known size: how many times the plain models' footprint it is
@@ -92,26 +74,13 @@ struct ColorPreset {
     bool isSet = false;  // True if user has saved a color here
 };
 
-// How players show in the scene: their spec's icon on a coin, or their role
-// as a shape (in their class colour)
-enum class PlayerLook : uint8_t { RoleShapes, SpecIcons };
-
 // How enemies show: always as the plain models that come with the app, or as they look
 // in the game where the player has made that fight's art, standing still or moving
 enum class EnemyLook : uint8_t { Plain, InGameStill, InGame };
 
-// Role-based default shapes (editable by user)
+// How units look by default (editable by user)
 struct RoleDefaults {
-    PlayerLook playerLook = PlayerLook::SpecIcons;
     EnemyLook enemyLook = EnemyLook::InGame;
-    ActorShape tankShape = ActorShape::Shield;
-    ActorShape healerShape = ActorShape::MedicCross;
-    ActorShape meleeDPSShape = ActorShape::Sword;
-    ActorShape rangedDPSShape = ActorShape::Bow;
-    ActorShape unknownPlayerShape = ActorShape::Sphere;   // no longer edited
-    ActorShape creatureShape = ActorShape::Sphere;
-    ActorShape vehicleShape = ActorShape::Cube;
-    ActorShape petShape = ActorShape::Sphere;
 
     float defaultScale = 1.0f;
 
@@ -134,8 +103,7 @@ struct CreatureSize {
     float height = 0.0f;
 };
 
-// How many of the rows Settings shows differ from a fresh install: the look,
-// the four role shapes, the size, and (Free) the enemy, pet and vehicle shapes
+// How many of the rows Settings shows differ from a fresh install: the look and the size
 int roleDefaultsDifferences(const RoleDefaults& roles);
 
 class ActorAppearanceSettings {
@@ -158,9 +126,6 @@ public:
     ResolvedAppearance resolveInherited(const std::string& guid, const std::string& actorName, ActorType actorType,
                                         UnitReaction reaction, uint16_t specId, float defaultR, float defaultG,
                                         float defaultB, bool skipName) const;
-
-    // The shape a player of this spec gets before any change of their own
-    ActorShape playerDefaultShape(uint16_t specId) const;
 
     // Health-based scaling for hostile/neutral Creatures
     void setAveragePlayerHealth(uint64_t avgHealth);
@@ -253,7 +218,7 @@ public:
         roleOverrides_.clear();
     }
 
-    // Changes made by role, class (shape or size) or spec in the old
+    // Changes made by role, class (model or size) or spec in the old
     // appearance window. They keep applying; Settings only counts them and
     // offers to clear them.
     int olderChangeCount() const;
@@ -270,8 +235,6 @@ public:
     // Utility functions
     static ActorRole getRoleFromSpecId(uint16_t specId);
     static std::string getClassFromSpecId(uint16_t specId);
-    static const char* getShapeName(ActorShape shape);
-    static ActorShape getShapeFromName(const std::string& name);
     static const char* getRoleName(ActorRole role);
     static ActorRole getRoleFromName(const std::string& name);
 
@@ -307,6 +270,5 @@ private:
     ResolvedAppearance resolve(const std::string& guid, const std::string& actorName, ActorType actorType,
                                UnitReaction reaction, uint16_t specId, float defaultR, float defaultG, float defaultB,
                                bool skipGuid, bool skipName) const;
-    ActorShape resolveDefaultShape(ActorType actorType, ActorRole role) const;
     void applyOverride(ResolvedAppearance& result, const AppearanceOverride& override) const;
 };

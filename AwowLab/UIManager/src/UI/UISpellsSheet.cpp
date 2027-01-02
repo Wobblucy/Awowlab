@@ -144,6 +144,7 @@ void UISpellsSheet::open(uint16_t specId, uint32_t spellId) {
     if (spellId != 0) {
         // The spell's own tab: casts unless it was only ever an aura
         tab_ = Tab::Casts;
+        search_[0] = '\0';  // an old search could hide it
         dirty_ = true;
     }
     replay::ReplayLayout::instance().focusNextPanel();
@@ -152,6 +153,7 @@ void UISpellsSheet::open(uint16_t specId, uint32_t spellId) {
 void UISpellsSheet::resetForNewFight() {
     rows_.clear();
     builtFor_ = nullptr;
+    specId_ = 0;  // render() takes one of the new fight's
     dirty_ = true;
     cursor_ = -1;
 }

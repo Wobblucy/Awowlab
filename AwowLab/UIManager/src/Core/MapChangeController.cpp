@@ -183,6 +183,9 @@ void MapChangeController::updateMapFromActorPositions() {
         return;
     }
 
+    // The floor went ahead to the next room; nobody is there yet
+    if (const MapChangeEvent* next = nextRoomChange(); next && next->map_id == currentMapId_) return;
+
     // Anti-flicker: don't switch if we just changed maps
     if (currentTime - lastMapChangeTime_ < MAP_STICKY_DURATION_S) {
         return;
@@ -213,7 +216,6 @@ void MapChangeController::preloadUpcomingMapTextures() {
 
     int32_t currentTime = playbackController_->getCurrentTime();
     constexpr int32_t PRELOAD_WINDOW_MS = 10000;
-    constexpr int32_t SWITCH_WINDOW_MS = 3000;
 
     for (const auto& mapEvent : mapChangeEvents_) {
         int32_t timeUntilEvent = mapEvent.timestamp_ms - currentTime;
@@ -221,23 +223,28 @@ void MapChangeController::preloadUpcomingMapTextures() {
         if (timeUntilEvent > 0 && timeUntilEvent <= PRELOAD_WINDOW_MS) {
             renderingCoordinator_->preloadMapTexture(mapEvent.map_id);
         }
-
-        // Switch a little before the event fires
-        if (timeUntilEvent > 0 && timeUntilEvent <= SWITCH_WINDOW_MS) {
-            if (mapEvent.map_id != currentMapId_) {
-                // Anti-flicker: don't switch if we just changed maps
-                double currentRealTime = awlui::Now();
-                if (currentRealTime - lastMapChangeTime_ < MAP_STICKY_DURATION_S) {
-                    break;
-                }
-
-                lastMapChangeTime_ = currentRealTime;
-                switchMap(static_cast<uint16_t>(mapEvent.map_id), mapEvent.map_name,
-                          mapEvent.x1, mapEvent.y1, mapEvent.x2, mapEvent.y2);
-            }
-            break; // Only handle the first upcoming switch
-        }
     }
+
+    // Switch a little before the event fires
+    const MapChangeEvent* next = nextRoomChange();
+    if (!next || next->map_id == currentMapId_) return;
+
+    // Anti-flicker: don't switch if we just changed maps
+    const double currentRealTime = awlui::Now();
+    if (currentRealTime - lastMapChangeTime_ < MAP_STICKY_DURATION_S) return;
+
+    lastMapChangeTime_ = currentRealTime;
+    switchMap(static_cast<uint16_t>(next->map_id), next->map_name, next->x1, next->y1, next->x2, next->y2);
+}
+
+const MapChangeEvent* MapChangeController::nextRoomChange() const {
+    constexpr int32_t kAheadMs = 3000;
+    if (!playbackController_) return nullptr;
+    const int32_t now = playbackController_->getCurrentTime();
+    for (const auto& event : mapChangeEvents_) {
+        if (event.timestamp_ms > now && event.timestamp_ms - now <= kAheadMs) return &event;
+    }
+    return nullptr;
 }
 
 void MapChangeController::clear() {

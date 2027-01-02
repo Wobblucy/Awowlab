@@ -72,6 +72,9 @@ if(MSVC)
     target_link_options(AwowLabUpdater PRIVATE
         $<$<CONFIG:Release>:/OPT:REF>   # Remove unreferenced functions
         $<$<CONFIG:Release>:/OPT:ICF>   # Identical COMDAT folding
+        # Windows' own libraries come from Windows' folder, never from beside a
+        # setup that was started in Downloads
+        /DEPENDENTLOADFLAG:0x800
     )
 endif()
 

@@ -169,8 +169,8 @@ struct SummonEventData : public BaseEventData {
 // Death Event Data
 
 struct DeathEventData : public BaseEventData {
-    int32_t recap_id = 0;               // Death recap ID, 0 if none
-    bool unconscious_on_death = false;
+    int32_t recap_id = 0;               // Death recap ID, only on PARTY_KILL
+    bool unconscious_on_death = false;  // Only pretending: Feign Death
     bool has_position = false;          // Death events don't have position
 
     // For SPELL_INSTAKILL - the killing spell

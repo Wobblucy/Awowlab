@@ -261,72 +261,6 @@ void CustomShapeRegistry::refreshFromDirectory(const std::string& directory) {
     }
 }
 
-bool CustomShapeRegistry::loadSingleModel(const std::string& name, const std::filesystem::path& path) {
-    if (device_ == VK_NULL_HANDLE) {
-        AWOW_LOG_WARNING("Models", "Model registry used before initialize(), cannot load " + name);
-        return false;
-    }
-
-    if (shapes_.find(name) != shapes_.end()) {
-        return shapes_[name].isValid;
-    }
-
-    auto modelOpt = loader_.loadModel(path.string());
-    if (!modelOpt.has_value()) {
-        AWOW_LOG_WARNING("Models", "Failed to load model: " + name);
-        loadErrors_.push_back({name, "Failed to load OBJ file"});
-        return false;
-    }
-
-    LoadedModel& model = modelOpt.value();
-
-    CustomShape shape;
-    shape.name = model.name;
-    shape.fullPath = model.fullPath;
-    shape.lastModified = model.lastModified;
-
-    if (createShapeBuffer(model, shape.buffer)) {
-        shape.isValid = true;
-
-        shape.materials.clear();
-        shape.materials.reserve(model.materialSegments.size());
-
-        for (const auto& segment : model.materialSegments) {
-            MaterialTextureInfo matInfo;
-            matInfo.startIndex = segment.startIndex;
-            matInfo.indexCount = segment.indexCount;
-            matInfo.texturePath = segment.texturePath;
-
-            if (!segment.texturePath.empty() && textureManager_) {
-                auto texOpt = textureManager_->loadTextureFromFile(segment.texturePath);
-                if (texOpt.has_value()) {
-                    matInfo.texture = texOpt.value();
-                    matInfo.hasTexture = true;
-                }
-            }
-
-            shape.materials.push_back(matInfo);
-        }
-
-        // The single-texture fields mirror the first textured material
-        for (const auto& mat : shape.materials) {
-            if (mat.hasTexture) {
-                shape.texture = mat.texture;
-                shape.diffuseTexturePath = mat.texturePath;
-                shape.hasTexture = true;
-                break;
-            }
-        }
-    } else {
-        shape.isValid = false;
-        loadErrors_.push_back({model.name, "Failed to create GPU buffers"});
-        return false;
-    }
-
-    shapes_[model.name] = std::move(shape);
-    return true;
-}
-
 const CustomShape* CustomShapeRegistry::getShape(const std::string& name) {
     auto it = shapes_.find(name);
     if (it != shapes_.end() && it->second.isValid) {
@@ -538,6 +472,28 @@ void CustomShapeRegistry::loadRotations() {
     }
 }
 
+// The model and its textures, off the main thread. False when it can't be read.
+bool CustomShapeRegistry::readModel(CustomModelLoader& loader, const std::filesystem::path& path, PendingModel& into) {
+    auto model = loader.loadModel(path.string());
+    if (!model) return false;
+    into.model = std::move(*model);
+
+    for (const auto& segment : into.model.materialSegments) {
+        if (segment.texturePath.empty()) continue;
+        int w = 0, h = 0, channels = 0;
+        const std::unique_ptr<unsigned char, decltype(&stbi_image_free)> pixels(
+            stbi_load(segment.texturePath.c_str(), &w, &h, &channels, 4), &stbi_image_free);
+        if (!pixels) continue;
+        DecodedTexture decoded;
+        decoded.path = segment.texturePath;
+        decoded.width = w;
+        decoded.height = h;
+        decoded.pixels.assign(pixels.get(), pixels.get() + static_cast<size_t>(w) * static_cast<size_t>(h) * 4);
+        into.decodedTextures.push_back(std::move(decoded));
+    }
+    return true;
+}
+
 void CustomShapeRegistry::workerThreadFunc() {
     // The main thread has its own loader for refreshFromDirectory; sharing
     // one would race on its error list.
@@ -569,32 +525,19 @@ void CustomShapeRegistry::workerThreadFunc() {
         // Parse without holding a lock. The path travels with
         // the work item because availableModels_ is rewritten on the main
         // thread by refreshFromDirectory.
-        auto modelOpt = loader.loadModel(modelPath.string());
-        if (!modelOpt) {
+        // A file can be damaged in ways a library throws at.
+        PendingModel pending;
+        pending.name = modelName;
+        bool read = false;
+        try {
+            read = readModel(loader, modelPath, pending);
+        } catch (const std::exception& e) {
+            AWOW_LOG_WARNING("Models", "Could not read " + modelName + ": " + e.what());
+        }
+        if (!read) {
             std::lock_guard<std::mutex> lock(pendingMutex_);
             loadStates_[modelName] = ModelLoadState::Failed;
             continue;
-        }
-
-        PendingModel pending;
-        pending.name = modelName;
-        pending.model = std::move(modelOpt.value());
-
-        // Decode textures here as well, off the main thread
-        for (const auto& segment : pending.model.materialSegments) {
-            if (!segment.texturePath.empty()) {
-                int w, h, channels;
-                unsigned char* pixels = stbi_load(segment.texturePath.c_str(), &w, &h, &channels, 4);
-                if (pixels) {
-                    DecodedTexture decoded;
-                    decoded.path = segment.texturePath;
-                    decoded.width = w;
-                    decoded.height = h;
-                    decoded.pixels.assign(pixels, pixels + (w * h * 4));
-                    pending.decodedTextures.push_back(std::move(decoded));
-                    stbi_image_free(pixels);
-                }
-            }
         }
 
         {
@@ -618,10 +561,9 @@ void CustomShapeRegistry::queueModelLoad(const std::string& name, const std::fil
 
         auto stateIt = loadStates_.find(name);
         if (stateIt != loadStates_.end()) {
-            ModelLoadState state = stateIt->second;
-            if (state != ModelLoadState::NotLoaded && state != ModelLoadState::Failed) {
-                return;  // Already in progress
-            }
+            // In progress, or broken. A broken one is asked for every frame;
+            // it is tried again when the folder is refreshed.
+            if (stateIt->second != ModelLoadState::NotLoaded) return;
         }
 
         loadStates_[name] = ModelLoadState::Queued;

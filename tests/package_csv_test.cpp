@@ -59,7 +59,7 @@ std::vector<Table> allTables() {
 TEST_CASE("every table's rows match its header width", "[package][reallog]") {
     std::string buffer;
     auto data = extractFromRealLog(buffer);
-    if (data.combatEvents.empty()) { WARN("no real log available; skipping"); return; }
+    if (data.combatEvents.empty()) { SKIP("no real log available"); }
 
     for (const auto& table : allTables()) {
         const auto out = tempPath(table.name);
@@ -92,14 +92,14 @@ TEST_CASE("every table's rows match its header width", "[package][reallog]") {
 TEST_CASE("scoping keeps the player and their pets", "[package][reallog]") {
     std::string buffer;
     auto data = extractFromRealLog(buffer);
-    if (data.combatEvents.empty()) { WARN("no real log available; skipping"); return; }
+    if (data.combatEvents.empty()) { SKIP("no real log available"); }
 
     // A player who actually cast something, so the tables are not empty
     std::string target;
     for (const auto& ev : data.spellCastEvents) {
         if (ev.actor_guid.rfind("Player-", 0) == 0) { target = ev.actor_guid; break; }
     }
-    if (target.empty()) { WARN("no player casts; skipping"); return; }
+    if (target.empty()) { SKIP("no player casts"); }
 
     // casts.csv is about what the player did, so every row must be theirs or a
     // pet's - never an unrelated raider
@@ -157,13 +157,13 @@ TEST_CASE("someone who heals the player's guardian isn't the player's pet", "[pa
 TEST_CASE("combat.csv keeps damage taken, not just damage done", "[package][reallog]") {
     std::string buffer;
     auto data = extractFromRealLog(buffer);
-    if (data.combatEvents.empty()) { WARN("no real log available; skipping"); return; }
+    if (data.combatEvents.empty()) { SKIP("no real log available"); }
 
     std::string target;
     for (const auto& ev : data.spellCastEvents) {
         if (ev.actor_guid.rfind("Player-", 0) == 0) { target = ev.actor_guid; break; }
     }
-    if (target.empty()) { WARN("no player casts; skipping"); return; }
+    if (target.empty()) { SKIP("no player casts"); }
 
     const auto out = tempPath("scoped_combat.csv");
     REQUIRE(awow::analysis::writeCombatCsv(out, data, target));
@@ -195,7 +195,7 @@ TEST_CASE("combat.csv keeps damage taken, not just damage done", "[package][real
 TEST_CASE("json tables are well formed", "[package][reallog]") {
     std::string buffer;
     auto data = extractFromRealLog(buffer);
-    if (data.combatEvents.empty()) { WARN("no real log available; skipping"); return; }
+    if (data.combatEvents.empty()) { SKIP("no real log available"); }
 
     const auto combatant = tempPath("combatant.json");
     const auto lookups = tempPath("lookups.json");

@@ -39,7 +39,7 @@ HERE = Path(__file__).resolve().parent
 REPO_ROOT = HERE.parent.parent
 sys.path.insert(0, str(HERE.parent))
 
-from db2_layouts import DEFAULT_VERSION, default_db2_dir, expected_hash, find_export, read_layout_hash  # noqa: E402
+from db2_layouts import BUILD_FILE, DEFAULT_VERSION, default_db2_dir, expected_hash, find_export, read_layout_hash  # noqa: E402
 
 DEFAULT_WOW_DIR = "C:/Program Files (x86)/World of Warcraft"
 # Checkouts of the borrowed tools default to folders beside this repository.
@@ -261,11 +261,14 @@ def main():
         print(f"  CHANGED  {name:<26} {expected} -> {found}")
     for name in layouts["missing"]:
         print(f"  MISSING  {name}")
-    if layouts["changed"]:
-        print("\nChanged tables need their columns checked before any generator runs.")
+    for name in layouts["unrecorded"]:
+        print(f"  NOT RECORDED  {name}")
+    (out_dir / BUILD_FILE).write_text((version or products[args.product]) + "\n", encoding="utf-8")
+    if layouts["changed"] or layouts["unrecorded"]:
+        print("\nChanged and unrecorded tables need their columns checked before any generator runs.")
         print("See docs/UPDATE-FLOW.md, Step 2.")
 
-    return 1 if (failed or convert_failures or layouts["missing"]) else 0
+    return 1 if (failed or convert_failures or any(layouts[k] for k in ("missing", "changed", "unrecorded"))) else 0
 
 
 if __name__ == "__main__":

@@ -41,19 +41,6 @@ int8_t firstCostType(const rapidjson::Value& event) {
     return -1;
 }
 
-// The power type of the first classResources entry that names one, or -1.
-int8_t firstResourceType(const rapidjson::Value& event) {
-    if (!event.HasMember("classResources") || !event["classResources"].IsArray()) {
-        return -1;
-    }
-    for (const auto& resource : event["classResources"].GetArray()) {
-        if (resource.HasMember("type") && resource["type"].IsInt()) {
-            return static_cast<int8_t>(resource["type"].GetInt());
-        }
-    }
-    return -1;
-}
-
 } // namespace
 
 void WclToAwowAdapter::processCombatantInfoEvent(
@@ -194,7 +181,7 @@ void WclToAwowAdapter::processCastEvent(
     castEvent.power_cost = firstResourceCost(event);
     castEvent.power_type = castEvent.power_cost > 0 ? firstCostType(event) : -1;
     if (castEvent.power_cost > 0) {
-        addResourceCooldownReductions(event, castEvent, timestamp, output);
+        addResourceCooldownReductions(castEvent, timestamp, output);
     }
 
     // Needed by auto-annotation triggers anchored on the target.
@@ -219,7 +206,6 @@ void WclToAwowAdapter::processCastEvent(
 }
 
 void WclToAwowAdapter::addResourceCooldownReductions(
-    const rapidjson::Value& event,
     const SpellCastEvent& cast,
     int32_t timestamp,
     ExtractedData& output
@@ -229,13 +215,8 @@ void WclToAwowAdapter::addResourceCooldownReductions(
         return;
     }
 
-    int8_t powerType = firstResourceType(event);
-    if (powerType < 0) {
-        return;
-    }
-
     const auto& modifiersByPowerType = actorIt->second.modifiers_by_power_type;
-    auto powerTypeIt = modifiersByPowerType.find(powerType);
+    auto powerTypeIt = modifiersByPowerType.find(cast.power_type);
     if (powerTypeIt == modifiersByPowerType.end()) {
         return;
     }

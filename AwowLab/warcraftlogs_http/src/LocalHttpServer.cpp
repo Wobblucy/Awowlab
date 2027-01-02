@@ -217,7 +217,9 @@ void LocalHttpServer::serverLoop(int port, int timeoutSeconds) {
                     std::string path = target.substr(0, queryPos);
                     AWOW_LOG_INFO("OAUTH", "Received request for " + path);
 
-                    bool isCallback = (path == "/callback");
+                    OAuthCallback asked;
+                    if (queryPos != std::string::npos) asked = parseQueryString(target.substr(queryPos + 1));
+                    const bool isCallback = path == "/callback" && (m_expectedState.empty() || asked.state == m_expectedState);
 
                     auto& res = conn->res;
                     res.version(conn->req.version());
@@ -226,7 +228,7 @@ void LocalHttpServer::serverLoop(int port, int timeoutSeconds) {
 
                     if (isCallback) {
                         if (queryPos != std::string::npos) {
-                            m_result = parseQueryString(target.substr(queryPos + 1));
+                            m_result = std::move(asked);
                         } else {
                             m_result.error = "invalid_callback";
                             m_result.errorDescription = "No query parameters in callback";

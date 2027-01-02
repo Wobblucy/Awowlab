@@ -19,7 +19,6 @@
 #include <filesystem>
 #include <memory>
 #include <string>
-#include <mutex>
 #include <vector>
 
 // The language as the overlay can show it: its font has no CJK glyphs, so
@@ -34,7 +33,6 @@ Locale overlayDisplayableLocale(Locale locale);
 // - Always-on-top, borderless window
 // - Real-time DPS/HPS/DTPS meters
 // - Pull history navigation
-// - View mode switching (Current Pull / Dungeon / Session)
 // - Staleness indicator
 //
 // Usage:
@@ -82,7 +80,13 @@ private:
 
     // State
     std::filesystem::path logsFolder_;
-    StatsViewMode viewMode_ = StatsViewMode::CurrentPull;
+
+    // What this frame draws: the log as it stands, and the fight or segment
+    // on show, null while that is being read. Taken once a frame.
+    std::shared_ptr<const CombatView> live_;
+    std::shared_ptr<const CombatView> view_;
+    uint32_t shownLog_ = 0;
+    void takeNewData();
 
     // Standalone-only extras (see the setters above)
     const unsigned char* uiFontData_ = nullptr;
@@ -125,9 +129,8 @@ private:
     void applyTrackedDefensives();
 
     // Segment selection (Details-style indexing)
-    // SIZE_MAX = Current (live), SIZE_MAX-1 = Overall, 0+ = historical pull index
+    // SIZE_MAX = Current (live), 0+ = past pull index
     static constexpr size_t SEGMENT_CURRENT = SIZE_MAX;
-    static constexpr size_t SEGMENT_OVERALL = SIZE_MAX - 1;
     size_t selectedSegment_ = SEGMENT_CURRENT;
 
     // When a folder is first attached (launch or folder change), the log
@@ -141,6 +144,7 @@ private:
     // Select the newest historical segment (last run's Overall, else the
     // last pull). No-op if history is empty or the user already navigated.
     void selectNewestSegment();
+    void selectSegment(size_t segment);
 
     // Modal auto-grow state. The overlay window is deliberately small
     // for at-a-glance meter viewing, so any modal opened inside it
@@ -154,10 +158,6 @@ private:
     int savedWindowW_ = 0;
     int savedWindowH_ = 0;
     void updateModalAutoGrow();
-
-    // Cached snapshot - only updated when log data changes (via onDataUpdate callback)
-    LiveLogSession::Snapshot cachedSnapshot_;
-    mutable std::mutex snapshotMutex_;  // Protects cachedSnapshot_
 
     // Persistent player-spec store for class-colored meter bars. The
     // color generator keys on string_view, so the backing GUID strings

@@ -136,7 +136,7 @@ void WorldMapTextureManager::cleanup() {
 
     // Flush any pending texture deletions before resetting the manager
     if (textureManager_) {
-        textureManager_->flushDeletionQueue(true);
+        textureManager_->flushDeletionQueue();
     }
 
     textureManager_.reset();

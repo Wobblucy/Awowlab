@@ -553,6 +553,33 @@ TEST_CASE("a stretch of the fight again brings everything of it", "[fight-plan][
     CHECK_FALSE(table.desk.sheet().rows().empty());
 }
 
+TEST_CASE("who a cast spares, and an add's other look, come along in a copy", "[fight-plan][plan-edit]") {
+    Table table;
+    const std::string orb = table.jobsOf(table.soak)[0].id;
+    REQUIRE(table.desk.change(Did::Jobs, 20, [&](FightPlan& plan) {
+        Cast& soak = *std::ranges::find(plan.casts, table.soak, &Cast::id);
+        soak.spares = {orb, "p10"};
+        soak.by = "add";
+        Enemy add = plan.enemies[0];
+        add.id = "add";
+        add.boss = false;
+        add.from = {table.soak, 0};
+        add.bodies = {{{table.soak, 2}, 146141, 1}};
+        plan.enemies.push_back(std::move(add));
+    }));
+    const auto right = [&](const FightPlan& plan, const Cast& copy) {
+        REQUIRE(copy.spares.size() == 2);
+        CHECK(copy.spares[0] != orb);
+        CHECK(std::ranges::find(plan.jobs, copy.spares[0], &Job::id)->cast == copy.id);
+        CHECK(copy.spares[1] == "p10");
+        CHECK(plan.enemies.back().bodies.at(0).from == Moment{copy.id, 2});
+    };
+    REQUIRE(table.desk.change(Did::Paste, 40, [&](FightPlan& plan) { paste(plan, table.desk.sheet(), *copyOf(plan, table.desk.sheet(), Picked::cast(table.soak), 20), 40); }));
+    right(table.desk.plan(), table.desk.plan().casts.back());
+    REQUIRE(table.desk.change(Did::Repeat, 15, [&](FightPlan& plan) { repeat(plan, table.desk.sheet(), {15, 30, 50, 1}); }));
+    right(table.desk.plan(), table.desk.plan().casts.back());
+}
+
 TEST_CASE("odd and even soaks: the first two say who and where", "[fight-plan][plan-edit]") {
     Table table;
     for (const double t : {30.0, 40.0, 50.0}) {
@@ -1066,7 +1093,12 @@ TEST_CASE("steps come over from somebody else's copy", "[fight-plan][plan-edit]"
     FightPlan nameless = other;
     renameIds(nameless, {{"mage", "p2"}, {"tank", "p1"}, {"rogue", "p3"}, {"boss", "bossy"}});
     CHECK_FALSE(differ(taken, nameless).empty());
+    // A role that goes with one of the enemies goes on doing so
+    nameless.between["melee"].with = "bossy";
     sameIds(nameless, plan);
+    CHECK(nameless.between["melee"].with == "boss");
+    playPlan(nameless);
+    nameless.between = other.between;
     CHECK(nameless.players[0].id == "mage");
     CHECK(differ(taken, nameless).empty());
     // Two change places, and nothing but who they are

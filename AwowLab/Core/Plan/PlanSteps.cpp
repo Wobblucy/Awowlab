@@ -125,12 +125,7 @@ const std::string& noteOf(const FightPlan& plan, const PlanSheet& sheet, const S
 }
 
 void setNote(FightPlan& plan, const PlanSheet& sheet, const Step& step, std::string note) {
-    // As much of it as a file may have, and no half letters
-    if (note.size() > kLongestNote) {
-        size_t end = kLongestNote;
-        while (end > 0 && (static_cast<unsigned char>(note[end]) & 0xC0) == 0x80) --end;
-        note.resize(end);
-    }
+    note = cutNote(std::move(note));
     for (const size_t cast : step.casts) {
         const auto one = std::ranges::find(plan.casts, sheet.casts()[cast].cast->id, &Cast::id);
         if (one != plan.casts.end()) one->note = std::exchange(note, {});

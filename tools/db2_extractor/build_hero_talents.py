@@ -33,7 +33,7 @@ from collections import defaultdict
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
-from db2_layouts import DEFAULT_VERSION, find_export, verify_layout, resolve_db2_dir
+from db2_layouts import DEFAULT_VERSION, find_export, record_build, verify_layout, resolve_db2_dir
 from hero_talent_specs import SPEC_HERO_TREES, check_against
 
 
@@ -237,6 +237,7 @@ def main():
     with open(output, "w", encoding="utf-8") as handle:
         json.dump(payload, handle, indent=2, ensure_ascii=False)
         handle.write("\n")
+    record_build(output, args.db2_dir)
 
     print(f"wrote {output}")
 

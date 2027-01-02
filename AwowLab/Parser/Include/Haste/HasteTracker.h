@@ -23,7 +23,8 @@ struct HasteEvent {
 
 // Per-player haste state
 struct PlayerHasteState {
-    int32_t base_haste_permille = 0;           // From haste rating
+    int32_t base_rating = 0;                   // From COMBATANT_INFO
+    int32_t base_haste_permille = 0;           // What that rating gives
     int32_t current_haste_permille = 0;        // Current total haste
     std::vector<HasteEvent> haste_timeline;    // Sorted by timestamp
 
@@ -42,6 +43,7 @@ public:
     // haste_rating is the raw COMBATANT_INFO value (e.g. 8962)
     void setBaseHasteFromRating(const std::string& player_guid, int32_t haste_rating) {
         auto& state = player_states_[player_guid];
+        state.base_rating = haste_rating;
         state.base_haste_permille = hasteRatingToPermille(haste_rating);
         state.current_haste_permille = state.base_haste_permille;
 
@@ -194,9 +196,7 @@ public:
 
 private:
     void recalculateHaste(PlayerHasteState& state) {
-        int32_t base_haste = state.base_haste_permille;
-
-        int32_t total_rating = 0;
+        int32_t total_rating = state.base_rating;
         for (const auto& [spell_id, buff_data] : state.active_rating_buffs) {
             int32_t stacks = buff_data.first;
             int32_t rating_per_stack = buff_data.second;
@@ -213,12 +213,9 @@ private:
             total_rating += buff_rating;
         }
 
-        // The base is already permille, so only the proc rating is converted
-        int32_t rating_permille = hasteRatingToPermille(total_rating);
-        int32_t haste_with_rating = base_haste + rating_permille;
-
-        // Apply percentage buffs multiplicatively on top
-        int32_t total = haste_with_rating;
+        // All rating at once, since what more of it gives depends on how much
+        // there is; the percentage buffs multiply on top
+        int32_t total = hasteRatingToPermille(total_rating);
         for (const auto& [spell_id, buff_data] : state.active_buffs) {
             const int32_t stacks = buff_data.first;
             const int32_t per_stack = buff_data.second;

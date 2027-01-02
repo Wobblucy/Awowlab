@@ -101,6 +101,8 @@ add_executable(database_tests
     database_tests.cpp
     database_regression_tests.cpp
     annotation_regression_tests.cpp
+    custom_model_tests.cpp
+    ${CMAKE_SOURCE_DIR}/AwowLab/UIManager/src/Geometry/CustomModelLoader.cpp
     boss_ability_roles_tests.cpp
     spell_facts_tests.cpp
     energize_reallog_test.cpp
@@ -220,6 +222,7 @@ target_include_directories(database_tests
         ${RAPIDJSON_INCLUDE_DIRS}
         # Key constants for the Play Along keybinds; nothing calls into ImGui
         $<TARGET_PROPERTY:imgui,INTERFACE_INCLUDE_DIRECTORIES>
+        $<TARGET_PROPERTY:tinyobjloader,INTERFACE_INCLUDE_DIRECTORIES>
 )
 
 # Benchmark comparison against a mentor log. The truncation arithmetic and
@@ -483,6 +486,7 @@ endif()
 
 add_executable(livelog_scan_tests
     livelog_scan_tests.cpp
+    ${CMAKE_SOURCE_DIR}/AwowLab/Core/Overlay/LiveLogEvents.cpp
     ${CMAKE_SOURCE_DIR}/AwowLab/Core/Overlay/LiveLogSession.cpp
     ${CMAKE_SOURCE_DIR}/AwowLab/Core/Overlay/LiveCombatStats.cpp
     ${CMAKE_SOURCE_DIR}/AwowLab/Core/Overlay/ActiveLogWatcher.cpp
@@ -496,6 +500,11 @@ add_executable(livelog_scan_tests
     ${CMAKE_SOURCE_DIR}/AwowLab/Core/Settings/Crypto.cpp
     ${CMAKE_SOURCE_DIR}/AwowLab/Core/Settings/WclSettings.cpp
     ${CMAKE_SOURCE_DIR}/AwowLab/Core/Utils/ExecutablePath.cpp
+)
+
+target_compile_definitions(livelog_scan_tests
+    PRIVATE
+        TEST_FIXTURES="${CMAKE_SOURCE_DIR}/tests/fixtures"
 )
 
 target_link_libraries(livelog_scan_tests
@@ -734,7 +743,10 @@ foreach(suite
         localization_tests color_utils_tests oauth_callback_tests update_check_tests
         render_logic_tests awlui_tests game_files_tests video_tests)
     add_test(NAME ${suite} COMMAND ${suite} WORKING_DIRECTORY $<TARGET_FILE_DIR:${suite}>)
+    # Catch2's answer when every test that ran skipped itself
+    set_tests_properties(${suite} PROPERTIES SKIP_RETURN_CODE 4)
 endforeach()
+set_tests_properties(position_test PROPERTIES SKIP_RETURN_CODE 77)
 
 # The longest suite by far, in parts that run next to each other
 set(database_parts 20)
@@ -742,7 +754,29 @@ math(EXPR last_part "${database_parts} - 1")
 foreach(part RANGE ${last_part})
     add_test(NAME database_tests_${part} COMMAND database_tests --shard-count ${database_parts} --shard-index ${part}
              WORKING_DIRECTORY $<TARGET_FILE_DIR:database_tests>)
+    set_tests_properties(database_tests_${part} PROPERTIES SKIP_RETURN_CODE 4)
 endforeach()
+
+# The data and release tools, and the game's addon (not in the public source).
+# They run on made-up tables here: real exports are for docs/UPDATE-FLOW.md, step 7.
+find_package(Python3 COMPONENTS Interpreter)
+if (Python3_Interpreter_FOUND)
+    foreach(script
+            tools/release/test_release_tools.py
+            tools/db2_extractor/test_haste_buffs.py
+            tools/db2_extractor/test_talent_mapping_preserves.py
+            tools/spell-data-generator/test_skilllineability_columns.py
+            tools/spell-data-generator/test_class_spells.py
+            tools/spell-data-generator/test_boss_rules.py
+            tests/addon/test_addon.py)
+        if (EXISTS ${CMAKE_SOURCE_DIR}/${script})
+            get_filename_component(name ${script} NAME_WE)
+            add_test(NAME ${name} COMMAND ${Python3_EXECUTABLE} -B ${CMAKE_SOURCE_DIR}/${script}
+                     WORKING_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR})
+            set_tests_properties(${name} PROPERTIES SKIP_RETURN_CODE 77 ENVIRONMENT "AWOWLAB_DB2_DIR=;PYTHONUTF8=1")
+        endif()
+    endforeach()
+endif()
 
 # Every test program reports a failed assert or abort on stderr and exits,
 # rather than opening a dialog that waits for someone to close it.

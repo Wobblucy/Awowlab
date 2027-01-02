@@ -139,6 +139,30 @@ TEST_CASE("Requests for other paths do not end the wait", "[oauth][server]") {
     CHECK(result->code == "abc");
 }
 
+TEST_CASE("A callback from somewhere else doesn't end the sign-in", "[oauth][server]") {
+    LocalHttpServer server;
+    const int port = findFreePort(server);
+    server.expectState("mine");
+    REQUIRE(server.startAsync(port, 30));
+
+    net::io_context ioc;
+    for (const char* wrong : {"/callback?error=access_denied&state=other", "/callback?code=evil", "/callback"}) {
+        tcp::socket page = connectTo(ioc, port);
+        sendGet(page, wrong);
+        readBody(page);
+        CHECK_FALSE(server.isComplete());
+    }
+    tcp::socket browser = connectTo(ioc, port);
+    sendGet(browser, "/callback?code=abc&state=mine");
+    readBody(browser);
+    CHECK(waitForComplete(server, std::chrono::seconds(5)));
+    server.stop();
+    const auto result = server.getResult();
+    REQUIRE(result.has_value());
+    CHECK(result->code == "abc");
+    CHECK(result->error.empty());
+}
+
 TEST_CASE("The error page does not echo markup from the request", "[oauth][server]") {
     LocalHttpServer server;
     int port = findFreePort(server);

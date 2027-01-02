@@ -55,6 +55,7 @@ void UIDeathsPanel::render(
         replay::ReplayLayout::instance().beginPanel("deaths", L("common.deaths"), &visible_);
     if (!frame.shown) {
         replay::ReplayLayout::instance().endPanel();
+        renderDeathBreakoutPopup();  // a window of its own
         return;
     }
 

@@ -205,6 +205,10 @@ void UIActorBreakdownPanel::refresh(const BreakdownSources& sources, const Break
         timeKey_ = timeKey;
         dirty_ = true;
     }
+    if (time.targetGuid != targetKey_) {
+        targetKey_ = time.targetGuid;
+        dirty_ = true;
+    }
 
     int32_t from = time.fromMs;
     int32_t to = time.toMs;
@@ -224,6 +228,10 @@ void UIActorBreakdownPanel::refresh(const BreakdownSources& sources, const Break
         specId_ = sources.colorGen->getSpecId(actorGuid_);
         if (roles_) roles_->prepare(actorGuid_, specId_, castSpells_);
     }
+    if (!targetKey_.empty()) {
+        combatDb->loadAgainstTarget(targetFigures_, targetRecords_, actorGuid_, targetKey_, time.targetNpcId);
+        combatDb = &targetFigures_;
+    }
     graphColour_ = breakdownActorColour(sources.colorGen, actorGuid_);
     name_ = sources.guidToName
                 ? ui::resolveActorName(actorGuid_, *sources.guidToName, 64, sources.combatGuidToName)
@@ -240,9 +248,9 @@ void UIActorBreakdownPanel::refresh(const BreakdownSources& sources, const Break
         const bool leaving = time.leaveOutSpells && !leftOutIds.empty();
         std::vector<ActorCombatStats> all;
         if (metricType_ == CombatMetricType::DamageTaken) {
-            all = combatDb->getRankedByDamageTakenWithPets(from, to, 100, true);
+            all = combatDb->getRankedByDamageTakenWithPets(from, to, SIZE_MAX, true);
         } else {
-            all = combatDb->getRankedByActorWithPets(metricType_, from, to, 100, true,
+            all = combatDb->getRankedByActorWithPets(metricType_, from, to, SIZE_MAX, true,
                                                      leaving ? &leftOutIds : nullptr);
         }
         for (auto& actor : all) {
@@ -282,7 +290,7 @@ void UIActorBreakdownPanel::refresh(const BreakdownSources& sources, const Break
     }
 
     buildLines(sources);
-    buildSeries(sources, time);
+    buildSeries(*combatDb, time);
 }
 
 void UIActorBreakdownPanel::buildLines(const BreakdownSources& sources) {
@@ -478,23 +486,22 @@ void UIActorBreakdownPanel::buildLines(const BreakdownSources& sources) {
     }
 }
 
-void UIActorBreakdownPanel::buildSeries(const BreakdownSources& sources, const BreakdownTime& time) {
-    const CombatDatabase* combatDb = sources.combat;
+void UIActorBreakdownPanel::buildSeries(const CombatDatabase& combatDb, const BreakdownTime& time) {
     const auto& leftOutIds = leaveOut_.getBlacklistedSpells();
     const std::unordered_set<uint32_t>* leaving =
         time.leaveOutSpells && !leftOutIds.empty() ? &leftOutIds : nullptr;
     switch (metricType_) {
         case CombatMetricType::HealingDone:
-            series_ = combatDb->getActorHealingTimeSeries(actorGuid_, 1000, leaving);
+            series_ = combatDb.getActorHealingTimeSeries(actorGuid_, 1000, leaving);
             break;
         case CombatMetricType::DamageTaken:
-            series_ = combatDb->getActorDamageTakenTimeSeries(actorGuid_, 1000, nullptr);
+            series_ = combatDb.getActorDamageTakenTimeSeries(actorGuid_, 1000, nullptr);
             break;
         case CombatMetricType::HealingReceived:
             series_.clear();   // no series for what others healed them for
             break;
         default:
-            series_ = combatDb->getActorDamageTimeSeries(actorGuid_, 1000, leaving);
+            series_ = combatDb.getActorDamageTimeSeries(actorGuid_, 1000, leaving);
             break;
     }
 

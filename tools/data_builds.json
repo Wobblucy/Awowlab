@@ -1,0 +1,32 @@
+{
+  "boss_spell_hints_12.2.json": {
+    "build": "12.2.0.71601",
+    "sha256": "9c78465b895471205765f581b63873203402bd8995060860d8b5b8ac6f91d69f"
+  },
+  "class_spells_12.2.bin": {
+    "build": "12.2.0.71601",
+    "sha256": "d94bd4295756e2282b9f24d05232a8aececf92bf358e9e356ef4612c169ff6cb"
+  },
+  "cooldown_modifiers_12.2.json": {
+    "build": "12.2.0.71601"
+  },
+  "haste_buffs_12.2.json": {
+    "build": "12.2.0.71601",
+    "sha256": "e7418430b0abb763538cd201f953033cf892214312bf94ba07cc591a6940d898"
+  },
+  "hero_talents_12.2.json": {
+    "build": "12.2.0.71601",
+    "sha256": "953c5bd4b7906888d5afc0e1a3535092b4d28b44d9a2c338a4550852a84776bf"
+  },
+  "spell_data_12.2.bin": {
+    "build": "12.2.0.71601",
+    "sha256": "1bab0037f5f95ad9417c102ddbf57a7485e05ee8934e16dcdb431335f6fd6df3"
+  },
+  "spell_icon_table.bin": {
+    "build": "12.2.0.71601"
+  },
+  "spell_names.csv.gz": {
+    "build": "12.2.0.71601",
+    "sha256": "8904eb47c72a37afcdf638789766b2b0ad9967a28e24520dec05958b1e38f6ee"
+  }
+}

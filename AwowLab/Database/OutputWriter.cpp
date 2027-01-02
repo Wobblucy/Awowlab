@@ -1,19 +1,15 @@
 #include "OutputWriter.h"
 #include "EmoteText.h"
 #include "OutputWriter/EventExtractorContext.h"
+#include "OutputWriter/CombatLines.h"
 #include "OutputWriter/Extractors/DeathResurrectExtractor.h"
 #include "OutputWriter/Extractors/AuraExtractor.h"
 #include "OutputWriter/Extractors/DispelInterruptExtractor.h"
 #include "Core/StringInterner.h"
 #include "Core/MobWeightSettings.h"
 // Parser headers
-#include "Parser/Parser_Damage.h"
 #include "Parser/Parser_Cast.h"
-#include "Parser/Parser_Heal.h"
-#include "Parser/Parser_Missed.h"
-#include "Parser/Parser_Absorb.h"
 #include "Parser/Parser_Resource.h"
-#include "Parser/Parser_Support.h"
 #include "Parser/Parser_Meta.h"
 #include "Parser/Parser_Combatant_Info.h"
 #include "Parser/Parser_Encounter.h"
@@ -117,79 +113,6 @@ ExtractedData OutputWriter::extractAllEvents(
         if (!inserted && timestamp_ms < it->second) {
             it->second = timestamp_ms;
         }
-    };
-
-    // Deduct the Aug support slice from the amplified actor's parent
-    // record so downstream aggregation reads their damage/healing net of
-    // what the supporter added. Walks backward from the tail of
-    // result.combatEvents looking for the parent that spawned this
-    // shadow event, using the same match rules verified against real
-    // logs: same source_guid, same target_guid, same spell_school,
-    // SWING <-> SWING (or both non-SWING), timestamp within +/-2ms.
-    // Support-flagged records are skipped so a shadow never matches
-    // another shadow. On no match we still credit the supporter (small
-    // drift accepted, matches the live overlay behaviour).
-    auto deductSupportFromParent = [&result](
-        uint32_t amplified_source_guid_id,
-        uint32_t target_guid_id,
-        int32_t timestamp_ms,
-        uint8_t spell_school,
-        bool is_swing,
-        int64_t support_amount,
-        int64_t support_effective,
-        CombatEventType event_type) {
-        if (amplified_source_guid_id == 0) return;
-        for (auto rit = result.combatEvents.rbegin();
-             rit != result.combatEvents.rend();
-             ++rit) {
-            if (timestamp_ms - rit->timestamp_ms > 2) break;
-            if (rit->event_type != event_type) continue;
-            if (rit->flags & CombatEventFlags::Support) continue;
-            if (rit->source_guid_id != amplified_source_guid_id) continue;
-            if (rit->target_guid_id != target_guid_id) continue;
-            if (rit->spell_school != spell_school) continue;
-            const bool parent_is_swing =
-                (rit->flags & CombatEventFlags::IsSwing) != 0;
-            if (parent_is_swing != is_swing) continue;
-            rit->amount -= support_amount;
-            rit->effective_amount -= support_effective;
-            return;
-        }
-    };
-
-    // A support record is credited to the supporter; its amounts are taken
-    // back off the amplified caster's parent record.
-    auto recordSupport = [&result, &deductSupportFromParent](
-        CombatEvent combatEvent, std::string_view amplified_source_guid, bool is_swing) {
-        deductSupportFromParent(
-            guidInterner().intern(amplified_source_guid),
-            combatEvent.target_guid_id,
-            combatEvent.timestamp_ms,
-            combatEvent.spell_school,
-            is_swing,
-            combatEvent.amount,
-            combatEvent.effective_amount,
-            combatEvent.event_type);
-        result.combatEvents.push_back(std::move(combatEvent));
-    };
-
-    auto recordDamage = [&result](const auto& data, uint8_t school, uint16_t flags) {
-        auto combatEvent = createDamageCombatEvent(
-            data.source_guid, data.dest_guid, data.advanced_info.owner_guid,
-            data.timestamp_ms, data.spell.spell_id, data.amount, data.mitigated_amount,
-            data.overkill, data.absorbed, data.blocked, data.resisted,
-            school, data.critical);
-        combatEvent.flags = flags;
-
-        // Friendly fire (self-damage, Spirit Link, etc.) stays a damage
-        // record so it still counts as damage taken by the target;
-        // damage-done queries skip the flag. Same accounting as the Details!
-        // addon. Both sides must be friendly - a target-only check would
-        // also catch every boss hit on a player.
-        if (data.source_flags.isFriendly() && data.dest_flags.isFriendly()) {
-            combatEvent.flags |= CombatEventFlags::FriendlyFire;
-        }
-        result.combatEvents.push_back(std::move(combatEvent));
     };
 
     // A cast that started but ended without succeeding
@@ -307,7 +230,7 @@ ExtractedData OutputWriter::extractAllEvents(
         }
 
         // Deaths, auras and dispels carry no position data, so they are handled first
-        if (extractDeathResurrectEvent(eventType, tokens, result, registerGuidName)) {
+        if (extractDeathResurrectEvent(eventType, tokens, result.deathEvents, result.resurrectEvents, registerGuidName)) {
             continue;
         }
 
@@ -318,7 +241,7 @@ ExtractedData OutputWriter::extractAllEvents(
             }
         }
 
-        if (extractDispelInterruptEvent(eventType, tokens, result, registerSpellName, registerGuidName)) {
+        if (extractDispelInterruptEvent(eventType, tokens, result.dispelInterruptEvents, registerSpellName, registerGuidName)) {
             continue;
         }
 
@@ -360,8 +283,9 @@ ExtractedData OutputWriter::extractAllEvents(
             continue;
         }
 
-        // Skip lines that are too short for position events
-        if (tokens.size() < 14) {
+        // Skip lines too short for what follows. A dodged or parried swing is
+        // the shortest, with 13.
+        if (tokens.size() < 13) {
             continue;
         }
         UnitRendering ur{};
@@ -394,360 +318,23 @@ ExtractedData OutputWriter::extractAllEvents(
             doPopulateCommon(data);
         };
 
-        if (eventType == "SPELL_DAMAGE" || eventType == "RANGE_DAMAGE") {
-            if (tokens.size() >= parser::EventParser<parser::SpellDamageTag>::expected_token_count()) {
-                auto data = parser::EventParser<parser::SpellDamageTag>::parse_and_return(tokens);
-                notePositionedEvent(data);
-                registerSpellName(data.spell.spell_id, data.spell.spell_name);
-
-                const uint16_t flags = buildDamageFlags(
-                    data.critical, data.overkill, data.absorbed, data.blocked, data.resisted,
-                    data.glancing, data.crushing, data.is_off_hand);
-                recordDamage(data, static_cast<uint8_t>(data.damage_school), flags);
+        // Damage, healing, absorbs and misses, read the same way for the overlay
+        const auto combat = [&result](CombatEvent&& event) { result.combatEvents.push_back(std::move(event)); };
+        const auto support = [&](CombatEvent&& event, std::string_view sourceGuid, bool isSwing) {
+            if (const auto source = guidInterner().intern(sourceGuid); source != StringInterner::INVALID) {
+                takeShareOffHit(result.combatEvents, event, isSwing, [&](const CombatEvent& hit) {
+                    return hit.event_type == event.event_type && hit.source_guid_id == source;
+                });
             }
-        } else if (eventType == "SPELL_PERIODIC_DAMAGE") {
-            if (tokens.size() >= parser::EventParser<parser::SpellPeriodicDamageTag>::expected_token_count()) {
-                auto data = parser::EventParser<parser::SpellPeriodicDamageTag>::parse_and_return(tokens);
-                notePositionedEvent(data);
-                registerSpellName(data.spell.spell_id, data.spell.spell_name);
+            combat(std::move(event));
+        };
+        const auto missed = [&result](MissedEvent&& event) { result.missedEvents.push_back(std::move(event)); };
+        const auto absorbed = [&result](AbsorbEvent&& event) { result.absorbEvents.push_back(std::move(event)); };
+        const CombatSink sink{notePositionedEvent, registerGuidName, registerSpellName,
+                              combat, support, missed, absorbed};
 
-                const uint16_t flags = buildDamageFlags(
-                    data.critical, data.overkill, data.absorbed, data.blocked, data.resisted,
-                    false, false, false, true);  // is_periodic = true
-                recordDamage(data, static_cast<uint8_t>(data.damage_school), flags);
-            }
-        } else if (eventType == "SWING_DAMAGE_LANDED") {
-            if (tokens.size() >= parser::EventParser<parser::SwingDamageLandedTag>::expected_token_count()) {
-                auto data = parser::EventParser<parser::SwingDamageLandedTag>::parse_and_return(tokens);
-                notePositionedEvent(data);
-                registerSpellName(data.spell.spell_id, data.spell.spell_name);
-
-                const uint16_t flags = buildDamageFlags(
-                    data.critical, data.overkill, data.absorbed, data.blocked, data.resisted,
-                    data.glancing, data.crushing, data.is_off_hand, false, true);  // is_swing = true
-                recordDamage(data, static_cast<uint8_t>(data.spell.spell_school), flags);
-            }
-        } else if (eventType == "DAMAGE_SPLIT") {
-            if (tokens.size() >= parser::EventParser<parser::DamageSplitTag>::expected_token_count()) {
-                auto data = parser::EventParser<parser::DamageSplitTag>::parse_and_return(tokens);
-                notePositionedEvent(data);
-                registerSpellName(data.spell.spell_id, data.spell.spell_name);
-
-                const uint16_t flags = buildDamageFlags(
-                    data.critical, 0, data.absorbed, 0, 0, false, false, false);
-                recordDamage(data, static_cast<uint8_t>(data.damage_school), flags);
-            }
-        }
-        // Store all miss types for debug dumping, but only create CombatEvents for ABSORB
-        else if (eventType == "SPELL_MISSED" || eventType == "SPELL_PERIODIC_MISSED") {
-            if (tokens.size() >= parser::EventParser<parser::SpellMissedTag>::expected_token_count()) {
-                auto data = parser::EventParser<parser::SpellMissedTag>::parse_and_return(tokens);
-                ur.timestamp_ms = data.timestamp_ms;
-                parsed = false;
-
-                // Register GUID->Name mappings for all miss types
-                registerGuidName(data.source_guid, data.source_name);
-                registerGuidName(data.dest_guid, data.dest_name);
-                registerSpellName(data.spell.spell_id, data.spell.spell_name);
-
-                // Store MissedEvent for debug dumping (all miss types)
-                MissedEvent missedEvent;
-                missedEvent.source_guid = std::string(data.source_guid);
-                missedEvent.source_name = std::string(data.source_name);
-                missedEvent.target_guid = std::string(data.dest_guid);
-                missedEvent.target_name = std::string(data.dest_name);
-                missedEvent.spell_id = data.spell.spell_id;
-                missedEvent.spell_name = std::string(data.spell.spell_name);
-                missedEvent.timestamp_ms = data.timestamp_ms;
-                missedEvent.miss_type = data.miss_type;
-                missedEvent.amount_missed = data.amount_missed;
-                missedEvent.blocked_amount = data.blocked_amount;
-                missedEvent.is_offhand = data.is_off_hand;
-                missedEvent.is_critical = data.critical;
-                missedEvent.is_periodic = (eventType == "SPELL_PERIODIC_MISSED");
-                result.missedEvents.push_back(std::move(missedEvent));
-
-                // Only create CombatEvents for ABSORB misses (treated as 0-damage hits)
-                if (data.miss_type == MissType::ABSORB) {
-                    CombatEvent combatEvent;
-                    combatEvent.source_guid_id = guidInterner().intern(data.source_guid);
-                    combatEvent.target_guid_id = guidInterner().intern(data.dest_guid);
-                    combatEvent.owner_guid_id = 0;
-                    combatEvent.timestamp_ms = data.timestamp_ms;
-                    combatEvent.spell_id = data.spell.spell_id;
-                    combatEvent.amount = 0;
-                    combatEvent.effective_amount = 0;
-                    combatEvent.absorbed = data.amount_missed;
-                    combatEvent.blocked = 0;
-                    combatEvent.resisted = 0;
-                    combatEvent.spell_school = static_cast<uint8_t>(data.spell.spell_school);
-                    combatEvent.event_type = CombatEventType::DamageDealt;
-
-                    uint16_t flags = CombatEventFlags::Absorbed;
-                    if (eventType == "SPELL_PERIODIC_MISSED") {
-                        flags |= CombatEventFlags::Periodic;
-                    }
-                    if (data.critical) flags |= CombatEventFlags::Critical;
-                    combatEvent.flags = flags;
-
-                    result.combatEvents.push_back(std::move(combatEvent));
-                }
-            }
-        } else if (eventType == "SWING_MISSED") {
-            if (tokens.size() >= parser::EventParser<parser::SwingMissedTag>::expected_token_count()) {
-                auto data = parser::EventParser<parser::SwingMissedTag>::parse_and_return(tokens);
-                ur.timestamp_ms = data.timestamp_ms;
-                parsed = false;
-
-                // Register GUID->Name mappings
-                registerGuidName(data.source_guid, data.source_name);
-                registerGuidName(data.dest_guid, data.dest_name);
-
-                // Store MissedEvent for debug dumping (all miss types)
-                MissedEvent missedEvent;
-                missedEvent.source_guid = std::string(data.source_guid);
-                missedEvent.source_name = std::string(data.source_name);
-                missedEvent.target_guid = std::string(data.dest_guid);
-                missedEvent.target_name = std::string(data.dest_name);
-                missedEvent.spell_id = 1;  // Melee (spell_id=1 is synthetic melee ID)
-                missedEvent.spell_name = "Melee";
-                missedEvent.timestamp_ms = data.timestamp_ms;
-                missedEvent.miss_type = data.miss_type;
-                missedEvent.amount_missed = data.amount_missed;
-                missedEvent.blocked_amount = 0;
-                missedEvent.is_offhand = data.is_off_hand;
-                missedEvent.is_critical = data.critical;
-                missedEvent.is_periodic = false;
-                result.missedEvents.push_back(std::move(missedEvent));
-
-                // Only create CombatEvents for ABSORB misses
-                if (data.miss_type == MissType::ABSORB) {
-                    CombatEvent combatEvent;
-                    combatEvent.source_guid_id = guidInterner().intern(data.source_guid);
-                    combatEvent.target_guid_id = guidInterner().intern(data.dest_guid);
-                    combatEvent.owner_guid_id = 0;
-                    combatEvent.timestamp_ms = data.timestamp_ms;
-                    combatEvent.spell_id = 1;  // Melee (spell_id=1 is synthetic melee ID)
-                    combatEvent.amount = 0;
-                    combatEvent.effective_amount = 0;
-                    combatEvent.absorbed = data.amount_missed;
-                    combatEvent.blocked = 0;
-                    combatEvent.resisted = 0;
-                    combatEvent.spell_school = static_cast<uint8_t>(SpellSchool::Physical);
-                    combatEvent.event_type = CombatEventType::DamageDealt;
-
-                    uint16_t flags = CombatEventFlags::Absorbed | CombatEventFlags::IsSwing;
-                    if (data.is_off_hand) flags |= CombatEventFlags::OffHand;
-                    if (data.critical) flags |= CombatEventFlags::Critical;
-                    combatEvent.flags = flags;
-
-                    result.combatEvents.push_back(std::move(combatEvent));
-                }
-            }
-        }
-        // Store absorb events (shields absorbing damage)
-        else if (eventType == "SPELL_ABSORBED") {
-            if (tokens.size() >= parser::EventParser<parser::SpellAbsorbedTag>::minimum_token_count()) {
-                auto data = parser::EventParser<parser::SpellAbsorbedTag>::parse_and_return(tokens);
-                ur.timestamp_ms = data.timestamp_ms;
-                parsed = false;
-
-                // Register GUID->Name mappings
-                registerGuidName(data.source_guid, data.source_name);
-                registerGuidName(data.dest_guid, data.dest_name);
-                registerGuidName(data.absorber_guid, data.absorber_name);
-                if (data.spell.spell_id > 0) {
-                    registerSpellName(data.spell.spell_id, data.spell.spell_name);
-                }
-                registerSpellName(data.absorb_spell_id, data.absorb_spell_name);
-
-                AbsorbEvent absorbEvent;
-                absorbEvent.source_guid = std::string(data.source_guid);
-                absorbEvent.source_name = std::string(data.source_name);
-                absorbEvent.target_guid = std::string(data.dest_guid);
-                absorbEvent.target_name = std::string(data.dest_name);
-                absorbEvent.absorber_guid = std::string(data.absorber_guid);
-                absorbEvent.absorber_name = std::string(data.absorber_name);
-                absorbEvent.source_spell_id = data.spell.spell_id;
-                absorbEvent.source_spell_name = std::string(data.spell.spell_name);
-                absorbEvent.absorb_spell_id = data.absorb_spell_id;
-                absorbEvent.absorb_spell_name = std::string(data.absorb_spell_name);
-                absorbEvent.timestamp_ms = data.timestamp_ms;
-                absorbEvent.absorbed_amount = data.amount;
-                absorbEvent.total_damage = 0;  // Not available in SPELL_ABSORBED
-                absorbEvent.supporter_guid = "";
-                result.absorbEvents.push_back(std::move(absorbEvent));
-
-                // Create CombatEvent for absorb as healing (credited to shield caster)
-                auto combatEvent = createHealCombatEvent(
-                    data.absorber_guid, data.dest_guid, std::string_view{},
-                    data.timestamp_ms, data.absorb_spell_id, data.amount,
-                    0,  // absorbed = 0 (this IS the absorb, not a heal that got absorbed)
-                    0,  // overhealing = 0 (only actual absorbed damage counts)
-                    static_cast<uint8_t>(data.absorb_spell_school));
-                combatEvent.flags = CombatEventFlags::IsAbsorb;
-                result.combatEvents.push_back(std::move(combatEvent));
-            }
-        } else if (eventType == "SPELL_ABSORBED_SUPPORT") {
-            if (tokens.size() >= parser::EventParser<parser::SpellAbsorbedSupportTag>::minimum_token_count()) {
-                auto data = parser::EventParser<parser::SpellAbsorbedSupportTag>::parse_and_return(tokens);
-                ur.timestamp_ms = data.timestamp_ms;
-                parsed = false;
-
-                // Register GUID->Name mappings
-                registerGuidName(data.source_guid, data.source_name);
-                registerGuidName(data.dest_guid, data.dest_name);
-                registerGuidName(data.absorber_guid, data.absorber_name);
-                if (data.spell.spell_id > 0) {
-                    registerSpellName(data.spell.spell_id, data.spell.spell_name);
-                }
-                registerSpellName(data.absorb_spell_id, data.absorb_spell_name);
-
-                AbsorbEvent absorbEvent;
-                absorbEvent.source_guid = std::string(data.source_guid);
-                absorbEvent.source_name = std::string(data.source_name);
-                absorbEvent.target_guid = std::string(data.dest_guid);
-                absorbEvent.target_name = std::string(data.dest_name);
-                absorbEvent.absorber_guid = std::string(data.absorber_guid);
-                absorbEvent.absorber_name = std::string(data.absorber_name);
-                absorbEvent.source_spell_id = data.spell.spell_id;
-                absorbEvent.source_spell_name = std::string(data.spell.spell_name);
-                absorbEvent.absorb_spell_id = data.absorb_spell_id;
-                absorbEvent.absorb_spell_name = std::string(data.absorb_spell_name);
-                absorbEvent.timestamp_ms = data.timestamp_ms;
-                absorbEvent.absorbed_amount = data.amount;
-                absorbEvent.total_damage = 0;  // Not available in SPELL_ABSORBED_SUPPORT
-                absorbEvent.supporter_guid = std::string(data.supporter_guid);
-                result.absorbEvents.push_back(std::move(absorbEvent));
-
-                // Create CombatEvent for absorb as healing (credited to shield caster)
-                auto combatEvent = createHealCombatEvent(
-                    data.absorber_guid, data.dest_guid, std::string_view{},
-                    data.timestamp_ms, data.absorb_spell_id, data.amount,
-                    0, 0, static_cast<uint8_t>(data.absorb_spell_school));
-                combatEvent.flags = CombatEventFlags::IsAbsorb | CombatEventFlags::Support;
-                result.combatEvents.push_back(std::move(combatEvent));
-            }
-        }
-        else if (eventType == "SPELL_HEAL") {
-            if (tokens.size() >= parser::EventParser<parser::SpellHealTag>::expected_token_count()) {
-                auto data = parser::EventParser<parser::SpellHealTag>::parse_and_return(tokens);
-                notePositionedEvent(data);
-                registerSpellName(data.spell.spell_id, data.spell.spell_name);
-
-                auto combatEvent = createHealCombatEvent(
-                    data.source_guid, data.dest_guid, data.advanced_info.owner_guid,
-                    data.timestamp_ms, data.spell.spell_id, data.amount,
-                    data.absorbed, data.overhealing,
-                    static_cast<uint8_t>(data.spell.spell_school));
-                combatEvent.flags = buildHealFlags(data.critical, data.overhealing, data.absorbed);
-                result.combatEvents.push_back(std::move(combatEvent));
-            }
-        } else if (eventType == "SPELL_PERIODIC_HEAL") {
-            if (tokens.size() >= parser::EventParser<parser::SpellPeriodicHealTag>::expected_token_count()) {
-                auto data = parser::EventParser<parser::SpellPeriodicHealTag>::parse_and_return(tokens);
-                notePositionedEvent(data);
-                registerSpellName(data.spell.spell_id, data.spell.spell_name);
-
-                auto combatEvent = createHealCombatEvent(
-                    data.source_guid, data.dest_guid, data.advanced_info.owner_guid,
-                    data.timestamp_ms, data.spell.spell_id, data.amount,
-                    data.absorbed, data.overhealing,
-                    static_cast<uint8_t>(data.spell.spell_school));
-                combatEvent.flags = buildHealFlags(data.critical, data.overhealing, data.absorbed, true);
-                result.combatEvents.push_back(std::move(combatEvent));
-            }
-        }
-        // Support events (Augmentation Evoker)
-        // Support events attribute damage/healing to the supporter
-        // (e.g. Aug Evoker). The parent damage/heal event still credits
-        // the full amp'd amount to the caster; we build the shadow
-        // record for Aug AND subtract the shadow's amounts from the
-        // parent so the caster's row ends up net of Aug's contribution
-        // and the meter sum matches raid damage/healing dealt.
-        else if (eventType == "SPELL_DAMAGE_SUPPORT") {
-            if (tokens.size() >= parser::EventParser<parser::SpellDamageSupportTag>::expected_token_count()) {
-                auto data = parser::EventParser<parser::SpellDamageSupportTag>::parse_and_return(tokens);
-                notePositionedEvent(data);
-                registerSpellName(data.spell.spell_id, data.spell.spell_name);
-
-                auto combatEvent = createDamageCombatEvent(
-                    data.supporter_guid, data.dest_guid, std::string_view{},
-                    data.timestamp_ms, data.spell.spell_id, data.amount, data.mitigated_amount,
-                    data.overkill, data.absorbed, data.blocked, data.resisted,
-                    static_cast<uint8_t>(data.damage_school), data.critical);
-                combatEvent.flags = buildDamageFlags(
-                    data.critical, data.overkill, data.absorbed, data.blocked, data.resisted,
-                    data.glancing, data.crushing, false, false, false, true);  // is_support = true
-                recordSupport(std::move(combatEvent), data.source_guid, /*is_swing=*/false);
-            }
-        } else if (eventType == "SPELL_PERIODIC_DAMAGE_SUPPORT") {
-            if (tokens.size() >= parser::EventParser<parser::SpellPeriodicDamageSupportTag>::expected_token_count()) {
-                auto data = parser::EventParser<parser::SpellPeriodicDamageSupportTag>::parse_and_return(tokens);
-                notePositionedEvent(data);
-                registerSpellName(data.spell.spell_id, data.spell.spell_name);
-
-                auto combatEvent = createDamageCombatEvent(
-                    data.supporter_guid, data.dest_guid, std::string_view{},
-                    data.timestamp_ms, data.spell.spell_id, data.amount, data.mitigated_amount,
-                    data.overkill, data.absorbed, data.blocked, data.resisted,
-                    static_cast<uint8_t>(data.damage_school), data.critical);
-                // is_periodic = false to match WCL (doesn't set periodic for support events)
-                combatEvent.flags = buildDamageFlags(
-                    data.critical, data.overkill, data.absorbed, data.blocked, data.resisted,
-                    false, false, false, false, false, true);  // is_periodic = false, is_support = true
-                recordSupport(std::move(combatEvent), data.source_guid, /*is_swing=*/false);
-            }
-        } else if (eventType == "SWING_DAMAGE_LANDED_SUPPORT") {
-            if (tokens.size() >= parser::EventParser<parser::SwingDamageLandedSupportTag>::expected_token_count()) {
-                auto data = parser::EventParser<parser::SwingDamageLandedSupportTag>::parse_and_return(tokens);
-                notePositionedEvent(data);
-                registerSpellName(data.spell.spell_id, data.spell.spell_name);
-
-                auto combatEvent = createDamageCombatEvent(
-                    data.supporter_guid, data.dest_guid, std::string_view{},
-                    data.timestamp_ms, data.spell.spell_id, data.amount, data.mitigated_amount,
-                    data.overkill, data.absorbed, data.blocked, data.resisted,
-                    static_cast<uint8_t>(data.spell.spell_school), data.critical);
-                combatEvent.flags = buildDamageFlags(
-                    data.critical, data.overkill, data.absorbed, data.blocked, data.resisted,
-                    data.glancing, data.crushing, false, false, true, true);  // is_swing = true, is_support = true
-                recordSupport(std::move(combatEvent), data.source_guid, /*is_swing=*/true);
-            }
-        }
-        // WCL does not set the periodic flag on support events, even for periodic heals.
-        // WCL returns amount=effective, overheal=wasted; local logs have amount=total, overhealing=wasted
-        // So we pass overhealing to get correct effective_amount calculation
-        else if (eventType == "SPELL_HEAL_SUPPORT") {
-            if (tokens.size() >= parser::EventParser<parser::SpellHealSupportTag>::expected_token_count()) {
-                auto data = parser::EventParser<parser::SpellHealSupportTag>::parse_and_return(tokens);
-                notePositionedEvent(data);
-                registerSpellName(data.spell.spell_id, data.spell.spell_name);
-
-                auto combatEvent = createHealCombatEvent(
-                    data.supporter_guid, data.dest_guid, std::string_view{},
-                    data.timestamp_ms, data.spell.spell_id, data.amount,
-                    data.absorbed, data.overhealing,
-                    static_cast<uint8_t>(data.spell.spell_school));
-                // is_periodic = false to match WCL (doesn't set periodic for support events)
-                combatEvent.flags = buildHealFlags(data.critical, data.overhealing, data.absorbed, false, true);
-                recordSupport(std::move(combatEvent), data.source_guid, /*is_swing=*/false);
-            }
-        } else if (eventType == "SPELL_PERIODIC_HEAL_SUPPORT") {
-            if (tokens.size() >= parser::EventParser<parser::SpellPeriodicHealSupportTag>::expected_token_count()) {
-                auto data = parser::EventParser<parser::SpellPeriodicHealSupportTag>::parse_and_return(tokens);
-                notePositionedEvent(data);
-                registerSpellName(data.spell.spell_id, data.spell.spell_name);
-
-                auto combatEvent = createHealCombatEvent(
-                    data.supporter_guid, data.dest_guid, std::string_view{},
-                    data.timestamp_ms, data.spell.spell_id, data.amount,
-                    data.absorbed, data.overhealing,
-                    static_cast<uint8_t>(data.spell.spell_school));
-                // is_periodic = false to match WCL (doesn't set periodic for support events)
-                combatEvent.flags = buildHealFlags(data.critical, data.overhealing, data.absorbed, false, true);
-                recordSupport(std::move(combatEvent), data.source_guid, /*is_swing=*/false);
-            }
+        if (readCombatLine(eventType, tokens, sink)) {
+            // All of it is in the result now, apart from the unit's position
         }
         else if (eventType == "SPELL_CAST_START") {
             if (tokens.size() >= parser::EventParser<parser::SpellCastStartTag>::expected_token_count()) {

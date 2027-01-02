@@ -277,6 +277,7 @@ std::vector<uint8_t> SnapshotExporter::serializeEvents(
             ce.effective_amount = static_cast<int32_t>(std::clamp(e.effective_amount, (int64_t)INT32_MIN, (int64_t)INT32_MAX));
             ce.event_type = static_cast<uint8_t>(e.event_type);
             ce.flags = static_cast<uint8_t>(e.flags);
+            ce.more_flags = static_cast<uint8_t>(e.flags >> 8);
             ce.spell_school = e.spell_school;
             combat.push_back(ce);
         }
@@ -330,8 +331,9 @@ std::vector<uint8_t> SnapshotExporter::serializeEvents(
         const uint64_t scale = std::max(e->current_health, e->max_health) / UINT32_MAX + 1;
         ce.current_health = static_cast<uint32_t>(e->current_health / scale);
         ce.max_health = static_cast<uint32_t>(e->max_health / scale);
-        ce.current_power = e->current_power;
-        ce.max_power = static_cast<uint16_t>(std::min(e->max_power, 65535u));
+        const uint32_t powerScale = e->max_power / UINT16_MAX + 1;
+        ce.current_power = e->current_power / powerScale;
+        ce.max_power = static_cast<uint16_t>(e->max_power / powerScale);
         ce.power_type = e->power_type;
         resources.push_back(ce);
     }

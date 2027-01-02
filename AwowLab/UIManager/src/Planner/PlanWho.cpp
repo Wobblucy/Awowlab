@@ -375,6 +375,7 @@ float PlanView::drawJob(const Inputs& in, size_t index, bool manyJobs, ImVec2 at
         }
         jobMenu_ = {job.job->id, at, max, true};
         std::snprintf(jobName_, sizeof(jobName_), "%s", name.c_str());
+        jobNameWas_ = jobName_;
     }
     const bool hovered = awlui::LastItemHovered();
     if (whoever || nobody) {
@@ -548,7 +549,9 @@ void PlanView::drawJobMenu(const Inputs& in) {
     if (job.does != Does::Boss && !everyones) {
         awlui::Gap(4.0f * s);
         const bool entered = awlui::InlineField("##jobname", jobName_, sizeof(jobName_), L("planner.job_name_hint"), room);
-        if (const std::string name = jobName_; name != job.name) {
+        // As it was shown, which may not be the name it has
+        if (const std::string name = jobName_; name != jobNameWas_) {
+            jobNameWas_ = name;
             change(Did::Rename, [&](fight_plan::FightPlan& plan) {
                 // Those of a kind are called the same each time
                 if (job.does != Does::Other) fight_plan::renameAlike(plan, *sheet_, id, name);

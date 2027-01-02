@@ -2,7 +2,8 @@
 #include "../EventExtractorContext.h"
 #include "Core/Utils/ColorUtils.h"  // For awow::getActorTypeFromGuid
 #include "Parser/Parser_Unit.h"
-#include <iostream>
+#include <optional>
+#include <vector>
 
 namespace awow::extract {
 
@@ -13,8 +14,8 @@ inline constexpr int32_t kSameDeathWindowMs = 1000;
 
 // Add a death, folding it into an earlier record of the same death. The
 // merged record keeps the earlier timestamp and the instakill's spell.
-inline void recordDeath(ExtractedData& result, DeathEvent&& death) {
-    for (auto it = result.deathEvents.rbegin(); it != result.deathEvents.rend(); ++it) {
+inline void recordDeath(std::vector<DeathEvent>& deaths, DeathEvent&& death) {
+    for (auto it = deaths.rbegin(); it != deaths.rend(); ++it) {
         if (death.timestamp_ms - it->timestamp_ms > kSameDeathWindowMs) break;
         if (it->actor_guid != death.actor_guid) continue;
         if (it->killing_spell_id == 0 && death.killing_spell_id != 0) {
@@ -23,20 +24,24 @@ inline void recordDeath(ExtractedData& result, DeathEvent&& death) {
         }
         return;
     }
-    result.deathEvents.push_back(std::move(death));
+    deaths.push_back(std::move(death));
 }
 
 // Handle UNIT_DIED, UNIT_DESTROYED, SPELL_INSTAKILL, SPELL_RESURRECT events
-// Returns true if the event was handled and should be skipped in main loop
+// Returns true if the event was handled and should be skipped in main loop.
+// at is the time to note, for a caller with its own clock (the overlay).
 inline bool extractDeathResurrectEvent(
     std::string_view eventType,
     const std::vector<std::string_view>& tokens,
-    ExtractedData& result,
-    const std::function<void(std::string_view, std::string_view)>& registerGuidName
+    std::vector<DeathEvent>& deaths,
+    std::vector<ResurrectEvent>& resurrects,
+    const std::function<void(std::string_view, std::string_view)>& registerGuidName,
+    std::optional<int32_t> at = std::nullopt
 ) {
     if (eventType == "UNIT_DIED") {
         if (tokens.size() >= parser::EventParser<parser::UnitDiedTag>::expected_token_count()) {
             auto data = parser::EventParser<parser::UnitDiedTag>::parse_and_return(tokens);
+            if (data.unconscious_on_death) return true;
 
             registerGuidName(data.dest_guid, data.dest_name);
 
@@ -44,11 +49,11 @@ inline bool extractDeathResurrectEvent(
             death.actor_guid = std::string(data.dest_guid);
             death.actor_name = std::string(data.dest_name);
             death.actor_type = awow::getActorTypeFromGuid(data.dest_guid);
-            death.timestamp_ms = data.timestamp_ms;
+            death.timestamp_ms = at.value_or(data.timestamp_ms);
             death.killing_spell_id = 0;
             death.killing_spell_name = "";
 
-            recordDeath(result, std::move(death));
+            recordDeath(deaths, std::move(death));
         }
         return true;
     }
@@ -63,11 +68,11 @@ inline bool extractDeathResurrectEvent(
             death.actor_guid = std::string(data.dest_guid);
             death.actor_name = std::string(data.dest_name);
             death.actor_type = awow::getActorTypeFromGuid(data.dest_guid);
-            death.timestamp_ms = data.timestamp_ms;
+            death.timestamp_ms = at.value_or(data.timestamp_ms);
             death.killing_spell_id = 0;
             death.killing_spell_name = "";
 
-            recordDeath(result, std::move(death));
+            recordDeath(deaths, std::move(death));
         }
         return true;
     }
@@ -82,11 +87,11 @@ inline bool extractDeathResurrectEvent(
             death.actor_guid = std::string(data.dest_guid);
             death.actor_name = std::string(data.dest_name);
             death.actor_type = awow::getActorTypeFromGuid(data.dest_guid);
-            death.timestamp_ms = data.timestamp_ms;
+            death.timestamp_ms = at.value_or(data.timestamp_ms);
             death.killing_spell_id = data.spell_id;
             death.killing_spell_name = std::string(data.spell_name);
 
-            recordDeath(result, std::move(death));
+            recordDeath(deaths, std::move(death));
         }
         return true;
     }
@@ -100,10 +105,10 @@ inline bool extractDeathResurrectEvent(
             ResurrectEvent resurrect;
             resurrect.actor_guid = std::string(data.dest_guid);
             resurrect.actor_name = std::string(data.dest_name);
-            resurrect.timestamp_ms = data.timestamp_ms;
+            resurrect.timestamp_ms = at.value_or(data.timestamp_ms);
             resurrect.spell_id = data.spell.spell_id;
 
-            result.resurrectEvents.push_back(std::move(resurrect));
+            resurrects.push_back(std::move(resurrect));
         }
         return true;
     }

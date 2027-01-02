@@ -166,8 +166,7 @@ void SceneRenderer3D::renderActors(VkCommandBuffer commandBuffer,
             byHealth = appearance.byHealth;
             height = appearance.height * interpPos.scaleOverride;
         } else {
-            // No appearance settings: players are spheres, everything else cubes
-            shape = (actorType == ActorType::Player) ? ActorShape::Sphere : ActorShape::Cube;
+            shape = ActorShape::Sphere;
             colorR = defaultColor.r;
             colorG = defaultColor.g;
             colorB = defaultColor.b;

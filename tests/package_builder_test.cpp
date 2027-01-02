@@ -136,13 +136,13 @@ awow::analysis::FightData makeFight(const ExtractedData& data,
 TEST_CASE("a package zip opens and holds every promised file", "[builder][reallog]") {
     std::string buffer;
     auto data = extractFromRealLog(buffer);
-    if (data.combatEvents.empty()) { WARN("no real log available; skipping"); return; }
+    if (data.combatEvents.empty()) { SKIP("no real log available"); }
 
     std::string target;
     for (const auto& ev : data.spellCastEvents) {
         if (ev.actor_guid.rfind("Player-", 0) == 0) { target = ev.actor_guid; break; }
     }
-    if (target.empty()) { WARN("no player casts; skipping"); return; }
+    if (target.empty()) { SKIP("no player casts"); }
 
     const auto outDir = scratchDir("awl_pkg_out");
     awow::analysis::PackageRequest request;
@@ -335,21 +335,20 @@ TEST_CASE("unfilled manifest fields say null rather than zero", "[builder]") {
 // line, so this reads from the first encounter instead.
 TEST_CASE("combatant.json carries spec and talents", "[builder][reallog]") {
     const std::string path = REAL_LOG_PATH;
-    if (path.empty()) { WARN("AWOWLAB_REAL_LOG not set; skipping"); return; }
+    if (path.empty()) { SKIP("AWOWLAB_REAL_LOG not set"); }
 
     std::ifstream in(path, std::ios::binary);
-    if (!in.is_open()) { WARN("real log not readable; skipping"); return; }
+    if (!in.is_open()) { SKIP("real log not readable"); }
 
     const std::string buffer = readFromFirstEncounter(in, 20u * 1024u * 1024u);
-    if (buffer.empty()) { WARN("no encounter in the real log; skipping"); return; }
+    if (buffer.empty()) { SKIP("no encounter in the real log"); }
 
     tokenized_segment seg;
     auto lines = seg.tokenize(buffer.data(), buffer.size());
     auto data = OutputWriter::extractAllEvents(lines);
 
     if (data.combatantInfoEvents.empty()) {
-        WARN("no COMBATANT_INFO in this slice; skipping");
-        return;
+        SKIP("no COMBATANT_INFO in this slice");
     }
 
     const std::string target = data.combatantInfoEvents.front().player_guid;
@@ -419,7 +418,7 @@ TEST_CASE("a failure after the zip opens leaves nothing behind", "[builder]") {
 TEST_CASE("the resolver names spells the log left bare", "[builder][reallog]") {
     std::string buffer;
     auto data = extractFromRealLog(buffer);
-    if (data.combatEvents.empty()) { WARN("no real log available; skipping"); return; }
+    if (data.combatEvents.empty()) { SKIP("no real log available"); }
 
     auto& db = SpellNameDatabase::instance();
     db.setDataDirectory(SPELL_NAMES_DIR);
@@ -505,22 +504,22 @@ TEST_CASE("the resolver names spells the log left bare", "[builder][reallog]") {
 // mapping exists so a caller does not have to restate either.
 TEST_CASE("segment and events fill a FightInfo", "[mapping][reallog]") {
     const std::string logPath = REAL_LOG_PATH;
-    if (logPath.empty()) { WARN("AWOWLAB_REAL_LOG not set; skipping"); return; }
+    if (logPath.empty()) { SKIP("AWOWLAB_REAL_LOG not set"); }
 
     std::ifstream in(logPath, std::ios::binary);
-    if (!in.is_open()) { WARN("real log not readable; skipping"); return; }
+    if (!in.is_open()) { SKIP("real log not readable"); }
 
     const std::string buffer = readFromFirstEncounter(in, 30u * 1024u * 1024u);
-    if (buffer.empty()) { WARN("no encounter in the real log; skipping"); return; }
+    if (buffer.empty()) { SKIP("no encounter in the real log"); }
 
     const auto segments = EncounterScanner::scanForEncountersLightweight(
         buffer.data(), buffer.size());
-    if (segments.empty()) { WARN("no encounters in slice; skipping"); return; }
+    if (segments.empty()) { SKIP("no encounters in slice"); }
 
     tokenized_segment seg;
     auto lines = seg.tokenize(buffer.data(), buffer.size());
     auto data = OutputWriter::extractAllEvents(lines);
-    if (data.combatantInfoEvents.empty()) { WARN("no combatant info; skipping"); return; }
+    if (data.combatantInfoEvents.empty()) { SKIP("no combatant info"); }
 
     const std::string player = data.combatantInfoEvents.front().player_guid;
 

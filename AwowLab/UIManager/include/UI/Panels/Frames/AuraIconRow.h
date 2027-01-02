@@ -53,7 +53,7 @@ inline void drawAuraIcon(const AuraInstance& aura, uint32_t currentTimeMs, Spell
     if (remainingMs > 0) {
         drawCountdown(drawList, iconMin, size, remainingMs);
     }
-    drawStackCount(drawList, iconMax, aura.current_stacks);
+    drawStackCount(drawList, iconMax, aura.getStackCountAt(static_cast<int32_t>(currentTimeMs)));
 
     if (hovered && awlui::BeginRichTooltipNow()) {
         awlui::TextIn(awlui::TextRole::Body, awlui::theme::TextPrimary, SPELL_NAME(spellId));

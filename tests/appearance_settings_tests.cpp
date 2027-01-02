@@ -16,9 +16,8 @@
 #include <fstream>
 #include <sstream>
 
-// Settings round 10: players have a look of their own (spec icons or role
-// shapes), what a fresh install would show is counted per row, and settings
-// saved by older builds still read the way they looked.
+// What a fresh install would show is counted per row, and settings saved by
+// older builds still load: the shapes they could pick are gone.
 
 namespace {
 
@@ -39,9 +38,9 @@ std::string oldAppearance(const char* autoAssign, const char* tank = "ClassIcon"
 TEST_CASE("a fresh install differs from its defaults nowhere, and by one after one change", "[settings]") {
     RoleDefaults roles;
     CHECK(roleDefaultsDifferences(roles) == 0);
-    roles.healerShape = ActorShape::Star;
+    roles.enemyLook = EnemyLook::Plain;
     CHECK(roleDefaultsDifferences(roles) == 1);
-    roles.playerLook = PlayerLook::RoleShapes;
+    roles.defaultScale = 1.5f;
     CHECK(roleDefaultsDifferences(roles) == 2);
 
     NameplateSettings nameplates;
@@ -64,47 +63,16 @@ TEST_CASE("a fresh install differs from its defaults nowhere, and by one after o
     CHECK(cameraDifferences(camera) == 1);
 }
 
-TEST_CASE("players show their spec's icon by default, and their role as a shape on request", "[settings]") {
+TEST_CASE("players are their spec's coin, everyone else a ball until a model is found", "[settings]") {
     ActorAppearanceSettings settings;
-    const RoleDefaults& roles = settings.getRoleDefaults();
-    CHECK(roles.playerLook == PlayerLook::SpecIcons);
-    CHECK(roles.tankShape == ActorShape::Shield);
-    CHECK(roles.healerShape == ActorShape::MedicCross);
-    CHECK(roles.meleeDPSShape == ActorShape::Sword);
-    CHECK(roles.rangedDPSShape == ActorShape::Bow);
-
-    // 64 is Frost Mage, a ranged spec; 257 Holy Priest, a healer
-    const auto shapeOf = [&](uint16_t spec) {
-        return settings.resolveAppearance("Player-1-0001", "Wellcast", ActorType::Player, UnitReaction::Friendly, spec,
-                                          1, 1, 1).shape;
+    const auto shapeOf = [&](const char* guid, ActorType type, uint16_t spec) {
+        return settings.resolveAppearance(guid, "Emberlyn", type, UnitReaction::Friendly, spec, 1, 1, 1).shape;
     };
-    CHECK(shapeOf(64) == ActorShape::ClassIcon);
-    settings.getRoleDefaults().playerLook = PlayerLook::RoleShapes;
-    CHECK(shapeOf(64) == ActorShape::Bow);
-    CHECK(shapeOf(257) == ActorShape::MedicCross);
-    CHECK(shapeOf(0) == ActorShape::Sphere);
-}
-
-TEST_CASE("settings on the old default keep their spec icons", "[settings][migration]") {
-    ActorAppearanceSettings settings;
-    REQUIRE(settings.deserializeFromString(oldAppearance("1")));
-    const RoleDefaults& roles = settings.getRoleDefaults();
-    CHECK(roles.playerLook == PlayerLook::SpecIcons);
-    // Role shapes are one click away, and are the new ones then
-    CHECK(roles.tankShape == ActorShape::Shield);
-    CHECK(roles.healerShape == ActorShape::MedicCross);
-    CHECK(roles.meleeDPSShape == ActorShape::Sword);
-    CHECK(roles.rangedDPSShape == ActorShape::Bow);
-
-    // Saved again, they read back as they are
-    ActorAppearanceSettings again;
-    REQUIRE(again.deserializeFromString(settings.serializeToString()));
-    CHECK(again.getRoleDefaults().playerLook == PlayerLook::SpecIcons);
-
-    // Role shapes picked by hand stay too
-    settings.getRoleDefaults().playerLook = PlayerLook::RoleShapes;
-    REQUIRE(again.deserializeFromString(settings.serializeToString()));
-    CHECK(again.getRoleDefaults().playerLook == PlayerLook::RoleShapes);
+    CHECK(shapeOf("Player-1-0001", ActorType::Player, 64) == ActorShape::ClassIcon);
+    CHECK(shapeOf("Player-1-0001", ActorType::Player, 0) == ActorShape::ClassIcon);
+    CHECK(shapeOf("Creature-0-1-2-3-5-0000000002", ActorType::Creature, 0) == ActorShape::Sphere);
+    CHECK(shapeOf("Vehicle-0-1-2-3-5-0000000002", ActorType::Vehicle, 0) == ActorShape::Sphere);
+    CHECK(shapeOf("Pet-0-1-2-3-5-0000000002", ActorType::Pet, 0) == ActorShape::Sphere);
 }
 
 TEST_CASE("enemies show their in-game look unless it is turned off", "[settings]") {
@@ -164,50 +132,47 @@ TEST_CASE("enemies are as big as in the game where that is known, or sized by th
     CHECK(look(boss, ActorType::Creature).gameSize == Catch::Approx(10.0f));
 }
 
-TEST_CASE("role shapes turned off become spec icons", "[settings][migration]") {
+TEST_CASE("shapes picked in an older build are dropped, and what was changed beside them stays", "[settings][migration]") {
+    std::string text = oldAppearance("1", "Star");
+    text += "playerLook=RoleShapes\n\n";
+    text += "[GuidOverride:Player-1-0001]\nname=Emberlyn\nshape=Star\n\n";   // nothing but a shape
+    text += "[NameGroupOverride:Boss]\nshape=Cube\nscale=1.5\n\n";
     ActorAppearanceSettings settings;
-    REQUIRE(settings.deserializeFromString(oldAppearance("0")));
-    CHECK(settings.getRoleDefaults().playerLook == PlayerLook::SpecIcons);
-    // Role shapes are one click away, and are the new ones then
-    CHECK(settings.getRoleDefaults().tankShape == ActorShape::Shield);
-}
-
-TEST_CASE("shapes the user chose are kept", "[settings][migration]") {
-    ActorAppearanceSettings settings;
-    REQUIRE(settings.deserializeFromString(oldAppearance("1", "Star")));
-    const RoleDefaults& roles = settings.getRoleDefaults();
-    CHECK(roles.playerLook == PlayerLook::RoleShapes);
-    CHECK(roles.tankShape == ActorShape::Star);
-    CHECK(roles.healerShape == ActorShape::ClassIcon);
-
-    ActorAppearanceSettings specIcons;
-    specIcons.getRoleDefaults().playerLook = PlayerLook::SpecIcons;
-    ActorAppearanceSettings read;
-    REQUIRE(read.deserializeFromString(specIcons.serializeToString()));
-    CHECK(read.getRoleDefaults().playerLook == PlayerLook::SpecIcons);
+    settings.setDefaultModelAssignments({{5u, "boss_model"}});
+    REQUIRE(settings.deserializeFromString(text));
+    CHECK(roleDefaultsDifferences(settings.getRoleDefaults()) == 0);
+    CHECK_FALSE(settings.hasGuidOverride("Player-1-0001"));
+    CHECK(settings.resolveAppearance("Player-1-0001", "Emberlyn", ActorType::Player, UnitReaction::Friendly, 64, 1, 1, 1)
+              .shape == ActorShape::ClassIcon);
+    // A shape used to hide the boss's own model
+    const auto boss = settings.resolveAppearance("Creature-0-1-2-3-5-0000000002", "Boss", ActorType::Creature,
+                                                 UnitReaction::Hostile, 0, 1, 1, 1);
+    CHECK(boss.customShapeName == "boss_model");
+    CHECK(boss.scale == Catch::Approx(1.5f));
+    CHECK(settings.serializeToString().find("hape") == std::string::npos);
 }
 
 TEST_CASE("older changes by role, class or spec keep applying and are counted", "[settings][migration]") {
     std::string text = oldAppearance("1", "Star");
     text += "[RoleOverride:Tank]\nscale=1.5\n\n";
     text += "[ClassOverride:Mage]\ncolor=0.1,0.2,0.3\n\n";      // a class colour, which Settings shows
-    text += "[ClassOverride:Rogue]\nshape=Cube\n\n";             // an older change
-    text += "[SpecOverride:64]\nshape=Diamond\n\n";
-    text += "[GuidOverride:Player-1-0001]\nname=Wellcast\nscale=9\n\n";
+    text += "[ClassOverride:Rogue]\nscale=1.2\n\n";             // an older change
+    text += "[SpecOverride:64]\nscale=1.4\n\n";
+    text += "[GuidOverride:Player-1-0001]\nname=Emberlyn\nscale=9\n\n";
     text += "[Favorites]\nguid=Player-1-0002\n\n";
     ActorAppearanceSettings settings;
     REQUIRE(settings.deserializeFromString(text));
     CHECK(settings.olderChangeCount() == 3);
     CHECK(settings.classColourCount() == 1);
-    // A frost mage still shows the spec's diamond
+    // A frost mage is still the spec's size
     const auto mage = settings.resolveAppearance("Player-1-0003", "Frost", ActorType::Player, UnitReaction::Friendly,
                                                  64, 1, 1, 1);
-    CHECK(mage.shape == ActorShape::Diamond);
+    CHECK(mage.scale == Catch::Approx(1.4f));
     // Sizes from before are pulled into the new range, not dropped
     const AppearanceOverride* own = settings.getGuidOverride("Player-1-0001");
     REQUIRE(own);
     CHECK(own->scale.value_or(0.0f) == kUnitSizeMax);
-    CHECK(own->unitName == "Wellcast");
+    CHECK(own->unitName == "Emberlyn");
 
     settings.clearOlderChanges();
     CHECK(settings.olderChangeCount() == 0);
@@ -223,7 +188,7 @@ TEST_CASE("a settings file records its day and version, and old files still load
     const std::filesystem::path folder = std::filesystem::temp_directory_path() / "awowlab_backup_test";
     std::filesystem::create_directories(folder);
     const std::string saved = (folder / "saved.json").string();
-    settings.getRoleDefaults().healerShape = ActorShape::Star;
+    settings.getRoleDefaults().enemyLook = EnemyLook::Plain;
     REQUIRE(manager.exportToFile(saved, {"actor_appearance"}));
     {
         std::ifstream file(saved);
@@ -243,7 +208,7 @@ TEST_CASE("a settings file records its day and version, and old files still load
     CHECK(summary.appVersion == awow::VERSION);
 
     // A file from an older build: no day or version of its own, the old
-    // appearance text inside. It reads, moved to role shapes on the way.
+    // appearance text inside. It reads; its shapes are gone.
     const std::string old = (folder / "old.json").string();
     {
         std::ofstream file(old);
@@ -263,12 +228,13 @@ TEST_CASE("a settings file records its day and version, and old files still load
     std::vector<std::string> failed;
     CHECK(manager.importFromFile(old, {"actor_appearance"}, &failed) == 1);
     CHECK(failed.empty());
-    CHECK(loaded.getRoleDefaults().playerLook == PlayerLook::SpecIcons);
-    CHECK(loaded.getRoleDefaults().tankShape == ActorShape::Shield);
+    CHECK(roleDefaultsDifferences(loaded.getRoleDefaults()) == 0);
 
     // Not a settings file, and one from a newer AwowLab
     const std::string notOne = (folder / "notes.json").string();
     std::ofstream(notOne) << "{\"hello\":1}";
+    CHECK(manager.readSummary(notOne).problem == SettingsExportManager::FileSummary::Problem::NotSettings);
+    std::ofstream(notOne) << std::string(300'000, '[');
     CHECK(manager.readSummary(notOne).problem == SettingsExportManager::FileSummary::Problem::NotSettings);
     const std::string newer = (folder / "newer.json").string();
     std::ofstream(newer) << R"({"version":99,"appVersion":"9.0.0","categories":{}})";

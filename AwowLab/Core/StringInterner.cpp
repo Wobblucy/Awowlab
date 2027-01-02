@@ -1,5 +1,7 @@
 #include "StringInterner.h"
 
+#include <mutex>
+
 StringInterner::StringInterner() {
     strings_.emplace_back("");
 }
@@ -9,8 +11,13 @@ StringInterner::Id StringInterner::intern(std::string_view str) {
         return INVALID;
     }
 
-    auto it = index_.find(str);
-    if (it != index_.end()) {
+    if (const Id known = find(str); known != INVALID) {
+        return known;
+    }
+
+    std::unique_lock lock(mutex_);
+    // Another thread may have added it in between
+    if (const auto it = index_.find(str); it != index_.end()) {
         return it->second;
     }
 
@@ -25,11 +32,13 @@ StringInterner::Id StringInterner::find(std::string_view str) const {
     if (str.empty()) {
         return INVALID;
     }
+    std::shared_lock lock(mutex_);
     auto it = index_.find(str);
     return (it != index_.end()) ? it->second : INVALID;
 }
 
 std::string_view StringInterner::lookup(Id id) const {
+    std::shared_lock lock(mutex_);
     if (id >= strings_.size()) {
         return {};
     }
@@ -37,10 +46,16 @@ std::string_view StringInterner::lookup(Id id) const {
 }
 
 bool StringInterner::isValid(Id id) const {
-    return id != INVALID && id < strings_.size();
+    return id != INVALID && id < size();
+}
+
+size_t StringInterner::size() const {
+    std::shared_lock lock(mutex_);
+    return strings_.size();
 }
 
 size_t StringInterner::memoryUsage() const {
+    std::shared_lock lock(mutex_);
     size_t total = 0;
 
     total += sizeof(strings_) + strings_.size() * sizeof(std::string);
@@ -57,6 +72,7 @@ size_t StringInterner::memoryUsage() const {
 }
 
 void StringInterner::clear() {
+    std::unique_lock lock(mutex_);
     strings_.clear();
     index_.clear();
     strings_.emplace_back("");

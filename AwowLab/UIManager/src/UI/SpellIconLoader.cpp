@@ -96,7 +96,7 @@ void SpellIconLoader::cleanup() {
 
     // Flush any pending texture deletions before resetting the manager
     if (textureManager_) {
-        textureManager_->flushDeletionQueue(true);  // Skip ImGui since we're cleaning up
+        textureManager_->flushDeletionQueue();
     }
 
     textureManager_.reset();

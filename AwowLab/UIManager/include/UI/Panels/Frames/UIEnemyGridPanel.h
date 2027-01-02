@@ -64,6 +64,8 @@ public:
     // fight can match, so it is dropped between fights
     void resetForNewFight() {
         cachedEnemyOrder_.clear();
+        withoutHealth_.clear();
+        knownHealth_.clear();
         lastGuidToNameSize_ = SIZE_MAX;  // forces a rebuild on the next frame
         clickedEnemy_.reset();
     }
@@ -82,7 +84,9 @@ private:
     bool clearSelectionRequested_ = false;
 
     // Cached sorted enemy order (GUIDs only)
-    std::vector<std::string> cachedEnemyOrder_;
+    std::vector<std::string> cachedEnemyOrder_;  // the most health first
+    std::unordered_map<std::string, uint64_t> knownHealth_;
+    std::vector<std::string> withoutHealth_;     // those with no reading yet
     size_t lastGuidToNameSize_ = 0;
 
     // Reusable buffers for frame data

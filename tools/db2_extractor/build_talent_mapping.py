@@ -28,7 +28,7 @@ from pathlib import Path
 from typing import Dict, List, Optional
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
-from db2_layouts import DEFAULT_VERSION, find_export, verify_layout, resolve_db2_dir
+from db2_layouts import DEFAULT_VERSION, find_export, record_build, verify_layout, resolve_db2_dir
 
 
 def parse_traitdefinition(db2_dir: Path, version: str = DEFAULT_VERSION) -> Dict[int, int]:
@@ -266,6 +266,7 @@ def main():
         sys.exit(1)
 
     update_cooldown_modifiers(json_path, reverse_mapping)
+    record_build(json_path, db2_dir, edited_by_hand=True)
 
     # Step 4: Save full mapping for reference
     print("\n[4/4] Saving full mapping...")

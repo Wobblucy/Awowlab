@@ -1,26 +1,15 @@
 #include "Vulkan/Buffers/VulkanBufferManager3D.h"
 #include "Geometry/CustomShapeRegistry.h"
-#include "Geometry/CubeGeometry.h"
-#include "Geometry/PlaneGeometry.h"
-#include "Geometry/ShieldGeometry.h"
-#include "Geometry/MedicCrossGeometry.h"
-#include "Geometry/SwordGeometry.h"
-#include "Geometry/BowGeometry.h"
 #include "Geometry/ConeGeometry.h"
-#include "Geometry/CylinderGeometry.h"
-#include "Geometry/DiamondGeometry.h"
-#include "Geometry/PyramidGeometry.h"
-#include "Geometry/StarGeometry.h"
 #include "Geometry/ClassIconGeometry.h"
 #include "Core/ErrorLogger.h"
 #include <cstring>
 
 bool VulkanBufferManager3D::initialize(VkDevice device, VkPhysicalDevice physicalDevice,
                                       float baseSize, uint32_t sphereSegments, uint32_t sphereRings) {
-    // Every shape except the sphere is generated at its bounding width
+    // The cone and the coin are made at the sphere's width
     const float shapeSize = baseSize * 2.0f;
-    constexpr uint32_t BOW_SEGMENTS = 8;
-    constexpr uint32_t ROUND_SHAPE_SEGMENTS = 12;
+    constexpr uint32_t CONE_SEGMENTS = 12;
     constexpr uint32_t CLASS_ICON_SEGMENTS = 32;  // smooth circle for the spec icon disc
 
     std::vector<Vertex3D> vertices;
@@ -36,40 +25,11 @@ bool VulkanBufferManager3D::initialize(VkDevice device, VkPhysicalDevice physica
         return true;
     };
 
-    // Sphere is the default for players, cube for everything else
     SphereGeometry::generateUVSphere(baseSize, sphereSegments, sphereRings, vertices, indices);
     if (!upload(ActorShape::Sphere, "sphere")) return false;
 
-    CubeGeometry::generateCube(shapeSize, vertices, indices);
-    if (!upload(ActorShape::Cube, "cube")) return false;
-
-    // Role shapes
-    ShieldGeometry::generateShield(shapeSize, vertices, indices);
-    if (!upload(ActorShape::Shield, "shield")) return false;
-
-    MedicCrossGeometry::generateMedicCross(shapeSize, vertices, indices);
-    if (!upload(ActorShape::MedicCross, "medic cross")) return false;
-
-    SwordGeometry::generateSword(shapeSize, vertices, indices);
-    if (!upload(ActorShape::Sword, "sword")) return false;
-
-    BowGeometry::generateBow(shapeSize, BOW_SEGMENTS, vertices, indices);
-    if (!upload(ActorShape::Bow, "bow")) return false;
-
-    ConeGeometry::generateCone(shapeSize, ROUND_SHAPE_SEGMENTS, vertices, indices);
+    ConeGeometry::generateCone(shapeSize, CONE_SEGMENTS, vertices, indices);
     if (!upload(ActorShape::Cone, "cone")) return false;
-
-    CylinderGeometry::generateCylinder(shapeSize, ROUND_SHAPE_SEGMENTS, vertices, indices);
-    if (!upload(ActorShape::Cylinder, "cylinder")) return false;
-
-    DiamondGeometry::generateDiamond(shapeSize, vertices, indices);
-    if (!upload(ActorShape::Diamond, "diamond")) return false;
-
-    PyramidGeometry::generatePyramid(shapeSize, vertices, indices);
-    if (!upload(ActorShape::Pyramid, "pyramid")) return false;
-
-    StarGeometry::generateStar(shapeSize, vertices, indices);
-    if (!upload(ActorShape::Star, "star")) return false;
 
     ClassIconGeometry::generateClassIcon(shapeSize, CLASS_ICON_SEGMENTS, vertices, indices);
     if (!upload(ActorShape::ClassIcon, "classicon")) return false;
@@ -103,14 +63,6 @@ const ShapeBuffer& VulkanBufferManager3D::getShapeBuffer(ActorShape shape) const
     return shapeBuffers_[static_cast<size_t>(ActorShape::Sphere)];
 }
 
-bool VulkanBufferManager3D::hasShape(ActorShape shape) const {
-    size_t index = static_cast<size_t>(shape);
-    if (index < shapeBuffers_.size()) {
-        return shapeBuffers_[index].isValid();
-    }
-    return false;
-}
-
 void VulkanBufferManager3D::setCustomShapeRegistry(std::shared_ptr<CustomShapeRegistry> registry) {
     customShapeRegistry_ = std::move(registry);
 }
@@ -120,20 +72,6 @@ const ShapeBuffer* VulkanBufferManager3D::getCustomShapeBuffer(const std::string
         return customShapeRegistry_->getShapeBuffer(name);
     }
     return nullptr;
-}
-
-bool VulkanBufferManager3D::hasCustomShape(const std::string& name) const {
-    if (customShapeRegistry_) {
-        return customShapeRegistry_->hasShape(name);
-    }
-    return false;
-}
-
-std::vector<std::string> VulkanBufferManager3D::getCustomShapeNames() const {
-    if (customShapeRegistry_) {
-        return customShapeRegistry_->getShapeNames();
-    }
-    return {};
 }
 
 void VulkanBufferManager3D::updateCameraUBO([[maybe_unused]] VkDevice device, const float* viewMatrix, const float* projMatrix) {

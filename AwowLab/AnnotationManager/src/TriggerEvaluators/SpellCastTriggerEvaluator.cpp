@@ -233,11 +233,13 @@ void buildCastCache(
                     continue;
                 }
 
-                int32_t startTime = cast.start_timestamp_ms - trigger->leadTimeMs;
-                int32_t endTime = cast.end_timestamp_ms + trigger->castExtendMs;
+                // Nothing drops before the log starts or after it ends, whatever a shared trigger asks for
+                const int64_t startTime = std::max<int64_t>(int64_t{cast.start_timestamp_ms} - trigger->leadTimeMs, eventDb->getMinTimestamp());
+                const int64_t endTime = std::min<int64_t>(int64_t{cast.end_timestamp_ms} + trigger->castExtendMs, eventDb->getMaxTimestamp());
                 const int32_t interval = std::max(trigger->trailIntervalMs, kMinTrailIntervalMs);
 
-                for (int32_t t = startTime; t <= endTime; t += interval) {
+                for (int64_t step = startTime; step <= endTime; step += interval) {
+                    const int32_t t = static_cast<int32_t>(step);
                     uint64_t key = makeEventKey(trigger->id, t, actorGuid);
                     if (ctx.seenEvents.count(key)) continue;
                     ctx.seenEvents.insert(key);

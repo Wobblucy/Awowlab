@@ -122,7 +122,4 @@ private:
 
     // Max cached textures (encounter textures can be large, keep few)
     static constexpr size_t MAX_CACHED_TEXTURES = 6;
-
-    // Flag to skip ImGui calls during cleanup (when ImGui may already be shut down)
-    bool isCleaningUp_ = false;
 };

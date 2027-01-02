@@ -66,16 +66,15 @@ void EncounterDataLoader::applyCooldowns(SpellCastDatabase& spellCastDb,
                                           const awow::SpellDataTable& spellDataTable) {
     for (auto& [guid, castList] : spellCastDb.getMutableActorCasts()) {
         for (auto& cast : castList) {
-            int32_t base_cooldown = spellDataTable.getBaseCooldown(cast.spell_id);
-
-            int32_t modified_cooldown = cooldownCalc.calculateCooldown(
+            // A cast that never went out puts nothing on cooldown
+            cast.cooldown_ms = cast.cancelled ? 0 : cooldownCalc.calculateFinalCooldown(
                 cast.actor_guid,
                 cast.spell_id,
-                base_cooldown
+                spellDataTable.getBaseCooldown(cast.spell_id),
+                cast.haste_permille,
+                spellDataTable.isCooldownHasteAffected(cast.spell_id)
             );
-
-            cast.cooldown_ms = modified_cooldown;
-            cast.cooldown_ready_ms = cast.end_timestamp_ms + modified_cooldown;
+            cast.cooldown_ready_ms = cast.end_timestamp_ms + cast.cooldown_ms;
         }
     }
 }
@@ -84,18 +83,13 @@ void EncounterDataLoader::applyGCDs(SpellCastDatabase& spellCastDb,
                                      const awow::SpellDataTable& spellDataTable) {
     for (auto& [guid, castList] : spellCastDb.getMutableActorCasts()) {
         for (auto& cast : castList) {
-            int32_t base_gcd = spellDataTable.getBaseGCD(cast.spell_id);
-
-            if (base_gcd > 0 && cast.haste_permille > 0) {
-                float hasteMultiplier = 1.0f + (cast.haste_permille / 1000.0f);
-                int32_t actualGcd = static_cast<int32_t>(base_gcd / hasteMultiplier);
-
-                // Apply GCD floor (750ms for 1.5s base, 500ms for 1.0s base)
-                int32_t gcdFloor = (base_gcd >= 1500) ? 750 : 500;
-                cast.gcd_ms = std::max(actualGcd, gcdFloor);
-            } else {
-                // No haste known, or an off-GCD spell
-                cast.gcd_ms = base_gcd;
+            const int32_t base_gcd = spellDataTable.getBaseGCD(cast.spell_id);
+            cast.gcd_ms = base_gcd;
+            if (spellDataTable.isGCDHasteAffected(cast.spell_id)) {
+                // Haste never takes one below 750 ms
+                constexpr int32_t kShortestHasted = 750;
+                const int32_t hasted = awow::CooldownCalculator::hasted(base_gcd, cast.haste_permille);
+                cast.gcd_ms = std::max(hasted, std::min(base_gcd, kShortestHasted));
             }
         }
     }
@@ -133,13 +127,13 @@ DatabaseBundle EncounterDataLoader::loadFromExtractedData(ExtractedData& data) {
     // Lazy-load spell data (names + icon mappings) for spell IDs found in this encounter
     auto spellIds = data.collectAllSpellIds();
     {
-        if (perfMonitoring_) { AWOW_PERF_SCOPE("SpellNameDatabase::loadSpellIds"); }
+        AWOW_PERF_SCOPE_IF(perfMonitoring_, "SpellNameDatabase::loadSpellIds");
         SpellNameDatabase::instance().loadSpellIds(spellIds);
     }
 
     bundle.eventDb = std::make_unique<EventDatabase>();
     {
-        if (perfMonitoring_) { AWOW_PERF_SCOPE("EventDatabase::loadEvents"); }
+        AWOW_PERF_SCOPE_IF(perfMonitoring_, "EventDatabase::loadEvents");
         bundle.eventDb->loadEvents(data.actorEvents);
     }
     if (perfMonitoring_) {
@@ -149,7 +143,7 @@ DatabaseBundle EncounterDataLoader::loadFromExtractedData(ExtractedData& data) {
 
     bundle.spellCastDb = std::make_unique<SpellCastDatabase>();
     {
-        if (perfMonitoring_) { AWOW_PERF_SCOPE("SpellCastDatabase::loadSpellCasts"); }
+        AWOW_PERF_SCOPE_IF(perfMonitoring_, "SpellCastDatabase::loadSpellCasts");
 
         // WCL imports carry no per-cast haste, so it is rebuilt from auras
         if (data.fromImportedReport) {
@@ -165,37 +159,26 @@ DatabaseBundle EncounterDataLoader::loadFromExtractedData(ExtractedData& data) {
             }
 
             // Build haste timeline from aura events (buffs/debuffs that affect haste)
-            int hasteBuffsTracked = 0;
             for (const auto& aura : data.auraEvents) {
-                bool tracked = false;
                 if (aura.event_type == AuraEventType::Applied) {
-                    tracked = hasteTracker.applyBuff(aura.target_guid, aura.spell_id, aura.stacks, aura.timestamp_ms);
+                    hasteTracker.applyBuff(aura.target_guid, aura.spell_id, aura.stacks, aura.timestamp_ms);
                 } else if (aura.event_type == AuraEventType::Removed) {
-                    tracked = hasteTracker.removeBuff(aura.target_guid, aura.spell_id, aura.timestamp_ms);
+                    hasteTracker.removeBuff(aura.target_guid, aura.spell_id, aura.timestamp_ms);
                 } else if (aura.event_type == AuraEventType::AppliedDose ||
                            aura.event_type == AuraEventType::RemovedDose ||
                            aura.event_type == AuraEventType::Refresh) {
-                    tracked = hasteTracker.updateBuffStacks(aura.target_guid, aura.spell_id, aura.stacks, aura.timestamp_ms);
+                    hasteTracker.updateBuffStacks(aura.target_guid, aura.spell_id, aura.stacks, aura.timestamp_ms);
                 }
-                if (tracked) hasteBuffsTracked++;
-
             }
 
-            int castsWithHaste = 0;
-            int32_t minHaste = INT32_MAX, maxHaste = 0;
             for (auto& cast : data.spellCastEvents) {
                 if (hasteTracker.hasPlayer(cast.actor_guid)) {
                     // Use cast start time for haste lookup (haste at cast start determines GCD)
                     int32_t castTime = cast.start_timestamp_ms > 0
                         ? cast.start_timestamp_ms
                         : cast.end_timestamp_ms;
-                    int32_t haste = hasteTracker.getHasteAtTime(cast.actor_guid, castTime);
-                    cast.haste_permille = static_cast<uint16_t>(haste);
-                    if (haste > 0) {
-                        castsWithHaste++;
-                        minHaste = std::min(minHaste, haste);
-                        maxHaste = std::max(maxHaste, haste);
-                    }
+                    cast.haste_permille = haste::HasteTracker::permilleToTenthsPercent(
+                        hasteTracker.getHasteAtTime(cast.actor_guid, castTime));
                 }
             }
 
@@ -210,7 +193,7 @@ DatabaseBundle EncounterDataLoader::loadFromExtractedData(ExtractedData& data) {
 
     bundle.reductionTable = std::make_unique<awow::CooldownReductionTable>();
     {
-        if (perfMonitoring_) { AWOW_PERF_SCOPE("CooldownReductionTable::loadReductions"); }
+        AWOW_PERF_SCOPE_IF(perfMonitoring_, "CooldownReductionTable::loadReductions");
         bundle.reductionTable->loadReductions(data.cooldownReductions);
     }
     if (perfMonitoring_) {
@@ -222,7 +205,7 @@ DatabaseBundle EncounterDataLoader::loadFromExtractedData(ExtractedData& data) {
 
     bundle.talentDb = std::make_unique<awow::TalentDatabase>();
     {
-        if (perfMonitoring_) { AWOW_PERF_SCOPE("TalentDatabase::loadFromCombatantInfo"); }
+        AWOW_PERF_SCOPE_IF(perfMonitoring_, "TalentDatabase::loadFromCombatantInfo");
         bundle.talentDb->loadFromCombatantInfo(data.combatantInfoEvents);
     }
 
@@ -234,7 +217,7 @@ DatabaseBundle EncounterDataLoader::loadFromExtractedData(ExtractedData& data) {
     std::string binPath = awow::getExecutableDirectory() + "data\\spell_data_" + spellDataVersion + ".bin";
 
     {
-        if (perfMonitoring_) { AWOW_PERF_SCOPE("SpellDataTable::loadAndApplyCooldowns"); }
+        AWOW_PERF_SCOPE_IF(perfMonitoring_, "SpellDataTable::loadAndApplyCooldowns");
         bundle.spellDataTable = spellDataFrom(binPath);
         if (bundle.spellDataTable->size() > 0) {
             applyCooldowns(*bundle.spellCastDb,
@@ -244,7 +227,7 @@ DatabaseBundle EncounterDataLoader::loadFromExtractedData(ExtractedData& data) {
     }
 
     {
-        if (perfMonitoring_) { AWOW_PERF_SCOPE("ChargeManager::loadFromJson"); }
+        AWOW_PERF_SCOPE_IF(perfMonitoring_, "ChargeManager::loadFromJson");
         static const ChargeManager shipped = [] {
             ChargeManager charges;
             charges.loadFromJson(awow::getExecutableDirectory() + "data\\charge_spells.json");
@@ -264,7 +247,7 @@ DatabaseBundle EncounterDataLoader::loadFromExtractedData(ExtractedData& data) {
     // combat log never tags them with an owner.
     auto summonPetToOwner = OutputWriter::buildSummonPetToOwnerMap(data);
     {
-        if (perfMonitoring_) { AWOW_PERF_SCOPE("OutputWriter::buildActorMap"); }
+        AWOW_PERF_SCOPE_IF(perfMonitoring_, "OutputWriter::buildActorMap");
         *bundle.actorMap = OutputWriter::buildActorMap(data);
     }
     if (perfMonitoring_) {
@@ -273,7 +256,7 @@ DatabaseBundle EncounterDataLoader::loadFromExtractedData(ExtractedData& data) {
 
     bundle.resourceDb = std::make_unique<ResourceDatabase>();
     {
-        if (perfMonitoring_) { AWOW_PERF_SCOPE("ResourceDatabase::loadFromActorMap"); }
+        AWOW_PERF_SCOPE_IF(perfMonitoring_, "ResourceDatabase::loadFromActorMap");
         bundle.resourceDb->loadFromActorMap(bundle.actorMap.get());
     }
     if (perfMonitoring_) {
@@ -283,7 +266,7 @@ DatabaseBundle EncounterDataLoader::loadFromExtractedData(ExtractedData& data) {
 
     bundle.combatDb = std::make_unique<CombatDatabase>();
     {
-        if (perfMonitoring_) { AWOW_PERF_SCOPE("CombatDatabase::loadFromActorMap"); }
+        AWOW_PERF_SCOPE_IF(perfMonitoring_, "CombatDatabase::loadFromActorMap");
         bundle.combatDb->setReportNpcIds(data.actorIdToNpcId);
         bundle.combatDb->loadFromActorMap(bundle.actorMap.get(), &summonPetToOwner);
     }
@@ -294,7 +277,7 @@ DatabaseBundle EncounterDataLoader::loadFromExtractedData(ExtractedData& data) {
     // DeathDatabase reads eventDb to infer resurrections the log does not state
     bundle.deathDb = std::make_unique<DeathDatabase>();
     {
-        if (perfMonitoring_) { AWOW_PERF_SCOPE("DeathDatabase::loadEvents"); }
+        AWOW_PERF_SCOPE_IF(perfMonitoring_, "DeathDatabase::loadEvents");
         bundle.deathDb->loadEvents(data.deathEvents, data.resurrectEvents, bundle.eventDb.get());
     }
     if (perfMonitoring_) {
@@ -304,7 +287,7 @@ DatabaseBundle EncounterDataLoader::loadFromExtractedData(ExtractedData& data) {
 
     bundle.auraDb = std::make_unique<AuraDatabase>();
     {
-        if (perfMonitoring_) { AWOW_PERF_SCOPE("AuraDatabase::loadFromEvents"); }
+        AWOW_PERF_SCOPE_IF(perfMonitoring_, "AuraDatabase::loadFromEvents");
         bundle.auraDb->loadFromEvents(std::move(data.auraEvents), data.firstSeenTimestamps);
     }
     if (perfMonitoring_) {
@@ -315,7 +298,7 @@ DatabaseBundle EncounterDataLoader::loadFromExtractedData(ExtractedData& data) {
     // Boss emote lines, for phase rules
     bundle.emoteDb = std::make_unique<EmoteDatabase>();
     {
-        if (perfMonitoring_) { AWOW_PERF_SCOPE("EmoteDatabase::loadFromEvents"); }
+        AWOW_PERF_SCOPE_IF(perfMonitoring_, "EmoteDatabase::loadFromEvents");
         bundle.emoteDb->loadFromEvents(data.emoteEvents);
     }
 
@@ -356,7 +339,7 @@ DatabaseBundle EncounterDataLoader::loadFromExtractedData(ExtractedData& data) {
     // after the debug dump, which writes the raw events out first.
     bundle.dispelDb = std::make_unique<DispelDatabase>();
     {
-        if (perfMonitoring_) { AWOW_PERF_SCOPE("DispelDatabase::loadFromEvents"); }
+        AWOW_PERF_SCOPE_IF(perfMonitoring_, "DispelDatabase::loadFromEvents");
         bundle.dispelDb->loadFromEvents(std::move(data.dispelInterruptEvents));
     }
     if (perfMonitoring_) {
@@ -367,7 +350,7 @@ DatabaseBundle EncounterDataLoader::loadFromExtractedData(ExtractedData& data) {
     // Dodges, parries, blocks and misses
     bundle.avoidanceDb = std::make_unique<AvoidanceDatabase>();
     {
-        if (perfMonitoring_) { AWOW_PERF_SCOPE("AvoidanceDatabase::loadFromEvents"); }
+        AWOW_PERF_SCOPE_IF(perfMonitoring_, "AvoidanceDatabase::loadFromEvents");
         bundle.avoidanceDb->loadFromEvents(std::move(data.missedEvents));
     }
     if (perfMonitoring_) {

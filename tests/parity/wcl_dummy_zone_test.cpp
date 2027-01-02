@@ -26,14 +26,13 @@ namespace fs = std::filesystem;
 // local logs until the zone fills up.
 TEST_CASE("dummy dome rankings", "[wcl][live][dummy]") {
     if (!std::getenv("AWL_LIVE_WCL")) {
-        WARN("AWL_LIVE_WCL not set; skipping");
-        return;
+        SKIP("AWL_LIVE_WCL not set");
     }
 
     SettingsCache::instance().initialize();
     const std::string token =
         WclSettings::readFrom(SettingsCache::instance().get()).accessToken;
-    if (token.empty()) { WARN("no stored WCL token; skipping"); return; }
+    if (token.empty()) { SKIP("no stored WCL token"); }
 
     struct Config { int32_t id; const char* name; };
     // Zone 52, read out of the cached season listing.
@@ -94,7 +93,7 @@ TEST_CASE("dummy dome rankings", "[wcl][live][dummy]") {
 // anyway: a one target test says nothing about a five target one.
 TEST_CASE("dummy configurations are separate encounters", "[wcl][season][dummy]") {
     const std::string path = std::string(WCL_CACHE_DIR) + "/season_zones.json";
-    if (!fs::exists(path)) { WARN("no season listing cached; skipping"); return; }
+    if (!fs::exists(path)) { SKIP("no season listing cached"); }
 
     std::ifstream in(path, std::ios::binary);
     std::string json((std::istreambuf_iterator<char>(in)),
@@ -147,15 +146,15 @@ TEST_CASE("dummy configurations are separate encounters", "[wcl][season][dummy]"
 // carry no talents - without them a tree-specific baseline has nothing to
 // select on. One query per encounter.
 TEST_CASE("refresh havoc rankings", "[wcl][live][refresh]") {
-    if (!std::getenv("AWL_LIVE_WCL")) { WARN("AWL_LIVE_WCL not set; skipping"); return; }
+    if (!std::getenv("AWL_LIVE_WCL")) { SKIP("AWL_LIVE_WCL not set"); }
 
     SettingsCache::instance().initialize();
     const std::string token =
         WclSettings::readFrom(SettingsCache::instance().get()).accessToken;
-    if (token.empty()) { WARN("no stored WCL token; skipping"); return; }
+    if (token.empty()) { SKIP("no stored WCL token"); }
 
     const std::string zonesPath = std::string(WCL_CACHE_DIR) + "/season_zones.json";
-    if (!fs::exists(zonesPath)) { WARN("no season listing cached; skipping"); return; }
+    if (!fs::exists(zonesPath)) { SKIP("no season listing cached"); }
     std::ifstream zin(zonesPath, std::ios::binary);
     const std::string zonesJson((std::istreambuf_iterator<char>(zin)),
                                 std::istreambuf_iterator<char>());

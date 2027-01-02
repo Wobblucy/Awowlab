@@ -62,7 +62,7 @@ UIManager::~UIManager() {
         for (TextureHandle& texture : images_) {
             imageTextures_->destroyTexture(texture);
         }
-        imageTextures_->flushDeletionQueue(true);
+        imageTextures_->flushDeletionQueue();
     }
     images_.clear();
     imageTextures_.reset();

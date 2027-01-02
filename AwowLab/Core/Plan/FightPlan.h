@@ -43,6 +43,8 @@ struct Place {
 enum class Shape : uint8_t { Stack, Spread, Line, Ring };
 
 constexpr size_t kLongestNote = 240;     // bytes
+// As much of a note as a file may have, without half a letter at its end
+std::string cutNote(std::string note);
 constexpr double kLongestFight = 3600;   // seconds
 
 struct Player {

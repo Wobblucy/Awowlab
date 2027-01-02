@@ -206,6 +206,10 @@ public:
     // the log, so it must NOT be called from the poll thread - that thread can
     // be holding the session's actor-map lock, and this does real work.
     //
+    // It also writes the comparison the card reads, so with the card on screen
+    // it runs on a copy of the session, and takeComparison() brings what it
+    // made over on the card's thread.
+    //
     // selfName identifies which player to profile; live mode has no inherent
     // notion of who the user is. Returns true when a comparison was produced.
     bool compareLivePull(const std::filesystem::path& logPath,
@@ -213,6 +217,7 @@ public:
                          size_t endByteOffset,
                          uint32_t encounterId,
                          const std::string& selfName);
+    void takeComparison(const BenchmarkSession& madeBy);
 
     // Everyone who fought in a pull, for asking the user which one is them.
     //
@@ -223,14 +228,6 @@ public:
     std::vector<RosterEntry> rosterForPull(const std::filesystem::path& logPath,
                                            size_t startByteOffset,
                                            size_t endByteOffset) const;
-
-    // Set when a live comparison finishes, so the UI can raise the report card
-    // from its own thread instead of the worker touching ImGui.
-    bool consumeLiveResultReady() {
-        const bool ready = liveResultReady_;
-        liveResultReady_ = false;
-        return ready;
-    }
 
     // Raised by the report card when the reference is stale, and acted on by
     // whichever layer can re-open a log; the panel itself does not open
@@ -372,9 +369,6 @@ private:
     int32_t loadedFightId_ = 0;
     bool reportComparePending_ = false;
 
-    // Written by the worker that runs a live comparison, read by the UI
-    // thread. Atomic because those are genuinely different threads.
-    std::atomic<bool> liveResultReady_{false};
     std::string liveSkipReason_;
 
     // Every pull of the live watch, written and read on the render thread

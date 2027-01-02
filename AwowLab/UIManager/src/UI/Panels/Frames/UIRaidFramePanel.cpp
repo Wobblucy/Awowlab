@@ -54,24 +54,25 @@ void UIRaidFramePanel::render(
     frameChrome_ = (std::max(0.0f, awlui::ToolWindowSize().y - availableSize.y) + awlui::ToolWindowTitleHeight()) / scale;
 
     // Small padding around the grid edges
-    const float edgePadding = 4.0f;
+    const float edgePadding = 4.0f * scale;
+    const float gap = config_.cellPadding * scale;
 
     const int numPlayers = static_cast<int>(players.size());
 
     // Raid groups of five down each column while they fit across, otherwise
     // as many columns as fit, so every player keeps a cell
-    const float minCellWidth = 70.0f;
-    const float maxCellWidth = 120.0f;
-    const float minCellHeight = 35.0f;
+    const float minCellWidth = 70.0f * scale;
+    const float maxCellWidth = 120.0f * scale;
+    const float minCellHeight = 35.0f * scale;
     const RaidFrameGrid grid = layoutRaidFrameGrid(numPlayers, availableSize.x, edgePadding,
-                                                   config_.cellPadding, minCellWidth, maxCellWidth);
+                                                   gap, minCellWidth, maxCellWidth);
     const int rowsPerColumn = grid.rows;
     const int rows = grid.rows;
     const float cellWidth = grid.cellWidth;
     gridRows_ = rows;
 
     // Height: cells grow to fill vertical space
-    float cellHeight = (availableSize.y - 2 * edgePadding - (rows - 1) * config_.cellPadding) / rows;
+    float cellHeight = (availableSize.y - 2 * edgePadding - (rows - 1) * gap) / rows;
     cellHeight = std::max(cellHeight, minCellHeight);
 
     // Top to bottom down each column, then left to right
@@ -79,8 +80,8 @@ void UIRaidFramePanel::render(
         int col = i / rowsPerColumn;
         int row = i % rowsPerColumn;
 
-        float xPos = contentStart.x + edgePadding + col * (cellWidth + config_.cellPadding);
-        float yPos = contentStart.y + edgePadding + row * (cellHeight + config_.cellPadding);
+        float xPos = contentStart.x + edgePadding + col * (cellWidth + gap);
+        float yPos = contentStart.y + edgePadding + row * (cellHeight + gap);
 
         awlui::MoveTo(ImVec2(xPos, yPos));
 
@@ -370,7 +371,7 @@ void UIRaidFramePanel::collectSpellIcons(const RaidFramePlayer& player, float ce
             icon.texture = iconLoader->getSpellIcon(aura->spell_id);
             if (!icon.texture) icon.texture = iconLoader->getDefaultIcon();
             icon.state = awlui::SpellIconState::Active;
-            icon.stacks = aura->current_stacks;
+            icon.stacks = aura->getStackCountAt(static_cast<int32_t>(currentTimeMs));
             iconSpecs_.push_back(icon);
             iconSpellIds_.push_back(aura->spell_id);
         }

@@ -61,7 +61,7 @@ from pathlib import Path
 TOOLS_DIR = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(TOOLS_DIR))
 sys.path.insert(0, str(TOOLS_DIR / "spell-data-generator"))
-from db2_layouts import DEFAULT_VERSION, find_export, open_export, resolve_db2_dir  # noqa: E402
+from db2_layouts import DEFAULT_VERSION, find_export, open_export, record_build, resolve_db2_dir  # noqa: E402
 from extract_spell_gcd import parse_skilllineability  # noqa: E402
 
 # Aura type: modify all haste by a percentage
@@ -371,6 +371,7 @@ def main():
         handle.write('  "buffs": {\n')
         handle.write(",\n".join(lines))
         handle.write("\n  }\n}\n")
+    record_build(output, db2_dir)
 
     print(f"wrote {output}")
 

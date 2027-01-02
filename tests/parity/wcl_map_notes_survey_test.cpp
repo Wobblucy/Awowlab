@@ -71,8 +71,7 @@ TEST_CASE("shipped map rules on cached fights", "[.][wcl][mapnotes-survey]") {
     const fs::path root = WCL_CACHE_DIR;
     const fs::path rules = TRIGGERS_DIR;
     if (!fs::exists(root) || !fs::exists(rules)) {
-        WARN("no wcl_cache or trigger folder; skipping");
-        return;
+        SKIP("no wcl_cache or trigger folder");
     }
 
     size_t totalFired[2] = {0, 0};     // cast success, cast start

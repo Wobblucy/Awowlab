@@ -100,3 +100,17 @@ TEST_CASE("shipped en_US.csv holds no keys the app never uses", "[localization][
     for (const std::string& key : unused) UNSCOPED_INFO("unused key: " << key);
     CHECK(unused.empty());
 }
+
+TEST_CASE("no text in en_US.csv has the key of another", "[localization][shipped]") {
+    // The later line wins without a word, and the first one's place shows the wrong text
+    std::ifstream file(LANG_DIR "/en_US.csv");
+    REQUIRE(file);
+    std::set<std::string> seen;
+    for (std::string line; std::getline(file, line);) {
+        const size_t comma = line.find(',');
+        if (line.starts_with('#') || comma == std::string::npos) continue;
+        INFO(line);
+        CHECK(seen.insert(line.substr(0, comma)).second);
+    }
+    CHECK(seen.size() > 1000);
+}

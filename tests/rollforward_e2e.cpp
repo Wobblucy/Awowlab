@@ -58,8 +58,7 @@ std::string readPrefix(const std::string& path, size_t maxBytes) {
 TEST_CASE("A real combat log parses against the shipped spell data", "[e2e][rollforward]") {
     const std::string logPath = envLogPath();
     if (logPath.empty()) {
-        WARN("AWOWLAB_E2E_LOG not set - skipping end-to-end log check");
-        return;
+        SKIP("AWOWLAB_E2E_LOG not set");
     }
 
     std::string content = readPrefix(logPath, 64u * 1024u * 1024u);
@@ -85,8 +84,7 @@ TEST_CASE("A real combat log parses against the shipped spell data", "[e2e][roll
 TEST_CASE("Spell data answers for abilities the log actually uses", "[e2e][rollforward]") {
     const std::string logPath = envLogPath();
     if (logPath.empty()) {
-        WARN("AWOWLAB_E2E_LOG not set - skipping spell coverage check");
-        return;
+        SKIP("AWOWLAB_E2E_LOG not set");
     }
 
     awow::SpellDataTable table;

@@ -1,5 +1,4 @@
 #pragma once
-#include "PullSegment.h"
 #include "LiveLogSession.h"
 #include "Database/CombatDatabase.h"
 #include "Database/DispelDatabase.h"
@@ -8,157 +7,99 @@
 #include "Database/AuraDatabase.h"
 #include "Database/AbsorbDatabase.h"
 #include "Database/AvoidanceDatabase.h"
-#include <memory>
-#include <vector>
-#include <chrono>
-#include <atomic>
-#include <functional>
-#include <mutex>
-#include <thread>
 
-// View modes for stats aggregation
-enum class StatsViewMode {
-    CurrentPull,      // Stats for current/latest pull only
-    HistoricalPull,   // Stats for a selected historical pull
-    CurrentDungeon,   // Cumulative stats since CHALLENGE_MODE_START
-    TrashOverall,     // Aggregate all trash pulls in current dungeon
-    SessionTotal      // All stats since overlay started
+#include <condition_variable>
+#include <memory>
+#include <mutex>
+#include <optional>
+#include <string_view>
+#include <thread>
+#include <unordered_map>
+#include <unordered_set>
+#include <utility>
+
+// Everything the overlay's meters draw for one stretch of the log: the fight
+// going on, or a past segment. Finished before anyone sees it and not changed
+// afterwards, so it can be drawn without a lock for as long as it is held.
+struct CombatView {
+    std::shared_ptr<const LiveLogSession::Snapshot> log;
+    std::optional<PullSegment> past;  // the segment, if it isn't the live view
+
+    LogNames names;
+    std::unordered_map<std::string_view, std::string_view> nameViews;  // into names
+
+    // First casts and emotes, for the phase rules; the rest is in the databases
+    std::unordered_map<uint32_t, LiveFirstCast> firstCasts;
+    std::vector<EmoteEvent> emotes;
+
+    CombatDatabase combat;
+    ResourceDatabase resources;
+    AbsorbDatabase absorbs;
+    DispelDatabase dispels;
+    AvoidanceDatabase avoidance;
+    DeathDatabase deaths;
+    AuraDatabase auras;
+
+    // The pull's start and end. A past segment counts from its own start, the
+    // live view from the start of the log. An end still open is INT32_MAX.
+    std::pair<int32_t, int32_t> window() const;
+
+    static std::shared_ptr<const CombatView> make(std::shared_ptr<const LiveLogSession::Snapshot> log,
+                                                  std::optional<PullSegment> past,
+                                                  CombatDataBundle data, LogNames names);
+
+private:
+    ActorMap actors_;  // combat and resources read it
 };
 
-// Time-windowed meter queries over a LiveLogSession, for each view mode.
+// Turns what a LiveLogSession reads into views to draw. The live one is made
+// on the thread that polls the log; a past segment is read by a worker of its
+// own, so neither holds up the drawing.
 //
-//   LiveCombatStats stats;
-//   stats.attachSession(&session);
-//   auto damage = stats.getDamageRanked(StatsViewMode::CurrentPull, 20);
+//   stats.refresh(session);                // polling thread, after new data
+//   if (auto view = stats.shown()) ...     // drawing thread
 //
 class LiveCombatStats {
 public:
     LiveCombatStats();
     ~LiveCombatStats();
 
-    // Attach to a live log session (non-owning pointer)
-    void attachSession(LiveLogSession* session);
+    LiveCombatStats(const LiveCombatStats&) = delete;
+    LiveCombatStats& operator=(const LiveCombatStats&) = delete;
 
-    // Detach from session
-    void detachSession();
+    // Makes the live view anew. Only from the session's own thread.
+    void refresh(const LiveLogSession& session);
 
-    // Rebuild internal databases (call after session data updates)
-    void refresh();
+    // Forgets the log and any segment picked in it
+    void reset();
 
-    // Get damage rankings (DPS)
-    std::vector<ActorCombatStats> getDamageRanked(
-        StatsViewMode mode,
-        size_t limit = 20
-    ) const;
+    // Shows a past segment of the log in the live view. Picking another one,
+    // or going back to live, drops a reading that isn't finished.
+    void selectPastPull(size_t pullIndex, std::unordered_set<uint32_t> trackedDefensives);
+    void selectLive();
 
-    // Get healing rankings (HPS)
-    std::vector<ActorCombatStats> getHealingRanked(
-        StatsViewMode mode,
-        size_t limit = 20
-    ) const;
-
-    // Get damage taken rankings (DTPS)
-    std::vector<ActorCombatStats> getDamageTakenRanked(
-        StatsViewMode mode,
-        size_t limit = 20
-    ) const;
-
-    // Get interrupt rankings
-    std::vector<ActorDispelStats> getInterruptsRanked(
-        StatsViewMode mode,
-        size_t limit = 20
-    ) const;
-
-    // Get dispel rankings
-    std::vector<ActorDispelStats> getDispelsRanked(
-        StatsViewMode mode,
-        size_t limit = 20
-    ) const;
-
-    // Re-parses the pull from its byte offsets on a worker thread
-    void selectHistoricalPull(size_t pullIndex);
-
-    // Re-parses every segment of the current dungeon into one view
-    void selectOverallView();
-
-    // Clear historical pull selection (return to CurrentPull/live mode)
-    void clearHistoricalPullSelection();
-
-    // Get the currently selected historical pull index (SIZE_MAX if none)
-    size_t getSelectedHistoricalPullIndex() const { return selectedPullIndex_; }
-
-    // Check if a historical pull is selected
-    bool hasHistoricalPullSelected() const { return selectedPullIndex_ != SIZE_MAX; }
-
-    // Get the time range for a given view mode
-    // Returns (start_ms, end_ms) relative to log start
-    std::pair<int32_t, int32_t> getTimeRange(StatsViewMode mode) const;
-
-    // Get duration in seconds for a given view mode
-    float getDurationSeconds(StatsViewMode mode) const;
-
-    // Get encounter/dungeon name for display
-    std::string getCurrentSegmentName() const;
-
-    // Check if currently in an encounter
-    bool isInEncounter() const;
-
-    // Check if currently in M+ dungeon
-    bool isInMythicPlus() const;
-
-    // The databases behind UIMeterPanel, rebuilt by refresh()
-
-    // Get the internal CombatDatabase (for UIMeterPanel)
-    const CombatDatabase* getCombatDatabase() const { return combatDb_.get(); }
-
-    // Get the internal DispelDatabase (for UIMeterPanel)
-    const DispelDatabase* getDispelDatabase() const { return dispelDb_.get(); }
-
-    // Get the internal DeathDatabase (for UIMeterPanel death view)
-    const DeathDatabase* getDeathDatabase() const { return deathDb_.get(); }
-
-    // Get the internal ResourceDatabase (for UIMeterPanel death recap)
-    const ResourceDatabase* getResourceDatabase() const { return resourceDb_.get(); }
-
-    // Get the internal AuraDatabase (for UIMeterPanel CC breaks view)
-    const AuraDatabase* getAuraDatabase() const { return auraDb_.get(); }
-
-    // Get the internal AbsorbDatabase (for UIMeterPanel Absorbs view)
-    const AbsorbDatabase* getAbsorbDatabase() const { return absorbDb_.get(); }
-
-    // Get the internal AvoidanceDatabase (for UIMeterPanel Avoidance view)
-    const AvoidanceDatabase* getAvoidanceDatabase() const { return avoidanceDb_.get(); }
+    // Never null
+    std::shared_ptr<const CombatView> live() const;
+    // What was selected last; null while it is still being read
+    std::shared_ptr<const CombatView> shown() const;
 
 private:
-    LiveLogSession* session_ = nullptr;
+    struct Reading {
+        std::shared_ptr<const LiveLogSession::Snapshot> log;
+        PullSegment segment;
+        std::unordered_set<uint32_t> trackedDefensives;
+        uint64_t number = 0;
+    };
 
-    // Internal databases (rebuilt on refresh)
-    std::unique_ptr<CombatDatabase> combatDb_;
-    std::unique_ptr<DispelDatabase> dispelDb_;
-    std::unique_ptr<DeathDatabase> deathDb_;
-    std::unique_ptr<ResourceDatabase> resourceDb_;
-    std::unique_ptr<AuraDatabase> auraDb_;
-    std::unique_ptr<AbsorbDatabase> absorbDb_;
-    std::unique_ptr<AvoidanceDatabase> avoidanceDb_;
+    mutable std::mutex mutex_;
+    std::condition_variable wake_;
+    std::shared_ptr<const CombatView> live_;
+    std::shared_ptr<const CombatView> past_;
+    bool showsPast_ = false;
+    uint64_t selection_ = 0;           // the number of the last one made
+    std::optional<Reading> wanted_;    // for the worker to take
+    bool stopping_ = false;
+    std::thread worker_;               // started by the first past segment
 
-    // An index, since a pointer would dangle when the history grows
-    size_t selectedPullIndex_ = SIZE_MAX;
-
-    // Session-level timestamps
-    int32_t dungeonStartTime_ms_ = 0;  // Set on CHALLENGE_MODE_START
-    int32_t sessionStartTime_ms_ = 0;  // Set when session starts
-
-    // Segment selection parses on a detached worker, since a boss segment
-    // can take seconds. selectMutex_ keeps two parses from overlapping.
-    std::mutex selectMutex_;
-    std::atomic<bool> selectInFlight_{false};
-
-    // Runs work() on a detached worker under selectMutex_
-    void launchAsyncSelect(std::function<void()> work);
-
-    // Helper to get time range for current/historical pull
-    std::pair<int32_t, int32_t> getPullTimeRange(const PullSegment* pull) const;
-
-    // Helper to get all trash pull time ranges in current dungeon
-    std::vector<std::pair<int32_t, int32_t>> getTrashPullTimeRanges() const;
+    void readPastPulls();
 };

@@ -32,7 +32,7 @@ SpellStateResult SpellStateComputer::computeSpellState(
         for (const auto* aura : activeAuras) {
             if (aura->spell_id == spellId) {
                 result.state = SpellState::Active;
-                result.stacks = aura->current_stacks;
+                result.stacks = aura->getStackCountAt(static_cast<int32_t>(currentTimeMs));
                 result.remainingMs = timeLeft(*aura, currentTimeMs);
                 return result;
             }
@@ -78,7 +78,7 @@ std::vector<SpellStateResult> SpellStateComputer::computeSpellStates(
         for (const auto* aura : activeAuras) {
             if (aura->spell_id == spellId) {
                 result.state = SpellState::Active;
-                result.stacks = aura->current_stacks;
+                result.stacks = aura->getStackCountAt(static_cast<int32_t>(currentTimeMs));
                 result.remainingMs = timeLeft(*aura, currentTimeMs);
                 isActive = true;
                 break;

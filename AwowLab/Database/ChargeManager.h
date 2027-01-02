@@ -48,7 +48,7 @@ public:
                                     int32_t currentTimeMs,
                                     const std::vector<SpellCastEvent>& castHistory) const;
 
-    // Get recharge time for a charge spell (from SpellDataTable cooldown)
+    // How long a charge takes before talents and haste; each cast carries its own
     int32_t getRechargeTimeMs(uint32_t spellId) const;
 
     size_t size() const { return chargeSpells_.size(); }
@@ -72,8 +72,8 @@ private:
         int32_t nextReadyMs = 0;
     };
     // `castHistory` in the order the casts happened
-    static Charges chargesAt(uint8_t maxCharges, int32_t rechargeMs, uint32_t spellId, int32_t currentTimeMs,
-                             const std::vector<SpellCastEvent>& castHistory);
+    Charges chargesAt(uint8_t maxCharges, uint32_t spellId, int32_t currentTimeMs,
+                      const std::vector<SpellCastEvent>& castHistory) const;
 
     // Get talent-granted additional charges for a player/spell
     uint8_t getTalentAdditionalCharges(const std::string& playerGuid, uint32_t spellId) const;

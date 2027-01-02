@@ -306,6 +306,19 @@ public:
         size_t max_results = 40
     ) const;
 
+    // Fills `into` with what this actor and their pets dealt to one enemy, or
+    // to every spawn of its kind when target_npc_id is not 0 (the same groups as
+    // getDamageDoneToTargetGroup). Every other query then answers for that
+    // enemy alone. Unweighted, like the rows of that view. `records` holds the
+    // copies and has to outlive `into`.
+    void loadAgainstTarget(
+        CombatDatabase& into,
+        ActorMap& records,
+        const std::string& actor_guid,
+        const std::string& target_guid,
+        uint32_t target_npc_id
+    ) const;
+
     // Get actors ranked by damage dealt to friendly targets (players)
     // Returns source actors sorted by friendly fire damage done (descending)
     // Used for "Friendly Fire" meter view

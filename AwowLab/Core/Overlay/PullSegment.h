@@ -78,10 +78,3 @@ enum class CombatState {
     InCombat,       // Combat in progress
     InEncounter     // Inside ENCOUNTER_START/END boundaries
 };
-
-// View state for historical/live mode switching in overlay
-enum class SessionViewState {
-    Live,           // Normal live polling mode - data accumulates
-    Historical,     // Viewing a single historical segment (re-parsed from byte offsets)
-    Overall         // Viewing aggregated dungeon data (all segments re-parsed)
-};

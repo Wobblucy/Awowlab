@@ -26,10 +26,9 @@ struct ChangedUnit {
     bool byName = false;
     std::string name;           // as the list shows it
     ImVec4 colour = ImVec4(1, 1, 1, 1);
-    int shape = 0;              // ActorShape order
     bool isPlayer = false;
     bool inPull = false;        // Edit can open it
-    std::string what;           // "Shape", "Colour, size"
+    std::string what;           // "Model", "Colour, size"
 };
 
 struct Context {
@@ -48,8 +47,8 @@ struct Context {
     std::function<void(const ChangedUnit&)> editUnit;
 };
 
-// The twelve shapes' names, in ActorShape order, translated
-const char* const* shapeNames();
+// A unit in a list or a heading: a dot in its colour
+void unitDot(ImDrawList* draw, ImVec2 topLeft, float size, ImU32 colour);
 
 // A colour panel's preset rows: the class colours, and the eight slots the
 // user saves colours in (kept with the appearance settings)

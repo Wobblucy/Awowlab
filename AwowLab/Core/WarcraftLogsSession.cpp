@@ -3,6 +3,7 @@
 #include <cstring>
 #include <fstream>
 #include "WarcraftLogsSession.h"
+#include "Adapter/WclJsonHelpers.h"
 #include "Auth/Site.h"
 #include "Api/Queries.h"
 #include "Auth/Credentials.h"
@@ -153,15 +154,15 @@ bool WarcraftLogsSession::fetchReport(ProgressCallback progressCallback) {
             progressCallback(L("wcl.progress_parse"), 0.7f);
         }
 
-        if (!response.HasMember("data") ||
-            !response["data"].HasMember("reportData") ||
-            !response["data"]["reportData"].HasMember("report")) {
+        // Null for a report that is private or doesn't exist
+        const rapidjson::Value* report = json::at(response, {"data", "reportData", "report"});
+        if (!report || !report->IsObject()) {
             m_lastError = "Invalid response structure from WarcraftLogs API";
             m_state = SessionState::Error;
             return false;
         }
 
-        const auto& reportData = response["data"]["reportData"]["report"];
+        const auto& reportData = *report;
         noteUserPointsReset(response);
 
         // Rebuilt as the JSON the adapter reads
@@ -183,12 +184,13 @@ bool WarcraftLogsSession::fetchReport(ProgressCallback progressCallback) {
         if (reportData.HasMember("fights") && reportData["fights"].IsArray()) {
             rapidjson::Value fights(rapidjson::kArrayType);
             for (const auto& f : reportData["fights"].GetArray()) {
+                if (!f.IsObject()) continue;
                 rapidjson::Value fight(rapidjson::kObjectType);
-                if (f.HasMember("id")) fight.AddMember("id", f["id"].GetInt(), metaAlloc);
-                if (f.HasMember("name")) fight.AddMember("name", rapidjson::Value(f["name"].GetString(), metaAlloc), metaAlloc);
-                if (f.HasMember("startTime")) fight.AddMember("startTime", f["startTime"].GetUint64(), metaAlloc);
-                if (f.HasMember("endTime")) fight.AddMember("endTime", f["endTime"].GetUint64(), metaAlloc);
-                if (f.HasMember("encounterID")) fight.AddMember("encounterID", f["encounterID"].GetInt(), metaAlloc);
+                if (f.HasMember("id") && f["id"].IsInt()) fight.AddMember("id", f["id"].GetInt(), metaAlloc);
+                if (f.HasMember("name") && f["name"].IsString()) fight.AddMember("name", rapidjson::Value(f["name"].GetString(), metaAlloc), metaAlloc);
+                if (f.HasMember("startTime")) fight.AddMember("startTime", json::getUint64(f, "startTime"), metaAlloc);
+                if (f.HasMember("endTime")) fight.AddMember("endTime", json::getUint64(f, "endTime"), metaAlloc);
+                if (f.HasMember("encounterID") && f["encounterID"].IsInt()) fight.AddMember("encounterID", f["encounterID"].GetInt(), metaAlloc);
                 if (f.HasMember("difficulty") && !f["difficulty"].IsNull()) {
                     if (f["difficulty"].IsInt()) {
                         fight.AddMember("difficulty", f["difficulty"].GetInt(), metaAlloc);
@@ -196,7 +198,7 @@ bool WarcraftLogsSession::fetchReport(ProgressCallback progressCallback) {
                         fight.AddMember("difficulty", static_cast<int32_t>(f["difficulty"].GetDouble()), metaAlloc);
                     }
                 }
-                if (f.HasMember("keystoneLevel") && !f["keystoneLevel"].IsNull()) {
+                if (f.HasMember("keystoneLevel") && f["keystoneLevel"].IsInt()) {
                     fight.AddMember("keystoneLevel", f["keystoneLevel"].GetInt(), metaAlloc);
                 }
                 // Whether the pull killed the boss. A WCL report states this
@@ -220,18 +222,17 @@ bool WarcraftLogsSession::fetchReport(ProgressCallback progressCallback) {
             metaDoc.AddMember("fights", fights, metaAlloc);
         }
 
-        if (reportData.HasMember("masterData") &&
-            reportData["masterData"].HasMember("actors") &&
-            reportData["masterData"]["actors"].IsArray()) {
+        if (const rapidjson::Value* known = json::at(reportData, {"masterData", "actors"}); known && known->IsArray()) {
             rapidjson::Value actors(rapidjson::kArrayType);
-            for (const auto& a : reportData["masterData"]["actors"].GetArray()) {
+            for (const auto& a : known->GetArray()) {
+                if (!a.IsObject()) continue;
                 rapidjson::Value actor(rapidjson::kObjectType);
-                if (a.HasMember("id")) actor.AddMember("id", a["id"].GetInt(), metaAlloc);
+                if (a.HasMember("id") && a["id"].IsInt()) actor.AddMember("id", a["id"].GetInt(), metaAlloc);
                 if (a.HasMember("gameID") && a["gameID"].IsNumber()) actor.AddMember("gameID", a["gameID"].GetDouble(), metaAlloc);
-                if (a.HasMember("name")) actor.AddMember("name", rapidjson::Value(a["name"].GetString(), metaAlloc), metaAlloc);
-                if (a.HasMember("type")) actor.AddMember("type", rapidjson::Value(a["type"].GetString(), metaAlloc), metaAlloc);
+                if (a.HasMember("name") && a["name"].IsString()) actor.AddMember("name", rapidjson::Value(a["name"].GetString(), metaAlloc), metaAlloc);
+                if (a.HasMember("type") && a["type"].IsString()) actor.AddMember("type", rapidjson::Value(a["type"].GetString(), metaAlloc), metaAlloc);
                 if (a.HasMember("subType") && a["subType"].IsString()) actor.AddMember("subType", rapidjson::Value(a["subType"].GetString(), metaAlloc), metaAlloc);
-                if (a.HasMember("petOwner") && !a["petOwner"].IsNull()) actor.AddMember("petOwner", a["petOwner"].GetInt(), metaAlloc);
+                if (a.HasMember("petOwner") && a["petOwner"].IsInt()) actor.AddMember("petOwner", a["petOwner"].GetInt(), metaAlloc);
                 if (a.HasMember("server") && a["server"].IsString()) actor.AddMember("server", rapidjson::Value(a["server"].GetString(), metaAlloc), metaAlloc);
                 if (a.HasMember("icon") && a["icon"].IsString()) actor.AddMember("icon", rapidjson::Value(a["icon"].GetString(), metaAlloc), metaAlloc);
                 actors.PushBack(actor, metaAlloc);
@@ -632,7 +633,7 @@ ExtractedData WarcraftLogsSession::fetchFightEvents(int32_t fightId,
     const int32_t cacheActor = onlyActorId != 0 ? onlyActorId : -1;
     if (m_cacheEnabled && m_cache && m_cache->hasCachedFightEvents(m_reportCode, fightId, cacheActor)) {
         std::vector<std::string> cachedPages = m_cache->loadFightEventsPages(m_reportCode, fightId, cacheActor);
-        if (!cachedPages.empty()) {
+        if (!cachedPages.empty()) try {
             safeProgressCallback(progressCallback, L("wcl.progress_cache_fight"), 0.0f);
 
             // Reset adapter state for new fight (preserves state across pages)
@@ -659,6 +660,9 @@ ExtractedData WarcraftLogsSession::fetchFightEvents(int32_t fightId,
 
             m_state = SessionState::FightLoaded;
             return cachedResult;
+        } catch (const std::exception& e) {
+            // A damaged page: the fight is asked for again, and saved over it
+            AWOW_LOG_WARNING("WCL", std::string("Saved fight can't be read, downloading it again: ") + e.what());
         }
     }
 
@@ -700,16 +704,14 @@ ExtractedData WarcraftLogsSession::fetchFightEvents(int32_t fightId,
                              : queries::FIGHT_EVENTS,
             variables);
 
-        if (!response.HasMember("data") ||
-            !response["data"].HasMember("reportData") ||
-            !response["data"]["reportData"].HasMember("report") ||
-            !response["data"]["reportData"]["report"].HasMember("events")) {
+        const rapidjson::Value* events = json::at(response, {"data", "reportData", "report", "events"});
+        if (!events || !events->IsObject()) {
             std::string errorMsg = "Invalid events response structure from WarcraftLogs API";
             AWOW_LOG_ERROR("WCL", errorMsg);
             throw std::runtime_error(errorMsg);
         }
 
-        const auto& eventsData = response["data"]["reportData"]["report"]["events"];
+        const auto& eventsData = *events;
         noteUserPointsReset(response);
 
         if (eventsData.HasMember("data") && eventsData["data"].IsArray()) {
@@ -729,7 +731,7 @@ ExtractedData WarcraftLogsSession::fetchFightEvents(int32_t fightId,
             rawPages.push_back(std::move(eventsJson));
         }
 
-        if (eventsData.HasMember("nextPageTimestamp") && !eventsData["nextPageTimestamp"].IsNull()) {
+        if (eventsData.HasMember("nextPageTimestamp") && eventsData["nextPageTimestamp"].IsNumber()) {
             currentTime = static_cast<uint64_t>(eventsData["nextPageTimestamp"].GetDouble());
         } else {
             break;  // No more pages
@@ -743,10 +745,7 @@ ExtractedData WarcraftLogsSession::fetchFightEvents(int32_t fightId,
     }
 
     if (m_cacheEnabled && m_cache && !rawPages.empty()) {
-        for (size_t i = 0; i < rawPages.size(); ++i) {
-            m_cache->saveFightEventsPage(m_reportCode, fightId, static_cast<int32_t>(i + 1), rawPages[i],
-                                         cacheActor);
-        }
+        m_cache->saveFightEvents(m_reportCode, fightId, rawPages, cacheActor);
     }
 
     safeProgressCallback(progressCallback, L("wcl.progress_events"), 0.9f);

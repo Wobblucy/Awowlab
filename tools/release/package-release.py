@@ -25,12 +25,23 @@ Example:
 
 import argparse
 import hashlib
+import importlib.util
+import json
+import re
 import shutil
 import sys
 import zipfile
 from pathlib import Path
 
 import awowlab_config
+
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+import db2_layouts  # noqa: E402
+
+spec = importlib.util.spec_from_file_location('generate_assets_hashes',
+                                              Path(__file__).with_name('generate-assets-hashes.py'))
+assets_tool = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(assets_tool)
 
 
 REPO_ROOT = Path(awowlab_config.REPO_ROOT)
@@ -245,6 +256,77 @@ def game_data_problems(assets_data: dict) -> list:
         elif recorded.get(name) != sha256_file(path):
             problems.append(f"AwowLab/data/{name} is not the one on {assets_data.get('assets_tag')}; "
                             "cut a new assets release (--game-data, then --assets-tag/--assets-dir)")
+    return problems
+
+
+def map_problems(assets_data: dict) -> list:
+    """World maps and their bounds that the recorded assets release doesn't hold as they are now."""
+    recorded = assets_data.get('archives', {}).get('Worldmaps.zip', {}).get('files', {})
+    folder = REPO_ROOT / 'AwowLab' / 'PNG' / 'Worldmaps'
+    # A changed file, a new one, and one that went
+    here = {p.name for p in folder.iterdir() if p.suffix in ('.png', '.csv')}
+    changed = [name for name in sorted(here | {n for n in recorded if n.endswith(('.png', '.csv'))})
+               if name not in here or recorded.get(name) != assets_tool.content_hash(name, (folder / name).read_bytes())]
+    return [f"AwowLab/PNG/Worldmaps/{name} is not the one on {assets_data.get('assets_tag')}; cut a new assets release"
+            for name in changed]
+
+
+def data_version() -> str:
+    """The game version the app loads its data for."""
+    header = (REPO_ROOT / 'AwowLab' / 'Core' / 'UnifiedSettings.h').read_text(encoding='utf-8')
+    return re.search(r'spellDataVersion = "([^"]+)"', header).group(1)
+
+
+# What the app shows nothing without, and says nothing about
+VERSIONED_DATA = ['spell_data_{}.bin', 'class_spells_{}.bin', 'cooldown_modifiers_{}.json', 'haste_buffs_{}.json',
+                  'hero_talents_{}.json', 'boss_spell_hints_{}.json']
+OTHER_DATA = ['enemy_spell_facts.json', 'creature_sizes.csv', 'charge_spells.json', 'encounter_norms.json',
+              'season_encounters.json', 'season_zones.json', 'plan_page.html', 'spell_icon_table.bin',
+              'spellnames/spell_names.csv.gz']
+DATA_FOLDERS = {'triggers': '*.json', 'boss_timelines': '*.awplan', 'encounter_previews': '*.awrc'}
+
+
+def recorded_data() -> dict:
+    """What the data tools noted about the files they made: game build and hash."""
+    with open(db2_layouts.BUILDS_PATH, encoding='utf-8') as f:
+        return json.load(f)
+
+
+def data_builds() -> dict:
+    """The full game build each data file was made from, by its name without the version."""
+    version = data_version()
+    recorded = recorded_data()
+    names = [n.format(version) for n in VERSIONED_DATA] + ['spell_names.csv.gz', 'spell_icon_table.bin']
+    builds = {n.split('.')[0].removesuffix('_' + version.split('.')[0]): recorded.get(n, {}).get('build', 'unknown') for n in names}
+    data = REPO_ROOT / 'AwowLab' / 'data'
+    builds['enemy_spell_facts'] = json.loads((data / 'enemy_spell_facts.json').read_text(encoding='utf-8')).get('build', 'unknown')
+    for recipe in sorted((data / 'encounter_previews').glob('*.awrc')):
+        found = re.search(rb'\d+\.\d+\.\d+\.\d{5,}', recipe.read_bytes()[:400])
+        builds[f"encounter_previews/{recipe.name}"] = found.group(0).decode() if found else 'unknown'
+    return builds
+
+
+def data_problems() -> list:
+    """What is missing from AwowLab/data, or was made from another build than the rest."""
+    version, data = data_version(), REPO_ROOT / 'AwowLab' / 'data'
+    problems = []
+    if version != db2_layouts.DEFAULT_VERSION:
+        problems.append(f"the app loads {version} data, but the tools make {db2_layouts.DEFAULT_VERSION} "
+                        "(UnifiedSettings.h and tools/db2_layouts.py)")
+    problems += [f"{name} is missing" for name in [n.format(version) for n in VERSIONED_DATA] + OTHER_DATA
+                 if not (data / name).is_file()]
+    problems += [f"{folder}/ has no {pattern}" for folder, pattern in DATA_FOLDERS.items()
+                 if not any((data / folder).glob(pattern))]
+    if problems:
+        return problems
+    for name, made in recorded_data().items():
+        path = data / ('spellnames/' + name if name == 'spell_names.csv.gz' else name)
+        if 'sha256' in made and path.is_file() and made['sha256'] != db2_layouts.data_hash(path):
+            problems.append(f"{name} is not the one its tool made last; copy that here or make it again")
+    builds = data_builds()
+    if len(set(builds.values())) > 1 or 'unknown' in builds.values():
+        problems.append("the files are not all from one build of the game; make the older ones again:\n    "
+                        + "\n    ".join(f"{build}  {name}" for name, build in sorted(builds.items())))
     return problems
 
 

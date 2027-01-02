@@ -45,7 +45,7 @@ public:
 
         // Sort each actor's casts by end timestamp
         for (auto& [guid, castList] : actor_casts_) {
-            std::sort(castList.begin(), castList.end(),
+            std::stable_sort(castList.begin(), castList.end(),
                      [](const SpellCastEvent& a, const SpellCastEvent& b) {
                          return a.end_timestamp_ms < b.end_timestamp_ms;
                      });
@@ -170,7 +170,8 @@ public:
         return actor_casts_;
     }
 
-    // Get the most recent cast of a specific spell by an actor before a given time
+    // Get the most recent cast of a specific spell by an actor before a given time.
+    // One that was cancelled never went out and isn't counted.
     // Returns nullptr if no matching cast found
     const SpellCastEvent* getLastCastForSpell(const std::string& actorGuid,
                                                uint32_t spellId,
@@ -180,7 +181,7 @@ public:
 
         const SpellCastEvent* lastCast = nullptr;
         for (const auto& cast : it->second) {
-            if (cast.spell_id == spellId && cast.end_timestamp_ms <= beforeTimeMs) {
+            if (cast.spell_id == spellId && !cast.cancelled && cast.end_timestamp_ms <= beforeTimeMs) {
                 lastCast = &cast;  // Keep updating to get the latest one
             }
         }

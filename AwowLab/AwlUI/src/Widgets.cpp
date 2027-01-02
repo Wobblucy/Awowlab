@@ -1857,10 +1857,6 @@ void ShapeGlyphFn(ImDrawList* draw, ImVec2 centre, float size, int kind, ImU32 c
     icons::ShapeGlyph(draw, centre, size * 20.0f / 18.0f, static_cast<icons::ShapeKind>(kind), colour);
 }
 
-void ActorShapeGlyphFn(ImDrawList* draw, ImVec2 centre, float size, int kind, ImU32 colour) {
-    icons::ActorShapeGlyph(draw, centre, size, kind, colour);
-}
-
 void HeldOutline(ImVec2 min, ImVec2 max, float outset) {
     const float s = ImGui::GetIO().FontGlobalScale;
     const float o = outset * s;

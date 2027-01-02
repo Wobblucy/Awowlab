@@ -43,6 +43,7 @@ namespace awow {
         int32_t getBaseGCD(uint32_t spell_id) const;
 
         bool isCooldownHasteAffected(uint32_t spell_id) const;
+        bool isGCDHasteAffected(uint32_t spell_id) const;
 
         // Get base charges for a spell (0 if not charge-based or not found)
         uint8_t getBaseCharges(uint32_t spell_id) const;

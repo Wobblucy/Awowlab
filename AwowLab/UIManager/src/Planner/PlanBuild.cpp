@@ -461,8 +461,8 @@ void PlanView::drawOpenStep(const Inputs& in, const Step& step, float room) {
     };
     if (onlySpots(step)) {
         const auto others = std::ranges::count_if(sheet_->steps(), [&](const Step& one) { return onlySpots(one) && sheet_->casts()[one.casts.front()].cast->spell == cast.cast->spell; });
-        if (button(L("planner.no_spot"))) ignore(false);
-        awlui::ItemTooltip(L("planner.no_spot_tip"));
+        if (button(L("planner.needs_no_spot"))) ignore(false);
+        awlui::ItemTooltip(L("planner.needs_no_spot_tip"));
         if (others > 1 && button(L("planner.no_spot_all"))) ignore(true);
     }
     if (nothing) {

@@ -449,6 +449,7 @@ tools/arena-maps/__pycache__/
 
 !tools/db2_layouts.py
 !tools/db2_layouts.json
+!tools/data_builds.json
 
 # The Python packages the tools import, and the check that reports what is missing
 !tools/requirements.txt
@@ -502,8 +503,6 @@ tools/icon-culler/__pycache__/
 
 !tools/spell-name-converter/
 
-!tools/generate-encounter-id/
-tools/generate-encounter-id/output/
 
 !tools/encounter-map-compressor/
 # Game assets pulled from the client by the export helper - ~2 GB of textures,

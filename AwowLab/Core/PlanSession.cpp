@@ -58,16 +58,27 @@ PlanSession::PlanSession(UIManager& ui, std::filesystem::path file, bool fresh, 
     ui_.setPlanView(&view_);
 }
 
-PlanSession::~PlanSession() {
-    if (desk_) {
-        desk_->cancel();
-        if (desk_->revision() != saved_) {
-            save();
-        } else if (fresh_ && desk_->revision() == 0 && !view_.wantsReplay()) {
+std::string PlanSession::leave() {
+    if (!desk_ || std::exchange(left_, true)) return {};
+    desk_->cancel();
+    if (desk_->revision() == saved_) {
+        if (fresh_ && desk_->revision() == 0 && !view_.comesBack()) {
             std::error_code error;
             std::filesystem::remove(file_, error);
         }
+        return {};
     }
+    if (save()) return {};
+    // Without the names when it is their record that can't be written
+    const auto text = names_.textOf(desk_->plan());
+    std::error_code error;
+    const auto rescued = fight_plan::rescuePlan(file_, text ? *text : names_.shared(desk_->plan(), false), {std::filesystem::temp_directory_path(error)}, &names_);
+    AWOW_LOG_INFO("PLAN", rescued ? "Left unsaved, with a copy" : "Left unsaved");
+    return rescued ? LF("plan.rescued_note_fmt", awow::files::utf8FromPath(*rescued).c_str()) : std::string(L("plan.lost_note"));
+}
+
+PlanSession::~PlanSession() {
+    leave();
     ui_.setPlanView(nullptr);
     if (loaded_) ui_.unloadDatabases();
 }
@@ -83,6 +94,7 @@ std::expected<void, std::string> PlanSession::open() {
     auto plan = fight_plan::readPlan(*text);
     if (!plan) return std::unexpected(std::move(plan.error()));
     names_.dress(*plan);
+    names_.part(*plan, file_);
     follower_.emplace(file_, std::move(*text));
 #if AWOWLAB_UI_CAPTURE
     session_film::setFloor(plan->middleX, plan->middleY);
@@ -103,6 +115,7 @@ void PlanSession::follow(double now) {
             // Whoever wrote it may have left out what says that it is the same plan
             if (news->plan->names.empty()) news->plan->names = desk_->plan().names;
             names_.dress(*news->plan);
+            names_.part(*news->plan, file_);
             desk_->replace(std::move(*news->plan), view_.now());
             // It is what the file has. Changes that weren't saved yet can be had back with undo.
             saved_ = seen_ = desk_->revision();

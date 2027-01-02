@@ -50,6 +50,8 @@ PACKAGES = {
     "Pillow": "PIL",
     "cryptography": "cryptography",
     "deepl": "deepl",
+    "lupa": "lupa",
+    "numpy": "numpy",
 }
 
 OK, MISSING, CHANGED, OPTIONAL, INFO = "ok", "MISSING", "CHANGED", "optional", "-"
@@ -499,7 +501,10 @@ def build_report():
         ("Map bounds", db2),
         ("World maps", [wow, rustydemon, cargo, check_listfile(), pillow, pngquant_opt]),
         ("Arena maps", [blender, addon, mmap, node, wow, pillow, pngquant]),
-        ("Models", [mmap, node, wow]),
+        ("Models", [mmap, node, wow, check_package("numpy")]),
+        ("Encounter Preview", [wow, check_package("lupa"), check_package("numpy"), pillow,
+                               check_checkout("wow.export checkout", "WOWEXPORT_SRC", "wowexport-src",
+                                              "package.json", "see tools/external/wow.export/README.md")]),
         ("Translations", [
             check_package("deepl"),
             check_config_secret("DeepL key", "deepl_api_key", "see tools/translate/README.md"),

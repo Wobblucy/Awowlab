@@ -442,7 +442,7 @@ void SnapshotImporter::parseEvents(
         e.amount = ce.amount;
         e.effective_amount = ce.effective_amount;
         e.event_type = static_cast<CombatEventType>(ce.event_type);
-        e.flags = ce.flags;
+        e.flags = static_cast<uint16_t>(ce.flags | (ce.more_flags << 8));
         e.spell_school = ce.spell_school;
 
         output.combatEvents.push_back(e);

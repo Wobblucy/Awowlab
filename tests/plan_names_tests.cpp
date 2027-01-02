@@ -119,6 +119,82 @@ TEST_CASE("a plan's file holds no names, and this PC still knows them", "[fight-
     CHECK_FALSE(holdsAName(writePlan(*theirs)));
 }
 
+TEST_CASE("a note full of names is saved, opens again and comes back whole", "[fight-plan][plan-names]") {
+    const Folder folder("notes");
+    NameBook book(folder.path / "names");
+    FightPlan plan = namedPlan();
+    plan.players.clear();
+    for (int i = 0; i < 12; ++i) plan.players.push_back({"p" + std::to_string(i + 1), std::string(1, static_cast<char>('A' + i)) + "xo", 250});
+    plan.groups.clear();
+    plan.assigned.clear();
+    std::string& note = plan.casts[0].note;
+    note.clear();
+    while (note.size() + 4 <= kLongestNote) note += plan.players[note.size() / 4 % 12].name + " ";
+    plan.moves[0].note = note;
+    book.dress(plan);
+    const auto text = book.textOf(plan);
+    REQUIRE(text);
+    auto read = readPlan(*text);
+    REQUIRE(read);
+    CHECK(read->casts[0].note.size() <= kLongestNote);
+    CHECK_FALSE(read->casts[0].note.contains("Axo"));
+    NameBook(folder.path / "names").dress(*read);
+    CHECK(read->casts[0].note == note);
+    CHECK(read->moves[0].note == note);
+    CHECK(readPlan(book.shared(plan, false)));
+
+    // A file from before, and no half letter at the end
+    std::string old = writePlan(plan);
+    const std::string longer = std::string(kLongestNote - 1, 'x') + "\xC3\xB6 and more";
+    old.replace(old.find(note), note.size(), longer);
+    const auto cut = readPlan(old);
+    REQUIRE(cut);
+    CHECK(cut->casts[0].note == std::string(kLongestNote - 1, 'x'));
+}
+
+TEST_CASE("a plan's file copied in Explorer has its own people", "[fight-plan][plan-names]") {
+    const Folder folder("copied");
+    NameBook book(folder.path / "names");
+    FightPlan plan = namedPlan();
+    book.dress(plan);
+    const auto first = folder.path / "plan.awplan", second = folder.path / "plan - Copy.awplan";
+    REQUIRE(writePlanFile(first, *book.textOf(plan), {}, &book));
+    std::filesystem::copy_file(first, second);
+
+    auto copy = *readPlan(bytesOf(second));
+    book.dress(copy);
+    const std::string key = copy.names;
+    book.part(copy, second);
+    CHECK(copy.names != key);
+    CHECK(copy.players[0].name == kPeople[0]);
+    copy.players[0].name = "Somebodyelse";
+    REQUIRE(writePlanFile(second, *book.textOf(copy), bytesOf(second), &book));
+
+    for (const auto& [file, name] : {std::pair(first, kPeople[0]), std::pair(second, std::string("Somebodyelse"))}) {
+        NameBook later(folder.path / "names");
+        auto read = *readPlan(bytesOf(file));
+        later.dress(read);
+        const std::string own = read.names;
+        later.part(read, file);
+        CHECK(read.names == own);                // nobody shares it any more
+        CHECK(read.players[0].name == name);
+    }
+}
+
+TEST_CASE("a plan that can't be saved is put somewhere else", "[fight-plan][plan-names]") {
+    const Folder folder("rescued");
+    const auto beside = rescuePlan(folder.path / "My plan.awplan", "text", {folder.path / "other"});
+    REQUIRE(beside);
+    CHECK(beside->parent_path() == folder.path);
+    CHECK(bytesOf(*beside) == "text");
+    // A file where its folder should be: nothing can be written there
+    std::ofstream(folder.path / "file") << "x";
+    const auto away = rescuePlan(folder.path / "file" / "My plan.awplan", "text", {folder.path / "other"});
+    REQUIRE(away);
+    CHECK(away->parent_path() == folder.path / "other");
+    CHECK_FALSE(rescuePlan(folder.path / "file" / "My plan.awplan", "text", {}));
+}
+
 TEST_CASE("a shared copy has names only when asked for", "[fight-plan][plan-names]") {
     const Folder folder("shared");
     NameBook book(folder.path);

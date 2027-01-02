@@ -7,7 +7,7 @@
 
 // The replay's Settings window: three tabs (Display, Nameplates, Backup)
 // for what the scene shows. Settings about one panel are in its own menu,
-// settings about one unit in its Shape and colour sheet, and app-wide
+// settings about one unit in its Appearance sheet, and app-wide
 // ones on the home page's Settings view.
 class UISettingsHub {
 public:

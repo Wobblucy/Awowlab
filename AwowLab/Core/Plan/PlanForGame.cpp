@@ -323,7 +323,8 @@ void Writer::putRests(Bits& out, bool withRests) const {
         out.number(static_cast<uint32_t>(stops.size()), 4);
         uint32_t before = 0;
         for (const auto& [t, spot] : stops) {
-            const uint32_t at = halfSeconds(t);
+            // A walk's first look is rounded down, which can be before the end of the last one
+            const uint32_t at = (std::max)(halfSeconds(t), before);
             out.number(at - before, 4);
             out.put(halves(spot.east, kSpotBits), kSpotBits);
             out.put(halves(spot.north, kSpotBits), kSpotBits);

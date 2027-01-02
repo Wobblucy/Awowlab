@@ -18,7 +18,7 @@ struct CategoryInfo {
 const CategoryInfo& info(Category category) {
     // Nameplates and the facing cone are one row: both are what's drawn over a unit
     static const CategoryInfo kInfo[kCategoryCount] = {
-        {"backup.cat_shapes", {"actor_appearance"}},
+        {"settings.hub.appearance", {"actor_appearance"}},
         {"common.nameplates", {"nameplate_settings", "facing_indicator"}},
         {"common.spells", {"spell_assignments"}},
         {"common.boss_casts_shown", {"boss_timers"}},

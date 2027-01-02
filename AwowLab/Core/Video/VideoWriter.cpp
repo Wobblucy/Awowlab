@@ -227,6 +227,16 @@ VideoWriter::Problem VideoWriter::write() {
     HRESULT hr = openSink(mf, settings_, part_, true, sink);
     if (FAILED(hr)) hr = openSink(mf, settings_, part_, false, sink);   // the graphics card can't, or not at this size
     if (FAILED(hr)) return failed("Opening the encoder", hr);
+    // Letting go of an encoder that is still at work crashes now and then, so a
+    // film that is given up is ended as well. No Flush() before it: that can hang.
+    struct End {
+        Sink& sink;
+        bool ended = false;
+        ~End() {
+            if (ended) return;
+            sink.writer->Finalize();
+        }
+    } end{sink};
 
     const DWORD size = settings_.width * settings_.height * 3 / 2;
     LONGLONG number = 0;
@@ -260,6 +270,7 @@ VideoWriter::Problem VideoWriter::write() {
         if (thrown_) return Problem::None;
     }
     if (number == 0) return Problem::CantWrite;
+    end.ended = true;
     hr = sink.writer->Finalize();
     return FAILED(hr) ? failed("Finishing the file", hr) : Problem::None;
 }

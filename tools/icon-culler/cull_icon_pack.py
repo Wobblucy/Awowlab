@@ -21,7 +21,7 @@ import subprocess
 from pathlib import Path
 import sys
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
-from db2_layouts import find_export
+from db2_layouts import checked_export
 
 
 # =============================================================================
@@ -78,7 +78,7 @@ def extract_boss_spells_from_db2():
         return set()
 
     # Step 1: Get encounter IDs for target instances
-    encounter_file = find_export(DB2_DIR, 'journalencounter')
+    encounter_file = checked_export(DB2_DIR, 'journalencounter')
     encounter_ids = set()
 
     if encounter_file is not None:
@@ -117,7 +117,7 @@ def extract_boss_spells_from_db2():
     print(f"  Found {len(encounter_ids)} encounters in target instances")
 
     # Step 2: Extract spell IDs from sections
-    section_file = find_export(DB2_DIR, 'journalencountersection')
+    section_file = checked_export(DB2_DIR, 'journalencountersection')
     spell_ids = set()
 
     dollar_pattern = re.compile(r'\$(\d+)[sAdtoi\d]')

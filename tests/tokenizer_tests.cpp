@@ -8,7 +8,7 @@
 #include <vector>
 
 TEST_CASE("Tokenize single English log line", "[tokenize][single]") {
-    std::string log_line = R"(11/23/2024 18:34:39.988-7  SWING_DAMAGE_LANDED,Creature-0-3886-2660-16035-216336-00104282A4,"Ravenous Crawler",0x10a48,0x0,Player-11-0E90EFD2,"Woßß-Tichondrius-US",0x511,0x0,Player-11-0E90EFD2,0000000000000000,8586364,9070440,89583,18718,133133,191,0,0,0,2500000,2500000,0,-331.88,318.29,2357,1.5539,631,484076,1114267,-1,1,0,0,0,nil,nil,nil)";
+    std::string log_line = R"(11/23/2024 18:34:39.988-7  SWING_DAMAGE_LANDED,Creature-0-3886-2660-16035-216336-00104282A4,"Ravenous Crawler",0x10a48,0x0,Player-11-0E90EFD2,"Graßß-Stormrage-US",0x511,0x0,Player-11-0E90EFD2,0000000000000000,8586364,9070440,89583,18718,133133,191,0,0,0,2500000,2500000,0,-331.88,318.29,2357,1.5539,631,484076,1114267,-1,1,0,0,0,nil,nil,nil)";
 
     tokenized_segment tokenizer;
     auto all_tokens = tokenizer.tokenize(log_line.data(), log_line.size());
@@ -18,7 +18,7 @@ TEST_CASE("Tokenize single English log line", "[tokenize][single]") {
     std::vector<std::string> expected_tokens = {
         "11/23/2024", "18:34:39.988-7", "SWING_DAMAGE_LANDED",
         "Creature-0-3886-2660-16035-216336-00104282A4", "Ravenous Crawler",
-        "0x10a48", "0x0", "Player-11-0E90EFD2", "Woßß-Tichondrius-US",
+        "0x10a48", "0x0", "Player-11-0E90EFD2", "Graßß-Stormrage-US",
         "0x511", "0x0", "Player-11-0E90EFD2", "0000000000000000",
         "8586364", "9070440", "89583", "18718", "133133", "191",
         "0", "0", "0", "2500000", "2500000", "0", "-331.88", "318.29",
@@ -36,7 +36,7 @@ TEST_CASE("Tokenize single English log line", "[tokenize][single]") {
 
 TEST_CASE("Tokenize multiple English lines", "[tokenize][multi]") {
     std::string multi_lines = R"(11/23/2024 18:34:39.988-7  SWING_DAMAGE_LANDED,Creature-0-3886-2660-16035-216336-00104282A4,"Ravenous Crawler"
-11/23/2024 18:35:01.123-7  SPELL_CAST_START,Player-11-0E90EFD2,"Woßß-Tichondrius-US")";
+11/23/2024 18:35:01.123-7  SPELL_CAST_START,Player-11-0E90EFD2,"Graßß-Stormrage-US")";
 
     tokenized_segment tokenizer;
     auto all_tokens = tokenizer.tokenize(multi_lines.data(), multi_lines.size());
@@ -45,7 +45,7 @@ TEST_CASE("Tokenize multiple English lines", "[tokenize][multi]") {
 
     std::vector<std::vector<std::string>> expected_lines = {
         {"11/23/2024", "18:34:39.988-7", "SWING_DAMAGE_LANDED", "Creature-0-3886-2660-16035-216336-00104282A4", "Ravenous Crawler"},
-        {"11/23/2024", "18:35:01.123-7", "SPELL_CAST_START", "Player-11-0E90EFD2", "Woßß-Tichondrius-US"}
+        {"11/23/2024", "18:35:01.123-7", "SPELL_CAST_START", "Player-11-0E90EFD2", "Graßß-Stormrage-US"}
     };
 
     for (size_t line_idx = 0; line_idx < expected_lines.size(); ++line_idx) {
@@ -60,14 +60,14 @@ TEST_CASE("Tokenize multiple English lines", "[tokenize][multi]") {
 }
 
 TEST_CASE("Tokenize single Spanish/UTF-8 log line", "[tokenize][utf8]") {
-    std::string log_line = R"(23/11/2024 18:34:39.988-7  DAÑO_GOLPEADO,Jugador-11-0E90EFD2,"Niñø-Tichondrius-US",0x511,0x0)";
+    std::string log_line = R"(23/11/2024 18:34:39.988-7  DAÑO_GOLPEADO,Jugador-11-0E90EFD2,"Liñø-Stormrage-US",0x511,0x0)";
 
     tokenized_segment tokenizer;
     auto all_tokens = tokenizer.tokenize(log_line.data(), log_line.size());
 
     REQUIRE(all_tokens.size() == 1);
     std::vector<std::string> expected_tokens = {
-        "23/11/2024", "18:34:39.988-7", "DAÑO_GOLPEADO", "Jugador-11-0E90EFD2", "Niñø-Tichondrius-US", "0x511", "0x0"
+        "23/11/2024", "18:34:39.988-7", "DAÑO_GOLPEADO", "Jugador-11-0E90EFD2", "Liñø-Stormrage-US", "0x511", "0x0"
     };
 
     const auto& tokens = all_tokens[0];

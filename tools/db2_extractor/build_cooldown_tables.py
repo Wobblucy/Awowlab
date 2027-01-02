@@ -97,7 +97,7 @@ from dataclasses import dataclass
 from typing import List, Dict, Tuple, Set, Optional
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-from db2_layouts import (find_export, verify_layout, read_layout_hash, LayoutMismatch, DEFAULT_VERSION,
+from db2_layouts import (find_export, record_build, verify_layout, read_layout_hash, LayoutMismatch, DEFAULT_VERSION,
                          DB2_DIR_ENV, default_db2_dir, resolve_db2_dir)
 
 
@@ -277,23 +277,23 @@ MODIFIER_SIZE = 16
 
 
 # ============================================================================
-# Known haste-affected spells
+# What haste shortens
 # ============================================================================
+#
+# Every class and spec has a hidden passive named after it ("Warrior", "Fury
+# Warrior") whose effects list what its haste speeds up. The amount on them is
+# 0 or 100 and makes no difference: checked against the casts of a raid log.
 
-HASTE_AFFECTED_COOLDOWNS = {
-    # Demon Hunter
-    203720,  # Demon Spikes
-    228537,  # Blade Dance
+CLASS_PASSIVE = re.compile(r"(?:[A-Z][a-z]+ )?(?:Death Knight|Demon Hunter|Druid|Evoker|Hunter|Mage|Monk|"
+                           r"Paladin|Priest|Rogue|Shaman|Warlock|Warrior)")
+HASTED_COOLDOWN = 416         # cooldowns, by class mask
+HASTED_GLOBAL = 417           # global cooldowns, by class mask
+HASTED_RECHARGE = 457         # recharging of one charge category
 
-    # Monk
-    115181,  # Breath of Fire
-    121253,  # Keg Smash
-
-    # Death Knight
-    49028,   # Dancing Rune Weapon
-
-    # Add more as needed...
-}
+# Global cooldowns are hasted by themselves unless the spell is a physical
+# attack (defense type 2 melee, 3 ranged) or flagged as an ability
+PHYSICAL_DEFENSE = (2, 3)
+IS_ABILITY = 0x10             # first attribute of spellmisc
 
 
 # ============================================================================
@@ -502,16 +502,13 @@ class DB2CooldownParser:
 
                     # Initialize spell data (will be filled in by other parsers)
                     if spell_id not in self.spell_data:
-                        # Off-GCD spells (gcd_ms==0) are never haste-affected
-                        gcd_haste_affected = (gcd_ms > 0)
-
                         self.spell_data[spell_id] = SpellData(
                             spell_id=spell_id,
                             gcd_ms=gcd_ms,  # Use DB2 value (fallback for spells not in CSV)
                             cooldown_ms=cooldown_ms,
                             cast_time_ms=0,
-                            gcd_haste_affected=gcd_haste_affected,
-                            cd_haste_affected=spell_id in HASTE_AFFECTED_COOLDOWNS
+                            gcd_haste_affected=False,   # mark_haste() fills these in
+                            cd_haste_affected=False
                         )
                     else:
                         # Update existing spell (may be from category data)
@@ -519,7 +516,6 @@ class DB2CooldownParser:
                         # Also update GCD if not already set by spell-data-generator
                         if self.spell_data[spell_id].gcd_ms == 1500:  # Default value
                             self.spell_data[spell_id].gcd_ms = gcd_ms
-                            self.spell_data[spell_id].gcd_haste_affected = (gcd_ms > 0)
 
                 except (ValueError, IndexError):
                     continue
@@ -677,8 +673,8 @@ class DB2CooldownParser:
                     gcd_ms=1500,  # Default GCD
                     cooldown_ms=0,
                     cast_time_ms=0,
-                    gcd_haste_affected=True,
-                    cd_haste_affected=spell_id in HASTE_AFFECTED_COOLDOWNS,
+                    gcd_haste_affected=False,
+                    cd_haste_affected=False,
                     base_charges=0
                 )
 
@@ -1684,12 +1680,66 @@ class DB2CooldownParser:
                                 gcd_ms=gcd_ms,
                                 cooldown_ms=cooldown_ms,
                                 cast_time_ms=cast_time_ms,
-                                gcd_haste_affected=True,
-                                cd_haste_affected=spell_id in HASTE_AFFECTED_COOLDOWNS
+                                gcd_haste_affected=False,
+                                cd_haste_affected=False
                             )
 
                     except (ValueError, IndexError):
                         continue
+
+    def export_rows(self, table):
+        """Each row of an export as text, after its id. The export has to be there."""
+        filepath = self.resolve_export(table)
+        if filepath is None:
+            raise SystemExit(f"no {table} export in {self.db2_dir}")
+        with open(filepath, 'r', encoding='utf-8', errors='replace') as f:
+            for line in f:
+                row = re.match(r'\d+: (.*)', line)
+                if row:
+                    yield row.group(1)
+
+    def mark_haste(self):
+        """Say which cooldowns and global cooldowns haste shortens, by the game's own rules."""
+        names = self.read_raw_spell_names()
+        family, defense = {}, {}
+        for row in self.export_rows("spellclassoptions"):
+            match = re.match(r'(\d+),\d+,(\d+),\[([^\]]+)\]', row)
+            if match:
+                family[int(match[1])] = (int(match[2]), [int(x) for x in match[3].split(',')])
+        for row in self.export_rows("spellcategories"):
+            fields = row.split(',')
+            defense[int(fields[9])] = int(fields[2])
+        ability = set()
+        for row in self.export_rows("spellmisc"):
+            if int(row[1:row.index(',')]) & IS_ABILITY:
+                ability.add(int(row.rsplit(',', 1)[1]))
+
+        cooldown, gcd, passives = set(), set(), set()
+        for row in self.export_rows("spelleffect"):
+            aura = int(row.split(',', 1)[0])
+            if aura not in (HASTED_COOLDOWN, HASTED_GLOBAL, HASTED_RECHARGE):
+                continue
+            passive = int(row.rsplit(',', 1)[1])
+            if not CLASS_PASSIVE.fullmatch(names.get(passive, '')):
+                continue    # a buff's: only while it is up
+            passives.add(passive)
+            _, arrays = self._parse_effect_line(row)
+            if aura == HASTED_RECHARGE:
+                cooldown.update(s for s, c in self.spell_to_charge_category.items() if c == arrays[0][0])
+                continue
+            if passive not in family:
+                continue
+            hit = (s for s, (f, mask) in family.items()
+                   if f == family[passive][0] and self._masks_match(mask, arrays[2]))
+            (cooldown if aura == HASTED_COOLDOWN else gcd).update(hit)
+        if not passives:
+            raise SystemExit("no class passive says what haste shortens: has the game moved it?")
+
+        for spell_id, spell in self.spell_data.items():
+            by_itself = spell_id not in ability and defense.get(spell_id, 0) not in PHYSICAL_DEFENSE
+            spell.gcd_haste_affected = spell.gcd_ms > 0 and (by_itself or spell_id in gcd)
+            spell.cd_haste_affected = spell.cooldown_ms > 0 and spell_id in cooldown
+        print(f"  {len(passives)} class passives name {len(cooldown)} cooldowns and {len(gcd)} global cooldowns")
 
     # ========================================================================
     # Step 6: Parse Spell Power Costs (for WCL fallback)
@@ -2046,12 +2096,14 @@ def main():
 
     print("[14/16] Loading spell-data-generator output (PRIMARY GCD source)...")
     parser.load_spell_data_from_generator(spell_gen_dir)
+    parser.mark_haste()
 
     # Write binary outputs
     print("\n[15/16] Writing binary output files...")
     spell_data_path = os.path.join(output_dir, f"spell_data_{version}.bin")
 
     parser.write_spell_data_binary(spell_data_path)
+    record_build(spell_data_path, db2_dir)
 
     # Write human-readable CSV for inspection
     parser.write_spell_data_human_readable(output_dir)
@@ -2067,8 +2119,11 @@ def main():
     print(f"  - spell_data_{version}.bin ({os.path.getsize(spell_data_path):,} bytes)")
     print(f"\nCopy spell_data_{version}.bin to your AwowLab data/ folder")
 
-    if sys.stdin.isatty():
-        input("\nPress Enter to exit...")
+    try:
+        if sys.stdin.isatty():
+            input("\nPress Enter to exit...")
+    except EOFError:
+        pass  # no console to read from
 
 
 if __name__ == "__main__":

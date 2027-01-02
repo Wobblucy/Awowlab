@@ -254,7 +254,7 @@ UIManager/
 | `UIActorSelector` | Player focus selection |
 | `UISpellHistory` | GCD history with icons |
 | `UIEncounterSelector` | Encounter selection |
-| `UnitLookSheet` | One unit's shape and colour, from its right-click menu |
+| `UnitLookSheet` | One unit's model, colour and size, from its right-click menu |
 | `UILandingPage` | Initial screen |
 | `UICachedFightsPanel` | Cached WCL fights |
 | `UIRaidFramePanel` | Raid frames grid |
@@ -266,19 +266,16 @@ UIManager/
 
 ### Geometry Types
 
-- `SphereGeometry` - Default player shape
-- `CubeGeometry` - Default NPC shape
-- `ShieldGeometry` - Tank indicator
-- `MedicCrossGeometry` - Healer indicator
-- `SwordGeometry` - Melee DPS indicator
-- `BowGeometry` - Ranged DPS indicator
+- `ClassIconGeometry` - Players: a coin with their spec's icon
+- `SphereGeometry` - Enemies, NPCs and pets without a model
+- `ConeGeometry` - Play Along's character
 - `PlaneGeometry` - Floor plane
 
 ### Actor Appearance System
 
 `UI/ActorAppearanceSettings.h`:
 - `ActorRole` enum: Unknown, Tank, Healer, MeleeDPS, RangedDPS
-- `ActorShape` enum: Sphere, Cube, Shield, MedicCross, Sword, Bow
+- `ActorShape` enum: Sphere, Cone, ClassIcon (set by what the unit is, not picked)
 - Automatic role detection from COMBATANT_INFO
 
 ### Camera System
@@ -300,12 +297,12 @@ RTS/MOBA-style 3rd person camera:
 {
   "version": "0.17.0",
   "generated_at": "2026-01-04T12:00:00Z",
-  "assets_tag": "assets-v2",
+  "assets_tag": "assets-v8",
   "files": [
     { "path": "AwowLab.exe", "sha256": "...", "size": 8388608, "url": "..." }
   ],
   "archives": [
-    { "extract_to": "PNG/Spell Icons", "sha256": "...", "url": ".../assets-v2/SpellIcons.zip" },
+    { "extract_to": "PNG/Spell Icons", "sha256": "...", "url": ".../assets-v8/SpellIcons-001.zip" },
     { "extract_to": "shaders", "sha256": "...", "url": ".../v0.17.0/shaders.zip" }
   ],
   "folders": ["custom_models", "triggers"]
@@ -328,6 +325,7 @@ AwowLab/
 │   ├── spellnames/
 │   ├── triggers/           # Shipped map rules, one file per boss
 │   └── *.bin, *.csv, *.json
+├── gamedata/               # The big data files, from the assets release
 └── PNG/
     ├── Spell Icons/
     ├── Worldmaps/defaults/
@@ -338,9 +336,10 @@ AwowLab/
 
 ### GitHub Release Structure
 
-**Static Assets (`assets-v2`):** ~57 MB (uploaded once)
-- `SpellIcons.zip` - Culled spell icons
-- `Worldmaps.zip` - World map images
+**Static assets** (the tag in `tools/release/assets-hashes.json`; a new tag only when one changes):
+- `SpellIcons-00N.zip` - Culled spell icons, in parts
+- `Worldmaps.zip`, `EncounterMaps.zip` - Map images
+- `GameData-*.zip` - The big files of `data/`: enemy models, spell names, the icon table
 
 **Versioned Release (`v0.X.Y`):** ~15 MB per version
 - `AwowLabUpdater.exe`, `AwowLab.exe`, `awowlab.ico`

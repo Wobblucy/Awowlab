@@ -250,6 +250,7 @@ AuthResult UserOAuthClient::authenticate(
     m_redirectUri = credentials::getRedirectUri(boundPort);
 
     std::string authUrl = buildAuthorizationUrl();
+    server.expectState(m_state);
 
     AWOW_LOG_INFO("OAUTH", "Authorization URL built, redirect URI: " + m_redirectUri);
     AWOW_LOG_INFO("OAUTH", "Using port " + std::to_string(m_redirectPort) + " for OAuth callback");

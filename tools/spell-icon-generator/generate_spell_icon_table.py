@@ -6,7 +6,7 @@ Generates a CSV mapping of WoW spell IDs to their icon filenames.
 Used by AwowLab to display spell icons in the UI.
 
 Usage:
-  python generate_spell_icon_table.py <db2_folder>
+  python generate_spell_icon_table.py <db2_folder> --listfile <community-listfile.csv>
   python generate_spell_icon_table.py      (reads AWOWLAB_DB2_DIR)
 
 Without a folder and without AWOWLAB_DB2_DIR set, it prompts for one
@@ -27,24 +27,15 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
-from db2_layouts import DB2_DIR_ENV, default_db2_dir, resolve_db2_dir
+from db2_layouts import DB2_DIR_ENV, checked_export, default_db2_dir, record_build, resolve_db2_dir
 
 
-def find_file(db2_dir: Path, base_name: str) -> Path:
-    """
-    Find a DB2 export file, checking both naming conventions:
-      - {base_name}.txt (from --keep-name export)
-      - {base_name}_export.txt (legacy format)
-    Returns the path if found, None otherwise.
-    """
-    candidates = [
-        db2_dir / f"{base_name}.txt",
-        db2_dir / f"{base_name}_export.txt",
-    ]
-    for path in candidates:
-        if path.exists():
-            return path
-    return None
+def take_flag(name):
+    """Remove a flag from the command line and say whether it was there."""
+    if name not in sys.argv:
+        return False
+    sys.argv.remove(name)
+    return True
 
 
 def take_listfile_arg():
@@ -65,6 +56,7 @@ def take_listfile_arg():
 def main():
     script_dir = Path(__file__).parent
     listfile = take_listfile_arg()
+    allow_unnamed = take_flag('--allow-unnamed')
     output_dir = script_dir / "output"
     interactive_mode = len(sys.argv) <= 1 and not os.environ.get(DB2_DIR_ENV)
 
@@ -104,7 +96,7 @@ def main():
     print("Checking required files...")
 
     for base_name in required_files:
-        filepath = find_file(db2_path, base_name)
+        filepath = checked_export(db2_path, base_name)
         if filepath is None:
             print(f"  ERROR: Missing required file: {base_name}.txt or {base_name}_export.txt")
             print()
@@ -227,6 +219,8 @@ def main():
         if not listfile:
             print("  Pass --listfile <community-listfile.csv> to name the ones newer than the "
                   "manifest (docs/CASC-EXTRACTION.md).")
+        if not allow_unnamed:
+            sys.exit("Nothing was written. Use a newer listfile, or pass --allow-unnamed to go on without them.")
 
     # Write to CSV
     print(f"Writing results to {output_file}...")
@@ -239,6 +233,8 @@ def main():
     print("=" * 60)
     print(f"SUCCESS! Generated table with {len(results)} entries")
     print(f"Output file: {output_file}")
+    # generate_spell_icon_binary.py makes the shipped table from this one
+    record_build('spell_icon_table.bin', db2_path)
     print("=" * 60)
 
     # Show sample entries

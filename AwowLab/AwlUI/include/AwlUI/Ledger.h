@@ -91,7 +91,7 @@ struct LedgerLineSpec {
     ImTextureID icon = {};
     float iconSize = 20.0f;
     const char* text = nullptr;          // elided; the whole text is its tooltip when cut
-    const char* tooltipText = nullptr;   // shown instead when cut ("Download-Blackhand")
+    const char* tooltipText = nullptr;   // shown instead when cut ("Cinderly-Blackhand")
     const char* tag = nullptr;           // Caption TextMuted after the text ("Yours")
     const char* detail = nullptr;        // TextMuted after the text when there is room (realm)
     int rank = 0;                        // > 0: NumberSmall TextMuted in a 24px column

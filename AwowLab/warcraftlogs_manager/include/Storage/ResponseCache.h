@@ -39,8 +39,6 @@ public:
     [[nodiscard]] bool hasCachedFightEvents(const std::string& reportCode, int32_t fightId,
                                             int32_t onlyActorId = -1) const;
 
-    bool saveReport(const Report& report);
-
     // nullopt if missing or unreadable.
     [[nodiscard]] std::optional<Report> loadReport(const std::string& reportCode) const;
 
@@ -58,6 +56,16 @@ public:
         int32_t onlyActorId = -1
     );
 
+    // A whole fight. Page 1 is what makes a fight count as cached, so it is
+    // written last: closed or cut off midway, the fight is downloaded again
+    // rather than shown in part.
+    bool saveFightEvents(
+        const std::string& reportCode,
+        int32_t fightId,
+        const std::vector<std::string>& pages,
+        int32_t onlyActorId = -1
+    );
+
     [[nodiscard]] std::vector<std::string> loadFightEventsPages(
         const std::string& reportCode,
         int32_t fightId,
@@ -71,13 +79,6 @@ public:
         int32_t fightId,
         int32_t pageNumber
     ) const;
-
-    [[nodiscard]] int32_t getCachedPageCount(
-        const std::string& reportCode,
-        int32_t fightId
-    ) const;
-
-    bool clearFightCache(const std::string& reportCode, int32_t fightId);
 
     bool clearReportCache(const std::string& reportCode);
 

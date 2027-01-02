@@ -5,6 +5,7 @@
 #include <filesystem>
 #include <optional>
 #include <string>
+#include <vector>
 #include <string_view>
 
 namespace fight_plan {
@@ -24,6 +25,10 @@ bool writeWhole(const std::filesystem::path& file, const std::string& text);
 // somebody else wrote that: it is kept in a file beside it, which is returned. With `names` that copy has none in it.
 std::expected<std::optional<std::filesystem::path>, std::string> writePlanFile(const std::filesystem::path& file, const std::string& text,
                                                                                const std::string& known, NameBook* names = nullptr);
+// For a plan that is being left and can't be saved: puts it beside its file under another name, or else in the first of
+// these folders that takes it. Where it is then.
+std::optional<std::filesystem::path> rescuePlan(const std::filesystem::path& file, const std::string& text, const std::vector<std::filesystem::path>& folders,
+                                                const NameBook* names = nullptr);
 
 // A name in this folder for a plan called so that no file has yet
 std::filesystem::path planFileFor(const std::filesystem::path& folder, const std::string& name);

@@ -616,6 +616,7 @@ void MapNotesPanel::renderAutomatic(float x0, float top, float width, float bott
         if (!rule) {
             awlui::CloseContextMenu("##mapnotes_rule_menu");
         } else {
+            const uint64_t id = rule->id;  // a copy made below can move the rules
             const std::string name = spellNameOf(rule->spell_id);
             awlui::MenuSubjectSpec subject;
             subject.name = rule->category == TriggerCategory::Actor ? rule->actorNameFilter.c_str() : name.c_str();
@@ -635,12 +636,12 @@ void MapNotesPanel::renderAutomatic(float x0, float top, float width, float bott
             del.keepOpen = true;
             if (awlui::MenuItem(del)) menuConfirmDelete_ = true;
             if (menuConfirmDelete_) {
-                const std::string question = LF("mapnotes.confirm.delete_rule_fmt", drawCount(rule->id));
+                const std::string question = LF("mapnotes.confirm.delete_rule_fmt", drawCount(id));
                 const awlui::ConfirmResult answer =
                     awlui::MenuConfirm("##delete_rule", question.c_str(), L("common.delete"), L("btn.keep"));
                 if (answer == awlui::ConfirmResult::Confirmed) {
-                    if (selectedRule_ == rule->id) selectedRule_ = 0;
-                    rules->removeTrigger(rule->id);
+                    if (selectedRule_ == id) selectedRule_ = 0;
+                    rules->removeTrigger(id);
                 }
                 if (answer != awlui::ConfirmResult::None) menuConfirmDelete_ = false;
             }

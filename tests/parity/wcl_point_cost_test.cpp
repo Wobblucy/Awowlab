@@ -81,8 +81,7 @@ std::string costLine(const char* what, const Points& before, const Points& after
 // saves it. Run with AWL_WCL_SIGNIN set.
 TEST_CASE("sign in to WarcraftLogs from a URL", "[wcl][live][signin]") {
     if (!std::getenv("AWL_WCL_SIGNIN")) {
-        WARN("AWL_WCL_SIGNIN not set; skipping");
-        return;
+        SKIP("AWL_WCL_SIGNIN not set");
     }
 
     SettingsCache::instance().initialize();
@@ -130,8 +129,7 @@ TEST_CASE("sign in to WarcraftLogs from a URL", "[wcl][live][signin]") {
 TEST_CASE("run one raw query", "[wcl][live][rawquery]") {
     const char* query = std::getenv("AWL_WCL_RAW_QUERY");
     if (!query) {
-        WARN("AWL_WCL_RAW_QUERY not set; skipping");
-        return;
+        SKIP("AWL_WCL_RAW_QUERY not set");
     }
 
     SettingsCache::instance().initialize();
@@ -152,14 +150,13 @@ TEST_CASE("run one raw query", "[wcl][live][rawquery]") {
 
 TEST_CASE("point cost of each request kind", "[wcl][live][points]") {
     if (!std::getenv("AWL_LIVE_WCL")) {
-        WARN("AWL_LIVE_WCL not set; skipping");
-        return;
+        SKIP("AWL_LIVE_WCL not set");
     }
 
     SettingsCache::instance().initialize();
     const std::string token =
         WclSettings::readFrom(SettingsCache::instance().get()).accessToken;
-    if (token.empty()) { WARN("no stored WCL token; skipping"); return; }
+    if (token.empty()) { SKIP("no stored WCL token"); }
 
     const fs::path dir = fs::temp_directory_path() / "awowlab_point_cost";
     fs::create_directories(dir);

@@ -53,27 +53,12 @@ public:
     void updateCameraUBO(VkDevice device, const float* viewMatrix, const float* projMatrix);
 
     const ShapeBuffer& getShapeBuffer(ActorShape shape) const;
-    bool hasShape(ActorShape shape) const;
 
     void setCustomShapeRegistry(std::shared_ptr<CustomShapeRegistry> registry);
     const ShapeBuffer* getCustomShapeBuffer(const std::string& name) const;
-    bool hasCustomShape(const std::string& name) const;
-    std::vector<std::string> getCustomShapeNames() const;
     CustomShapeRegistry* getCustomShapeRegistry() const { return customShapeRegistry_.get(); }
 
-    VkBuffer getSphereVertexBuffer() const { return shapeBuffers_[static_cast<size_t>(ActorShape::Sphere)].vertexBuffer; }
-    VkBuffer getSphereIndexBuffer() const { return shapeBuffers_[static_cast<size_t>(ActorShape::Sphere)].indexBuffer; }
-    uint32_t getSphereIndexCount() const { return shapeBuffers_[static_cast<size_t>(ActorShape::Sphere)].indexCount; }
-
-    VkBuffer getCubeVertexBuffer() const { return shapeBuffers_[static_cast<size_t>(ActorShape::Cube)].vertexBuffer; }
-    VkBuffer getCubeIndexBuffer() const { return shapeBuffers_[static_cast<size_t>(ActorShape::Cube)].indexBuffer; }
-    uint32_t getCubeIndexCount() const { return shapeBuffers_[static_cast<size_t>(ActorShape::Cube)].indexCount; }
-
-    // Unqualified getters return the sphere buffers
-    VkBuffer getVertexBuffer() const { return getSphereVertexBuffer(); }
-    VkBuffer getIndexBuffer() const { return getSphereIndexBuffer(); }
     VkBuffer getCameraUBO() const { return cameraUBO_; }
-    uint32_t getIndexCount() const { return getSphereIndexCount(); }
 
 private:
     // Shape registry: indexed by ActorShape enum

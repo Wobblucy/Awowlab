@@ -74,6 +74,8 @@ public:
     bool holdsNight() const { return night_ != nullptr; }
     bool holdsPull() const { return pull_.has_value(); }
     bool wantsReplay() const { return wantsReplay_; }   // it was left to watch the plan as any other pull
+    // It was left for something after which this plan opens again
+    bool comesBack() const { return wantsReplay_ || wantsPull_ || wantsNight_ || pullFrom_; }
 
     // How the replay is to draw the scene
     const CameraSettings& camera() const { return camera_; }
@@ -232,7 +234,6 @@ private:
     Names pickedIds() const;
     std::optional<Seen> spinHandle(Camera3D& camera) const;   // turns people around their middle
     Spot pickedMiddle() const;
-    size_t peoplePicked() const { return pickedIds().size(); }
     std::optional<Seen> sizeHandle(Camera3D& camera) const;
     std::string pickedTitle() const;
     bool standsStill(const std::string& enemy) const;   // it has no key frame yet, so it is where it stands that moves
@@ -454,6 +455,7 @@ private:
         bool asked = false;
     } jobMenu_;
     char jobName_[96]{};
+    std::string jobNameWas_;
     struct {
         Names who;
         bool again = false;              // a player or a group that has a name already

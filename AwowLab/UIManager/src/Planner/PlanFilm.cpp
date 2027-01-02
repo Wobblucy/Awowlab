@@ -79,17 +79,17 @@ struct PlanView::Film {
     std::string problem;
     std::map<uint32_t, double> first;    // when each spell comes for the first time
 
+    std::filesystem::path fileOf(size_t piece) const {
+        std::filesystem::path one = firstFile;
+        one.replace_filename(firstFile.stem().wstring() + L" " + std::to_wstring(piece + 1) + firstFile.extension().wstring());
+        return one;
+    }
     // The same again for its next piece
     void beginClip(size_t number) {
-        const auto file = [&](size_t i) {
-            std::filesystem::path one = firstFile;
-            one.replace_filename(firstFile.stem().wstring() + L" " + std::to_wstring(i + 1) + firstFile.extension().wstring());
-            return one;
-        };
         clip = number;
         if (!wish.clips.empty()) {
             std::tie(wish.from, wish.to) = wish.clips[clip];
-            wish.file = file(clip);
+            wish.file = fileOf(clip);
         }
         next = 0;
         total = (std::max)(1, static_cast<int>(std::lround((wish.to - wish.from) * wish.rate)));
@@ -134,6 +134,18 @@ void PlanView::startFilm(const Inputs& in, FilmMenu::Wish wish) {
     film->backTo = t_;
     film->began = awlui::Now();
     film->firstFile = film->wish.file;
+    // Windows asked about that name, not about those with a number
+    const auto older = [&] {
+        std::error_code error;
+        for (size_t i = 0; i < film->wish.clips.size(); ++i) {
+            if (std::filesystem::exists(film->fileOf(i), error)) return true;
+        }
+        return false;
+    };
+    for (int again = 2; older(); ++again) {
+        film->firstFile = film->wish.file;
+        film->firstFile.replace_filename(film->wish.file.stem().wstring() + L" (" + std::to_wstring(again) + L")" + film->wish.file.extension().wstring());
+    }
     film->beginClip(0);
     film->first = firstTimes(film->wish.from);
 

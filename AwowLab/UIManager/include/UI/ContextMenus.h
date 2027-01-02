@@ -33,12 +33,12 @@ struct UnitMenuHooks {
     std::function<UnitFacts(std::string_view guid)> facts;
     // Draws the rows of the "Add to map" submenu for a unit; null hides the slot
     std::function<void(std::string_view guid, std::string_view name)> addToMap;
-    // The replay can open a unit's Shape and colour sheet; off in the overlay
+    // The replay can open a unit's Appearance sheet; off in the overlay
     bool shapeAndColour = false;
 };
 void setUnitMenuHooks(UnitMenuHooks hooks);
 
-enum class UnitAction { None, Breakdown, Select, Follow, WatchDeath, PlayAlong, CopyLine, ShapeColour };
+enum class UnitAction { None, Breakdown, Select, Follow, WatchDeath, PlayAlong, CopyLine, Appearance };
 
 struct UnitMenuSubject {
     std::string guid;

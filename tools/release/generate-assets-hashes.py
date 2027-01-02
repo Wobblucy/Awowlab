@@ -3,7 +3,7 @@
 Refresh tools/release/assets-hashes.json from a folder holding an assets release.
 
 assets-hashes.json records the SHA256 and size of every file on the static
-assets release (maps, spell icon chunks, triggers, demo replays).
+assets release (maps, spell icon parts, game data).
 generate-manifest.py copies those into each manifest, so the
 ZIPs themselves are not needed when an app release is made.
 
@@ -57,6 +57,18 @@ def sha256_file(filepath: Path) -> str:
     return sha256.hexdigest()
 
 
+def content_hash(name: str, data: bytes) -> str:
+    """SHA256 of a file's contents. Tables count the same whatever their line ends."""
+    if name.endswith('.csv'):
+        data = data.replace(b'\r\n', b'\n')
+    return hashlib.sha256(data).hexdigest()
+
+
+def file_hashes(archive: Path) -> dict:
+    with zipfile.ZipFile(archive) as zf:
+        return {i.filename: content_hash(i.filename, zf.read(i)) for i in zf.infolist() if not i.is_dir()}
+
+
 def load_current(path: Path = ASSETS_HASHES_PATH) -> dict:
     with open(path, 'r', encoding='utf-8') as f:
         return json.load(f)
@@ -76,6 +88,9 @@ def check_assets_dir(assets_dir: Path, assets_data: dict) -> list:
     for name in expected_files(assets_data):
         if not (assets_dir / name).is_file():
             problems.append(f"{name} is missing from {assets_dir}")
+    for path in sorted(assets_dir.glob('*.zip')):
+        if path.name not in expected_files(assets_data):
+            problems.append(f"{path.name} is in {assets_dir} but not in assets-hashes.json, so nobody would get it")
     for name, required in ARCHIVE_MUST_CONTAIN.items():
         path = assets_dir / name
         if not path.is_file():
@@ -106,6 +121,8 @@ def regenerate(assets_dir: Path, assets_tag: str, assets_data: dict) -> dict:
         path = assets_dir / name
         entry['sha256'] = sha256_file(path)
         entry['size'] = path.stat().st_size
+        if 'files' in entry:        # release.py compares these with AwowLab/PNG
+            entry['files'] = file_hashes(path)
         print(f"  {name}: {entry['size'] / (1024 * 1024):.1f} MB")
 
     for group_name, group in data.get('chunked_archives', {}).items():
@@ -115,9 +132,8 @@ def regenerate(assets_dir: Path, assets_tag: str, assets_data: dict) -> dict:
             chunk['size'] = path.stat().st_size
             with zipfile.ZipFile(path) as zf:
                 chunk['file_count'] = sum(1 for i in zf.infolist() if not i.is_dir())
-                if 'files' in chunk:    # release.py compares these with AwowLab/data
-                    chunk['files'] = {i.filename: hashlib.sha256(zf.read(i)).hexdigest()
-                                      for i in zf.infolist() if not i.is_dir()}
+            if 'files' in chunk:    # release.py compares these with AwowLab/data
+                chunk['files'] = file_hashes(path)
             print(f"  {chunk['filename']}: {chunk['size'] / (1024 * 1024):.1f} MB, "
                   f"{chunk['file_count']} files ({group_name} part {chunk['part']})")
 

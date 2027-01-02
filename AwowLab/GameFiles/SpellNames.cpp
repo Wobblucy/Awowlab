@@ -56,6 +56,8 @@ bool parseSpellNames(std::span<const uint8_t> table, std::vector<SpellName>& out
     out.clear();
     const auto no = [&](const char* reason) { why = reason; out.clear(); return false; };
 
+    // The header's own size; what follows is checked as it is read
+    if (table.size() < 204) return no("cut short");
     Reader r{table};
     if (r.get<uint32_t>() != 0x35434457) return no("not a WDC5 table");
     r.at += 4 + 128;                               // version and schema, in words

@@ -111,18 +111,26 @@ std::vector<const ChunkEntry*> changedChunks(const ArchiveEntry& archive,
     return changed;
 }
 
+// Deletes a download. One that a virus scanner still holds stays; the folder is
+// cleared another time.
+void forget(const std::string& file) {
+    std::error_code ignored;
+    std::filesystem::remove(file, ignored);
+}
+
 // Renames from onto to, falling back to copy-and-delete when a rename isn't
 // possible (another volume, or the target is briefly locked).
 bool moveIntoPlace(const std::string& from, const std::string& to, std::error_code& ec) {
     std::filesystem::rename(from, to, ec);
     if (ec) {
         std::filesystem::copy_file(from, to, std::filesystem::copy_options::overwrite_existing, ec);
-        std::filesystem::remove(from);
+        std::error_code ignored;
+        if (!ec) std::filesystem::remove(from, ignored);
     }
     return !ec;
 }
 
-// remove_all only ever runs on these known archive destinations.
+// Only these known archive destinations are ever replaced as a whole.
 bool isReplaceableArchiveDir(const std::string& extractTo) {
     static const std::vector<std::string> knownDirs = {
         "PNG/Spell Icons", "PNG/Worldmaps", "PNG\\Spell Icons", "PNG\\Worldmaps",
@@ -393,7 +401,8 @@ DownloadFolder Updater::downloadFolder(const DownloadHooks& hooks) const {
 std::string Updater::calculateLocalFileHash(const std::string& relativePath) {
     std::string fullPath = toWindowsPath(appDir_ + "/" + relativePath);
 
-    if (!std::filesystem::exists(fullPath)) {
+    std::error_code ec;
+    if (!std::filesystem::exists(fullPath, ec)) {
         return "";
     }
 
@@ -578,7 +587,7 @@ void Updater::installFiles(const DownloadFolder& downloads,
             if (HashVerifier::hashFile(tempPath) != file->sha256) {
                 result.filesFailed++;
                 result.errorMessage = "Hash mismatch for " + file->path;
-                std::filesystem::remove(tempPath);
+                forget(tempPath);
                 continue;
             }
             std::error_code ec;
@@ -626,7 +635,7 @@ void Updater::installChunkedArchive(const ArchiveEntry& archive,
         if (HashVerifier::hashFile(tempZipPath) != chunk->sha256) {
             result.filesFailed++;
             result.errorMessage = "Hash mismatch for " + archive.group + " chunk " + std::to_string(chunk->part);
-            std::filesystem::remove(tempZipPath);
+            forget(tempZipPath);
             continue;
         }
 
@@ -651,7 +660,7 @@ void Updater::installChunkedArchive(const ArchiveEntry& archive,
         installedHashes[chunk->part] = chunk->sha256;
         writeChunkHashes(hashFilePath, archive.group, installedHashes);
 
-        std::filesystem::remove(tempZipPath);
+        forget(tempZipPath);
     }
 
     result.filesUpdated++;
@@ -675,7 +684,7 @@ void Updater::installSingleArchive(const ArchiveEntry& archive,
     if (HashVerifier::hashFile(tempZipPath) != archive.sha256) {
         result.filesFailed++;
         result.errorMessage = "Hash mismatch for " + archive.extractTo;
-        std::filesystem::remove(tempZipPath);
+        forget(tempZipPath);
         return;
     }
 
@@ -683,12 +692,8 @@ void Updater::installSingleArchive(const ArchiveEntry& archive,
         progress("Extracting " + archive.extractTo + "...", 0.9f);
     }
 
-    std::error_code ec;
-    if (isReplaceableArchiveDir(archive.extractTo) && std::filesystem::exists(extractDir)) {
-        std::filesystem::remove_all(extractDir, ec);
-    }
-
-    bool extractSuccess = ZipExtractor::extract(tempZipPath, extractDir,
+    const auto unpack = isReplaceableArchiveDir(archive.extractTo) ? ZipExtractor::replaceFolder : ZipExtractor::extract;
+    bool extractSuccess = unpack(tempZipPath, extractDir,
         [&progress, &archive](const std::string& /*currentFile*/, int fileIndex, int totalFiles) {
             if (progress && totalFiles > 0) {
                 float extractProgress = static_cast<float>(fileIndex) / totalFiles;
@@ -705,6 +710,7 @@ void Updater::installSingleArchive(const ArchiveEntry& archive,
         return;
     }
 
+    std::error_code ec;
     std::filesystem::create_directories(std::filesystem::path(hashFilePath).parent_path(), ec);
     std::ofstream hashOut(hashFilePath, std::ios::trunc);
     if (hashOut) {
@@ -712,14 +718,15 @@ void Updater::installSingleArchive(const ArchiveEntry& archive,
         hashOut.close();
     }
 
-    std::filesystem::remove(tempZipPath);
+    forget(tempZipPath);
     result.filesUpdated++;
 }
 
 bool Updater::launchMainApp() {
     std::string appPath = appDir_ + "\\AwowLab.exe";
 
-    if (!std::filesystem::exists(appPath)) {
+    std::error_code ec;
+    if (!std::filesystem::exists(appPath, ec)) {
         lastError_ = "AwowLab.exe not found at: " + appPath;
         return false;
     }

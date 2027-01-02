@@ -50,7 +50,8 @@ void UIPlayerDebuffPanel::render(
         IM_COL32(120, 60, 60, 255),   // missing icon
         true,
     };
-    icon_overlay::drawAuraIconRow(debuffs, currentTimeMs, iconLoader, iconSize_, iconSpacing_, style);
+    icon_overlay::drawAuraIconRow(debuffs, currentTimeMs, iconLoader, iconSize_ * awlui::Scale(),
+                                  iconSpacing_ * awlui::Scale(), style);
 
     replay::ReplayLayout::instance().endPanel();
 }

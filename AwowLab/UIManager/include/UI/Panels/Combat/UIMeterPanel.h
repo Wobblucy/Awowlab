@@ -43,6 +43,12 @@ enum class MeterViewType {
     EnemyHealing           // Healing cast by hostile actors
 };
 
+// Whether a view's rows are players or enemies with a spell breakdown behind them
+bool opensBreakdown(MeterViewType view);
+
+// The breakdown a row of that view opens
+CombatMetricType breakdownMetricFor(MeterViewType view);
+
 // Time range mode
 enum class MeterTimeMode {
     Cumulative,       // From encounter start to current playback time ("Up to now")
@@ -70,7 +76,7 @@ struct MeterLine {
 
 // What a row's menu asked for; the window manager carries it out
 struct MeterRowRequest {
-    enum class Kind { Select, Follow, PlayAlong, WatchDeath, ShapeColour };
+    enum class Kind { Select, Follow, PlayAlong, WatchDeath, Appearance };
     Kind kind = Kind::Select;
     std::string guid;
 };
@@ -240,6 +246,7 @@ public:
         cachedCombatStats_.clear();
     }
     const std::string& getSelectedTarget() const { return selectedTargetGuid_; }
+    uint32_t getSelectedTargetNpcId() const { return selectedTargetNpcId_; }
     void clearSelectedTarget() {
         selectedTargetGuid_.clear();
         selectedTargetNpcId_ = 0;
@@ -254,7 +261,7 @@ public:
         clickedActor_.reset();
         breakdownRequest_.reset();
         clearSelectedTarget();
-        lines_.clear();
+        dropFigures();
         cursorRow_ = -1;
         menuGuid_.clear();
         menuSpellId_ = 0;
@@ -265,12 +272,7 @@ public:
 
     // Another version of the same pull: the figures are worked out again, and
     // what is picked stays
-    void pullChanged() {
-        cachedCombatStats_.clear();
-        cachedEnemyTypes_.clear();
-        lines_.clear();
-        linesDirty_ = true;
-    }
+    void pullChanged() { dropFigures(); }
 
     // Replace the phase list for the current pull. Resets the phase
     // selection and clears any phase time filter that was active.
@@ -297,12 +299,13 @@ public:
 
     // Force the next frame to re-aggregate from the database. The views
     // cache their ranked stats and only refresh on their own triggers
-    // (scrub, filter, view switch, a periodic tick); a mob-weight edit
-    // isn't one of those, so the owner calls this after changing weights
+    // (scrub, filter, view switch, a periodic tick). A mob-weight edit
+    // and new data behind the same view aren't among them, so the owner calls
+    // this after changing weights
     // so the discounted numbers show immediately instead of on the next
     // periodic refresh. No reparse - the records are unchanged, only the
     // query-time aggregation re-runs.
-    void invalidateStatsCache() { cachedCombatStats_.clear(); }
+    void invalidateStatsCache() { dropFigures(); }
 
     // The overlay draws the phase "+" button and selector in its own top
     // header row (next to the mob-weight button) rather than inside the
@@ -380,6 +383,25 @@ private:
     // renderEmbeddedContent, by the overlay
     std::vector<MeterLine> lines_;
     bool linesDirty_ = true;
+
+    // Every view's figures. A view that keeps its own would go on showing the
+    // last fight's rows until the next periodic refresh.
+    bool figuresDropped_ = true;
+    void dropFigures() {
+        figuresDropped_ = true;
+        cachedCombatStats_.clear();
+        cachedEnemyTypes_.clear();
+        cachedSpellsTaken_.clear();
+        cachedRawHealing_.clear();
+        cachedDispelStats_.clear();
+        cachedCCBreakStats_.clear();
+        cachedAvoidanceStats_.clear();
+        cachedAbsorbStats_.clear();
+        cachedDeathActorGuids_.clear();
+        cachedDeathTimes_.clear();
+        lines_.clear();
+        linesDirty_ = true;
+    }
     MeterViewType linesView_ = MeterViewType::DamageDealt;
     // What the window and the footer cover, formatted with the lines
     char footerTotal_[24] = {};
@@ -494,7 +516,7 @@ private:
     // Stats cache bookkeeping shared by the views. A view re-queries when
     // its cache is empty, another view drew last, playback jumped, the
     // time mode or filter changed, or REFRESH_INTERVAL_MS has passed.
-    bool statsCacheStale(bool cacheEmpty, MeterViewType view, uint32_t currentTime_ms) const;
+    bool statsCacheStale(MeterViewType view, uint32_t currentTime_ms) const;
     // Window to query: the segment/phase filter when set, otherwise the
     // database's own bounds, clamped to playback in cumulative mode
     ui::TimeWindow queryWindow(uint32_t currentTime_ms, int32_t dbMin_ms, int32_t dbMax_ms) const;

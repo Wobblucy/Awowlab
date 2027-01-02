@@ -56,6 +56,9 @@ public:
     const MapChangeEvent* getMapData(uint16_t mapId) const;
 
 private:
+    // A change to another map in the next 3 s of the replay, or null
+    const MapChangeEvent* nextRoomChange() const;
+
     // Puts up the encounter's own floor picture. False if it has none.
     bool showEncounterFloor(uint16_t room = 1);
     // Whoever says which room it is knows it for every moment, so the floor

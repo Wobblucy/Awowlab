@@ -40,7 +40,7 @@ HERE = Path(__file__).resolve().parent
 REPO_ROOT = HERE.parent.parent
 sys.path.insert(0, str(HERE.parent))
 
-from db2_layouts import DEFAULT_VERSION, default_db2_dir, find_export  # noqa: E402
+from db2_layouts import DEFAULT_VERSION, checked_export, default_db2_dir  # noqa: E402
 
 DEFAULT_WOW_DIR = "C:/Program Files (x86)/World of Warcraft"
 DEFAULT_WOWEXPORT = str(REPO_ROOT.parent / "wowexport-src")
@@ -202,7 +202,7 @@ def main():
     # community listfile also names a few icons the manifest leaves out. With
     # both, every icon either one names is exported.
     db2_dir = Path(args.db2_dir) if args.db2_dir else default_db2_dir(DEFAULT_VERSION)
-    manifest = find_export(db2_dir, "manifestinterfacedata")
+    manifest = checked_export(db2_dir, "manifestinterfacedata")
     if manifest is None and not args.listfile:
         sys.exit(f"No manifestinterfacedata export in {db2_dir}.\n"
                  f"  Run tools/db2-export/export_db2.py first (docs/UPDATE-FLOW.md, Step 1), "

@@ -47,6 +47,10 @@ struct AnnotationMotionConfig {
     int32_t dropLifetime_ms = 1000;         // How long each drop is visible (500-2000)
 };
 
+// As much rain as is ever drawn, whatever a shared note asks for
+inline constexpr float kMostDropsPerSecond = 100.0f;
+inline constexpr int32_t kLongestDrop_ms = 60'000;
+
 // Result of motion calculation
 struct MotionState {
     float posX;         // Current X position

@@ -22,8 +22,7 @@ TEST_CASE("Re-parsing a pull is fast enough to report on immediately",
           "[benchmark][perf]") {
     const std::filesystem::path log = "fixtures/combat/vexamus.txt";
     if (!std::filesystem::exists(log)) {
-        WARN("fixtures/combat/vexamus.txt missing - skipping timing");
-        return;
+        SKIP("fixtures/combat/vexamus.txt missing");
     }
 
     const auto bytes = std::filesystem::file_size(log);
@@ -71,8 +70,7 @@ TEST_CASE("Re-parse cost tracks the pull, not the log",
           "[benchmark][perf]") {
     const std::filesystem::path log = "fixtures/combat/vexamus.txt";
     if (!std::filesystem::exists(log)) {
-        WARN("fixtures/combat/vexamus.txt missing - skipping timing");
-        return;
+        SKIP("fixtures/combat/vexamus.txt missing");
     }
 
     const auto bytes = std::filesystem::file_size(log);
@@ -108,8 +106,7 @@ TEST_CASE("Reading a roster is far cheaper than parsing the pull",
     // thousands of events for twenty lines of answer.
     const std::filesystem::path log = "bigpull.txt";
     if (!std::filesystem::exists(log)) {
-        WARN("bigpull.txt missing; skipping roster timing");
-        return;
+        SKIP("bigpull.txt missing");
     }
 
     const auto bytes = std::filesystem::file_size(log);

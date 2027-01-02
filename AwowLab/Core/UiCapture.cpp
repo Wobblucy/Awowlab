@@ -684,15 +684,15 @@ Step hoverNth(std::string label, int nth) {
     });
 }
 
-// Healers on Star and a few looks of the user's own, so rows say Yours
+// Plain enemies and a few looks of the user's own, so rows say Yours
 Step someLookChanges(bool perUnit) {
     return onWindows([perUnit](UIWindowManager& w) {
         ActorAppearanceSettings& look = w.getAppearanceSettings();
-        look.getRoleDefaults().healerShape = ActorShape::Star;
+        look.getRoleDefaults().enemyLook = EnemyLook::Plain;
         if (!perUnit) return;
         look.setClassColour("DeathKnight", 0.47f, 0.63f, 1.0f);
         AppearanceOverride older;
-        older.shape = ActorShape::Diamond;
+        older.scale = 1.5f;
         look.setSpecOverride(64, older);
     });
 }
@@ -702,7 +702,7 @@ Step chooseBackupFile() {
     return call([](Driver&) {
         auto& manager = SettingsExportManager::instance();
         const std::filesystem::path path =
-            std::filesystem::temp_directory_path() / "AwowLab capture" / "Ardinn raid settings.json";
+            std::filesystem::temp_directory_path() / "AwowLab capture" / "Aldrenn raid settings.json";
         manager.exportToFile(path.string(), {"actor_appearance", "nameplate_settings", "facing_indicator",
                                              "spell_assignments", "boss_timers", "ui_layout"});
         settings_backup::SettingsBackup::instance().choose(path.string());
@@ -759,7 +759,6 @@ struct State {
     bool facing = true;
     bool ortho = true;
     int pattern = 3;
-    int actorShape = 2;
     int noteShape = 0;
     ImVec4 colour = ImVec4(0.96f, 0.55f, 0.73f, 1.0f);
     ImVec4 slots[4] = {ImVec4(0.25f, 0.62f, 1.0f, 1.0f), ImVec4(0, 0, 0, 0), ImVec4(0, 0, 0, 0), ImVec4(0, 0, 0, 0)};
@@ -771,7 +770,7 @@ struct State {
     int32_t coneAngle = 400;
     float rotation = 45.0f;
     int32_t ripples = 3;
-    int healerShape = 3;
+    int choice = 3;
     float scale = 1.2f;
     float disabled = 0.5f;
     // Lists
@@ -886,39 +885,6 @@ void controlRows(float width) {
         awlui::EndRowValue();
     }
     {
-        static const char* const names[] = {"Sphere",   "Cube",    "Shield",  "Cross", "Sword", "Bow",
-                                            "Cone",     "Cylinder", "Diamond", "Pyramid", "Star", "Spec icon"};
-        // The chosen shape named under the row, and the row wrapping when
-        // twelve cells don't fit beside the label
-        awlui::FormRowSpec row;
-        const std::string text = L("common.tanks");
-        row.label = text.c_str();
-        awlui::GlyphRowSpec glyphs;
-        glyphs.nameCurrent = true;
-        glyphs.wrapWidth = width - T::FormLabelWidth * s;
-        row.height = awlui::GlyphRowHeight(glyphs, 12) + 8.0f * s;
-        const awlui::FormRowFrame frame = awlui::FormRow(row, width);
-        awlui::BeginRowValue(frame, awlui::GlyphRowHeight(glyphs, 12));
-        awlui::GlyphRow("##actor_shapes", awlui::ActorShapeGlyphFn, 12, names, &st.actorShape, glyphs);
-        awlui::EndRowValue();
-    }
-    {
-        // The same twelve in a narrow column: they wrap, none fold away
-        static const char* const names[] = {"Sphere",   "Cube",    "Shield",  "Cross", "Sword", "Bow",
-                                            "Cone",     "Cylinder", "Diamond", "Pyramid", "Star", "Spec icon"};
-        static int narrowShape = 2;
-        awlui::FormRowSpec row;
-        row.label = "Wrapped";
-        awlui::GlyphRowSpec glyphs;
-        glyphs.nameCurrent = true;
-        glyphs.wrapWidth = 200.0f * s;
-        row.height = awlui::GlyphRowHeight(glyphs, 12) + 8.0f * s;
-        const awlui::FormRowFrame frame = awlui::FormRow(row, width);
-        awlui::BeginRowValue(frame, awlui::GlyphRowHeight(glyphs, 12));
-        awlui::GlyphRow("##wrapped_shapes", awlui::ActorShapeGlyphFn, 12, names, &narrowShape, glyphs);
-        awlui::EndRowValue();
-    }
-    {
         const char* names[] = {L("common.circle"), L("common.rectangle"), L("common.cone"),
                                L("wizard.shape.line"),   L("common.star"),      L("wizard.shape.donut")};
         awlui::FormRowSpec row;
@@ -1015,7 +981,7 @@ void stateRows(float width) {
     ripples.hi = 9;
     numberRow(L("wizard.visual.ripple_count"), "##ripples", &st.ripples, ripples, width, nullptr, 2);
     {
-        const awlui::ComboItem shapes[] = {{"Sphere"}, {"Cube"}, {"Shield"}, {"Cross"}, {"Sword"}, {"Bow"}};
+        const awlui::ComboItem choices[] = {{"First"}, {"Second"}, {"Third"}, {"Fourth"}, {"Fifth"}, {"Sixth"}};
         awlui::FormRowSpec row;
         const std::string text = L("common.healer");
         row.label = text.c_str();
@@ -1023,7 +989,7 @@ void stateRows(float width) {
         row.source = source.c_str();
         const awlui::FormRowFrame frame = awlui::FormRow(row, width);
         awlui::BeginRowValue(frame);
-        awlui::Combo("##healer_shape", &st.healerShape, shapes, 6);
+        awlui::Combo("##choice", &st.choice, choices, 6);
         awlui::EndRowValue();
     }
     {
@@ -1742,7 +1708,7 @@ Step playerPicker(bool raid) {
         std::vector<PlayAlong::PlayerInfo> players = driver.roster();
         if (raid) {
             const std::pair<const char*, uint16_t> raidPlayers[] = {
-                {"Ardinn-Winterhoof-US", 250}, {"Brightvale-Area52-US", 66}, {"Lumenwyn-Tichondrius-US", 257},
+                {"Aldrenn-Winterhoof-US", 250}, {"Brightvale-Area52-US", 66}, {"Lumenwyn-Tichondrius-US", 257},
                 {"Tidecall-Illidan-US", 264}, {"Thornmere-Stormrage-US", 105}, {"Embrys-Area52-US", 1468},
                 {"Kirrow-Zul'jin-US", 72}, {"Ashgrim-Illidan-US", 251}, {"Nyxlen-Stormrage-US", 259},
                 {"Velthar-BleedingHollow-US", 577}, {"Junsu-Area52-US", 269}, {"Stormka-Tichondrius-US", 263},
@@ -2613,7 +2579,7 @@ const std::vector<Screen>& screenTable() {
              result.caption = L("common.package_a_fight_for_ai");
              result.file = "review_encounter_retribution_20261102.zip";
              result.path = R"(D:\Games\AwowLab\review_encounter_retribution_20261102.zip)";
-             result.status = LF("package.done", "Vashnik the Malignant", "Wafulol", 12, "1.8 MB");
+             result.status = LF("package.done", "Vashnik the Malignant", "Merrowin", 12, "1.8 MB");
              if (UILandingPage* landing = d.landing()) landing->setToolResult(result);
          })}},
         {"tools__baseline", "Season baselines: the choices and what a run will cost",
@@ -3194,16 +3160,19 @@ const std::vector<Screen>& screenTable() {
         // Settings: Display, Nameplates and Backup, in Beginner and in Free
         {"settings__tab-display", "Settings, Display: text size, how players show, unit size, camera",
          Stage::Replay, settingsTab("settings.tab_display")},
-        {"settings__tab-display-free", "Free layout, Display scrolled to what Free adds: enemies, class colours, models",
+        {"settings__tab-display-free", "Free layout, Display scrolled to what Free adds: class colours, models",
          Stage::Replay, std::vector<Step>{click("Free", "##SceneBar")} + settingsTab("settings.tab_display") +
                             scroll("", -20.0f, "awl.settings")},
-        {"settings__tab-display-changed", "Display with Healers on Star: the row says Yours, hovered for its link",
-         Stage::Replay, std::vector<Step>{someLookChanges(false)} + settingsTab("settings.tab_display") +
-                            hoverNth("Diamond", 1) + waitFrames(4)},
+        {"settings__tab-display-changed", "Display with enemies as plain models: the row says Yours",
+         Stage::Replay, std::vector<Step>{someLookChanges(false)} + settingsTab("settings.tab_display") + waitFrames(4)},
         {"settings__tab-display-changes", "Free, Display at the bottom: older changes, and units changed one by one",
          Stage::Replay, std::vector<Step>{click("Free", "##SceneBar"), someLookChanges(true),
-                                          onWindows([](UIWindowManager& w) { w.openUnitLookForCapture(false); }),
-                                          hoverNth("Star", 0), click("Star", "awl.look"), press(ImGuiKey_Escape)} +
+                                          onWindows([](UIWindowManager& w) {
+                                              AppearanceOverride larger;
+                                              larger.scale = 1.5f;
+                                              larger.unitName = "Wellcast";
+                                              w.getAppearanceSettings().setGuidOverride("Player-1-0001", larger);
+                                          })} +
                             waitFrames(2) + settingsTab("settings.tab_display") + scroll("", -40.0f, "awl.settings")},
         {"settings__class-colour", "Free, Display: a class colour's panel, opened above its swatch",
          Stage::Replay, std::vector<Step>{click("Free", "##SceneBar")} + settingsTab("settings.tab_display") +
@@ -3230,28 +3199,24 @@ const std::vector<Screen>& screenTable() {
          Stage::Replay, std::vector<Step>{someLookChanges(false), chooseBackupFile()} +
                             settingsTab("common.backup") + scroll("", -20.0f, "awl.settings") +
                             click("Load 5 settings", "awl.settings")},
-        {"settings__display-150", "Display at 150% text: the shape rows wrap rather than fold",
+        {"settings__display-150", "Display at 150% text",
          Stage::Replay, std::vector<Step>{call([](Driver&) { awlui::RequestUiScale(1.5f); })} + waitFrames(4) +
                             settingsTab("settings.tab_display")},
         {"settings__display-german", "Display in German: labels cut with their whole text on hover",
          Stage::Replay, std::vector<Step>{german()} + settingsTab("settings.tab_display")},
 
         // How one unit looks
-        {"look__player", "Shape and colour for a player, beside the right column; the replay keeps going",
+        {"look__player", "Appearance for a player, beside the right column; the replay keeps going",
          Stage::Replay, {onWindows([](UIWindowManager& w) { w.openUnitLookForCapture(false); })}},
-        {"look__player-changed", "Shape and colour for a player on Star: the shape row says Yours",
-         Stage::Replay, std::vector<Step>{onWindows([](UIWindowManager& w) { w.openUnitLookForCapture(false); }),
-                                          hoverNth("Star", 0), click("Star", "awl.look")} +
-                            waitFrames(4)},
-        {"look__enemy", "Shape and colour for an enemy in Beginner: every unit of its name",
+        {"look__enemy", "Appearance for an enemy in Beginner: every unit of its name",
          Stage::Replay, {onWindows([](UIWindowManager& w) { w.openUnitLookForCapture(true); })}},
-        {"look__enemy-free", "Free: Applies to, Model, and the shape greyed while a model shows",
+        {"look__enemy-free", "Free: Applies to and Model",
          Stage::Replay, {click("Free", "##SceneBar"),
                          onWindows([](UIWindowManager& w) { w.openUnitLookForCapture(true); })}},
-        {"look__player-german", "Shape and colour in German",
+        {"look__player-german", "Appearance in German",
          Stage::Replay, {german(), onWindows([](UIWindowManager& w) { w.openUnitLookForCapture(false); })}},
-        {"ctx__unit-menu", "Right-click on a player: Shape and colour, the last item, hovered",
-         Stage::Replay, std::vector<Step>{rightClickPoint(playerOnMap), hover("Shape and colour\xE2\x80\xA6")} +
+        {"ctx__unit-menu", "Right-click on a player: Appearance, the last item, hovered",
+         Stage::Replay, std::vector<Step>{rightClickPoint(playerOnMap), hover("Appearance")} +
                             waitFrames(4)},
 
         // These leave a panel pointed at the clicked player (spec, actor),

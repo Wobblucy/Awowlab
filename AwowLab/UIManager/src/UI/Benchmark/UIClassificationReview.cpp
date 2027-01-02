@@ -72,14 +72,6 @@ std::string displayName(const ClassificationReviewContext& context, uint32_t id)
     return LF("benchmark.unknown_spell", id);
 }
 
-bool nameIsAmbiguous(const ClassificationReviewContext& context, uint32_t spellId, const std::string& name) {
-    if (!context.spellNames) return false;
-    for (const auto& [otherId, otherName] : *context.spellNames) {
-        if (otherId != spellId && otherName == name) return true;
-    }
-    return false;
-}
-
 // Write the rulings made on the entries back through the store, which
 // rebuilds its pending lists (they drive the comparison's blocking check).
 // They are collected first because confirmSpell rebuilds the maps being read.
@@ -123,6 +115,13 @@ bool UIClassificationReview::matchesFilter(const std::string& name, uint32_t id)
 void UIClassificationReview::takeRows(const ClassificationReviewContext& context,
                                       const SpecClassification& spec) {
     rows_.clear();
+    sharedNames_.clear();
+    if (context.spellNames) {
+        std::unordered_set<std::string_view> seen;
+        for (const auto& [id, name] : *context.spellNames) {
+            if (!seen.insert(name).second) sharedNames_.insert(name);
+        }
+    }
     const auto wanted = [&](bool confirmed) { return show_ == 2 || (show_ == 0) != confirmed; };
     // Waiting first, then ruled; the most cast (or applied) first inside
     // each, so what matters most to the comparison is at the top
@@ -279,7 +278,7 @@ bool UIClassificationReview::renderBody(const ClassificationReviewContext& conte
             caption("common.buffs", rowCount - casts_, static_cast<int>(spec->auras.size()));
         }
         const std::string name = displayName(context, id);
-        const std::string idText = nameIsAmbiguous(context, id, name) ? LF("classify.spell_id", id) : std::string();
+        const std::string idText = sharedNames_.contains(name) ? LF("classify.spell_id", id) : std::string();
         std::string figures[4];
         std::string why;
         std::string role;

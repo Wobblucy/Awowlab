@@ -139,7 +139,8 @@ def load_icon_chunks_from_assets(assets_data: dict) -> dict | None:
     return chunked.get('SpellIcons')
 
 
-def generate_manifest(release_dir: str, version: str, assets_tag: str, repo: str, assets_repo: str) -> dict:
+def generate_manifest(release_dir: str, version: str, assets_tag: str, repo: str, assets_repo: str,
+                      assets_data: dict | None = None) -> dict:
     """Generate manifest.json for the release directory."""
     release_path = Path(release_dir)
 
@@ -175,7 +176,8 @@ def generate_manifest(release_dir: str, version: str, assets_tag: str, repo: str
     }
 
     # Load static asset hashes and chunked archives
-    assets_data = load_assets_hashes(assets_tag)
+    # (the caller's, for a new set that isn't recorded yet)
+    assets_data = assets_data or load_assets_hashes(assets_tag)
     static_hashes = assets_data.get('archives', {})
 
     # Combine all archive filenames for exclusion from files list

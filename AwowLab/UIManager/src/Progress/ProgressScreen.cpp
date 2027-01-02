@@ -276,6 +276,7 @@ void ProgressScreen::chooseBoss(uint32_t encounterId, uint32_t difficulty) {
     card_.reset();
     choice_ = {};
     sort_ = kOwnOrder;
+    noteSays_.clear();
     if (reader_) reader_->open(encounterId, difficulty);
 }
 

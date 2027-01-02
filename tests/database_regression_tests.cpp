@@ -15,10 +15,14 @@
 #include "../AwowLab/Parser/Include/Actor/ActorMap.h"
 #include "../AwowLab/Parser/Include/Structures/CombatTypes.h"
 #include "../AwowLab/Core/StringInterner.h"
+#include "../AwowLab/Core/Utils/Detached.h"
 #include "../AwowLab/Core/Utils/ExecutablePath.h"
 
+#include <atomic>
+#include <chrono>
 #include <filesystem>
 #include <fstream>
+#include <memory>
 #include <string>
 
 namespace {
@@ -60,6 +64,9 @@ TEST_CASE("Cooldown modifiers do not stack when the registry is reloaded",
         REQUIRE(reg.loadFromJson(path.string()));
         CHECK(calc.calculateCooldown("Player-1-CDREG", 222, 120000) == 90000);
     }
+    // Haste comes after the talents, and only where the game says so
+    CHECK(calc.calculateFinalCooldown("Player-1-CDREG", 222, 120000, 200, true) == 75000);
+    CHECK(calc.calculateFinalCooldown("Player-1-CDREG", 222, 120000, 200, false) == 90000);
 
     reg.clear();
     std::filesystem::remove(path);
@@ -103,15 +110,15 @@ TEST_CASE("An off-GCD spell mid-cast does not cancel the cast",
           "[database][cast]") {
     // Combustion goes off half way through a Pyroblast cast. The Pyroblast
     // still lands and must keep its cast start, with no cancelled entry.
-    const std::string adv = ",Player-11-0E7DD19F,0000000000000000,23759830,29217467,156218,12359,"
+    const std::string adv = ",Player-11-0A11000E,0000000000000000,23759830,29217467,156218,12359,"
                             "291791,2139,168,890897,0,97,120,0,2042.07,3350.48,2467,4.7194,728";
     std::string content =
         "12/4/2025 21:32:20.000-7  ENCOUNTER_START,3135,\"Dimensius\",16,20,2810\n"
-        "12/4/2025 21:32:31.000-7  SPELL_CAST_START,Player-11-0E7DD19F,\"Methodpanda-Tichondrius-US\",0x514,0x80000000,"
+        "12/4/2025 21:32:31.000-7  SPELL_CAST_START,Player-11-0A11000E,\"Mossybarrel-Stormrage-US\",0x514,0x80000000,"
         "0000000000000000,nil,0x80000000,0x80000000,11366,\"Pyroblast\",0x4\n"
-        "12/4/2025 21:32:31.500-7  SPELL_CAST_SUCCESS,Player-11-0E7DD19F,\"Methodpanda-Tichondrius-US\",0x514,0x80000000,"
+        "12/4/2025 21:32:31.500-7  SPELL_CAST_SUCCESS,Player-11-0A11000E,\"Mossybarrel-Stormrage-US\",0x514,0x80000000,"
         "0000000000000000,nil,0x80000000,0x80000000,190319,\"Combustion\",0x4" + adv + "\n"
-        "12/4/2025 21:32:34.000-7  SPELL_CAST_SUCCESS,Player-11-0E7DD19F,\"Methodpanda-Tichondrius-US\",0x514,0x80000000,"
+        "12/4/2025 21:32:34.000-7  SPELL_CAST_SUCCESS,Player-11-0A11000E,\"Mossybarrel-Stormrage-US\",0x514,0x80000000,"
         "Creature-0-3018-2810-26542-241517-00003256C6,\"Dimensius\",0x30a48,0x80000000,11366,\"Pyroblast\",0x4" + adv + "\n";
 
     auto data = extractText(content);
@@ -130,9 +137,9 @@ TEST_CASE("SPELL_CAST_FAILED of the spell being cast cancels it",
           "[database][cast]") {
     std::string content =
         "12/4/2025 21:32:20.000-7  ENCOUNTER_START,3135,\"Dimensius\",16,20,2810\n"
-        "12/4/2025 21:32:31.000-7  SPELL_CAST_START,Player-11-0E7DD19F,\"Methodpanda-Tichondrius-US\",0x514,0x80000000,"
+        "12/4/2025 21:32:31.000-7  SPELL_CAST_START,Player-11-0A11000E,\"Mossybarrel-Stormrage-US\",0x514,0x80000000,"
         "0000000000000000,nil,0x80000000,0x80000000,11366,\"Pyroblast\",0x4\n"
-        "12/4/2025 21:32:32.000-7  SPELL_CAST_FAILED,Player-11-0E7DD19F,\"Methodpanda-Tichondrius-US\",0x514,0x80000000,"
+        "12/4/2025 21:32:32.000-7  SPELL_CAST_FAILED,Player-11-0A11000E,\"Mossybarrel-Stormrage-US\",0x514,0x80000000,"
         "0000000000000000,nil,0x80000000,0x80000000,11366,\"Pyroblast\",0x4,\"Interrupted\"\n";
 
     auto data = extractText(content);
@@ -181,20 +188,31 @@ TEST_CASE("SPELL_INSTAKILL and its UNIT_DIED make one death",
           "[database][death]") {
     std::string content =
         "12/4/2025 21:35:40.000-7  ENCOUNTER_START,3135,\"Dimensius\",16,20,2810\n"
-        "12/4/2025 21:35:44.425-7  SPELL_INSTAKILL,0000000000000000,nil,0x514,0x80000000,Player-11-0E745E05,"
-        "\"Beekteek-Tichondrius-US\",0x514,0x80000000,1237718,\"Overcharged Mana\",0x40,0\n"
-        "12/4/2025 21:35:44.426-7  UNIT_DIED,0000000000000000,nil,0x80000000,0x80000000,Player-11-0E745E05,"
-        "\"Beekteek-Tichondrius-US\",0x514,0x80000000,0\n"
-        "12/4/2025 21:35:45.000-7  UNIT_DIED,0000000000000000,nil,0x80000000,0x80000000,Player-11-0BC4BE8C,"
-        "\"Bloodymun-Tichondrius-US\",0x514,0x80000000,0\n";
+        "12/4/2025 21:35:44.425-7  SPELL_INSTAKILL,0000000000000000,nil,0x514,0x80000000,Player-11-0A11000C,"
+        "\"Pebblefen-Stormrage-US\",0x514,0x80000000,1237718,\"Overcharged Mana\",0x40,0\n"
+        "12/4/2025 21:35:44.426-7  UNIT_DIED,0000000000000000,nil,0x80000000,0x80000000,Player-11-0A11000C,"
+        "\"Pebblefen-Stormrage-US\",0x514,0x80000000,0\n"
+        "12/4/2025 21:35:45.000-7  UNIT_DIED,0000000000000000,nil,0x80000000,0x80000000,Player-11-0A110000,"
+        "\"Grimbarrow-Stormrage-US\",0x514,0x80000000,0\n";
 
     auto data = extractText(content);
 
     REQUIRE(data.deathEvents.size() == 2);
-    CHECK(data.deathEvents[0].actor_guid == "Player-11-0E745E05");
+    CHECK(data.deathEvents[0].actor_guid == "Player-11-0A11000C");
     CHECK(data.deathEvents[0].killing_spell_id == 1237718);
     CHECK(data.deathEvents[0].killing_spell_name == "Overcharged Mana");
-    CHECK(data.deathEvents[1].actor_guid == "Player-11-0BC4BE8C");
+    CHECK(data.deathEvents[1].actor_guid == "Player-11-0A110000");
+}
+
+TEST_CASE("Feign Death is not a death", "[database][death]") {
+    const auto data = extractText(
+        "12/4/2025 21:35:40.000-7  ENCOUNTER_START,3135,\"Dimensius\",16,20,2810\n"
+        "12/4/2025 21:35:44.000-7  UNIT_DIED,0000000000000000,nil,0x80000000,0x80000000,Player-11-00000001,"
+        "\"Hunter-Realm-US\",0x514,0x80000000,1\n"
+        "12/4/2025 21:35:50.000-7  UNIT_DIED,0000000000000000,nil,0x80000000,0x80000000,Player-11-00000001,"
+        "\"Hunter-Realm-US\",0x514,0x80000000,0\n");
+    REQUIRE(data.deathEvents.size() == 1);
+    CHECK(data.deathEvents[0].timestamp_ms == 10000);
 }
 
 TEST_CASE("Cooldown modifier loader skips entries it cannot use",
@@ -312,4 +330,34 @@ TEST_CASE("a buff the log never ends has no time left to show", "[database][aura
     CHECK(states[1].remainingMs == 5000);
     CHECK(states[2].state == SpellState::Ready);
     CHECK(SpellStateComputer::computeSpellState("Player-1", 7, nullptr, &auras, 4000).remainingMs == 0);
+}
+
+TEST_CASE("an aura shows the stacks it had at that moment", "[database][aura]") {
+    const auto stack = [](int32_t at, AuraEventType type, uint8_t stacks) {
+        AuraEvent e;
+        e.target_guid = e.source_guid = "Player-1";
+        e.spell_id = 7;
+        e.aura_type = AuraType::DEBUFF;
+        e.event_type = type;
+        e.timestamp_ms = at;
+        e.stacks = stacks;
+        return e;
+    };
+    AuraDatabase auras;
+    auras.loadFromEvents({stack(1000, AuraEventType::Applied, 1), stack(2000, AuraEventType::AppliedDose, 2),
+                          stack(3000, AuraEventType::AppliedDose, 3), stack(9000, AuraEventType::Removed, 0)});
+    CHECK(SpellStateComputer::computeSpellState("Player-1", 7, nullptr, &auras, 1500).stacks == 1);
+    CHECK(SpellStateComputer::computeSpellState("Player-1", 7, nullptr, &auras, 2500).stacks == 2);
+    CHECK(SpellStateComputer::computeSpellStates("Player-1", {7}, nullptr, &auras, 4000).at(0).stacks == 3);
+}
+
+TEST_CASE("Work nobody waits for any more doesn't hold anything up", "[threads]") {
+    const auto go = std::make_shared<std::atomic<bool>>(false);
+    {
+        const auto left = runDetached([go] { while (!*go) std::this_thread::sleep_for(std::chrono::milliseconds(1)); return 1; });
+        CHECK(left.wait_for(std::chrono::seconds(0)) == std::future_status::timeout);
+    }   // doesn't wait here
+    auto taken = runDetached([] { return 42; });
+    CHECK(taken.get() == 42);
+    *go = true;
 }

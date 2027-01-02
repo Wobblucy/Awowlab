@@ -13,6 +13,14 @@
 
 namespace fight_plan {
 
+std::string cutNote(std::string note) {
+    if (note.size() <= kLongestNote) return note;
+    size_t end = kLongestNote;
+    while (end > 0 && (static_cast<unsigned char>(note[end]) & 0xC0) == 0x80) --end;
+    note.resize(end);
+    return note;
+}
+
 namespace {
 
 using Json = rapidjson::Value;
@@ -101,9 +109,8 @@ std::string textIn(const Json& object, const char* name, const std::string& wher
 }
 
 std::string noteIn(const Json& object, const std::string& where) {
-    std::string note = textIn(object, "note", where);
-    if (note.size() > kLongestNote) wrong(where + ".note", "is too long");
-    return note;
+    // One that is too long is no reason to keep the whole plan from somebody
+    return cutNote(textIn(object, "note", where));
 }
 
 bool flagIn(const Json& object, const char* name, const std::string& where) {

@@ -85,69 +85,6 @@ bool ResponseCache::hasCachedFightEvents(const std::string& reportCode, int32_t 
     return std::filesystem::exists(getFightPagePath(reportCode, fightId, 1, onlyActorId));
 }
 
-bool ResponseCache::saveReport(const Report& report) {
-    rapidjson::Document doc;
-    doc.SetObject();
-    auto& allocator = doc.GetAllocator();
-
-    doc.AddMember("report_code",
-        rapidjson::Value(report.code.c_str(), allocator),
-        allocator);
-
-    // Unix epoch ms.
-    doc.AddMember("startTime", report.startTime, allocator);
-
-    rapidjson::Value fightsArray(rapidjson::kArrayType);
-    for (const auto& fight : report.fights) {
-        rapidjson::Value fightObj(rapidjson::kObjectType);
-        fightObj.AddMember("id", fight.id, allocator);
-        fightObj.AddMember("name", rapidjson::Value(fight.name.c_str(), allocator), allocator);
-        fightObj.AddMember("startTime", fight.startTime, allocator);
-        fightObj.AddMember("endTime", fight.endTime, allocator);
-        fightObj.AddMember("encounterID", fight.encounterID, allocator);
-        fightObj.AddMember("difficulty", fight.difficulty, allocator);
-        fightObj.AddMember("keystoneLevel", fight.keystoneLevel, allocator);
-        fightObj.AddMember("kill", fight.kill, allocator);
-        rapidjson::Value players(rapidjson::kArrayType);
-        for (int32_t id : fight.friendlyPlayers) players.PushBack(id, allocator);
-        fightObj.AddMember("friendlyPlayers", players, allocator);
-        fightsArray.PushBack(fightObj, allocator);
-    }
-    doc.AddMember("fights", fightsArray, allocator);
-
-    rapidjson::Value actorsArray(rapidjson::kArrayType);
-    for (const auto& actor : report.actors) {
-        rapidjson::Value actorObj(rapidjson::kObjectType);
-        actorObj.AddMember("id", actor.id, allocator);
-        actorObj.AddMember("gameID", actor.gameID, allocator);
-        actorObj.AddMember("name", rapidjson::Value(actor.name.c_str(), allocator), allocator);
-        actorObj.AddMember("type",
-            rapidjson::Value(std::string(actorTypeToString(actor.type)).c_str(), allocator),
-            allocator);
-        actorObj.AddMember("subType", rapidjson::Value(actor.subType.c_str(), allocator), allocator);
-        actorObj.AddMember("petOwner", actor.petOwner, allocator);
-        actorObj.AddMember("server", rapidjson::Value(actor.server.c_str(), allocator), allocator);
-        actorObj.AddMember("icon", rapidjson::Value(actor.icon.c_str(), allocator), allocator);
-        actorsArray.PushBack(actorObj, allocator);
-    }
-    doc.AddMember("actors", actorsArray, allocator);
-
-    rapidjson::Value actorMapObj(rapidjson::kObjectType);
-    for (const auto& [id, name] : report.actorMap) {
-        actorMapObj.AddMember(
-            rapidjson::Value(std::to_string(id).c_str(), allocator),
-            rapidjson::Value(name.c_str(), allocator),
-            allocator);
-    }
-    doc.AddMember("actor_map", actorMapObj, allocator);
-
-    rapidjson::StringBuffer buffer;
-    rapidjson::PrettyWriter<rapidjson::StringBuffer> writer(buffer);
-    doc.Accept(writer);
-
-    return writeFile(getReportMetaPath(report.code), buffer.GetString());
-}
-
 bool ResponseCache::saveRawMetadata(const std::string& reportCode, const std::string& metadataJson) {
     return writeFile(getReportMetaPath(reportCode), metadataJson);
 }
@@ -246,6 +183,21 @@ bool ResponseCache::saveFightEventsPage(
     return writeFile(getFightPagePath(reportCode, fightId, pageNumber, onlyActorId), eventsJson);
 }
 
+bool ResponseCache::saveFightEvents(
+    const std::string& reportCode,
+    int32_t fightId,
+    const std::vector<std::string>& pages,
+    int32_t onlyActorId
+) {
+    // Pages are read up to the first gap: one left over from a longer try would be read along
+    std::error_code ec;
+    std::filesystem::remove(getFightPagePath(reportCode, fightId, static_cast<int32_t>(pages.size()) + 1, onlyActorId), ec);
+    for (size_t page = pages.size(); page > 0; --page) {
+        if (!saveFightEventsPage(reportCode, fightId, static_cast<int32_t>(page), pages[page - 1], onlyActorId)) return false;
+    }
+    return !pages.empty();
+}
+
 std::vector<std::string> ResponseCache::loadFightEventsPages(
     const std::string& reportCode,
     int32_t fightId,
@@ -272,35 +224,6 @@ std::optional<std::string> ResponseCache::loadFightEventsPage(
     int32_t pageNumber
 ) const {
     return readFile(getFightPagePath(reportCode, fightId, pageNumber));
-}
-
-int32_t ResponseCache::getCachedPageCount(
-    const std::string& reportCode,
-    int32_t fightId
-) const {
-    auto fightDir = getFightDir(reportCode, fightId);
-    if (!std::filesystem::exists(fightDir)) {
-        return 0;
-    }
-
-    int32_t count = 0;
-    for (const auto& entry : std::filesystem::directory_iterator(fightDir)) {
-        if (entry.is_regular_file() && entry.path().extension() == ".json") {
-            ++count;
-        }
-    }
-    return count;
-}
-
-bool ResponseCache::clearFightCache(const std::string& reportCode, int32_t fightId) {
-    auto fightDir = getFightDir(reportCode, fightId);
-    if (!std::filesystem::exists(fightDir)) {
-        return true;
-    }
-
-    std::error_code ec;
-    std::filesystem::remove_all(fightDir, ec);
-    return !ec;
 }
 
 bool ResponseCache::clearReportCache(const std::string& reportCode) {
@@ -413,13 +336,29 @@ bool ResponseCache::writeFile(const std::filesystem::path& path, const std::stri
         return false;
     }
 
-    std::ofstream file(path, std::ios::binary);
-    if (!file) {
+    // Written beside it and renamed, so a file with this name is always whole
+    std::filesystem::path unfinished = path;
+    unfinished += ".part";
+    std::error_code ec;
+    {
+        std::ofstream file(unfinished, std::ios::binary);
+        if (!file) {
+            return false;
+        }
+        file.write(content.c_str(), static_cast<std::streamsize>(content.size()));
+        file.close();
+        if (!file) {
+            std::filesystem::remove(unfinished, ec);
+            return false;
+        }
+    }
+    std::filesystem::rename(unfinished, path, ec);
+    if (ec) {
+        std::error_code ignored;
+        std::filesystem::remove(unfinished, ignored);
         return false;
     }
-
-    file.write(content.c_str(), static_cast<std::streamsize>(content.size()));
-    return file.good();
+    return true;
 }
 
 std::optional<std::string> ResponseCache::readFile(const std::filesystem::path& path) const {

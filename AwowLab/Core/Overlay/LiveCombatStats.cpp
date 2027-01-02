@@ -1,435 +1,165 @@
 #include "LiveCombatStats.h"
 
+std::shared_ptr<const CombatView> CombatView::make(
+    std::shared_ptr<const LiveLogSession::Snapshot> log, std::optional<PullSegment> past,
+    CombatDataBundle data, LogNames names) {
+    auto view = std::make_shared<CombatView>();
+    view->log = std::move(log);
+    view->past = std::move(past);
+
+    view->names = std::move(names);
+    view->nameViews.reserve(view->names.guidToName.size());
+    for (const auto& [guid, name] : view->names.guidToName) view->nameViews.emplace(guid, name);
+
+    view->firstCasts = std::move(data.firstCasts);
+    view->emotes = std::move(data.emotes);
+
+    // The pet owners let summoned pets (a Death Knight's army, say) merge into
+    // their player even when their hits carry no owner
+    std::unordered_map<StringInterner::Id, StringInterner::Id> petOwners;
+    petOwners.reserve(view->names.petToOwner.size());
+    for (const auto& [pet, owner] : view->names.petToOwner) {
+        petOwners[guidInterner().intern(pet)] = guidInterner().intern(owner);
+    }
+    view->actors_ = std::move(data.actorMap);
+    view->combat.loadFromActorMap(&view->actors_, &petOwners);
+    view->resources.loadFromActorMap(&view->actors_);
+
+    view->absorbs.loadFromEvents(std::move(data.absorbEvents));
+    view->dispels.loadFromEvents(std::move(data.dispelEvents));
+    view->avoidance.loadFromEvents(std::move(data.missedEvents));
+    view->deaths.loadEvents(data.deathEvents, data.resurrectEvents);
+    view->auras.loadFromEvents(std::move(data.auraEvents));
+    return view;
+}
+
+namespace {
+
+// An open pull ends at INT32_MAX rather than at the last hit. Interrupts,
+// deaths and CC breaks often land just after it; each meter clamps the window
+// to its own events.
+std::pair<int32_t, int32_t> pullWindow(const PullSegment& pull) {
+    return {pull.startTime_ms, pull.isInProgress() ? INT32_MAX : pull.endTime_ms};
+}
+
+} // namespace
+
+std::pair<int32_t, int32_t> CombatView::window() const {
+    if (past) return {0, past->getDurationMs()};
+
+    const PullSegment& pull = log->currentPull;
+
+    // Every boss pull and trash block opens a fresh segment, and moving the
+    // live meter to it at once would make the numbers blink to near-empty. The
+    // previous one stays until the new one has some substance.
+    constexpr int32_t kMinSegmentAgeMs = 3000;
+    const int32_t age = combat.getMaxTimestamp() - pull.startTime_ms;
+    if (!log->pullHistory.empty() && age >= 0 && age < kMinSegmentAgeMs) {
+        return pullWindow(log->pullHistory.back());
+    }
+
+    // A boss's records may only be written at the kill. Until then there is
+    // nothing in the boss's own window, so the meter stays on everything it
+    // has: the trash before the boss, which startNewPull() left in place.
+    if (pull.isEncounter && age < 0) {
+        if (combat.empty()) return {0, INT32_MAX};
+        return {combat.getMinTimestamp(), combat.getMaxTimestamp()};
+    }
+    return pullWindow(pull);
+}
+
 LiveCombatStats::LiveCombatStats() {
-    combatDb_ = std::make_unique<CombatDatabase>();
-    dispelDb_ = std::make_unique<DispelDatabase>();
-    deathDb_ = std::make_unique<DeathDatabase>();
-    resourceDb_ = std::make_unique<ResourceDatabase>();
-    auraDb_ = std::make_unique<AuraDatabase>();
-    absorbDb_ = std::make_unique<AbsorbDatabase>();
-    avoidanceDb_ = std::make_unique<AvoidanceDatabase>();
+    reset();
 }
 
-LiveCombatStats::~LiveCombatStats() = default;
-
-void LiveCombatStats::attachSession(LiveLogSession* session) {
-    session_ = session;
-    sessionStartTime_ms_ = 0;
-    dungeonStartTime_ms_ = 0;
-    selectedPullIndex_ = SIZE_MAX;
-    refresh();
-}
-
-void LiveCombatStats::detachSession() {
-    session_ = nullptr;
-    combatDb_ = std::make_unique<CombatDatabase>();
-    dispelDb_ = std::make_unique<DispelDatabase>();
-    deathDb_ = std::make_unique<DeathDatabase>();
-    resourceDb_ = std::make_unique<ResourceDatabase>();
-    auraDb_ = std::make_unique<AuraDatabase>();
-    absorbDb_ = std::make_unique<AbsorbDatabase>();
-    avoidanceDb_ = std::make_unique<AvoidanceDatabase>();
-    selectedPullIndex_ = SIZE_MAX;
-}
-
-void LiveCombatStats::refresh() {
-    if (!session_) return;
-
-    // Rebuilds every database from the bundle on display: live data for
-    // Current, or the re-parsed bundle for a past segment or an M+ Overall.
-    // The session getters already return whichever one is shown.
-    //
-    // The SPELL_SUMMON lineage lets summoned Creature/Vehicle pets (a Death
-    // Knight's army, say) merge into their player even when their events
-    // carry no owner in the advanced block.
-    auto summonPetToOwner = session_->getSummonPetToOwnerMap();
-    combatDb_->loadFromActorMap(&session_->getActorMap(), &summonPetToOwner);
-
-    // ResourceDatabase reads the same ActorMap, so only its pointer changes.
-    // The death recap's HP timeline comes from resource_status_table.
-    resourceDb_->loadFromActorMap(&session_->getActorMap());
-
-    // The event streams are copied, not moved, because the session keeps
-    // appending to them. The copy is small next to the ranking queries.
-    absorbDb_->loadFromEvents(session_->getAbsorbEvents());
-    dispelDb_->loadFromEvents(session_->getDispelEvents());
-    avoidanceDb_->loadFromEvents(session_->getMissedEvents());
-
-    // The live session does not parse SPELL_RESURRECT, so no resurrects
-    static const std::vector<ResurrectEvent> kEmptyResurrects;
-    deathDb_->loadEvents(session_->getDeathEvents(), kEmptyResurrects);
-
-    // loadFromEvents takes an rvalue, so hand it a copy
-    std::vector<AuraEvent> auraCopy = session_->getAuraEvents();
-    auraDb_->loadFromEvents(std::move(auraCopy));
-}
-
-std::vector<ActorCombatStats> LiveCombatStats::getDamageRanked(
-    StatsViewMode mode,
-    size_t limit
-) const {
-    if (!combatDb_ || combatDb_->empty()) {
-        return {};
+LiveCombatStats::~LiveCombatStats() {
+    {
+        std::lock_guard<std::mutex> lock(mutex_);
+        stopping_ = true;
+        ++selection_;
     }
-
-    auto [startTime, endTime] = getTimeRange(mode);
-
-    return combatDb_->getRankedByActorWithPets(
-        CombatMetricType::DamageDealt,
-        startTime,
-        endTime,
-        limit,
-        false  // No spell breakdowns for overlay (too expensive)
-    );
+    wake_.notify_all();
+    if (worker_.joinable()) worker_.join();
 }
 
-std::vector<ActorCombatStats> LiveCombatStats::getHealingRanked(
-    StatsViewMode mode,
-    size_t limit
-) const {
-    if (!combatDb_ || combatDb_->empty()) {
-        return {};
+void LiveCombatStats::refresh(const LiveLogSession& session) {
+    // The session goes on adding to its data, so the view gets a copy
+    auto view = CombatView::make(session.snapshot(), std::nullopt, session.data(), session.names());
+    std::lock_guard<std::mutex> lock(mutex_);
+    live_ = std::move(view);
+}
+
+void LiveCombatStats::reset() {
+    auto empty = CombatView::make(std::make_shared<const LiveLogSession::Snapshot>(), std::nullopt, {}, {});
+    selectLive();
+    std::lock_guard<std::mutex> lock(mutex_);
+    live_ = std::move(empty);
+}
+
+void LiveCombatStats::selectPastPull(size_t pullIndex, std::unordered_set<uint32_t> trackedDefensives) {
+    {
+        std::lock_guard<std::mutex> lock(mutex_);
+        const auto& pulls = live_->log->pullHistory;
+        if (pullIndex >= pulls.size()) return;
+        showsPast_ = true;
+        past_ = nullptr;
+        wanted_ = Reading{live_->log, pulls[pullIndex], std::move(trackedDefensives), ++selection_};
+        if (!worker_.joinable()) worker_ = std::thread(&LiveCombatStats::readPastPulls, this);
     }
-
-    auto [startTime, endTime] = getTimeRange(mode);
-
-    return combatDb_->getRankedByActorWithPets(
-        CombatMetricType::HealingDone,
-        startTime,
-        endTime,
-        limit,
-        false
-    );
+    wake_.notify_all();
 }
 
-std::vector<ActorCombatStats> LiveCombatStats::getDamageTakenRanked(
-    StatsViewMode mode,
-    size_t limit
-) const {
-    if (!combatDb_ || combatDb_->empty()) {
-        return {};
-    }
-
-    auto [startTime, endTime] = getTimeRange(mode);
-
-    return combatDb_->getRankedByDamageTakenWithPets(
-        startTime,
-        endTime,
-        limit,
-        false
-    );
+void LiveCombatStats::selectLive() {
+    std::lock_guard<std::mutex> lock(mutex_);
+    showsPast_ = false;
+    past_ = nullptr;
+    wanted_.reset();
+    ++selection_;
 }
 
-std::vector<ActorDispelStats> LiveCombatStats::getInterruptsRanked(
-    StatsViewMode mode,
-    size_t limit
-) const {
-    if (!dispelDb_ || dispelDb_->empty()) {
-        return {};
-    }
-
-    auto [startTime, endTime] = getTimeRange(mode);
-
-    return dispelDb_->getRankedByActor(
-        startTime,
-        endTime,
-        limit,
-        false,
-        DispelDatabase::FilterType::InterruptsOnly
-    );
+std::shared_ptr<const CombatView> LiveCombatStats::live() const {
+    std::lock_guard<std::mutex> lock(mutex_);
+    return live_;
 }
 
-std::vector<ActorDispelStats> LiveCombatStats::getDispelsRanked(
-    StatsViewMode mode,
-    size_t limit
-) const {
-    if (!dispelDb_ || dispelDb_->empty()) {
-        return {};
-    }
-
-    auto [startTime, endTime] = getTimeRange(mode);
-
-    return dispelDb_->getRankedByActor(
-        startTime,
-        endTime,
-        limit,
-        false,
-        DispelDatabase::FilterType::DispelsOnly
-    );
+std::shared_ptr<const CombatView> LiveCombatStats::shown() const {
+    std::lock_guard<std::mutex> lock(mutex_);
+    return showsPast_ ? past_ : live_;
 }
 
-void LiveCombatStats::launchAsyncSelect(std::function<void()> work) {
-    // The parse and refresh run on a detached worker. selectMutex_ keeps two
-    // parses from overlapping, and selectInFlight_ stops rapid clicks from
-    // queueing a thread each.
-    if (selectInFlight_.exchange(true)) {
-        // A worker is already queued; the next click picks up the latest
-        // selectedPullIndex_
-        return;
-    }
-    std::thread([this, w = std::move(work)]() mutable {
-        std::lock_guard<std::mutex> guard(selectMutex_);
-        // Keep parsingInProgress_ raised through refresh() as well as the
-        // parse, so the render thread never reads a half-rebuilt database
-        // such as petToOwnerMap_.
-        if (session_) session_->beginExternalParse();
-        w();
-        if (session_) session_->endExternalParse();
-        selectInFlight_.store(false);
-    }).detach();
-}
+void LiveCombatStats::readPastPulls() {
+    // Each segment adds to the names, so a pet summoned in an earlier one
+    // still has its owner in the next
+    LogNames learned;
+    uint32_t learnedFrom = 0;
 
-void LiveCombatStats::selectHistoricalPull(size_t pullIndex) {
-    // An index, since a pointer would dangle when the vector grows. Set
-    // before the parse so readers see the new selection straight away.
-    selectedPullIndex_ = pullIndex;
-    if (!session_) return;
-
-    launchAsyncSelect([this, pullIndex]() {
-        if (!session_) return;
-        auto snapshot = session_->getSnapshot();
-        if (pullIndex >= snapshot.pullHistory.size()) return;
-        const auto& segment = snapshot.pullHistory[pullIndex];
-        if (session_->parseSegment(segment)) {
-            refresh();
+    for (;;) {
+        Reading reading;
+        std::shared_ptr<const CombatView> live;
+        {
+            std::unique_lock<std::mutex> lock(mutex_);
+            wake_.wait(lock, [this] { return stopping_ || wanted_; });
+            if (stopping_) return;
+            reading = std::move(*wanted_);
+            wanted_.reset();
+            live = live_;
         }
-    });
-}
+        const auto wanted = [&] {
+            std::lock_guard<std::mutex> lock(mutex_);
+            return selection_ == reading.number;
+        };
 
-void LiveCombatStats::selectOverallView() {
-    if (!session_) return;
+        if (learnedFrom != reading.log->logNumber) learned = {};
+        learnedFrom = reading.log->logNumber;
+        if (live->log->logNumber == learnedFrom) learned.add(live->names);
 
-    launchAsyncSelect([this]() {
-        if (!session_) return;
-        auto snapshot = session_->getSnapshot();
-        uint32_t currentRunId = session_->getCurrentDungeonRunId();
+        CombatDataBundle data;
+        readLogSegment(reading.log->logPath, reading.log->logStart_ms, reading.segment,
+                       reading.trackedDefensives, data, learned, wanted);
+        if (!wanted()) continue;
 
-        std::vector<PullSegment> segments;
-        for (const auto& pull : snapshot.pullHistory) {
-            if (pull.dungeonRunId == currentRunId) {
-                segments.push_back(pull);
-            }
-        }
-
-        // Include current pull if it belongs to this dungeon
-        if (snapshot.currentPull.dungeonRunId == currentRunId &&
-            snapshot.currentPull.startByteOffset > 0) {
-            // An in-progress pull ends at the current file position
-            PullSegment current = snapshot.currentPull;
-            if (current.endByteOffset == 0) {
-                current.endByteOffset = session_->getCurrentFileSize();
-            }
-            segments.push_back(current);
-        }
-
-        if (!segments.empty()) {
-            if (session_->parseSegments(segments)) {
-                refresh();
-            }
-        }
-    });
-}
-
-void LiveCombatStats::clearHistoricalPullSelection() {
-    selectedPullIndex_ = SIZE_MAX;
-
-    if (session_) {
-        session_->returnToLiveMode();
-        refresh();
+        auto view = CombatView::make(reading.log, reading.segment, std::move(data), learned);
+        std::lock_guard<std::mutex> lock(mutex_);
+        if (selection_ == reading.number) past_ = std::move(view);
     }
-}
-
-std::pair<int32_t, int32_t> LiveCombatStats::getTimeRange(StatsViewMode mode) const {
-    if (!session_) {
-        return {0, INT32_MAX};
-    }
-
-    auto snapshot = session_->getSnapshot();
-
-    switch (mode) {
-        case StatsViewMode::CurrentPull: {
-            // The top "live" option is a sliding view over the currently
-            // active combat segment:
-            //
-            //  - Between bosses, currentPull_ is the trash segment for the
-            //    whole gap, with window [trashStart, now].
-            //
-            //  - During a boss, currentPull_ is the boss segment. Boss
-            //    records don't appear in the log until the kill flushes
-            //    them, so there's a stretch after ENCOUNTER_START where
-            //    the boss window holds no data yet. For that stretch we
-            //    fall back to session-so-far (min..max over everything
-            //    the combatDb currently holds - the preceding trash,
-            //    which startNewPull left in place) so the meter does not
-            //    go blank. Once the boss's records land the view moves
-            //    to the boss window.
-            const PullSegment* pull = &snapshot.currentPull;
-
-            // Don't flip to a brand-new segment for the first few seconds.
-            // Every boss pull and trash block opens a fresh segment, and
-            // snapping the live meter to it the instant it starts makes the
-            // numbers blink to near-empty. While the active segment is
-            // younger than this, keep showing the previous one; the switch
-            // happens once the new segment has some substance.
-            constexpr int32_t kMinSegmentAgeMs = 3000;
-            if (combatDb_ && !snapshot.pullHistory.empty()) {
-                int32_t segAge = combatDb_->getMaxTimestamp() - pull->startTime_ms;
-                if (segAge >= 0 && segAge < kMinSegmentAgeMs) {
-                    return getPullTimeRange(&snapshot.pullHistory.back());
-                }
-            }
-
-            if (pull->isEncounter && combatDb_) {
-                // Have the boss records been flushed? Parsing is in time
-                // order, so the combatDb's max timestamp only reaches the
-                // boss window after the kill burst is parsed; until then it
-                // sits on the trash before the boss.
-                bool bossDataFlushed =
-                    combatDb_->getMaxTimestamp() >= pull->startTime_ms;
-                if (!bossDataFlushed) {
-                    // Session-so-far: everything currently loaded. An
-                    // empty combatDb reports min as UINT32_MAX (-1 as
-                    // int32) and max as 0, so guard on empty() and hand
-                    // back a wide-open window rather than that sentinel
-                    // pair.
-                    if (combatDb_->empty()) {
-                        return {0, INT32_MAX};
-                    }
-                    return {combatDb_->getMinTimestamp(),
-                            combatDb_->getMaxTimestamp()};
-                }
-                // Boss data present: use the boss window.
-                // getPullTimeRange keeps the in-progress end at INT32_MAX
-                // so late interrupts/deaths just past the last damage
-                // event aren't truncated (each render clamps further).
-            }
-
-            return getPullTimeRange(pull);
-        }
-
-        case StatsViewMode::HistoricalPull: {
-            // parseSegment rebases timestamps to the segment start, so the
-            // window is [0, duration], not the log-relative times stored in
-            // the PullSegment, which would match no records. CurrentPull
-            // stays log-relative.
-            if (selectedPullIndex_ != SIZE_MAX && selectedPullIndex_ < snapshot.pullHistory.size()) {
-                const auto& pull = snapshot.pullHistory[selectedPullIndex_];
-                int32_t duration = pull.getDurationMs();
-                if (duration <= 0) {
-                    return {0, 0};
-                }
-                return {0, duration};
-            }
-            // No historical pull selected: use the current one
-            return getPullTimeRange(&snapshot.currentPull);
-        }
-
-        case StatsViewMode::CurrentDungeon: {
-            // From dungeon start to now
-            int32_t startTime = session_ ? session_->getDungeonStartTime() : 0;
-            int32_t endTime = combatDb_ ? combatDb_->getMaxTimestamp() : INT32_MAX;
-            return {startTime, endTime};
-        }
-
-        case StatsViewMode::TrashOverall: {
-            auto ranges = getTrashPullTimeRanges();
-            if (ranges.empty()) {
-                return {0, 0};
-            }
-            int32_t minStart = ranges.front().first;
-            int32_t maxEnd = ranges.front().second;
-            for (const auto& [start, end] : ranges) {
-                minStart = std::min(minStart, start);
-                maxEnd = std::max(maxEnd, end);
-            }
-            return {minStart, maxEnd};
-        }
-
-        case StatsViewMode::SessionTotal: {
-            // All data
-            int32_t startTime = combatDb_ ? combatDb_->getMinTimestamp() : 0;
-            int32_t endTime = combatDb_ ? combatDb_->getMaxTimestamp() : INT32_MAX;
-            return {startTime, endTime};
-        }
-    }
-
-    return {0, INT32_MAX};
-}
-
-std::pair<int32_t, int32_t> LiveCombatStats::getPullTimeRange(const PullSegment* pull) const {
-    if (!pull) {
-        return {0, INT32_MAX};
-    }
-
-    int32_t startTime = pull->startTime_ms;
-    // An in-progress pull ends at INT32_MAX rather than the combatDb's
-    // max timestamp. Interrupts, dispels, deaths and CC breaks are in other
-    // databases and often land just after the last damage event, so
-    // clamping here would drop them. calculateTimeWindow clamps each meter
-    // to its own database later.
-    int32_t endTime = pull->isInProgress()
-        ? INT32_MAX
-        : pull->endTime_ms;
-
-    return {startTime, endTime};
-}
-
-float LiveCombatStats::getDurationSeconds(StatsViewMode mode) const {
-    auto [startTime, endTime] = getTimeRange(mode);
-    if (endTime <= startTime) return 0.0f;
-    return static_cast<float>(endTime - startTime) / 1000.0f;
-}
-
-std::string LiveCombatStats::getCurrentSegmentName() const {
-    if (!session_) return "";
-
-    auto snapshot = session_->getSnapshot();
-
-    if (selectedPullIndex_ != SIZE_MAX && selectedPullIndex_ < snapshot.pullHistory.size()) {
-        return snapshot.pullHistory[selectedPullIndex_].label;
-    }
-
-    // The live label is currentPull_'s: the trash block between bosses, or
-    // the boss name. While the meter shows the session fallback window
-    // (boss started, records not flushed yet) it already reads the boss
-    // name, since that is what is being fought.
-    return snapshot.currentPull.label;
-}
-
-bool LiveCombatStats::isInEncounter() const {
-    if (!session_) return false;
-    auto snapshot = session_->getSnapshot();
-    return snapshot.inEncounter;
-}
-
-bool LiveCombatStats::isInMythicPlus() const {
-    if (!session_) return false;
-    auto snapshot = session_->getSnapshot();
-    return snapshot.inMythicPlus;
-}
-
-std::vector<std::pair<int32_t, int32_t>> LiveCombatStats::getTrashPullTimeRanges() const {
-    std::vector<std::pair<int32_t, int32_t>> ranges;
-    if (!session_) return ranges;
-
-    auto snapshot = session_->getSnapshot();
-    uint32_t currentRunId = session_->getCurrentDungeonRunId();
-
-    for (const auto& pull : snapshot.pullHistory) {
-        if (pull.dungeonRunId == currentRunId &&
-            pull.segmentType == PullSegmentType::TrashPull) {
-            ranges.emplace_back(pull.startTime_ms, pull.endTime_ms);
-        }
-    }
-
-    // The current pull counts if it is trash in this dungeon
-    if (snapshot.currentPull.segmentType == PullSegmentType::TrashPull &&
-        snapshot.currentPull.dungeonRunId == currentRunId) {
-        int32_t endTime = snapshot.currentPull.isInProgress()
-            ? (combatDb_ ? combatDb_->getMaxTimestamp() : INT32_MAX)
-            : snapshot.currentPull.endTime_ms;
-        ranges.emplace_back(snapshot.currentPull.startTime_ms, endTime);
-    }
-
-    return ranges;
 }

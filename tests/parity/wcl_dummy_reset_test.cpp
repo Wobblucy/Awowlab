@@ -23,14 +23,13 @@
 // Reads the ranked Rogue pull, the only public dummy log there is.
 TEST_CASE("dummy pulls and cooldown resets", "[wcl][live][dummy][reset]") {
     if (!std::getenv("AWL_LIVE_WCL")) {
-        WARN("AWL_LIVE_WCL not set; skipping");
-        return;
+        SKIP("AWL_LIVE_WCL not set");
     }
 
     SettingsCache::instance().initialize();
     const std::string token =
         WclSettings::readFrom(SettingsCache::instance().get()).accessToken;
-    if (token.empty()) { WARN("no stored WCL token; skipping"); return; }
+    if (token.empty()) { SKIP("no stored WCL token"); }
 
     auto& spellDb = SpellNameDatabase::instance();
     spellDb.setDataDirectory(SPELL_NAMES_DIR);
@@ -72,8 +71,7 @@ TEST_CASE("dummy pulls and cooldown resets", "[wcl][live][dummy][reset]") {
     try {
         data = session.loadFight(1, nullptr, actorId);
     } catch (const std::exception& e) {
-        WARN(std::string("fetch failed: ") + e.what());
-        return;
+        SKIP(std::string("fetch failed: ") + e.what());
     }
     REQUIRE_FALSE(data.spellCastEvents.empty());
 

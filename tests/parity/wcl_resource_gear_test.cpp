@@ -68,7 +68,7 @@ int intOr(const rapidjson::Value& v, const char* key, int fallback = 0) {
 // negative gain and the overcap numbers would be nonsense.
 TEST_CASE("waste never exceeds the reported resource change", "[wcl][resource]") {
     const auto pages = cachedEventPages(40);
-    if (pages.empty()) { WARN("no cached WCL pages; skipping"); return; }
+    if (pages.empty()) { SKIP("no cached WCL pages"); }
 
     int seen = 0, fullyWasted = 0, partlyWasted = 0, drains = 0;
     for (const auto& page : pages) {
@@ -117,7 +117,7 @@ TEST_CASE("waste never exceeds the reported resource change", "[wcl][resource]")
 // Averaging the raw array drags a real character well below their actual gear.
 TEST_CASE("item level skips empty and cosmetic slots", "[wcl][gear]") {
     const auto pages = cachedEventPages(40);
-    if (pages.empty()) { WARN("no cached WCL pages; skipping"); return; }
+    if (pages.empty()) { SKIP("no cached WCL pages"); }
 
     int combatants = 0;
     int sawCosmeticOrEmpty = 0;
@@ -175,7 +175,7 @@ TEST_CASE("item level skips empty and cosmetic slots", "[wcl][gear]") {
 // guards the pair that matters for the manifest.
 TEST_CASE("cached fight metadata round-trips the manifest fields", "[wcl][cache]") {
     const std::string root = WCL_CACHE_DIR;
-    if (root.empty() || !fs::exists(root)) { WARN("no wcl cache; skipping"); return; }
+    if (root.empty() || !fs::exists(root)) { SKIP("no wcl cache"); }
 
     int reports = 0, withDifficulty = 0, withKeystone = 0, withKill = 0;
     int mythicPlus = 0;   // WCL difficulty 10
@@ -292,7 +292,7 @@ TEST_CASE("wcl difficulty translates to the wow scheme", "[wcl][difficulty]") {
 // or some real report still gets a wrong label.
 TEST_CASE("every cached difficulty value is covered", "[wcl][difficulty]") {
     const std::string root = WCL_CACHE_DIR;
-    if (root.empty() || !fs::exists(root)) { WARN("no wcl cache; skipping"); return; }
+    if (root.empty() || !fs::exists(root)) { SKIP("no wcl cache"); }
 
     std::map<int, int> counts;
     std::error_code ec;
@@ -316,7 +316,7 @@ TEST_CASE("every cached difficulty value is covered", "[wcl][difficulty]") {
         }
     }
 
-    if (counts.empty()) { WARN("no difficulty values cached; skipping"); return; }
+    if (counts.empty()) { SKIP("no difficulty values cached"); }
 
     // The raid and keystone values a baseline actually queries. Reports pulled
     // for other reasons carry difficulties from content this does not target -
@@ -352,7 +352,7 @@ TEST_CASE("every cached difficulty value is covered", "[wcl][difficulty]") {
 // against content nobody is running.
 TEST_CASE("the live season is picked out of the zone listing", "[wcl][season]") {
     const std::string path = std::string(WCL_CACHE_DIR) + "/season_zones.json";
-    if (!fs::exists(path)) { WARN("no season listing cached; skipping"); return; }
+    if (!fs::exists(path)) { SKIP("no season listing cached"); }
 
     std::ifstream in(path, std::ios::binary);
     std::string json((std::istreambuf_iterator<char>(in)),
@@ -569,14 +569,14 @@ TEST_CASE("class names are sent the way the api spells them", "[wcl][naming]") {
 // so the parser is written against them rather than against a guess.
 TEST_CASE("ranking replies parse into fetchable pulls", "[wcl][sampler]") {
     const std::string dir = std::string(WCL_CACHE_DIR) + "/rankings";
-    if (!fs::exists(dir)) { WARN("no rankings pulled yet; skipping"); return; }
+    if (!fs::exists(dir)) { SKIP("no rankings pulled yet"); }
 
     std::vector<fs::path> files;
     std::error_code ec;
     for (const auto& entry : fs::directory_iterator(dir, ec)) {
         if (entry.path().extension() == ".json") files.push_back(entry.path());
     }
-    if (files.empty()) { WARN("rankings directory is empty; skipping"); return; }
+    if (files.empty()) { SKIP("rankings directory is empty"); }
 
     warcraftlogs::RankingSample sample;
     int parsed = 0;
@@ -749,7 +749,7 @@ TEST_CASE("non-landing hit types become misses", "[wcl][miss]") {
 // reasoning behind the mapping no longer holds and this says so.
 TEST_CASE("the hit type evidence still holds", "[wcl][miss]") {
     const auto pages = cachedEventPages(25);
-    if (pages.empty()) { WARN("no cached WCL pages; skipping"); return; }
+    if (pages.empty()) { SKIP("no cached WCL pages"); }
 
     struct Stat { int n = 0; int zeroAmount = 0; };
     std::map<int, Stat> byHitType;
@@ -801,7 +801,7 @@ TEST_CASE("the hit type evidence still holds", "[wcl][miss]") {
 // it produced none. Runs against a cached report, so it costs no queries.
 TEST_CASE("an imported fight has misses in it", "[wcl][miss]") {
     const std::string root = WCL_CACHE_DIR;
-    if (root.empty() || !fs::exists(root)) { WARN("no wcl cache; skipping"); return; }
+    if (root.empty() || !fs::exists(root)) { SKIP("no wcl cache"); }
 
     // Find a report whose pages contain a non-landing hit, so the test is
     // measuring the conversion rather than a fight where nothing was avoided
@@ -831,7 +831,7 @@ TEST_CASE("an imported fight has misses in it", "[wcl][miss]") {
         if (!chosen.empty()) break;
     }
 
-    if (chosen.empty()) { WARN("no cached page contains a miss; skipping"); return; }
+    if (chosen.empty()) { SKIP("no cached page contains a miss"); }
 
     // Count what the page holds, then what the mapping makes of it
     rapidjson::Document doc;

@@ -188,13 +188,11 @@ private:
 
     std::unordered_map<std::string, ModelLoadState> loadStates_;
 
+    static bool readModel(CustomModelLoader& loader, const std::filesystem::path& path, PendingModel& into);
     void workerThreadFunc();
 
     // Queue a model for async loading (non-blocking)
     void queueModelLoad(const std::string& name, const std::filesystem::path& path);
-
-    // Synchronous single-model load
-    bool loadSingleModel(const std::string& name, const std::filesystem::path& path);
 
     bool createShapeBuffer(const LoadedModel& model, ShapeBuffer& outBuffer);
 

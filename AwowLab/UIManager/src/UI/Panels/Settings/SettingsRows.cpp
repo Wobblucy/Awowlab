@@ -75,67 +75,9 @@ float sliderWidth(const awlui::FormRowFrame& frame) {
     return std::clamp(frame.valueWidth, kSliderMin * s, kSliderWidth * s);
 }
 
-// Room for a glyph row hanging below a 40 row's control line (its name
-// line, any further lines of cells), as blank hint lines the row grows by.
-// `glyphHeight` is the whole glyph row's; its first line of cells sits on
-// the control line, 6 under the row's top, and 6 is kept under its end.
-std::string roomBelow(float glyphHeight) {
-    const float s = awlui::Scale();
-    const float line = awlui::LineHeight(TextRole::Caption);
-    const float extra = 6.0f * s + glyphHeight + 6.0f * s - kRowHeight * s - T::SpaceXS * s;
-    const int lines = std::max(1, static_cast<int>(std::ceil(extra / line - 0.05f)));
-    std::string text = " ";
-    for (int i = 1; i < lines; ++i) text += "\n ";
-    return text;
-}
-
 }  // namespace
 
-// --- Shapes -----------------------------------------------------------------------
-
-const char* const* shapeNames() {
-    static const char* names[12];
-    static const char* const keys[12] = {"shape.sphere", "shape.cube",     "shape.shield",  "shape.cross",
-                                         "shape.sword",  "shape.bow",      "common.cone",    "shape.cylinder",
-                                         "shape.diamond", "shape.pyramid", "common.star",    "shape.spec_icon"};
-    for (int i = 0; i < 12; ++i) names[i] = L(keys[i]);
-    return names;
-}
-
 namespace {
-
-// A row of the twelve shapes. True when it changed.
-bool shapeRow(const char* label, const char* id, ActorShape* shape, ActorShape fallback, int indent, float width) {
-    const float s = awlui::Scale();
-    awlui::PushId(id);
-    awlui::FormRowSpec spec = rowSpec(label, *shape != fallback, indent);
-    awlui::GlyphRowSpec glyphs;
-    glyphs.nameCurrent = true;
-    // The cells start where the value column does: work out how many fit
-    // before the row is drawn, for the room it needs
-    const float labelW = indent > 0 ? kIndentLabel * s : T::FormLabelWidth * s;
-    const float revertRoom = awlui::ButtonWidth(L("common.use_the_default"), awlui::ButtonSize::Md, false, false,
-                                                awlui::ButtonVariant::Link) + 12.0f * s;
-    glyphs.wrapWidth = std::max(width - labelW - indent * 24.0f * s - revertRoom, T::GlyphCell * s);
-    const float controlH = T::ControlHeight * s;
-    const std::string room = roomBelow(awlui::GlyphRowHeight(glyphs, 12));
-    spec.hint = room.c_str();
-    const awlui::FormRowFrame frame = awlui::FormRow(spec, width);
-    bool changed = false;
-    if (frame.reverted) {
-        *shape = fallback;
-        changed = true;
-    }
-    awlui::BeginRowValue(frame, controlH);
-    int current = static_cast<int>(*shape);
-    if (awlui::GlyphRow("##cells", awlui::ActorShapeGlyphFn, 12, shapeNames(), &current, glyphs)) {
-        *shape = static_cast<ActorShape>(current);
-        changed = true;
-    }
-    awlui::EndRowValue();
-    awlui::PopId();
-    return changed;
-}
 
 // A slider row; true when it changed
 bool sliderRow(const char* label, const char* id, float* value, float fallback, awlui::SliderSpec slider,
@@ -202,7 +144,7 @@ constexpr ClassEntry kClasses[13] = {
 
 }  // namespace
 
-// The swatch panel's preset rows, shared with the Shape and colour sheet:
+// The swatch panel's preset rows, shared with the sheet for one unit:
 // the class colours, and the eight slots the user saves colours in
 ColourPresets::ColourPresets(ActorAppearanceSettings* appearance) : appearance_(appearance) {
     for (int i = 0; i < 13; ++i) {
@@ -309,18 +251,13 @@ void textSizeRow(float width) {
     awlui::MoveTo(back);
 }
 
+void unitDot(ImDrawList* draw, ImVec2 topLeft, float size, ImU32 colour) {
+    draw->AddCircleFilled(ImVec2(topLeft.x + size * 0.5f, topLeft.y + size * 0.5f), size * 0.41f, colour);
+}
+
 // --- Display ---------------------------------------------------------------------------
 
 namespace {
-
-// The glyph of a unit's shape in its colour, at a place
-template <int Kind>
-void shapeIcon(ImDrawList* draw, ImVec2 topLeft, float size, ImU32 colour) {
-    awlui::ActorShapeGlyphFn(draw, ImVec2(topLeft.x + size * 0.5f, topLeft.y + size * 0.5f), size, Kind, colour);
-}
-constexpr awlui::IconFn kShapeIcons[12] = {shapeIcon<0>, shapeIcon<1>, shapeIcon<2>, shapeIcon<3>,
-                                           shapeIcon<4>, shapeIcon<5>, shapeIcon<6>, shapeIcon<7>,
-                                           shapeIcon<8>, shapeIcon<9>, shapeIcon<10>, shapeIcon<11>};
 
 void changedUnitRows(Context& context, float width) {
     const float s = awlui::Scale();
@@ -337,8 +274,7 @@ void changedUnitRows(Context& context, float width) {
         const ImVec2 min = awlui::Cursor();
         const float midY = min.y + rowH * 0.5f;
         const float icon = 16.0f * s;
-        const int shape = std::clamp(unit.shape, 0, 11);
-        awlui::DrawIcon(kShapeIcons[shape], ImVec2(min.x, midY - icon * 0.5f), icon, unit.colour);
+        awlui::DrawIcon(unitDot, ImVec2(min.x, midY - icon * 0.5f), icon, unit.colour);
         const ImVec4 nameColour = unit.isPlayer ? T::ClassTextColour(unit.colour) : T::TextPrimary;
         const float nameX = min.x + icon + 10.0f * s;
         const float linksW = editW + revertW + 16.0f * s;
@@ -425,25 +361,6 @@ bool displayRows(Context& context, bool free, float width) {
         RoleDefaults& roles = appearance->getRoleDefaults();
         section(L("common.units"), false, width);
         {
-            awlui::PushId("##players_as");
-            awlui::FormRowSpec spec = rowSpec(L("look.players_as"), roles.playerLook != fresh.playerLook);
-            spec.hint = L("look.players_as_hint");
-            const awlui::FormRowFrame frame = awlui::FormRow(spec, width);
-            if (frame.reverted) {
-                roles.playerLook = fresh.playerLook;
-                appearanceChanged = true;
-            }
-            const char* looks[2] = {L("look.role_shapes"), L("look.spec_icons")};
-            int look = roles.playerLook == PlayerLook::SpecIcons ? 1 : 0;
-            awlui::BeginRowValue(frame);
-            if (awlui::SegmentedChoice("##look", looks, 2, &look)) {
-                roles.playerLook = look == 1 ? PlayerLook::SpecIcons : PlayerLook::RoleShapes;
-                appearanceChanged = true;
-            }
-            awlui::EndRowValue();
-            awlui::PopId();
-        }
-        {
             awlui::PushId("##enemies_as");
             awlui::FormRowSpec spec = rowSpec(L("look.enemies_as"), roles.enemyLook != fresh.enemyLook);
             spec.hint = L("look.enemies_as_hint");
@@ -461,16 +378,6 @@ bool displayRows(Context& context, bool free, float width) {
             }
             awlui::EndRowValue();
             awlui::PopId();
-        }
-        // The role rows only matter while players show their role
-        if (roles.playerLook == PlayerLook::RoleShapes) {
-            appearanceChanged |= shapeRow(L("common.tanks"), "##tanks", &roles.tankShape, fresh.tankShape, 1, width);
-            appearanceChanged |=
-                shapeRow(L("common.healers"), "##healers", &roles.healerShape, fresh.healerShape, 1, width);
-            appearanceChanged |=
-                shapeRow(L("common.melee"), "##melee", &roles.meleeDPSShape, fresh.meleeDPSShape, 1, width);
-            appearanceChanged |=
-                shapeRow(L("common.ranged"), "##ranged", &roles.rangedDPSShape, fresh.rangedDPSShape, 1, width);
         }
         awlui::SliderSpec size;
         size.lo = kUnitSizeMin;
@@ -518,14 +425,6 @@ bool displayRows(Context& context, bool free, float width) {
     }
 
     if (free && appearance) {
-        RoleDefaults& roles = appearance->getRoleDefaults();
-        section(L("look.sec_others"), false, width);
-        appearanceChanged |=
-            shapeRow(L("look.enemies"), "##enemies", &roles.creatureShape, fresh.creatureShape, 0, width);
-        appearanceChanged |= shapeRow(L("common.pets"), "##pets", &roles.petShape, fresh.petShape, 0, width);
-        appearanceChanged |=
-            shapeRow(L("look.vehicles"), "##vehicles", &roles.vehicleShape, fresh.vehicleShape, 0, width);
-
         // Class colours: one row, one tag, and Use the default puts back all 13
         section(L("look.sec_class_colours"), false, width);
         {

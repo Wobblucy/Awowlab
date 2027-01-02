@@ -28,6 +28,10 @@ else()
     add_compile_options(-Wall -Wextra -Wpedantic)
 endif()
 
+# RapidJSON reads JSON without calling itself: by default a file of nothing but
+# opening brackets runs the stack out and closes the app, past any try/catch.
+add_compile_definitions(RAPIDJSON_PARSE_DEFAULT_FLAGS=kParseIterativeFlag)
+
 # Debug builds can drive their own UI and save screenshots of it (see
 # docs/UI-CAPTURE.md). Defined for every target so libraries and the
 # executables that link them agree on the class layouts it changes. The ImGui

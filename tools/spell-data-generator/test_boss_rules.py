@@ -29,7 +29,8 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
-from build_boss_rules import DEFAULT_POOL_YARDS, DROP_CLEAR_YARDS, SIGNIFICANT_SHARE, build, check_season, \
+from db2_layouts import find_export
+from build_boss_rules import DEFAULT_POOL_YARDS, DROP_CLEAR_YARDS, SEASON_COLUMNS, SIGNIFICANT_SHARE, build, check_season, \
     drop_candidates, pick_encounters, season_instances, spell_list, write_season
 from check_boss_rules_log import add_measured, saved_pulls, sightings, stands
 
@@ -240,15 +241,16 @@ def check_worldcore(folder, expect):
     instances = season_instances()
     expect(check_season(folder, instances)[0] == [], "the season list should match the game's Mythic+ season")
 
-    # What the home page knows the season by
-    with tempfile.TemporaryDirectory() as out:
-        write_season(data, folder, pick_encounters(data, instances, ()), "12.2", Path(out))
-        season = json.loads((Path(out) / "season_encounters.json").read_text(encoding="utf-8"))
-    expect(len(season["dungeons"]) == 8 and all(d["name"] and d["challengeModes"] for d in season["dungeons"]),
-           "the season should have eight dungeons, each with the id its keys are logged with")
-    bosses = {b["id"]: b["name"] for b in season["raidBosses"]}
-    expect(vixilath in bosses.values() and archaedas in bosses.values(),
-           "the season's raid bosses should be there under the names logs use")
+    # What the home page knows the season by (not every export has the season tables)
+    if all(find_export(folder, name) for name in SEASON_COLUMNS):
+        with tempfile.TemporaryDirectory() as out:
+            write_season(data, folder, pick_encounters(data, instances, ()), "12.2", Path(out))
+            season = json.loads((Path(out) / "season_encounters.json").read_text(encoding="utf-8"))
+        expect(len(season["dungeons"]) == 8 and all(d["name"] and d["challengeModes"] for d in season["dungeons"]),
+               "the season should have eight dungeons, each with the id its keys are logged with")
+        bosses = {b["id"]: b["name"] for b in season["raidBosses"]}
+        expect(vixilath in bosses.values() and archaedas in bosses.values(),
+               "the season's raid bosses should be there under the names logs use")
 
     # A Normal kill moves what it proves wrong and leaves alone what it can't
     nothing = {"pulls": 1, "stands": {}, "drops": {}, "difficulties": {"14": 1}}

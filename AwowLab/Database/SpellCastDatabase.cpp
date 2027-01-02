@@ -30,7 +30,7 @@ bool SpellCastDatabase::isSpellOnCooldown(const std::string& actorGuid,
     // Apply cooldown reductions if reduction table is available
     if (reductionTable_) {
         // Get total reductions between last cast and current time
-        uint32_t actorGuidId = guidInterner().intern(actorGuid);
+        uint32_t actorGuidId = guidInterner().find(actorGuid);
         int32_t totalReduction = reductionTable_->getTotalReduction(
             actorGuidId,
             spellId,
@@ -71,7 +71,7 @@ int32_t SpellCastDatabase::getRemainingCooldownWithReductions(const std::string&
     // Apply cooldown reductions if reduction table is available
     if (reductionTable_) {
         // Get total reductions between last cast and current time
-        uint32_t actorGuidId = guidInterner().intern(actorGuid);
+        uint32_t actorGuidId = guidInterner().find(actorGuid);
         int32_t totalReduction = reductionTable_->getTotalReduction(
             actorGuidId,
             spellId,

@@ -24,8 +24,7 @@ namespace fs = std::filesystem;
 // exporter. Spends one query per page per fight, so it is gated.
 TEST_CASE("a baseline is built from ranked fights", "[wcl][live][baseline]") {
     if (!std::getenv("AWL_LIVE_WCL")) {
-        WARN("AWL_LIVE_WCL not set; skipping");
-        return;
+        SKIP("AWL_LIVE_WCL not set");
     }
 
     // Keep the run small: the point is to see the path work end to end, not to
@@ -36,7 +35,7 @@ TEST_CASE("a baseline is built from ranked fights", "[wcl][live][baseline]") {
         std::getenv("AWL_FIGHTS") ? std::atoi(std::getenv("AWL_FIGHTS")) : 3;
 
     const std::string rankingsDir = std::string(WCL_CACHE_DIR) + "/rankings";
-    if (!fs::exists(rankingsDir)) { WARN("no cached rankings; skipping"); return; }
+    if (!fs::exists(rankingsDir)) { SKIP("no cached rankings"); }
 
     warcraftlogs::RankingSample sample;
     std::error_code ec;
@@ -82,7 +81,7 @@ TEST_CASE("a baseline is built from ranked fights", "[wcl][live][baseline]") {
     SettingsCache::instance().initialize();
     const auto& settings = SettingsCache::instance().get();
     const std::string token = WclSettings::readFrom(settings).accessToken;
-    if (token.empty()) { WARN("no stored WCL token; skipping"); return; }
+    if (token.empty()) { SKIP("no stored WCL token"); }
 
     auto& spellDb = SpellNameDatabase::instance();
     spellDb.setDataDirectory(SPELL_NAMES_DIR);

@@ -15,10 +15,10 @@
 // (quoted actor names, the timezone suffix) the way this does.
 TEST_CASE("real log multi-resource lines keep every resource", "[power][reallog]") {
     const std::string path = REAL_LOG_PATH;
-    if (path.empty()) { WARN("AWOWLAB_REAL_LOG not set; skipping"); return; }
+    if (path.empty()) { SKIP("AWOWLAB_REAL_LOG not set"); }
 
     std::ifstream in(path, std::ios::binary);
-    if (!in.is_open()) { WARN("real log not readable; skipping"); return; }
+    if (!in.is_open()) { SKIP("real log not readable"); }
 
     // Read a slice big enough to contain multi-resource casts
     std::string buffer(40u * 1024u * 1024u, '\0');

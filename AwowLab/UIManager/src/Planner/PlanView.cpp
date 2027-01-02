@@ -373,7 +373,7 @@ PlanView::Goes PlanView::drawBar(const Inputs& in) {
                       saving_ == Saving::Failed ? T::Danger : T::TextMuted);
     }
     awlui::EndSceneBar();
-    return bar.crumbClicked == 0 ? Goes::Home : bar.crumbClicked == 1 || wantsReplay_ || wantsPull_ || wantsNight_ || pullFrom_ ? Goes::Planner : Goes::Nowhere;
+    return bar.crumbClicked == 0 ? Goes::Home : bar.crumbClicked == 1 || comesBack() ? Goes::Planner : Goes::Nowhere;
 }
 
 void PlanView::drawKeys(ImVec2 buttonMin, ImVec2 buttonMax) {

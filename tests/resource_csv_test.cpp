@@ -12,7 +12,7 @@ using namespace test_support;
 TEST_CASE("resources.csv carries every power type", "[analysis][reallog]") {
     std::string buffer;
     auto data = extractFromRealLog(buffer);
-    if (data.resourceEvents.empty()) { WARN("no real log available; skipping"); return; }
+    if (data.resourceEvents.empty()) { SKIP("no real log available"); }
 
     const auto out = tempPath("awl_resources.csv");
     REQUIRE(awow::analysis::writeResourcesCsv(out, data));
@@ -58,7 +58,7 @@ TEST_CASE("resources.csv carries every power type", "[analysis][reallog]") {
 TEST_CASE("energize.csv keeps fractional amounts and overflow", "[analysis][reallog]") {
     std::string buffer;
     auto data = extractFromRealLog(buffer);
-    if (data.energizeEvents.empty()) { WARN("no real log available; skipping"); return; }
+    if (data.energizeEvents.empty()) { SKIP("no real log available"); }
 
     const auto out = tempPath("awl_energize.csv");
     REQUIRE(awow::analysis::writeEnergizeCsv(out, data));
@@ -99,7 +99,7 @@ TEST_CASE("energize.csv keeps fractional amounts and overflow", "[analysis][real
 TEST_CASE("scoping to a player drops other actors", "[analysis][reallog]") {
     std::string buffer;
     auto data = extractFromRealLog(buffer);
-    if (data.energizeEvents.empty()) { WARN("no real log available; skipping"); return; }
+    if (data.energizeEvents.empty()) { SKIP("no real log available"); }
 
     const std::string target = data.energizeEvents.front().actor_guid;
     REQUIRE_FALSE(target.empty());
@@ -125,7 +125,7 @@ TEST_CASE("scoping to a player drops other actors", "[analysis][reallog]") {
 TEST_CASE("local logs name every energize spell", "[analysis][reallog]") {
     std::string buffer;
     auto data = extractFromRealLog(buffer);
-    if (data.energizeEvents.empty()) { WARN("no real log available; skipping"); return; }
+    if (data.energizeEvents.empty()) { SKIP("no real log available"); }
 
     // The log writes the spell name inline on every energize line, so a bare
     // id in the export means the extractor is dropping it - only the WCL
@@ -142,14 +142,14 @@ TEST_CASE("local logs name every energize spell", "[analysis][reallog]") {
 TEST_CASE("scoped export labels the target as the player", "[analysis][reallog]") {
     std::string buffer;
     auto data = extractFromRealLog(buffer);
-    if (data.resourceEvents.empty()) { WARN("no real log available; skipping"); return; }
+    if (data.resourceEvents.empty()) { SKIP("no real log available"); }
 
     // Pick a player that actually appears in the resource table
     std::string target;
     for (const auto& ev : data.resourceEvents) {
         if (ev.actor_type == ActorType::Player) { target = ev.actor_guid; break; }
     }
-    if (target.empty()) { WARN("no player resource rows; skipping"); return; }
+    if (target.empty()) { SKIP("no player resource rows"); }
 
     const auto out = tempPath("awl_resources_scoped.csv");
     REQUIRE(awow::analysis::writeResourcesCsv(out, data, target));

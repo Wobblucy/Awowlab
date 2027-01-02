@@ -1,5 +1,6 @@
 #include "UI/Benchmark/UIBenchmarkReportCard.h"
 #include "ReportCardModel.h"
+#include "Core/UIUtils.h"
 #include "Parser/SpecializationColors.h"
 #include "UI/GroupRoster.h"
 #include "AwlUI/Layout.h"
@@ -42,7 +43,7 @@ std::function<ImTextureID(uint32_t)> realIconLookup(SpellIconLoader* loader) {
 // Three letters of a spell name, for the chip drawn in place of a missing
 // icon on the narrow strips.
 std::string chipLabel(std::string name) {
-    if (name.size() > 4) name = name.substr(0, 3);
+    if (ui::utf8CharCount(name) > 4) name = ui::utf8Truncate(name, 3);
     return name;
 }
 
@@ -786,16 +787,15 @@ void UIBenchmarkReportCard::renderMovementSection(const ReportContext& context) 
                  IM_ARRAYSIZE(kTrailOptions));
 
     awlui::NextItemWidth(awlui::Available().x - 90.0f * awlui::Scale());
-    int scrub = movieTimeMs_;
+    int scrub = static_cast<int>(movieTimeMs_);
     if (awlui::SliderInt("##moviescrub", &scrub, 0, std::max(duration, 1),
-                         awlui::format::formatDuration(movieTimeMs_).c_str())) {
+                         awlui::format::formatDuration(scrub).c_str())) {
         movieTimeMs_ = scrub;
         moviePlaying_ = false;
     }
 
     if (moviePlaying_) {
-        movieTimeMs_ += static_cast<int32_t>(awlui::FrameSeconds() * 1000.0f *
-                                             movieSpeed_);
+        movieTimeMs_ += static_cast<double>(awlui::FrameSeconds()) * 1000.0 * movieSpeed_;
         if (movieTimeMs_ >= duration) {
             movieTimeMs_ = duration;
             moviePlaying_ = false;
@@ -822,7 +822,7 @@ void UIBenchmarkReportCard::renderMovementSection(const ReportContext& context) 
     // The reference first, so yours draws on top
     const awlui::MapPath ordered[] = {paths[1], paths[0]};
     awlui::PathMap(at, ImVec2(at.x + width, at.y + height), ordered, 2, movementRelative_,
-                   playing ? movieTimeMs_ : -1, kTrailOptions[movieTrailIndex_]);
+                   playing ? static_cast<int>(movieTimeMs_) : -1, kTrailOptions[movieTrailIndex_]);
     awlui::Reserve(ImVec2(width, height));
 }
 
@@ -981,7 +981,17 @@ ReportAction UIBenchmarkReportCard::render(const ReportContext& context) {
     }
 
     // Built once per comparison; everything under the tabs reads it
-    if (!model_ || model_->generation != context.generation) buildModel(context);
+    if (!model_ || model_->generation != context.generation) {
+        // Another comparison: what was picked in the last one means nothing here
+        if (model_) {
+            findingCursor_ = openWindow_ = windowCursor_ = -1;
+            damageCursor_ = {-1, -1};
+            pinnedMs_ = -1;
+            moviePlaying_ = false;
+            movieTimeMs_ = 0.0;
+        }
+        buildModel(context);
+    }
 
     // The tabs, with how much each holds
     awlui::MoveTo(ImVec2(left, awlui::Cursor().y + 20.0f * s));

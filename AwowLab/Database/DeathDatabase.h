@@ -148,14 +148,14 @@ private:
     void sortAndIndex() {
         // Sort each actor's events by timestamp
         for (auto& [guid, events] : actorLifeEvents_) {
-            std::sort(events.begin(), events.end(),
+            std::stable_sort(events.begin(), events.end(),
                 [](const std::pair<int32_t, bool>& a, const std::pair<int32_t, bool>& b) {
                     return a.first < b.first;
                 });
         }
 
         // Sort all deaths by timestamp for UI display
-        std::sort(allDeaths_.begin(), allDeaths_.end(),
+        std::stable_sort(allDeaths_.begin(), allDeaths_.end(),
             [](const DeathEvent& a, const DeathEvent& b) {
                 return a.timestamp_ms < b.timestamp_ms;
             });

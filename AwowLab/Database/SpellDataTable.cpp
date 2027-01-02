@@ -143,6 +143,11 @@ namespace awow {
         return info ? info->cd_haste_affected : false;
     }
 
+    bool SpellDataTable::isGCDHasteAffected(uint32_t spell_id) const {
+        const SpellInfo* info = getSpellInfo(spell_id);
+        return info ? info->gcd_haste_affected : false;
+    }
+
     uint8_t SpellDataTable::getBaseCharges(uint32_t spell_id) const {
         const auto* info = getSpellInfo(spell_id);
         return info ? info->base_charges : 0;

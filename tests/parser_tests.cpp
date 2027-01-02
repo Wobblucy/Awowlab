@@ -10,8 +10,8 @@ TEST_CASE("SpellDamageTag parsing produces correct DamageEventData", "[parser]")
     // Structure: base(11) + spell(3) + advanced(19) + damage_suffix(13)
     const std::vector<std::string_view> tokens = {
         "7/29/2025", "22:49:09.618-6", "SPELL_DAMAGE", "Vehicle-0-3884-2769-8562-231075-000009A381",
-        "Chrome King Gallywix", "0xa48", "0x80000000", "Player-11-0E96012E", "Cärlos-Tichondrius-US", "0x514",
-        "0x80000000", "466752", "Venting Heat", "0x4", "Player-11-0E96012E", "0000000000000000",
+        "Chrome King Gallywix", "0xa48", "0x80000000", "Player-11-0A110012", "Brälin-Stormrage-US", "0x514",
+        "0x80000000", "466752", "Venting Heat", "0x4", "Player-11-0A110012", "0000000000000000",
         "10903598", "11886512", "28857", "104030", "90362", "997", "300", "0", "11", "26", "125", "0",
         "-491.04", "-691.87", "2409", "3.8887", "684", "191644", "240071", "-1", "4", "0", "0", "0",
         "nil", "nil", "nil", "nil", "nil", "AOE"

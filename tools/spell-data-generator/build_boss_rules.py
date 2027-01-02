@@ -101,7 +101,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
-from db2_layouts import DEFAULT_VERSION, LayoutMismatch, find_export, read_layout_hash, resolve_db2_dir
+from db2_layouts import DEFAULT_VERSION, LayoutMismatch, find_export, read_layout_hash, record_build, resolve_db2_dir
 
 REPO = Path(__file__).resolve().parent.parent.parent
 
@@ -2815,6 +2815,7 @@ def main():
         total_rules += count
         print(f"  {name:<36} {count:>3} rules from {len(abilities)} abilities")
     hints, hint_count = write_hints(data, built, args.version, out_dir)
+    record_build(hints, db2_dir)
     write_skipped(data, built, out_dir)
     season = write_season(data, db2_dir, pick_encounters(data, instances, ()), args.version, out_dir)
     print(f"Wrote {total_rules} rules for {len(built)} bosses to {out_dir}")

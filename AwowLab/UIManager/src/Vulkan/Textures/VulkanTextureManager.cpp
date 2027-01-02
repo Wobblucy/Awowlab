@@ -85,7 +85,7 @@ std::optional<TextureHandle> VulkanTextureManager::createTexture(
 
     // From here on destroyTextureImmediate releases whatever has been created so far
     auto fail = [&]() -> std::optional<TextureHandle> {
-        destroyTextureImmediate(texture, true);
+        destroyTextureImmediate(texture);
         return std::nullopt;
     };
 
@@ -284,14 +284,13 @@ std::optional<TextureHandle> VulkanTextureManager::loadTextureFromFile(
     return result;
 }
 
-void VulkanTextureManager::destroyTexture(TextureHandle& texture, bool skipImGui) {
+void VulkanTextureManager::destroyTexture(TextureHandle& texture) {
     if (!device_ || !texture.isValid()) return;
 
     // Deferred, because frames still in flight may be sampling it
     PendingDeletion pending;
     pending.texture = texture;
     pending.frameQueued = currentFrame_.load();
-    pending.skipImGui = skipImGui;
     {
         std::lock_guard<std::mutex> lock(deletionQueueMutex_);
         deletionQueue_.push_back(pending);
@@ -304,16 +303,12 @@ void VulkanTextureManager::destroyTexture(TextureHandle& texture, bool skipImGui
     texture.descriptorSet = VK_NULL_HANDLE;
 }
 
-void VulkanTextureManager::destroyTextureImmediate(TextureHandle& texture, bool /*skipImGui*/) {
+void VulkanTextureManager::destroyTextureImmediate(TextureHandle& texture) {
     if (!device_) return;
 
     if (texture.descriptorSet != VK_NULL_HANDLE) {
-        // The set came from ImGui's descriptor pool. skipImGui is passed by
-        // cleanup paths that also run mid-session (leaving the landing page
-        // or Play Along), and honouring it there leaked sets from the pool.
-        // So free the set whenever the ImGui Vulkan backend is still
-        // running; skipImGui only matters once it has shut down, and then
-        // the pool is gone and there is nothing to free.
+        // The set came from ImGui's descriptor pool. Once the ImGui Vulkan
+        // backend has shut down the pool is gone and there is nothing to free.
         const bool imguiBackendAlive = ImGui::GetCurrentContext() != nullptr &&
                                        ImGui::GetIO().BackendRendererUserData != nullptr;
         if (imguiBackendAlive) {
@@ -357,7 +352,7 @@ void VulkanTextureManager::processDeletionQueue() {
         uint32_t frame = currentFrame_.load();
         while (it != deletionQueue_.end()) {
             if (frame - it->frameQueued >= FRAMES_TO_WAIT) {
-                destroyTextureImmediate(it->texture, it->skipImGui);
+                destroyTextureImmediate(it->texture);
                 it = deletionQueue_.erase(it);
             } else {
                 ++it;
@@ -368,7 +363,7 @@ void VulkanTextureManager::processDeletionQueue() {
     currentFrame_++;
 }
 
-void VulkanTextureManager::flushDeletionQueue(bool skipImGui) {
+void VulkanTextureManager::flushDeletionQueue() {
     if (!device_) return;
 
     vkDeviceWaitIdle(device_);
@@ -376,7 +371,7 @@ void VulkanTextureManager::flushDeletionQueue(bool skipImGui) {
     {
         std::lock_guard<std::mutex> lock(deletionQueueMutex_);
         for (auto& pending : deletionQueue_) {
-            destroyTextureImmediate(pending.texture, pending.skipImGui || skipImGui);
+            destroyTextureImmediate(pending.texture);
         }
         deletionQueue_.clear();
     }

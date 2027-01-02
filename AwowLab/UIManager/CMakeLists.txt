@@ -256,6 +256,10 @@ add_library(UIManager STATIC
     ${CMAKE_CURRENT_SOURCE_DIR}/src/UI/WorldMapTextureManager.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/UI/EncounterTextureManager.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/UI/Panels/Navigation/UILandingPage.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/UI/Panels/Navigation/UILandingPage_Baseline.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/UI/Panels/Navigation/UILandingPage_Settings.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/UI/Panels/Navigation/UILandingPage_Compare.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/UI/Panels/Navigation/UILandingPage_Cleanup.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/UI/LandingPage/RecentFights.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/UI/LandingPage/PullList.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/UI/GroupRoster.cpp

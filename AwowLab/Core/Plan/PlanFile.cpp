@@ -51,8 +51,27 @@ std::expected<std::optional<std::filesystem::path>, std::string> writePlanFile(c
             if (!copy || !writeWhole(*kept, *copy)) return std::unexpected(L("plan.cant_save"));
         }
     }
-    if (!writeWhole(file, text)) return std::unexpected(L("plan.cant_save"));
+    if (!writeWhole(file, text)) {
+        // It is tried again, and then there would be one more of them
+        if (kept) std::filesystem::remove(*kept, error);
+        return std::unexpected(L("plan.cant_save"));
+    }
     return kept;
+}
+
+std::optional<std::filesystem::path> rescuePlan(const std::filesystem::path& file, const std::string& text, const std::vector<std::filesystem::path>& folders,
+                                                const NameBook* names) {
+    const std::string stem = awow::files::utf8FromPath(file.stem());
+    const std::string called = LF("plan.rescued_fmt", (names ? names->clean(stem) : stem).c_str());
+    std::vector<std::filesystem::path> where{file.parent_path()};
+    where.insert(where.end(), folders.begin(), folders.end());
+    for (const std::filesystem::path& folder : where) {
+        std::error_code error;
+        std::filesystem::create_directories(folder, error);
+        const std::filesystem::path rescued = planFileFor(folder, called);
+        if (writeWhole(rescued, text)) return rescued;
+    }
+    return std::nullopt;
 }
 
 bool writeWhole(const std::filesystem::path& file, const std::string& text) {

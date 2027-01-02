@@ -76,33 +76,6 @@ std::filesystem::path showFolderPickerDialog(const wchar_t* title) {
 }
 #endif
 
-// Which breakdown a meter row opens, given the meter's current view
-CombatMetricType breakdownMetricFor(MeterViewType view) {
-    switch (view) {
-        case MeterViewType::HealingDone:
-        case MeterViewType::Overhealing:
-            return CombatMetricType::HealingDone;
-        case MeterViewType::HealingTaken:
-            // "who healed X" - synthesizes a per-spell breakdown from every
-            // source that healed this actor.
-            return CombatMetricType::HealingReceived;
-        case MeterViewType::DamageTaken:
-        case MeterViewType::DamageTakenByAbility:
-            return CombatMetricType::DamageTaken;
-        case MeterViewType::DamageTakenBy:
-            // Rows here are players ranked by the damage they DID to the
-            // selected enemy, so their drill-down is damage dealt - their
-            // abilities against that target - not the damage they took.
-            return CombatMetricType::DamageDealt;
-        case MeterViewType::FriendlyFire:
-            // Restrict the actor's damage breakdown to hits on player targets
-            // so the drill-down only lists FF-relevant spells.
-            return CombatMetricType::FriendlyFire;
-        default:
-            return CombatMetricType::DamageDealt;
-    }
-}
-
 } // anonymous namespace
 
 // Clamp a saved locale to what the overlay's built-in font can render.
@@ -280,9 +253,6 @@ bool OverlayApplication::startWatching() {
         return false;
     }
 
-    if (auto* session = logManager_->getSession()) {
-        stats_->attachSession(session);
-    }
     applyTrackedDefensives();
 
     AWOW_LOG_INFO("OVERLAY", std::string("Monitoring: ") + logsFolder_.string());
@@ -302,32 +272,10 @@ void OverlayApplication::wireLogManagerCallbacks() {
     if (!logManager_) return;
 
     logManager_->setOnDataUpdate([this]() {
-        // Refresh stats and update cached snapshot when new data arrives.
-        // Rebuilding the stat databases mutates state the render thread
-        // reads under tryLockActorMap, so hold the same lock while
-        // swapping. Safe here: every onDataUpdate fires after the session
-        // has released the lock.
-        if (auto* session = logManager_->getSession()) {
-            auto actorMapLock = session->lockActorMap();
-            stats_->refresh();
-        }
-        if (auto* session = logManager_->getSession()) {
-            std::lock_guard<std::mutex> lock(snapshotMutex_);
-            cachedSnapshot_ = session->getSnapshot();
-        }
-
-        // First update after an attach: if the log we just loaded is a
-        // finished session (nothing streaming into "Current" yet), snap
-        // to its most recent segment so the newest log's data shows on
-        // open instead of an empty meter.
-        if (autoSelectNewestPending_) {
-            selectNewestSegment();
-        }
+        // On the poll thread, which owns the session. The drawing takes the
+        // finished view at its next frame.
+        if (auto* session = logManager_->getSession()) stats_->refresh(*session);
     });
-
-    // A finished pull is not frozen into a historical view: the live view
-    // keeps showing it until the next pull starts, and switching views
-    // from this poll-thread callback could re-enter the lock poll() holds.
 
     // Hand finished pulls to whoever registered an interest. Nothing does in
     // the standalone build, so this costs a null check per pull there.
@@ -341,68 +289,61 @@ void OverlayApplication::wireLogManagerCallbacks() {
     });
 }
 
+void OverlayApplication::takeNewData() {
+    live_ = stats_->live();
+
+    // A new log file. Segment numbers mean other pulls now.
+    if (live_->log->logNumber != shownLog_) {
+        shownLog_ = live_->log->logNumber;
+        if (selectedSegment_ != SEGMENT_CURRENT) selectSegment(SEGMENT_CURRENT);
+    }
+    // First data after an attach: if the log is a finished session (nothing
+    // going into "Current" yet), its most recent segment shows on open
+    // instead of an empty meter
+    if (autoSelectNewestPending_) selectNewestSegment();
+
+    if (auto shown = stats_->shown(); shown != view_) {
+        view_ = std::move(shown);
+        if (meterPanel_) meterPanel_->invalidateStatsCache();
+    }
+}
+
+void OverlayApplication::selectSegment(size_t segment) {
+    selectedSegment_ = segment;
+    if (segment == SEGMENT_CURRENT) {
+        stats_->selectLive();
+    } else {
+        const auto& tracked = SettingsCache::instance().get().trackedDefensiveSpellIds;
+        stats_->selectPastPull(segment, {tracked.begin(), tracked.end()});
+    }
+}
+
 void OverlayApplication::selectNewestSegment() {
-    // Only auto-select once per attach, and never override a segment the
-    // user already picked.
-    if (!autoSelectNewestPending_ || selectedSegment_ != SEGMENT_CURRENT) {
+    // Once per attach, and never over a segment the user already picked
+    if (selectedSegment_ != SEGMENT_CURRENT) {
         autoSelectNewestPending_ = false;
         return;
     }
 
-    if (logManager_) {
-        if (auto* session = logManager_->getSession()) {
-            // Updates also arrive while the scan is still finding pulls. The
-            // newest is only known at its end, so stay armed until then.
-            if (session->isScanningSegments()) {
-                return;
-            }
-            // If the session is actively streaming (WoW is writing right
-            // now), "Current" already shows live data - leave it there and
-            // stop trying.
-            if (session->isInCombat() || session->resumesOpenPull()) {
-                autoSelectNewestPending_ = false;
-                return;
-            }
-        }
-    }
+    // Data also arrives while the scan is still finding pulls. The newest is
+    // only known at its end, so stay armed until then.
+    const auto* session = logManager_->getSession();
+    const auto& log = *live_->log;
+    if (!session || session->isScanningSegments() || log.pullHistory.empty()) return;
 
-    size_t historySize = 0;
-    {
-        std::lock_guard<std::mutex> lock(snapshotMutex_);
-        historySize = cachedSnapshot_.pullHistory.size();
-    }
-    if (historySize == 0) {
-        // Nothing to select yet; the scan may still be finding segments.
-        // Stay armed so a later update can pick the newest one.
-        return;
-    }
-
-    // Newest segment is the last entry (history is oldest-first). For an
-    // M+ run that's its "Overall"; for a raid it's the last boss pull.
-    // Skip trailing "No combat" placeholders (abandoned keys) - there's
-    // nothing to show in them, so land on the newest real segment instead.
-    size_t newest = SIZE_MAX;
-    {
-        std::lock_guard<std::mutex> lock(snapshotMutex_);
-        const auto& hist = cachedSnapshot_.pullHistory;
-        for (size_t i = hist.size(); i-- > 0;) {
-            if (hist[i].segmentType != PullSegmentType::EmptyRun) {
-                newest = i;
-                break;
-            }
-        }
-    }
-    if (newest == SIZE_MAX) {
-        // Every segment is an empty run - nothing worth auto-opening.
-        autoSelectNewestPending_ = false;
-        return;
-    }
-    selectedSegment_ = newest;
-    viewMode_ = StatsViewMode::HistoricalPull;
-    if (stats_) {
-        stats_->selectHistoricalPull(newest);
-    }
     autoSelectNewestPending_ = false;
+
+    // With WoW writing right now, "Current" already shows live data
+    if (log.inCombat || log.resumesOpenPull) return;
+
+    // The last entry: a key's "Overall", or a raid's last boss pull.
+    // Abandoned keys have nothing to show.
+    for (size_t i = log.pullHistory.size(); i-- > 0;) {
+        if (log.pullHistory[i].segmentType != PullSegmentType::EmptyRun) {
+            selectSegment(i);
+            return;
+        }
+    }
 }
 
 void OverlayApplication::changeLogFolder(const std::filesystem::path& newFolder) {
@@ -419,15 +360,13 @@ void OverlayApplication::changeLogFolder(const std::filesystem::path& newFolder)
 
     // Tear down the old watcher and stand a fresh one up on the new folder
     // the way launch does, so the meter reattaches without a restart. Clear
-    // the stale snapshot so the old folder's numbers don't linger while the
+    // the stats so the old folder's numbers don't linger while the
     // new scan spins up.
     logManager_->stop();
     logsFolder_ = newFolder;
     saveLogsFolderSetting();
-    {
-        std::lock_guard<std::mutex> lock(snapshotMutex_);
-        cachedSnapshot_ = LiveLogSession::Snapshot{};
-    }
+    stats_->reset();
+    shownLog_ = 0;
     selectedSegment_ = SEGMENT_CURRENT;
 
     if (!startWatching()) {
@@ -446,6 +385,8 @@ void OverlayApplication::processFrame() {
     // Ctrl+Shift+L overlay-focus keys need an active ImGui frame, so
     // they run from renderUI().
     pumpGlobalHotkeyMessages();
+
+    takeNewData();
 
     if (!vulkan_->beginFrame()) {
         return;  // Skip frame if swapchain needs recreation
@@ -731,9 +672,7 @@ void OverlayApplication::renderSegmentSelector(const std::vector<PullSegment>& p
         live.label = L("overlay.segment_live");
         live.checked = selectedSegment_ == SEGMENT_CURRENT;
         if (awlui::MenuItem(live)) {
-            selectedSegment_ = SEGMENT_CURRENT;
-            viewMode_ = StatsViewMode::CurrentPull;
-            stats_->clearHistoricalPullSelection();
+            selectSegment(SEGMENT_CURRENT);
         }
 
         if (!pullHistory.empty()) {
@@ -770,9 +709,7 @@ void OverlayApplication::renderSegmentSelector(const std::vector<PullSegment>& p
                 row.checked = selectedSegment_ == idx;
                 awlui::PushId(static_cast<int>(idx));
                 if (awlui::MenuItem(row)) {
-                    selectedSegment_ = idx;
-                    viewMode_ = StatsViewMode::HistoricalPull;
-                    stats_->selectHistoricalPull(idx);
+                    selectSegment(idx);
                 }
                 awlui::PopId();
             };
@@ -991,245 +928,209 @@ void OverlayApplication::renderUI() {
     // Second row: segment selector, drawn just before the meter content.
     // The panel's own view-type selector renders on the same line right
     // after this via SameLine at the top of renderEmbeddedContent.
-    std::vector<PullSegment> pullHistory;
-    PullSegment currentPull;
-    {
-        std::lock_guard<std::mutex> lock(snapshotMutex_);
-        pullHistory = cachedSnapshot_.pullHistory;
-        currentPull = cachedSnapshot_.currentPull;
-    }
+    const auto& pullHistory = live_->log->pullHistory;
+    const auto& currentPull = live_->log->currentPull;
 
     renderSegmentSelector(pullHistory);
 
     // Refresh class-color spec ids and the selected segment's phase
-    // list before the meter renders. Both read the snapshot under their
-    // own locks, so they're safe outside the ActorMap lock below.
+    // list before the meter renders.
     syncSpecColors();
     updatePhases();
 
     // Meter panel content (embedded, no separate window)
-    if (stats_ && logManager_) {
-        auto* session = logManager_->getSession();
-        if (session) {
-            // The ActorMap is being modified on another thread, so show a
-            // spinner and skip the meter this frame.
-            if (session->isParsingInProgress()) {
-                awlui::Spinner(L("overlay.parsing"));
+    if (const auto* session = logManager_ ? logManager_->getSession() : nullptr) {
+        if (!view_ || (session->isScanningSegments() && selectedSegment_ == SEGMENT_CURRENT)) {
+            awlui::Spinner(L("overlay.parsing"));
+        } else {
+            // After the startup scan there are segments but no data;
+            // a segment is only read once it is selected
+            const auto* combatDb = &view_->combat;
+            bool hasSegments = !pullHistory.empty() || !currentPull.label.empty();
+            bool hasCombatData = !combatDb->empty();
+
+            if (hasSegments && !hasCombatData && selectedSegment_ == SEGMENT_CURRENT) {
+                awlui::TextIn(awlui::TextRole::Body, awlui::theme::TextSecondary, L("overlay.select_segment"));
+                awlui::Muted(L("overlay.wait_for_events"));
             } else {
-                auto actorMapLock = session->tryLockActorMap();
-                if (!actorMapLock.owns_lock()) {
-                    // A parse started between the flag check and the lock
-                    awlui::Spinner(L("overlay.parsing"));
-                } else {
-                    // After the startup scan there are segments but no data;
-                    // a segment is only parsed once it is selected
-                    const auto* combatDb = stats_->getCombatDatabase();
-                    bool hasSegments = !pullHistory.empty() || !currentPull.label.empty();
-                    bool hasCombatData = combatDb && !combatDb->empty();
+                const auto [startTime, endTime] = view_->window();
+                const uint32_t currentTime_ms = static_cast<uint32_t>(std::max(0, endTime));
 
-                    if (hasSegments && !hasCombatData && selectedSegment_ == SEGMENT_CURRENT) {
-                        awlui::TextIn(awlui::TextRole::Body, awlui::theme::TextSecondary, L("overlay.select_segment"));
-                        awlui::Muted(L("overlay.wait_for_events"));
-                    } else {
-                        // Get time range for current view mode
-                        auto [startTime, endTime] = stats_->getTimeRange(viewMode_);
-                        uint32_t currentTime_ms = static_cast<uint32_t>(std::max(0, endTime));
+                // Spell names come from the log itself, so drill-downs read
+                // in the client's language without our spell data
+                const auto& guidToName = view_->names.guidToName;
+                const auto& spellIdToName = view_->names.spellIdToName;
 
-                        // Make a thread-safe local copy of guidToName and
-                        // spellIdToName. Both are needed by the meter render
-                        // path - spell names come straight from the combat
-                        // log's own name field, so drill-downs read correctly
-                        // in the client's locale without needing a
-                        // SpellDataTable binary loaded in overlay mode.
-                        std::unordered_map<std::string, std::string> guidToNameCopy;
-                        std::unordered_map<uint32_t, std::string> spellIdToNameCopy;
-                        {
-                            std::lock_guard<std::mutex> lock(snapshotMutex_);
-                            guidToNameCopy = cachedSnapshot_.guidToName;
-                            spellIdToNameCopy = cachedSnapshot_.spellIdToName;
-                        }
+                // The live data can still hold what came before this
+                // pull, so times are counted from the pull's own start
+                meterPanel_->setPullStart(startTime > 0 ? startTime : -1);
+                if (deathRecapPanel_) deathRecapPanel_->setPullStart(std::max(startTime, 0));
 
-                        // Build string_view map from guidToNameCopy for render functions
-                        std::unordered_map<std::string_view, std::string_view> guidToNameView;
-                        for (const auto& [guid, name] : guidToNameCopy) {
-                            guidToNameView.emplace(std::string_view(guid), std::string_view(name));
-                        }
+                // Render meter content directly (skip tab bar and time mode in overlay)
+                meterPanel_->renderEmbeddedContent(
+                    combatDb,
+                    &view_->dispels,
+                    colorGen_,
+                    view_->nameViews,
+                    currentTime_ms,
+                    nullptr,  // iconLoader
+                    &guidToName,  // Fallback for names not in position events
+                    &view_->deaths,
+                    &view_->resources,
+                    &view_->auras,
+                    &view_->absorbs,
+                    &view_->avoidance,
+                    startTime,  // Filter start time for segment filtering
+                    endTime,    // Filter end time for segment filtering
+                    &spellIdToName  // Overlay spell-name fallback
+                );
 
-                        // The live data can still hold what came before this
-                        // pull, so times are counted from the pull's own start
-                        meterPanel_->setPullStart(startTime > 0 ? startTime : -1);
-                        if (deathRecapPanel_) deathRecapPanel_->setPullStart(std::max(startTime, 0));
+                // Handle death / avoidance row clicks. Both meters
+                // set clickedActor_ (not breakdownRequest_) so we
+                // route them here rather than through the actor
+                // breakdown panel path below.
+                if (auto clickedGuid = meterPanel_->getClickedActor()) {
+                    auto viewType = meterPanel_->getConfig().view_type;
 
-                        // Render meter content directly (skip tab bar and time mode in overlay)
-                        meterPanel_->renderEmbeddedContent(
-                            combatDb,
-                            stats_->getDispelDatabase(),
-                            colorGen_,
-                            guidToNameView,
-                            currentTime_ms,
-                            nullptr,  // iconLoader
-                            &guidToNameCopy,  // Fallback for names not in position events
-                            stats_->getDeathDatabase(),
-                            stats_->getResourceDatabase(),
-                            stats_->getAuraDatabase(),
-                            stats_->getAbsorbDatabase(),
-                            stats_->getAvoidanceDatabase(),
-                            startTime,  // Filter start time for segment filtering
-                            endTime,    // Filter end time for segment filtering
-                            &spellIdToNameCopy  // Overlay spell-name fallback
-                        );
-
-                        // Handle death / avoidance row clicks. Both meters
-                        // set clickedActor_ (not breakdownRequest_) so we
-                        // route them here rather than through the actor
-                        // breakdown panel path below.
-                        if (auto clickedGuid = meterPanel_->getClickedActor()) {
-                            auto viewType = meterPanel_->getConfig().view_type;
-
-                            if (viewType == MeterViewType::Deaths && deathRecapPanel_) {
-                                auto* deathDb = stats_->getDeathDatabase();
-                                if (deathDb) {
-                                    // All of the actor's deaths, so the
-                                    // modal can switch between them
-                                    auto deathPtrs = deathDb->getPlayerDeaths();
-                                    std::vector<DeathEvent> actorDeaths;
-                                    std::string actorName;
-                                    for (const auto* death : deathPtrs) {
-                                        if (death->actor_guid == *clickedGuid) {
-                                            if (actorName.empty()) actorName = death->actor_name;
-                                            actorDeaths.push_back(*death);
-                                        }
-                                    }
-                                    if (actorName.empty()) {
-                                        auto it = guidToNameCopy.find(*clickedGuid);
-                                        if (it != guidToNameCopy.end()) actorName = it->second;
-                                    }
-                                    deathRecapPanel_->open(
-                                        *clickedGuid, actorName, std::move(actorDeaths), INT32_MAX);
+                    if (viewType == MeterViewType::Deaths && deathRecapPanel_) {
+                        auto* deathDb = &view_->deaths;
+                        if (deathDb) {
+                            // All of the actor's deaths, so the
+                            // modal can switch between them
+                            auto deathPtrs = deathDb->getPlayerDeaths();
+                            std::vector<DeathEvent> actorDeaths;
+                            std::string actorName;
+                            for (const auto* death : deathPtrs) {
+                                if (death->actor_guid == *clickedGuid) {
+                                    if (actorName.empty()) actorName = death->actor_name;
+                                    actorDeaths.push_back(*death);
                                 }
                             }
-                            else if (viewType == MeterViewType::Avoidance && avoidanceBreakdownPanel_) {
-                                auto* avoidanceDb = stats_->getAvoidanceDatabase();
-                                if (avoidanceDb && !avoidanceDb->empty()) {
-                                    int32_t dbMin = avoidanceDb->getMinTimestamp();
-                                    int32_t dbMax = avoidanceDb->getMaxTimestamp();
-                                    int32_t windowStart = startTime > 0 ? startTime : dbMin;
-                                    int32_t windowEnd = (endTime > 0 && endTime != INT32_MAX)
-                                        ? endTime : dbMax;
-                                    auto breakdown = avoidanceDb->getBreakdownForTarget(
-                                        *clickedGuid, windowStart, windowEnd);
-
-                                    // Resolve a display name for the modal header.
-                                    std::string targetName;
-                                    auto nameIt = guidToNameCopy.find(*clickedGuid);
-                                    if (nameIt != guidToNameCopy.end()) {
-                                        targetName = nameIt->second;
-                                    } else {
-                                        targetName = clickedGuid->substr(0, 16);
-                                    }
-                                    uint32_t windowMs = (windowEnd > windowStart)
-                                        ? static_cast<uint32_t>(windowEnd - windowStart)
-                                        : 0;
-                                    avoidanceBreakdownPanel_->open(
-                                        *clickedGuid, targetName, breakdown, windowMs);
-                                }
+                            if (actorName.empty()) {
+                                auto it = guidToName.find(*clickedGuid);
+                                if (it != guidToName.end()) actorName = it->second;
                             }
-                            meterPanel_->clearClickedActor();
-                        }
-
-                        if (meterPanel_->consumeMobWeightsRequest() && mobWeightPanel_) {
-                            mobWeightPanel_->setVisible(true);
-                        }
-
-                        // Handle actor row click to open the full breakdown
-                        // panel - same chart + spell table + drag-to-select
-                        // time filter as the main app. Metric picked from
-                        // the meter's current view so damage/heal/taken all
-                        // route to the right query.
-                        if (auto request = meterPanel_->getBreakdownRequest()) {
-                            if (breakdownPanel_) {
-                                breakdownPanel_->open(
-                                    request->actorGuid,
-                                    breakdownMetricFor(meterPanel_->getConfig().view_type));
-                            }
-                            meterPanel_->clearBreakdownRequest();
-                        }
-
-                        // Render death recap modal (if open)
-                        if (deathRecapPanel_) {
-                            deathRecapPanel_->render(
-                                combatDb,
-                                stats_->getResourceDatabase(),
-                                colorGen_,
-                                guidToNameView,
-                                nullptr,  // iconLoader (not available in overlay)
-                                &guidToNameCopy,
-                                &spellIdToNameCopy,
-                                stats_->getAuraDatabase(),
-                                &SettingsCache::instance().get().trackedDefensiveSpellIds
-                            );
-                        }
-
-                        // The breakdown the replay draws, over the meter's
-                        // window: the segment, or the phase picked in it
-                        if (breakdownPanel_ && breakdownPanel_->isOpen()) {
-                            BreakdownTime time;
-                            time.fromMs = meterPanel_->shownFromMs();
-                            time.toMs = meterPanel_->shownToMs();
-                            const int32_t dbMin = combatDb->getMinTimestamp();
-                            const int32_t dbMax = combatDb->getMaxTimestamp();
-                            time.pullStartMs = std::max(startTime > 0 ? startTime : dbMin, 0);
-                            time.pullEndMs = (endTime > 0 && endTime != INT32_MAX) ? endTime : dbMax;
-                            time.nowMs = static_cast<int32_t>(currentTime_ms);
-                            time.label = meterPanel_->timeLabel();
-                            time.viewName = L(UIMeterPanel::viewNameKey(meterPanel_->getConfig().view_type));
-                            time.leaveOutSpells = meterPanel_->leavesOutSpells();
-                            BreakdownSources sources;
-                            sources.combat = combatDb;
-                            sources.avoidance = stats_->getAvoidanceDatabase();
-                            sources.colorGen = colorGen_;
-                            sources.guidToName = &guidToNameView;
-                            sources.combatGuidToName = &guidToNameCopy;
-                            sources.spellNames = &spellIdToNameCopy;
-                            breakdownPanel_->render(sources, time, BreakdownPlace{});
-                            breakdownPanel_->consumeSeek();   // no playhead to move here
-                            breakdownPanel_->consumeWholePull();
-                        }
-
-                        // Render avoidance drill-down modal (if open).
-                        // Uses the pre-computed AvoidanceBreakdown so it
-                        // survives DB refreshes between frames.
-                        if (avoidanceBreakdownPanel_) {
-                            avoidanceBreakdownPanel_->render(
-                                guidToNameView,
-                                nullptr,  // iconLoader
-                                &guidToNameCopy,
-                                &spellIdToNameCopy
-                            );
+                            deathRecapPanel_->open(
+                                *clickedGuid, actorName, std::move(actorDeaths), INT32_MAX);
                         }
                     }
+                    else if (viewType == MeterViewType::Avoidance && avoidanceBreakdownPanel_) {
+                        auto* avoidanceDb = &view_->avoidance;
+                        if (avoidanceDb && !avoidanceDb->empty()) {
+                            int32_t dbMin = avoidanceDb->getMinTimestamp();
+                            int32_t dbMax = avoidanceDb->getMaxTimestamp();
+                            int32_t windowStart = startTime > 0 ? startTime : dbMin;
+                            int32_t windowEnd = (endTime > 0 && endTime != INT32_MAX)
+                                ? endTime : dbMax;
+                            auto breakdown = avoidanceDb->getBreakdownForTarget(
+                                *clickedGuid, windowStart, windowEnd);
+
+                            // Resolve a display name for the modal header.
+                            std::string targetName;
+                            auto nameIt = guidToName.find(*clickedGuid);
+                            if (nameIt != guidToName.end()) {
+                                targetName = nameIt->second;
+                            } else {
+                                targetName = clickedGuid->substr(0, 16);
+                            }
+                            uint32_t windowMs = (windowEnd > windowStart)
+                                ? static_cast<uint32_t>(windowEnd - windowStart)
+                                : 0;
+                            avoidanceBreakdownPanel_->open(
+                                *clickedGuid, targetName, breakdown, windowMs);
+                        }
+                    }
+                    meterPanel_->clearClickedActor();
+                }
+
+                if (meterPanel_->consumeMobWeightsRequest() && mobWeightPanel_) {
+                    mobWeightPanel_->setVisible(true);
+                }
+
+                // Handle actor row click to open the full breakdown
+                // panel - same chart + spell table + drag-to-select
+                // time filter as the main app. Metric picked from
+                // the meter's current view so damage/heal/taken all
+                // route to the right query.
+                if (auto request = meterPanel_->getBreakdownRequest()) {
+                    if (breakdownPanel_) {
+                        breakdownPanel_->open(
+                            request->actorGuid,
+                            breakdownMetricFor(meterPanel_->getConfig().view_type));
+                    }
+                    meterPanel_->clearBreakdownRequest();
+                }
+
+                // Render death recap modal (if open)
+                if (deathRecapPanel_) {
+                    deathRecapPanel_->render(
+                        combatDb,
+                        &view_->resources,
+                        colorGen_,
+                        view_->nameViews,
+                        nullptr,  // iconLoader (not available in overlay)
+                        &guidToName,
+                        &spellIdToName,
+                        &view_->auras,
+                        &SettingsCache::instance().get().trackedDefensiveSpellIds
+                    );
+                }
+
+                // The breakdown the replay draws, over the meter's
+                // window: the segment, or the phase picked in it
+                if (breakdownPanel_ && breakdownPanel_->isOpen()) {
+                    BreakdownTime time;
+                    time.fromMs = meterPanel_->shownFromMs();
+                    time.toMs = meterPanel_->shownToMs();
+                    const int32_t dbMin = combatDb->getMinTimestamp();
+                    const int32_t dbMax = combatDb->getMaxTimestamp();
+                    time.pullStartMs = std::max(startTime > 0 ? startTime : dbMin, 0);
+                    time.pullEndMs = (endTime > 0 && endTime != INT32_MAX) ? endTime : dbMax;
+                    time.nowMs = static_cast<int32_t>(currentTime_ms);
+                    time.label = meterPanel_->timeLabel();
+                    time.viewName = L(UIMeterPanel::viewNameKey(meterPanel_->getConfig().view_type));
+                    time.leaveOutSpells = meterPanel_->leavesOutSpells();
+                    if (meterPanel_->getConfig().view_type == MeterViewType::DamageTakenBy) {
+                        time.targetGuid = meterPanel_->getSelectedTarget();
+                        time.targetNpcId = meterPanel_->getSelectedTargetNpcId();
+                    }
+                    BreakdownSources sources;
+                    sources.combat = combatDb;
+                    sources.avoidance = &view_->avoidance;
+                    sources.colorGen = colorGen_;
+                    sources.guidToName = &view_->nameViews;
+                    sources.combatGuidToName = &guidToName;
+                    sources.spellNames = &spellIdToName;
+                    breakdownPanel_->render(sources, time, BreakdownPlace{});
+                    breakdownPanel_->consumeSeek();   // no playhead to move here
+                    breakdownPanel_->consumeWholePull();
+                }
+
+                // Render avoidance drill-down modal (if open).
+                // Uses the pre-computed AvoidanceBreakdown so it
+                // survives DB refreshes between frames.
+                if (avoidanceBreakdownPanel_) {
+                    avoidanceBreakdownPanel_->render(
+                        view_->nameViews,
+                        nullptr,  // iconLoader
+                        &guidToName,
+                        &spellIdToName
+                    );
                 }
             }
-        } else {
-            awlui::Muted(L("overlay.waiting_for_log"));
         }
+    } else if (logManager_) {
+        awlui::Muted(L("overlay.waiting_for_log"));
     }
 
     // Mob weighting editor - same panel the main app uses, fed from the
     // live combat database. Rendered outside the meter block so it stays
     // usable while a parse is in flight.
-    if (mobWeightPanel_ && mobWeightPanel_->isVisible() && stats_) {
-        std::unordered_map<std::string, std::string> weightGuidToName;
-        {
-            std::lock_guard<std::mutex> lock(snapshotMutex_);
-            weightGuidToName = cachedSnapshot_.guidToName;
-        }
-        mobWeightPanel_->render(stats_->getCombatDatabase(), &weightGuidToName);
+    if (mobWeightPanel_ && mobWeightPanel_->isVisible() && view_) {
+        mobWeightPanel_->render(&view_->combat, &view_->names.guidToName);
 
         if (mobWeightPanel_->consumeWeightsChanged()) {
-            if (const auto* db = stats_->getCombatDatabase()) {
-                db->refreshTargetWeights();
-            }
+            view_->combat.refreshTargetWeights();
             // The meter caches its ranked stats, so nudge it to re-aggregate
             // with the new weights this frame rather than on the next tick.
             if (meterPanel_) meterPanel_->invalidateStatsCache();
@@ -1411,8 +1312,8 @@ void OverlayApplication::renderSettingsWindow() {
         labels.reserve(tracked.size());
         for (uint32_t id : tracked) {
             std::string label = "#" + std::to_string(id);
-            if (auto* session = logManager_ ? logManager_->getSession() : nullptr) {
-                const auto& names = session->getSpellNameMap();
+            if (live_) {
+                const auto& names = live_->names.spellIdToName;
                 auto it = names.find(id);
                 if (it != names.end() && !it->second.empty()) {
                     label = it->second + "  (#" + std::to_string(id) + ")";
@@ -1485,12 +1386,8 @@ void OverlayApplication::syncSpecColors() {
     // store, then hand the store's stable string_views to the color
     // generator. Doing this every frame is cheap (a handful of players)
     // and idempotent; cacheSpecId ignores repeats.
-    std::unordered_map<std::string, uint16_t> specs;
-    {
-        std::lock_guard<std::mutex> lock(snapshotMutex_);
-        specs = cachedSnapshot_.guidToSpecId;
-    }
-    for (const auto& [guid, specId] : specs) {
+    if (!view_) return;
+    for (const auto& [guid, specId] : view_->names.guidToSpecId) {
         auto [it, inserted] = specIdStore_.try_emplace(guid, specId);
         if (inserted || it->second != specId) {
             it->second = specId;
@@ -1505,40 +1402,32 @@ void OverlayApplication::updatePhases() {
     // Resolve the selected segment's encounter id and pull window.
     // Phases only make sense on boss pulls (a segment carrying an
     // ENCOUNTER_START id); trash / M+ trash segments hide the phase UI.
-    PullSegment selected;
-    bool haveSegment = false;
-    {
-        std::lock_guard<std::mutex> lock(snapshotMutex_);
-        if (selectedSegment_ == SEGMENT_CURRENT) {
-            selected = cachedSnapshot_.currentPull;
-            haveSegment = true;
-        } else if (selectedSegment_ < cachedSnapshot_.pullHistory.size()) {
-            selected = cachedSnapshot_.pullHistory[selectedSegment_];
-            haveSegment = true;
-        }
+    const auto& log = *live_->log;
+    const PullSegment* selected = nullptr;
+    if (selectedSegment_ == SEGMENT_CURRENT) {
+        selected = &log.currentPull;
+    } else if (selectedSegment_ < log.pullHistory.size()) {
+        selected = &log.pullHistory[selectedSegment_];
     }
 
-    uint32_t encounterId = (haveSegment && selected.isEncounter) ? selected.encounterId : 0;
+    uint32_t encounterId = (selected && selected->isEncounter) ? selected->encounterId : 0;
     currentPhaseEncounterId_ = encounterId;
     // The breakdown context menu's "starts a new phase here" reads the
     // encounter id from here.
     SpellContextMenu::setCurrentEncounterId(encounterId);
 
-    if (encounterId == 0) {
+    if (encounterId == 0 || !view_) {
         meterPanel_->setShowPhaseControls(false);
         meterPanel_->setPhases({});
         return;
     }
     meterPanel_->setShowPhaseControls(true);
 
-    // The meter window the overlay filters is on the same clock the
-    // live capture uses (log-relative for the current pull, segment-
-    // relative for a re-parsed historical pull). getTimeRange gives
-    // that window for the active view mode.
-    auto [startTime, endTime] = stats_->getTimeRange(viewMode_);
+    // First casts and emotes are on the same clock as the view's window
+    const auto [startTime, endTime] = view_->window();
     currentPullStart_ms_ = startTime;
     currentPullEnd_ms_ = (endTime == INT32_MAX)
-        ? (stats_->getCombatDatabase() ? stats_->getCombatDatabase()->getMaxTimestamp() : startTime)
+        ? view_->combat.getMaxTimestamp()
         : endTime;
 
     const auto* rules = PhaseSettings::instance().rulesFor(encounterId);
@@ -1548,13 +1437,8 @@ void OverlayApplication::updatePhases() {
     }
 
     // Live capture: first casts by spell id, emotes by cleaned text.
-    std::unordered_map<uint32_t, LiveFirstCast> firstCasts;
-    std::vector<EmoteEvent> emotes;
-    {
-        std::lock_guard<std::mutex> lock(snapshotMutex_);
-        firstCasts = cachedSnapshot_.firstCasts;
-        emotes = cachedSnapshot_.emotes;
-    }
+    const auto& firstCasts = view_->firstCasts;
+    const auto& emotes = view_->emotes;
 
     phase::RuleInputs inputs;
     inputs.pullStart_ms = currentPullStart_ms_;
@@ -1586,13 +1470,9 @@ PhaseEditorData OverlayApplication::buildPhaseEditorData() {
     data.ruleInputs.pullStart_ms = currentPullStart_ms_;
     data.ruleInputs.pullEnd_ms = currentPullEnd_ms_;
 
-    std::unordered_map<uint32_t, LiveFirstCast> firstCasts;
-    std::vector<EmoteEvent> emotes;
-    {
-        std::lock_guard<std::mutex> lock(snapshotMutex_);
-        firstCasts = cachedSnapshot_.firstCasts;
-        emotes = cachedSnapshot_.emotes;
-    }
+    if (!view_) return data;
+    const auto& firstCasts = view_->firstCasts;
+    const auto& emotes = view_->emotes;
 
     // Resolvers so the "-> 2:30 / not reached" column works
     data.ruleInputs.firstCastTime = [firstCasts](uint32_t spellId) -> std::optional<int32_t> {
@@ -1655,7 +1535,7 @@ void OverlayApplication::takeSettingsFromApp() {
         } else if (name == "trackedDefensiveSpellIds") {
             applyTrackedDefensives();
         } else if (name == "mobWeightSettingsJson") {
-            if (const auto* db = stats_ ? stats_->getCombatDatabase() : nullptr) db->refreshTargetWeights();
+            if (view_) view_->combat.refreshTargetWeights();
             if (meterPanel_) meterPanel_->invalidateStatsCache();
         }
     }

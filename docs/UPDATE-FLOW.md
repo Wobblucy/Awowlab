@@ -19,10 +19,15 @@ numbers and no error.
 `Layout:` is the structure fingerprint that makes this detectable, so
 `tools/db2_layouts.json` records the known-good hash per table per version, and
 `python tools/db2_layouts.py --check <exports> --version <v>` compares a whole
-export folder against it. The spell data and talent scripts also check the tables
-they read; the map, icon table, spell name and encounter scripts do not yet, so run
-the folder check before them. **A layout check that fails is doing its job - never
+export folder against it. Every script checks the tables it reads as well, and stops
+on one it has no record of. **A layout check that fails is doing its job - never
 work around it.**
+
+The second trap is the build. A test realm and the launch are both "12.2", so a file
+somebody forgot to make again looks like a fresh one. Each generator therefore notes
+in `tools/data_builds.json` which game build its output came from (the export folder's
+`build.txt`, which Step 1 writes) and the file's hash. `release.py` stops when the
+shipped files are not all from one build, or when one isn't the file that was noted.
 
 A changed hash means *inspect*, not *remap*. In 12.1, `spellclassoptions` changed
 hash but its columns did not move; `skilllineability` genuinely dropped its leading
@@ -91,15 +96,15 @@ tool fails on is often fine in another.
 
 ### Tables that matter
 
-Only 37 of the ~1100 tables are used:
+Only 43 of the ~1100 tables are used:
 
 | Purpose | Tables |
 |---|---|
 | Maps | `uimap`, `uimapxmapart`, `uimaparttile`, `manifestinterfacedata`, `uimapassignment` |
-| Spells | `spellname`, `spellcooldowns`, `spellcasttimes`, `spellmisc`, `skilllineability`, `spellcategory`, `spellcategories`, `spellclassoptions`, `spelleffect`, `spelllabel`, `spellpower`, `spell`, `spellauraoptions` |
+| Spells | `spellname`, `spellcooldowns`, `spellcasttimes`, `spellmisc`, `skilllineability`, `spellcategory`, `spellcategories`, `spellclassoptions`, `spelleffect`, `spelllabel`, `spellpower`, `spell`, `spellauraoptions`, `spellradius`, `spellduration`, `spelltargetrestrictions`, `cooldownset`, `cooldownsetspell`, `specializationspells` |
 | Items | `itemeffect` |
 | Talents | `traitdefinition`, `traitnodeentry`, `traitsubtree` |
-| Encounters | `dungeonencounter`, `journalencounter`, `journalencountersection`, `journalinstance` |
+| Encounters | `dungeonencounter`, `journalencounter`, `journalencountersection`, `journalsectionxdifficulty`, `journalinstance` |
 | Season | `mythicplusseasontrackedmap`, `mapchallengemode`, `journaltierxinstance` |
 | Circles on the ground | `spellvisualkitdecalattach`, `spellvisualevent`, `spellxspellvisual` |
 | Models | `creature`, `creaturedisplayinfo`, `creaturemodeldata`, `journalencountercreature` |
@@ -130,8 +135,17 @@ to its column map - see `SKILLLINEABILITY_COLUMNS` in
 `tools/spell-data-generator/extract_spell_gcd.py` for the pattern, and its test
 beside it.
 
-Then bump `DEFAULT_VERSION` in `tools/db2_layouts.py`. That one edit renames the
-generated files and selects which layout the tools check against.
+Then bump `DEFAULT_VERSION` in `tools/db2_layouts.py`, which renames the generated
+files and selects which layout the tools check against, and `spellDataVersion` in
+`AwowLab/Core/UnifiedSettings.h`, which is the version the app loads. They have to
+say the same.
+
+If the level cap or the item level squish moved, read what haste rating is worth
+again: `hasteRatingToPermille` in `AwowLab/Parser/Include/Haste/HasteBuffTable.h` has
+the "Haste" figure of the game's `gametables/combatratings.txt` (file 1391669)
+for the new cap, and the points of curve 21024 in `curvepoint`, which takes some off
+past 30%. Nothing else notices: 2.1.0 still had The War Within's 660 when 44 was right, and every global
+cooldown came out too long.
 
 ## Step 3 - Generate spell data
 
@@ -151,7 +165,16 @@ python tools/db2_extractor/build_cooldown_tables.py "<exports>" \
 python tools/db2_extractor/build_talent_mapping.py "<exports>"
 ```
 
-Steps 2 and 3 target `DEFAULT_VERSION`; add `--version <v>` to regenerate an
+Which cooldowns and global cooldowns haste shortens comes out of the same run, from
+the hidden passive each class and spec has (`mark_haste()`); there is no list to keep.
+
+```bash
+# 4. The spells of each class and spec, for the spell pickers
+python tools/spell-data-generator/build_class_spells.py "<exports>"
+#    -> AwowLab/data/class_spells_{version}.bin
+```
+
+Steps 2, 3 and 4 target `DEFAULT_VERSION`; add `--version <v>` to regenerate an
 older version's files.
 
 `cooldown_modifiers_{version}.json` is hand-maintained: its flat, resource and
@@ -196,7 +219,10 @@ python tools/spell-name-converter/convert_spellnames.py
 # AWOWLAB_SPELL_NAMES set. Until then those names stay as they were.
 
 # Icon table -> binary
-python tools/spell-icon-generator/generate_spell_icon_table.py "<exports>"
+#    The listfile names the icons the manifest leaves out; without it the
+#    script stops when there are any.
+python tools/spell-icon-generator/generate_spell_icon_table.py "<exports>" \
+       --listfile <community-listfile.csv>
 python tools/spell-icon-generator/generate_spell_icon_binary.py
 #    -> AwowLab/data/spell_icon_table.bin
 ```
@@ -222,7 +248,7 @@ The icon images come from the game client:
 All three take `--out` (and the last two `--source`) to work on other folders.
 
 `tools/icon-culler/build_icon_pack.py` packages a culled set into the chunked
-archives a release publishes. A source build that does not need to regenerate the
+archives a release publishes, and writes them into `tools/release/assets-hashes.json`. A source build that does not need to regenerate the
 icons can download the published set with `python tools/fetch-assets.py`.
 
 ## Step 5 - Maps
@@ -279,6 +305,10 @@ partial map, and the result has blank holes where tiles were missing - worse tha
 no map at all. Check each map is `12/12` before copying its PNG into
 `AwowLab/PNG/Worldmaps/`.
 
+No script makes the archives: zip the PNGs **and** `map_world_bounds.csv` into
+`Worldmaps.zip`, without a folder inside, and the arena pictures into
+`EncounterMaps.zip`. Step 8 takes them from there.
+
 For getting the tiles out of the client in the first place — updating the
 listfile, picking the right product, what to do when a file will not extract —
 see [CASC-EXTRACTION.md](CASC-EXTRACTION.md).
@@ -329,23 +359,19 @@ Two traps in these tables:
   counting from the left. Read them from the end of the row.
 - The table ships UI test rows marked `[DNT]`; they are not hero trees.
 
-## Step 6 - Encounters
+## Step 6 - The names of the seasons
 
-```bash
-python tools/generate-encounter-id/extract_encounters.py "<exports>/dungeonencounter.txt"
-#    -> output/encounter_names.{csv,bin}
-```
-
-A reference table for naming things by encounter id; nothing in the app reads it
-and it is not shipped. Encounter geometry reaches the app through **filenames**
-(`encounter_{id}_x{cx}_y{cy}_s{scale}.png`), parsed by
-`EncounterTextureManager.cpp`. There is no encounter bounds table.
+"This season" and the patch names on the home page are texts and lists in the code,
+not data: look for the old version's number in `AwowLab/` and `tools/`
+(`git grep -n "12\.2"`) and go through what it finds.
 
 ## Step 6b - Boss arena maps
 
 Top-down renders of each boss room, made in Blender from wow.export's geometry.
 The whole flow, from export to the compressed images, is in
-`tools/arena-maps/README.md`.
+`tools/arena-maps/README.md`. Where a picture goes is in its **filename**
+(`encounter_{id}_x{cx}_y{cy}_s{scale}.png`), which `EncounterTextureManager.cpp`
+reads; there is no table of bounds.
 
 ## Step 6c - Enemy models
 
@@ -353,7 +379,8 @@ The creature model pack, `season_models_{version}.awmp`: update the list of
 creatures, export their models with wow.export and bake them. See
 `tools/model-extractor/SEASON_MODELS_README.md`. The bake writes
 `season_models_12.2.awmp`; pass `--out` for another version. Delete the pack it
-replaces: the app loads every pack in the folder. The 12.2 pack holds only its
+replaces, and its line in `GAME_DATA` in `tools/release/package-release.py`: the app
+loads every pack in the folder. The 12.2 pack holds only its
 own season's creatures (`update_season_key.py --season-only`), to keep the
 download small, so replays of older seasons show the plain markers.
 
@@ -365,8 +392,18 @@ timings, which game files to convert, and the checksum of what should come out. 
 player's app makes the art from their own install (`AwowLab/GameFiles/`).
 
 The tools read the game install directly, so install the version you're building for.
-They need numpy, Pillow and lupa. For each encounter, in a working folder outside
-the repository:
+They need numpy, Pillow and lupa. One command makes every shipped recipe again, and
+the addon's `Fight*.lua` with them, in about six minutes:
+
+```bash
+# In a working folder outside the repository: it takes the game's art
+python tools/ability-preview/make_recipes.py <work> --build 12.2.0.71601
+# and puts them where the app and the addon have them
+python tools/ability-preview/make_recipes.py <work> --build 12.2.0.71601 --ship
+```
+
+What each encounter was made with is the `BOSSES` table in that script. A new boss
+goes in there, after trying its options out by hand:
 
 ```bash
 # 1. Trace the abilities and convert their art. --boss is the boss's display id;
@@ -425,6 +462,29 @@ both, and every recipe written again, or the checksums stop matching.
 When recipes that were already released change, raise `VERSION` in `pack_preview.py` and
 `kVersion` in `PreviewPack.cpp` together before writing them. Players keep the art they
 made; the number is the only thing that tells the app to have them make it again.
+
+## Step 6c-3 - What enemy spells do
+
+```bash
+# The spells enemies used in logs of the season, dungeons too. --new-season starts the list again.
+python tools/ability-preview/collect_enemy_spells.py <combat log> [...] --new-season
+# What each does, for the tooltips
+python tools/ability-preview/build_spell_facts.py --build 12.2.0.71601
+#    -> AwowLab/data/enemy_spell_facts.json
+```
+
+## Step 6c-4 - Fight planner timelines
+
+`AwowLab/data/boss_timelines/{encounter}-{difficulty}.awplan` holds what each boss casts
+and when, for a plan that starts without a log. They come from kills: make a plan of
+one in the Fight Planner ("From a log"), save it, and give several of them to the script, which keeps the casts and drops every player:
+
+```bash
+python tools/planner/make_timeline.py <plan.awplan> [...] --out AwowLab/data/boss_timelines
+```
+
+Look into each new file before it ships: no player's name belongs in there. PTR timings
+move, so make them again from live kills in the first weeks.
 
 ## Step 6d - Boss map rules
 
@@ -587,6 +647,11 @@ Regeneration is part of every release, not an occasional chore: at one point the
 shipped `spell_data_12.0.bin` was 10 records behind what its own exports produced,
 with 85 spells carrying stale cooldowns.
 
+- [ ] All tests pass: `ctest --test-dir out/build/x64-debug -C Debug -j 8`. The Python
+      tools' and the addon's tests are among them. "Skipped" means the data for it
+      wasn't there, not that it passed
+- [ ] The whole way from a log of the new version, which the run above skips without one:
+      `AWOWLAB_E2E_LOG=<combat log> AWOWLAB_E2E_DATA=<repository>/AwowLab/data rollforward_e2e.exe`
 - [ ] `python tools/db2_layouts.py --check "<exports>" --version <new>` passes
 - [ ] `python tools/spell-data-generator/test_skilllineability_columns.py` passes
 - [ ] `python tools/spell-data-generator/test_boss_rules.py "<12.1 exports>"` passes.
@@ -631,7 +696,14 @@ python tools/release/release.py {VERSION}
 python tools/release/release.py {VERSION} --publish --notes-file notes.md
 ```
 
-`--skip-build` reuses an existing build. `--offline` skips the read-only check
+Before it packs anything it stops on uncommitted changes in what ships, on data files
+of different game builds, on a build made with the wrong settings, and on a failing
+test. `--publish` also wants the public source to be at this version already, so push
+that first. The maintainers' scripts for the source and the addon are beside
+`release.py` and say at the top how they are used. A publish that broke off half way is
+carried on by running the same command again.
+
+`--skip-build` reuses an existing build, `--skip-tests` leaves the tests out. `--offline` skips the read-only check
 that every static asset is published on the assets tag. `--stage-only` stops
 before signing, for checking the packaging without the key; that folder cannot
 be published.
@@ -740,12 +812,18 @@ Loaded at runtime:
 | `hero_talents_{version}.json` | `Core/HeroTalents.cpp` |
 | `haste_buffs_{version}.json` | `Database/HasteBuffData.cpp` |
 | `season_models_{version}.awmp` | `UIManager/src/Geometry/BakedModelPack.cpp` |
+| `class_spells_{version}.bin` | `Database/ClassSpellTable.cpp` |
 | `creature_sizes.csv` | `UIManager/src/UI/ActorAppearanceSettings.cpp` |
 | `charge_spells.json` | `Core/EncounterDataLoader.cpp` |
 | `spell_icon_table.bin` | `UIManager/src/UI/SpellIconLoader.cpp` |
 | `spellnames/spell_names.csv.gz` | `Core/SpellNameDatabase.cpp` |
 | `lang/*.csv`, `fonts/` | `Core/LocalizationManager.cpp`, `UIManager/src/Core/ImGuiManager.cpp` |
 | `triggers/` | `AnnotationManager/src/AnnotationManager.cpp` |
+| `boss_spell_hints_{version}.json` | the map notes' suggestions |
+| `season_encounters.json`, `season_zones.json` | the home page's "This season" |
+| `encounter_norms.json` | the Progress Report |
+| `enemy_spell_facts.json` | spell tooltips |
+| `boss_timelines/`, `example_plans/`, `plan_page.html` | the fight planner |
 | `encounter_previews/{encounterId}.awrc` | `GameFiles/ArtSetup.cpp` |
 | `PNG/Worldmaps/map_world_bounds.csv` | `UIManager/src/UI/WorldMapTextureManager.cpp` |
 | `PNG/Worldmaps/{mapId}.png` | `UIManager/src/UI/WorldMapTextureManager.cpp` |

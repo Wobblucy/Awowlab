@@ -11,6 +11,9 @@
 #include "Parser/Parser_Cast.h"
 #include "structures.h"
 
+// What CTest takes as "skipped" (tests/CMakeLists.txt)
+constexpr int kSkipped = 77;
+
 int main(int argc, char* argv[]) {
     // Manual spot-check against a real combat log. Pass the log path as
     // the first argument, or set AWOWLAB_REAL_LOG.
@@ -19,7 +22,7 @@ int main(int argc, char* argv[]) {
     if (filepath.empty()) {
         std::cout << "SKIPPED: no combat log given\n";
         std::cout << "Usage: position_test <path-to-WoWCombatLog.txt>\n";
-        return 0;
+        return kSkipped;
     }
 
     std::ifstream file(filepath);
@@ -28,7 +31,7 @@ int main(int argc, char* argv[]) {
         // automated suites don't ship a real log for this tool.
         std::cout << "SKIPPED: no combat log at " << filepath << "\n";
         std::cout << "Usage: position_test <path-to-WoWCombatLog.txt>\n";
-        return 0;
+        return kSkipped;
     }
 
     std::string content((std::istreambuf_iterator<char>(file)),

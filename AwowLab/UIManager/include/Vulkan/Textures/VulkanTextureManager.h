@@ -55,10 +55,7 @@ public:
                                                       const char* debugName = nullptr);
 
     // Queue a texture for deferred destruction (safe during rendering)
-    // skipImGui: set to true when ImGui may already be shut down (during app
-    // cleanup). The ImGui descriptor set is still freed if the ImGui Vulkan
-    // backend turns out to be running, so passing true mid-session is safe.
-    void destroyTexture(TextureHandle& texture, bool skipImGui = false);
+    void destroyTexture(TextureHandle& texture);
 
     // Process the deletion queue - call once per frame
     // Destroys textures that have been queued for FRAMES_TO_WAIT frames
@@ -66,7 +63,7 @@ public:
 
     // Flush all pending deletions immediately (waits for GPU idle)
     // Call during cleanup before shutting down Vulkan
-    void flushDeletionQueue(bool skipImGui = false);
+    void flushDeletionQueue();
 
     static ImTextureID getImGuiTextureID(const TextureHandle& texture) {
         return (ImTextureID)texture.descriptorSet;
@@ -75,7 +72,7 @@ public:
 private:
     bool uploadPixels(VkImage image, const unsigned char* pixels, uint32_t width, uint32_t height);
 
-    void destroyTextureImmediate(TextureHandle& texture, bool skipImGui);
+    void destroyTextureImmediate(TextureHandle& texture);
 
     VkDevice device_ = VK_NULL_HANDLE;
     VkPhysicalDevice physicalDevice_ = VK_NULL_HANDLE;
@@ -87,7 +84,6 @@ private:
     struct PendingDeletion {
         TextureHandle texture;
         uint32_t frameQueued;
-        bool skipImGui;
     };
     std::vector<PendingDeletion> deletionQueue_;
     mutable std::mutex deletionQueueMutex_;

@@ -46,7 +46,8 @@ void UIPlayerBuffPanel::render(
         IM_COL32(60, 120, 60, 255),  // missing icon
         false,
     };
-    icon_overlay::drawAuraIconRow(buffs, currentTimeMs, iconLoader, iconSize_, iconSpacing_, style);
+    icon_overlay::drawAuraIconRow(buffs, currentTimeMs, iconLoader, iconSize_ * awlui::Scale(),
+                                  iconSpacing_ * awlui::Scale(), style);
 
     replay::ReplayLayout::instance().endPanel();
 }

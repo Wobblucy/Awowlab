@@ -309,11 +309,9 @@ bool BeginSubMenu(const char* label, bool enabled, const char* figure);
 int MenuGlyphRow(const char* id, GlyphFn draw, int count, const char* const names[], int current = -1);
 
 // Draw functions for MenuGlyphRow, GlyphRow and MenuSubject: `kind` is a
-// theme::MarkerKind, an icons::ShapeKind, or an actor shape (ActorShape's
-// order, icons::ActorShapeCount of them)
+// theme::MarkerKind, or an icons::ShapeKind
 void MarkerGlyphFn(ImDrawList* draw, ImVec2 centre, float size, int kind, ImU32 colour);
 void ShapeGlyphFn(ImDrawList* draw, ImVec2 centre, float size, int kind, ImU32 colour);
-void ActorShapeGlyphFn(ImDrawList* draw, ImVec2 centre, float size, int kind, ImU32 colour);
 
 // Drawn choices in a row on a page, `cell` square each (0: theme::GlyphCell),
 // on Surface2; the chosen one ringed 1.5 px in TextPrimary. The hovered or

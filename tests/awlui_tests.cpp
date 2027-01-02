@@ -1449,10 +1449,6 @@ TEST_CASE("the new icons and glyphs draw cleanly", "[awlui][icons]") {
         for (int i = 0; i < static_cast<int>(awlui::icons::ShapeKind::Count); ++i) {
             awlui::ShapeGlyphFn(draw, ImVec2(20.0f + 30.0f * static_cast<float>(i), 60.0f), 18.0f, i, IM_COL32_WHITE);
         }
-        for (int i = 0; i < awlui::icons::ActorShapeCount; ++i) {
-            awlui::ActorShapeGlyphFn(draw, ImVec2(20.0f + 30.0f * static_cast<float>(i), 100.0f), 18.0f, i,
-                                     IM_COL32_WHITE);
-        }
     }, 1);
 }
 
@@ -1731,14 +1727,14 @@ TEST_CASE("cooling wedges and partly-on checks draw cleanly", "[awlui][component
 
 TEST_CASE("names are cut by character, never inside one", "[awlui][format]") {
     using awlui::format::firstCharacters;
-    CHECK(firstCharacters("Wobblucie", 4) == "Wobb");
+    CHECK(firstCharacters("Brackwill", 4) == "Brac");
     // "C\xC3\xA4rlos": the a with dots is two bytes and one character
     CHECK(firstCharacters("C\xC3\xA4rlos", 2) == "C\xC3\xA4");
     CHECK(firstCharacters("C\xC3\xA4rlos", 4) == "C\xC3\xA4rl");
     // Three-byte characters stay whole too
     CHECK(firstCharacters("\xE6\x97\xA5\xE6\x9C\xAC\xE8\xAA\x9E", 2) == "\xE6\x97\xA5\xE6\x9C\xAC");
-    CHECK(firstCharacters("Ardinn", 0) == "Ardinn");
-    CHECK(firstCharacters("Ardinn", 20) == "Ardinn");
+    CHECK(firstCharacters("Aldrenn", 0) == "Aldrenn");
+    CHECK(firstCharacters("Aldrenn", 20) == "Aldrenn");
     CHECK(firstCharacters("", 4).empty());
 }
 
